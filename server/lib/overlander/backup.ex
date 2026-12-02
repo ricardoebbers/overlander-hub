@@ -39,6 +39,11 @@ defmodule Overlander.Backup do
       end
     rescue
       error -> Logger.error("database backup failed: #{Exception.message(error)}")
+    catch
+      # An exit (e.g. from :httpc) would otherwise crash the ticker, and a
+      # restart re-runs the tick at once: enough of those stop the app.
+      kind, reason ->
+        Logger.error("database backup failed: #{Exception.format_banner(kind, reason)}")
     end
 
     Process.send_after(self(), :tick, @every_ms)
