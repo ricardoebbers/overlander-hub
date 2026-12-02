@@ -25,6 +25,8 @@ check "contract examples" "hub=true server=true browser=false" $'contracts/examp
 check "ci workflow" "hub=true server=true browser=false" $'.github/workflows/ci.yml'
 check "e2e workflow" "hub=false server=false browser=true" $'.github/workflows/e2e.yml'
 check "this script" "hub=true server=true browser=true" $'.github/scripts/changed-areas.sh'
+check "fly config" "hub=false server=true browser=false" $'infra/fly/server.toml'
+check "pi playbook" "hub=false server=false browser=false" $'infra/ansible/pi.yml'
 check "infra and scripts only" "hub=false server=false browser=false" $'infra/README.md\nscripts/check-trip-words.sh\n.pre-commit-config.yaml'
 check "mixed docs and hub" "hub=true server=false browser=false" $'docs/README.md\nhub/mix.exs'
 check "server markdown inside priv" "hub=false server=false browser=false" $'server/AGENTS.md'

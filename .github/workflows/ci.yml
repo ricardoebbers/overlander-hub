@@ -17,6 +17,7 @@ jobs:
       hub: ${{ steps.areas.outputs.hub }}
       server: ${{ steps.areas.outputs.server }}
       browser: ${{ steps.areas.outputs.browser }}
+      deploy: ${{ steps.areas.outputs.deploy }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,11 +27,21 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
         run: |
           if [[ "$EVENT" == "pull_request" ]]; then
             git diff --name-only "$BASE...$HEAD" | .github/scripts/changed-areas.sh | tee -a "$GITHUB_OUTPUT"
           else
             printf 'hub=true\nserver=true\nbrowser=true\n' | tee -a "$GITHUB_OUTPUT"
+            # Main deploys only when this push touched the server's area. A push
+            # whose previous commit is unknown (first push, force push) deploys.
+            if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              git diff --name-only "$BEFORE" "$SHA" | .github/scripts/changed-areas.sh |
+                sed -n 's/^server=/deploy=/p' | tee -a "$GITHUB_OUTPUT"
+            else
+              echo deploy=true | tee -a "$GITHUB_OUTPUT"
+            fi
           fi
 
   hygiene:
@@ -173,15 +184,16 @@ jobs:
         if: always()
         run: docker logs server || true
 
-  # Every push to main whose jobs above pass goes to production (#69), docs-only
-  # pushes too (a restart of a few seconds; the hub's outbox covers it). The
+  # A push to main that touches the server's area (server/, contracts/,
+  # infra/fly/server.toml, this workflow: changed-areas.sh) and whose jobs above
+  # pass goes to production (#69); docs-only and hub-only pushes do not. The
   # browser journeys (e2e.yml) are a separate workflow and do not gate it; the
   # PR's required `browser` check already ran them. The deploy token is a secret of the `production` environment, which only main
   # can use, so a pull request's workflow never sees it. Same build and release
   # command as the Fly dashboard's Deploy button (infra/README.md).
   deploy:
-    needs: [hygiene, server, hub, image]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [changes, hygiene, server, hub, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment: production
     # One deploy at a time; a newer push waits instead of cancelling one midway.
