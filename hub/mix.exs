@@ -9,6 +9,9 @@ defmodule Hub.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       deps: deps(),
+      # `mix release` also packs the release as _build/prod/hub-<version>.tar.gz,
+      # the file the Pi installs (hub/Dockerfile, infra/ansible/pi.yml).
+      releases: [hub: [steps: [:assemble, :tar]]],
       dialyzer: [
         plt_add_apps: [:mix, :ex_unit],
         plt_local_path: "priv/plts",

@@ -1,0 +1,21 @@
+# Written by infra/ansible/pi.yml.
+[Unit]
+Description=overlander hub (telemetry collector)
+# No wait for the network: offline is normal, readings wait in the outbox.
+
+[Service]
+Type=exec
+User=hub
+Group=hub
+EnvironmentFile=/etc/hub/hub.env
+EnvironmentFile=/etc/hub/token.env
+WorkingDirectory={{ hub_data_dir }}
+# The release writes its generated config at boot; /opt/hub is root's.
+RuntimeDirectory=hub
+Environment=RELEASE_TMP=%t/hub
+ExecStart=/opt/hub/bin/hub start
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
