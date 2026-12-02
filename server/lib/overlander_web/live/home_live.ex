@@ -14,6 +14,7 @@ defmodule OverlanderWeb.HomeLive do
       <h1 class="text-2xl font-semibold">Olá, {@current_scope.user.name}</h1>
       <p class="text-zinc-500">O painel da viagem ainda está em construção.</p>
       <ul :if={Scope.owner?(@current_scope)} class="list-disc pl-5">
+        <li><.link navigate={~p"/viagens"} class="link">Viagens</.link></li>
         <li><.link navigate={~p"/saude"} class="link">Saúde das fontes</.link></li>
         <li><.link navigate={~p"/pessoas"} class="link">Pessoas e convites</.link></li>
       </ul>

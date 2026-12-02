@@ -39,6 +39,8 @@ defmodule OverlanderWeb.Router do
     live_session :owner, on_mount: [{OverlanderWeb.UserAuth, :require_owner}] do
       live "/saude", HealthLive
       live "/pessoas", PeopleLive
+      live "/viagens", TripLive.Index
+      live "/viagens/:id", TripLive.Show
     end
   end
 

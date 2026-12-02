@@ -1,0 +1,25 @@
+defmodule Overlander.Trips.AutostartTest do
+  use Overlander.DataCase, async: false
+
+  import Overlander.AccountsFixtures
+  import Overlander.TripsFixtures
+
+  alias Ecto.Adapters.SQL.Sandbox
+  alias Overlander.Accounts.Scope
+  alias Overlander.Trips
+
+  test "starts a trip whose departure has passed, on its first tick" do
+    {owner, _} = owner_fixture()
+    scope = Scope.for_user(owner)
+    due = trip_fixture(scope, %{departure_date: Date.add(Date.utc_today(), -1)})
+    later = trip_fixture(scope, %{name: "later", departure_date: Date.add(Date.utc_today(), 30)})
+
+    pid = start_supervised!({Trips.Autostart, every_ms: 60_000})
+    Sandbox.allow(Repo, self(), pid)
+    send(pid, :tick)
+    _ = :sys.get_state(pid)
+
+    assert Trips.get_trip(scope, due.id).state == "in_progress"
+    assert Trips.get_trip(scope, later.id).state == "planned"
+  end
+end

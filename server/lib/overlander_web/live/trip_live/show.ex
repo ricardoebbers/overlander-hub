@@ -1,0 +1,456 @@
+defmodule OverlanderWeb.TripLive.Show do
+  @moduledoc """
+  Owner's editor for one trip: departure and state, then days → legs → stops.
+  Order changes with ↑/↓ buttons (phones, keyboards, screen readers) or by
+  dragging on a desktop (the `Sortable` hook).
+  """
+  use OverlanderWeb, :live_view
+
+  alias Overlander.Trips
+  alias Overlander.Trips.{Day, Leg, Stop}
+  alias OverlanderWeb.TripLive.Labels
+
+  @types %{"day" => :day, "leg" => :leg, "stop" => :stop}
+
+  @impl true
+  def mount(%{"id" => id}, _session, socket) do
+    case Trips.get_trip(socket.assigns.current_scope, id) do
+      nil ->
+        {:ok,
+         socket |> put_flash(:error, "Viagem não encontrada.") |> push_navigate(to: ~p"/viagens")}
+
+      trip ->
+        {:ok,
+         socket
+         |> assign(page_title: trip.name, trip: trip)
+         |> assign(trip_form: nil, editing: nil, edit_form: nil, adding: nil, add_form: nil)}
+    end
+  end
+
+  # ── Trip ───────────────────────────────────────────────────────────────
+
+  @impl true
+  def handle_event("edit_trip", _, socket),
+    do: {:noreply, assign(socket, trip_form: to_form(Trips.change_trip(socket.assigns.trip)))}
+
+  def handle_event("save_trip", %{"trip" => params}, socket) do
+    case Trips.update_trip(socket.assigns.current_scope, socket.assigns.trip, params) do
+      {:ok, _} -> {:noreply, socket |> assign(trip_form: nil) |> reload()}
+      {:error, %Ecto.Changeset{} = cs} -> {:noreply, assign(socket, trip_form: to_form(cs))}
+    end
+  end
+
+  def handle_event(action, _, socket) when action in ["start", "finish"] do
+    %{current_scope: scope, trip: trip} = socket.assigns
+
+    result =
+      if action == "start",
+        do: Trips.start_trip(scope, trip),
+        else: Trips.finish_trip(scope, trip)
+
+    case result do
+      {:ok, _} ->
+        {:noreply, reload(socket)}
+
+      {:error, _} ->
+        {:noreply, socket |> put_flash(:error, "A viagem já mudou de estado.") |> reload()}
+    end
+  end
+
+  # ── Adding ─────────────────────────────────────────────────────────────
+
+  def handle_event("add_day", _, socket) do
+    {:ok, _} = Trips.add_day(socket.assigns.current_scope, socket.assigns.trip)
+    {:noreply, reload(socket)}
+  end
+
+  def handle_event("show_add", %{"type" => "leg", "parent" => day_id}, socket) do
+    form = to_form(Trips.change_leg(%Leg{}))
+    {:noreply, assign(socket, adding: {:leg, to_int(day_id)}, add_form: form, editing: nil)}
+  end
+
+  def handle_event("show_add", %{"type" => "stop", "parent" => leg_id}, socket) do
+    form = to_form(Trips.change_stop(%Stop{kind: "rest"}))
+    {:noreply, assign(socket, adding: {:stop, to_int(leg_id)}, add_form: form, editing: nil)}
+  end
+
+  # A late submit after the form closed (double click, two tabs) does nothing.
+  def handle_event("create", _params, %{assigns: %{adding: nil}} = socket), do: {:noreply, socket}
+
+  def handle_event("create", params, socket) do
+    case add_child(socket.assigns, params) do
+      {:ok, _} -> {:noreply, socket |> assign(adding: nil, add_form: nil) |> reload()}
+      {:error, %Ecto.Changeset{} = cs} -> {:noreply, assign(socket, add_form: to_form(cs))}
+      {:error, _} -> {:noreply, socket |> assign(adding: nil) |> reload()}
+    end
+  end
+
+  # ── Editing, deleting, moving ──────────────────────────────────────────
+
+  def handle_event("edit", %{"type" => type, "id" => id}, socket) do
+    with_item(socket, type, id, fn item ->
+      {:noreply,
+       assign(socket,
+         editing: {item.__struct__, item.id},
+         edit_form: to_form(change(item)),
+         adding: nil
+       )}
+    end)
+  end
+
+  def handle_event("save", _params, %{assigns: %{editing: nil}} = socket), do: {:noreply, socket}
+
+  def handle_event("save", params, socket) do
+    {schema, id} = socket.assigns.editing
+    type = schema_type(schema)
+    key = Atom.to_string(type)
+
+    with_item(socket, key, id, fn item ->
+      case Trips.update_item(socket.assigns.current_scope, item, params[key] || %{}) do
+        {:ok, _} -> {:noreply, socket |> assign(editing: nil, edit_form: nil) |> reload()}
+        {:error, %Ecto.Changeset{} = cs} -> {:noreply, assign(socket, edit_form: to_form(cs))}
+      end
+    end)
+  end
+
+  def handle_event("cancel", _, socket),
+    do:
+      {:noreply,
+       assign(socket, editing: nil, edit_form: nil, adding: nil, add_form: nil, trip_form: nil)}
+
+  def handle_event("delete", %{"type" => type, "id" => id}, socket) do
+    with_item(socket, type, id, fn item ->
+      {:ok, _} = Trips.delete_item(socket.assigns.current_scope, item)
+      {:noreply, reload(socket)}
+    end)
+  end
+
+  def handle_event("move", %{"type" => type, "id" => id, "position" => position}, socket) do
+    with_item(socket, type, id, fn item ->
+      :ok = Trips.move_item(socket.assigns.current_scope, item, to_int(position))
+      {:noreply, reload(socket)}
+    end)
+  end
+
+  defp add_child(%{current_scope: scope, trip: trip, adding: {:leg, day_id}}, params) do
+    case Trips.get_item(trip, :day, day_id) do
+      nil -> {:error, :not_found}
+      day -> Trips.add_leg(scope, day, params["leg"] || %{})
+    end
+  end
+
+  defp add_child(%{current_scope: scope, trip: trip, adding: {:stop, leg_id}}, params) do
+    case Trips.get_item(trip, :leg, leg_id) do
+      nil -> {:error, :not_found}
+      leg -> Trips.add_stop(scope, leg, params["stop"] || %{})
+    end
+  end
+
+  defp with_item(socket, type, id, fun) do
+    case Map.fetch(@types, type) do
+      {:ok, kind} ->
+        case Trips.get_item(socket.assigns.trip, kind, to_int(id)) do
+          nil -> {:noreply, reload(socket)}
+          item -> fun.(item)
+        end
+
+      :error ->
+        {:noreply, socket}
+    end
+  end
+
+  defp change(%Day{} = day), do: Trips.change_day(day)
+  defp change(%Leg{} = leg), do: Trips.change_leg(leg)
+  defp change(%Stop{} = stop), do: Trips.change_stop(stop)
+
+  defp schema_type(Day), do: :day
+  defp schema_type(Leg), do: :leg
+  defp schema_type(Stop), do: :stop
+
+  defp reload(socket) do
+    trip = Trips.get_trip(socket.assigns.current_scope, socket.assigns.trip.id)
+    assign(socket, trip: trip, page_title: trip.name)
+  end
+
+  defp to_int(value) when is_integer(value), do: value
+
+  defp to_int(value) when is_binary(value) do
+    case Integer.parse(value) do
+      {n, ""} -> n
+      _ -> 0
+    end
+  end
+
+  defp editing?(editing, %{__struct__: schema, id: id}), do: editing == {schema, id}
+
+  # ── Rendering ──────────────────────────────────────────────────────────
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.link navigate={~p"/viagens"} class="text-sm link">← Viagens</.link>
+
+      <header id="trip-header" class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-2xl font-semibold flex-1">{@trip.name}</h1>
+          <span id="trip-state" data-state={@trip.state} class="badge">{Labels.state(@trip.state)}</span>
+        </div>
+        <p class="text-sm text-zinc-500">{Labels.departure(@trip)}</p>
+        <div class="flex flex-wrap gap-2">
+          <button :if={!@trip_form} id="edit-trip" phx-click="edit_trip" class="btn btn-sm">Editar viagem</button>
+          <button
+            :if={@trip.state == "planned"}
+            id="start-trip"
+            phx-click="start"
+            data-confirm="Iniciar a viagem agora? Alertas de estrada passam a valer."
+            class="btn btn-sm"
+          >
+            Iniciar viagem
+          </button>
+          <button
+            :if={@trip.state == "in_progress"}
+            id="finish-trip"
+            phx-click="finish"
+            data-confirm="Encerrar a viagem?"
+            class="btn btn-sm"
+          >
+            Encerrar viagem
+          </button>
+        </div>
+      </header>
+
+      <.form
+        :if={@trip_form}
+        for={@trip_form}
+        id="trip-form"
+        phx-submit="save_trip"
+        class="rounded border p-3 space-y-2"
+      >
+        <.input field={@trip_form[:name]} label="Nome" required />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <.input field={@trip_form[:departure_date]} type="date" label="Data de saída" />
+          <.input field={@trip_form[:departure_time]} type="time" label="Hora de saída" />
+          <.input field={@trip_form[:time_zone]} label="Fuso horário da origem" />
+        </div>
+        <p class="text-xs text-zinc-500">Mudar a data de saída recalcula a data de todos os dias.</p>
+        <div class="flex gap-2">
+          <button class="btn btn-primary btn-sm">Salvar</button>
+          <button type="button" phx-click="cancel" class="btn btn-ghost btn-sm">Cancelar</button>
+        </div>
+      </.form>
+
+      <ol id="days" phx-hook="Sortable" data-type="day" class="space-y-3">
+        <li
+          :for={day <- @trip.days}
+          id={"day-#{day.id}"}
+          data-sortable-item
+          data-id={day.id}
+          draggable={to_string(!editing?(@editing, day))}
+          class="rounded border p-3 space-y-2"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="font-semibold flex-1">
+              {Labels.day_heading(@trip, day.position)}<span :if={day.title}> · {day.title}</span>
+            </h2>
+            <.item_actions type="day" item={day} count={length(@trip.days)} />
+          </div>
+          <.form
+            :if={editing?(@editing, day)}
+            for={@edit_form}
+            id={"edit-day-#{day.id}"}
+            phx-submit="save"
+            class="space-y-2"
+          >
+            <.input field={@edit_form[:title]} label="Título do dia" />
+            <.input field={@edit_form[:notes]} type="textarea" label="Notas" />
+            <.form_buttons />
+          </.form>
+          <p :if={day.notes && !editing?(@editing, day)} class="text-sm whitespace-pre-line">
+            {day.notes}
+          </p>
+
+          <ol
+            id={"legs-#{day.id}"}
+            phx-hook="Sortable"
+            data-type="leg"
+            class="space-y-2 pl-3 border-l"
+          >
+            <li
+              :for={leg <- day.legs}
+              id={"leg-#{leg.id}"}
+              data-sortable-item
+              data-id={leg.id}
+              draggable={to_string(!editing?(@editing, leg))}
+              class="space-y-1"
+            >
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-medium flex-1">{leg.name}</span>
+                <.item_actions type="leg" item={leg} count={length(day.legs)} />
+              </div>
+              <.form
+                :if={editing?(@editing, leg)}
+                for={@edit_form}
+                id={"edit-leg-#{leg.id}"}
+                phx-submit="save"
+                class="space-y-2"
+              >
+                <.input field={@edit_form[:name]} label="Nome do trecho" required />
+                <.input field={@edit_form[:notes]} type="textarea" label="Notas" />
+                <.form_buttons />
+              </.form>
+
+              <ol id={"stops-#{leg.id}"} phx-hook="Sortable" data-type="stop" class="pl-3 text-sm">
+                <li
+                  :for={stop <- leg.stops}
+                  id={"stop-#{stop.id}"}
+                  data-sortable-item
+                  data-id={stop.id}
+                  draggable={to_string(!editing?(@editing, stop))}
+                  class="py-1"
+                >
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="badge badge-xs">{Labels.kind(stop.kind)}</span>
+                    <span class="flex-1">{stop.name}</span>
+                    <a href={Labels.map_url(stop)} target="_blank" rel="noopener" class="link text-xs">mapa</a>
+                    <.item_actions type="stop" item={stop} count={length(leg.stops)} />
+                  </div>
+                  <.form
+                    :if={editing?(@editing, stop)}
+                    for={@edit_form}
+                    id={"edit-stop-#{stop.id}"}
+                    phx-submit="save"
+                    class="space-y-2"
+                  >
+                    <.stop_fields form={@edit_form} />
+                    <.form_buttons />
+                  </.form>
+                </li>
+              </ol>
+              <.form
+                :if={@adding == {:stop, leg.id}}
+                for={@add_form}
+                id={"add-stop-#{leg.id}"}
+                phx-submit="create"
+                class="pl-3 space-y-2"
+              >
+                <.stop_fields form={@add_form} />
+                <.form_buttons />
+              </.form>
+              <button
+                :if={@adding != {:stop, leg.id}}
+                id={"show-add-stop-#{leg.id}"}
+                phx-click="show_add"
+                phx-value-type="stop"
+                phx-value-parent={leg.id}
+                class="btn btn-ghost btn-xs ml-3"
+              >
+                + Parada
+              </button>
+            </li>
+          </ol>
+          <.form
+            :if={@adding == {:leg, day.id}}
+            for={@add_form}
+            id={"add-leg-#{day.id}"}
+            phx-submit="create"
+            class="space-y-2"
+          >
+            <.input field={@add_form[:name]} label="Nome do trecho" required />
+            <.form_buttons />
+          </.form>
+          <button
+            :if={@adding != {:leg, day.id}}
+            id={"show-add-leg-#{day.id}"}
+            phx-click="show_add"
+            phx-value-type="leg"
+            phx-value-parent={day.id}
+            class="btn btn-ghost btn-xs"
+          >
+            + Trecho
+          </button>
+        </li>
+      </ol>
+
+      <button id="add-day" phx-click="add_day" class="btn">+ Dia</button>
+    </Layouts.app>
+    """
+  end
+
+  attr :type, :string, required: true
+  attr :item, :map, required: true
+  attr :count, :integer, required: true
+
+  defp item_actions(assigns) do
+    ~H"""
+    <div class="flex gap-1" id={"actions-#{@type}-#{@item.id}"}>
+      <button
+        phx-click="move"
+        phx-value-type={@type}
+        phx-value-id={@item.id}
+        phx-value-position={@item.position - 1}
+        disabled={@item.position == 1}
+        aria-label="Mover para cima"
+        class="btn btn-ghost btn-xs"
+      >
+        ↑
+      </button>
+      <button
+        phx-click="move"
+        phx-value-type={@type}
+        phx-value-id={@item.id}
+        phx-value-position={@item.position + 1}
+        disabled={@item.position == @count}
+        aria-label="Mover para baixo"
+        class="btn btn-ghost btn-xs"
+      >
+        ↓
+      </button>
+      <button
+        phx-click="edit"
+        phx-value-type={@type}
+        phx-value-id={@item.id}
+        class="btn btn-ghost btn-xs"
+      >
+        Editar
+      </button>
+      <button
+        phx-click="delete"
+        phx-value-type={@type}
+        phx-value-id={@item.id}
+        data-confirm="Remover? O que estiver dentro também sai."
+        class="btn btn-ghost btn-xs text-red-600"
+      >
+        Remover
+      </button>
+    </div>
+    """
+  end
+
+  attr :form, :map, required: true
+
+  defp stop_fields(assigns) do
+    ~H"""
+    <.input field={@form[:name]} label="Nome da parada" required />
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <.input field={@form[:kind]} type="select" label="Tipo" options={Labels.kind_options()} />
+      <.input
+        field={@form[:coordinates]}
+        label="Coordenadas (lat, lon)"
+        placeholder="-12.5, -45.25"
+        required
+      />
+    </div>
+    <.input field={@form[:notes]} type="textarea" label="Notas" />
+    """
+  end
+
+  defp form_buttons(assigns) do
+    ~H"""
+    <div class="flex gap-2">
+      <button class="btn btn-primary btn-xs">Salvar</button>
+      <button type="button" phx-click="cancel" class="btn btn-ghost btn-xs">Cancelar</button>
+    </div>
+    """
+  end
+end

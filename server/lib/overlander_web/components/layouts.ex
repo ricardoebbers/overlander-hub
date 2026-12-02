@@ -35,15 +35,18 @@ defmodule OverlanderWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8 border-b">
+    <header class="navbar flex-wrap gap-y-1 px-4 sm:px-6 lg:px-8 border-b">
       <div class="flex-1">
         <.link navigate={~p"/"} class="font-semibold">Overlander</.link>
       </div>
-      <nav class="flex-none">
-        <ul class="flex px-1 space-x-2 items-center text-sm">
+      <nav class="max-w-full">
+        <ul class="flex flex-wrap px-1 gap-1 items-center text-sm">
           <%= if @current_scope do %>
             <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
               <.link navigate={~p"/saude"} class="btn btn-ghost btn-sm">Saúde</.link>
+            </li>
+            <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
+              <.link navigate={~p"/viagens"} class="btn btn-ghost btn-sm">Viagens</.link>
             </li>
             <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
               <.link navigate={~p"/pessoas"} class="btn btn-ghost btn-sm">Pessoas</.link>

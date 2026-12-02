@@ -49,6 +49,9 @@ config :tailwind,
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
 
+# IANA time zones (trip departure is local to the origin; AD-10, AD-11).
+config :elixir, :time_zone_database, Tz.TimeZoneDatabase
+
 # Passkeys (WebAuthn). The origin must be exactly the URL people open.
 config :overlander, :webauthn, origin: "http://localhost:4000", rp_id: :auto
 

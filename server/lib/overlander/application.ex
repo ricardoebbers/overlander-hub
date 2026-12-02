@@ -13,7 +13,7 @@ defmodule Overlander.Application do
         Overlander.Repo,
         {DNSCluster, query: Application.get_env(:overlander, :dns_cluster_query) || :ignore},
         {Phoenix.PubSub, name: Overlander.PubSub}
-      ] ++ mqtt_children() ++ [OverlanderWeb.Endpoint]
+      ] ++ mqtt_children() ++ autostart_children() ++ [OverlanderWeb.Endpoint]
 
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options
@@ -25,6 +25,13 @@ defmodule Overlander.Application do
   defp mqtt_children do
     if Application.get_env(:overlander, :mqtt_ingest, false),
       do: [Overlander.Telemetry.MqttIngest],
+      else: []
+  end
+
+  # Tests drive trip state by hand; everywhere else a ticker starts trips at departure.
+  defp autostart_children do
+    if Application.get_env(:overlander, :trip_autostart, true),
+      do: [Overlander.Trips.Autostart],
       else: []
   end
 
