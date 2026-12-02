@@ -12,13 +12,13 @@ Prefix every shell command with `export LANG=C.UTF-8 LC_ALL=C.UTF-8` (Elixir war
 
 | Where | Check (all must pass before a PR) |
 | --- | --- |
-| `hub/` | `mix format --check-formatted && mix compile --warnings-as-errors && mix credo --strict && mix test` (`mix test --include mqtt` needs Mosquitto on `localhost:1883`) |
+| `hub/` | `mix format --check-formatted && mix compile --warnings-as-errors && mix credo --strict && mix test` |
 | `server/` | same four, plus `mix gettext.extract --check-up-to-date`, with PostgreSQL on localhost (`postgres`/`postgres`) |
 | root | `check-jsonschema --check-metaschema contracts/*.schema.json`, `check-jsonschema --schemafile contracts/message.schema.json contracts/examples/message/valid/*.json`, `shellcheck scripts/*.sh .claude/hooks/*.sh .github/scripts/*.sh server/e2e/*.sh`, `.github/scripts/*.test.sh` |
 
-End to end without hardware: Mosquitto + `cd server && mix phx.server` + `cd hub && mix run --no-halt` (fake sources) → `/health` shows fresh tiles.
+End to end without hardware: `cd server && mix phx.server` + an ingest token for the hub's device (`mix overlander.ingest_token.create NAME dev-hub`) + `cd hub && HUB_INGEST_TOKEN=... mix run --no-halt` (fake sources) → `/health` shows fresh tiles.
 
-Browser journeys: `server/e2e/run.sh` (own database `overlander_e2e`, port 4100, no MQTT; needs `npm ci` in `server/e2e` once). Screenshots land in `server/e2e/artifacts/shots/`, videos in `test-results/`; `node server/e2e/support/flipbook.js` turns per-step frames (`flipbook(page, testInfo, journey).step(label)`) into animated PNGs.
+Browser journeys: `server/e2e/run.sh` (own database `overlander_e2e`, port 4100, no hub; needs `npm ci` in `server/e2e` once). Screenshots land in `server/e2e/artifacts/shots/`, videos in `test-results/`; `node server/e2e/support/flipbook.js` turns per-step frames (`flipbook(page, testInfo, journey).step(label)`) into animated PNGs.
 
 Production image: `docker build -f server/Dockerfile -t overlander-server .` from the repository root (the server compiles `contracts/`); `E2E_IMAGE=overlander-server server/e2e/run.sh` runs the journeys against it.
 
@@ -37,7 +37,7 @@ Read the task and every piece of code it touches first: callers, tests, fixtures
 - No wrappers, abstractions, config or "for later" code without a caller today.
 - Fixing a bug: find every caller of what you touch and fix the root cause once.
 - Moved or merged code keeps its validation and error handling.
-- Never trimmed for size: validation at trust boundaries (MQTT, HTTP, forms), handling that prevents data loss (the outbox, the dedupe), security, accessibility, and the calibration real hardware needs.
+- Never trimmed for size: validation at trust boundaries (the hub's WebSocket, HTTP, forms), handling that prevents data loss (the outbox, the dedupe), security, accessibility, and the calibration real hardware needs.
 - A known limit you accept on purpose gets a one-line comment `shortcut: <the limit>, <when to revisit>` and an issue on the board.
 - End every report with what you skipped or did not check, and any risk the owner should know.
 - An issue's checklist describes outcomes to reach, not code to write. An item that fails step 1 is dropped, and the PR says so. When writing issues, state the outcome ("Fly can tell when a machine is ready"), not the mechanism ("add `GET /healthz`").
@@ -61,7 +61,7 @@ Report what was run and what was not. Never claim a check that did not run.
 
 - `contracts/message.schema.json` is shared by hub and server. A change there needs tests on both sides in the same PR, and new examples in `contracts/examples/message/`.
 - Readings are identified by `(device, stream, seq)`. `stream` changes on reinstall; never key on `(device, seq)` alone.
-- MQTT: topic `overlander/v1/<device>/<source>`, QoS 1, the hub deletes from its outbox only after PUBACK.
+- Hub uplink: one WebSocket, channel `readings`, one `reading` push per envelope; the hub deletes from its outbox only after the server's reply (ADR 0004).
 
 ## Conventions
 
@@ -72,7 +72,7 @@ Report what was run and what was not. Never claim a check that did not run.
 - Requirement ids in issues and comments (`AD-01`, `TR-03`) refer to the private technical plan; the issue text has what you need.
 - Sources are read-only: no command that changes the car, the power station or the cameras (FD-01).
 - One supervised process per source in the hub; every source has a fake for tests (CD-05).
-- Prefer the existing library choices (Tortoise311, JSV, Exqlite, Wax, Oban when it lands). Ask before adding a dependency.
+- Prefer the existing library choices (Slipstream on the hub, JSV, Exqlite, Wax, Oban when it lands). Ask before adding a dependency.
 - A decision that changes architecture or a contract gets an ADR in `docs/adr/`.
 
 ## Environment notes

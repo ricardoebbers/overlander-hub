@@ -28,13 +28,11 @@ kill_timeout = "30s"
   # The Developer plan allows 20 connections; during a deploy the old machine,
   # the new one and the release command can all be connected.
   POOL_SIZE = "5"
-  # shortcut: no broker on Fly yet, the server runs without MQTT ingest until Mosquitto lands (#49)
-  MQTT_INGEST = "false"
 
 [http_service]
   internal_port = 8080
   force_https = true
-  # Always on: the trip autostart ticker and, later, the MQTT subscription
+  # Always on: the trip autostart ticker and the hub's WebSocket (ADR 0004)
   # need a running server.
   auto_stop_machines = "off"
   auto_start_machines = true

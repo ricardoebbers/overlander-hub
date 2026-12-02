@@ -38,7 +38,7 @@ The PR template's **Validation** section is mandatory. Which kind depends on the
 | The change… | Validation | How |
 | --- | --- | --- |
 | shows up in the browser | **Visual**: a Playwright journey covers it | Add or extend a test in `server/e2e/tests/`. Run `server/e2e/run.sh` locally (`npm ci` in `server/e2e` once). Call `flip.step("label")` at each state worth seeing. On the PR, the `e2e` job comments a main × this-PR table of screenshots and an animated flipbook per journey; link the ones that matter in the PR text. |
-| is backend only (MQTT, phone feed, schemas, hub) | **Contract**: hub and server agree on the same examples | Add valid and invalid examples to `contracts/examples/`; both apps' test suites load them. |
+| is backend only (hub uplink, phone feed, schemas, hub) | **Contract**: hub and server agree on the same examples | Add valid and invalid examples to `contracts/examples/`; both apps' test suites load them. |
 | touches both | both | |
 
 Screenshots and recordings are public: use made-up data only.

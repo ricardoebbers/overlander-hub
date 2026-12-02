@@ -71,7 +71,6 @@ defmodule Overlander.MixProject do
       {:jason, "~> 1.2"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
-      {:tortoise311, "~> 0.12"},
       {:jsv, "~> 0.28"},
       {:wax_, "~> 0.7.1"},
       {:tz, "~> 0.28"},

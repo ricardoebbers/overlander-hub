@@ -5,8 +5,8 @@ defmodule Hub do
   Sources (`Hub.Source`) are polled by `Hub.Source.Runner`s; every reading
   becomes a contract envelope (`Hub.Message`) with a durable per-device seq
   (`Hub.Seq`) and lands in the SQLite outbox (`Hub.Queue`). `Hub.Uplink`
-  drains the outbox in seq order to MQTT (`Hub.Publisher.Mqtt`), acking only
-  after PUBACK. `Hub.Health` tracks every source; `Hub.Heartbeat` reports the
+  drains the outbox in seq order to the server over a WebSocket
+  (`Hub.Publisher.Channel`), deleting only what the server acknowledged. `Hub.Health` tracks every source; `Hub.Heartbeat` reports the
   hub itself. See `Hub.Pipeline` for the supervision tree.
   """
 

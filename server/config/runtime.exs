@@ -60,18 +60,6 @@ if config_env() == :prod do
       URI.to_string(%URI{scheme: public_url.scheme, host: public_url.host, port: public_url.port}),
     rp_id: :auto
 
-  # Telemetry broker (Mosquitto on the Tailscale network, SG-02).
-  config :overlander, :mqtt_ingest, System.get_env("MQTT_INGEST", "true") == "true"
-
-  config :overlander, :mqtt,
-    host: String.to_charlist(System.get_env("MQTT_HOST", "localhost")),
-    port: String.to_integer(System.get_env("MQTT_PORT", "1883")),
-    client_id: System.get_env("MQTT_CLIENT_ID", "server"),
-    username: System.get_env("MQTT_USERNAME"),
-    password: System.get_env("MQTT_PASSWORD"),
-    # Fly private network names (*.internal) resolve to IPv6 only.
-    inet6: System.get_env("MQTT_IPV6") in ~w(true 1)
-
   database_url =
     System.get_env("DATABASE_URL") ||
       raise """

@@ -1,25 +1,24 @@
 defmodule Hub.Publisher.Memory do
   @moduledoc """
-  In-memory publisher for tests, demos and benchmarks: a fake broker.
+  In-memory publisher for tests, demos and benchmarks: a fake server.
 
-  `messages/0` keeps every `{topic, payload}` the "broker" received, in
-  arrival order, duplicates included. A message counts as received as soon
-  as it is published; only its PUBACK (the reply to `publish_async/3`) can
-  be delayed, held back, lost or failed. Test controls:
+  `envelopes/0` keeps every envelope the "server" received, in arrival
+  order, duplicates included. An envelope counts as received as soon as it
+  is published; only its ack (the reply to `publish_async/2`) can be
+  delayed, held back, lost or failed. Test controls:
 
-    * `set_down/1` - broker outage. While down, publishing returns
-      `{:error, :broker_down}`; going down also fails every PUBACK still
-      outstanding with `{:error, :broker_down}` (the connection dropped).
-    * `set_ack_delay/1` - every PUBACK arrives this many ms after its
-      publish (equal delays may still swap neighbours: a source of
-      out-of-order PUBACKs).
-    * `hold_acks/1` - while `true`, PUBACKs are kept back until
+    * `set_down/1` - server outage. While down, publishing returns
+      `{:error, :server_down}`; going down also fails every ack still
+      outstanding with `{:error, :server_down}` (the connection dropped).
+    * `set_ack_delay/1` - every ack arrives this many ms after its publish
+      (equal delays may still swap neighbours: a source of out-of-order
+      acks).
+    * `hold_acks/1` - while `true`, acks are kept back until
       `release_acks/1`; `held/0` lists the held seqs. Releasing in any
-      order gives out-of-order PUBACKs.
+      order gives out-of-order acks.
     * `lose_ack/1` - the next publish of each given seq is received but
-      its PUBACK never comes.
+      its ack never comes.
 
-  Seqs are read from the JSON payload, so these controls work on envelopes.
   The reply follows the `Hub.Publisher` contract:
   `{{Hub.Publisher.Memory, :memory}, ref, result}`.
   """
@@ -38,47 +37,38 @@ defmodule Hub.Publisher.Memory do
   end
 
   @impl Hub.Publisher
-  def publish(topic, payload, _opts), do: GenServer.call(__MODULE__, {:publish, topic, payload})
+  def publish_async(envelope, _opts), do: GenServer.call(__MODULE__, {:publish_async, envelope})
 
-  @impl Hub.Publisher
-  def publish_async(topic, payload, _opts) do
-    GenServer.call(__MODULE__, {:publish_async, topic, payload})
-  end
+  @doc "Received envelopes, oldest first, duplicates included."
+  @spec envelopes() :: [Hub.Message.t()]
+  def envelopes, do: GenServer.call(__MODULE__, :envelopes)
 
-  @doc "Received messages, oldest first, duplicates included."
-  @spec messages() :: [{String.t(), binary()}]
-  def messages, do: GenServer.call(__MODULE__, :messages)
-
-  @doc "Received payloads decoded as envelopes, oldest first."
-  @spec envelopes() :: [map()]
-  def envelopes, do: Enum.map(messages(), fn {_topic, payload} -> Jason.decode!(payload) end)
-
-  @doc "Simulates the broker going down (`true`) or coming back (`false`)."
+  @doc "Simulates the server going down (`true`) or coming back (`false`)."
   @spec set_down(boolean()) :: :ok
   def set_down(down?), do: GenServer.call(__MODULE__, {:set_down, down?})
 
-  @doc "Delays every later PUBACK by `ms` (0: answer at once)."
+  @doc "Delays every later ack by `ms` (0: answer at once)."
   @spec set_ack_delay(non_neg_integer()) :: :ok
   def set_ack_delay(ms) when is_integer(ms) and ms >= 0,
     do: GenServer.call(__MODULE__, {:set, :ack_delay, ms})
 
-  @doc "Holds PUBACKs back (`true`) until `release_acks/1`; `false` stops holding."
+  @doc "Holds acks back (`true`) until `release_acks/1`; `false` stops holding."
   @spec hold_acks(boolean()) :: :ok
   def hold_acks(hold?), do: GenServer.call(__MODULE__, {:set, :hold?, hold?})
 
-  @doc "Seqs whose PUBACK is held, in publish order."
+  @doc "Seqs whose ack is held, in publish order."
   @spec held() :: [non_neg_integer()]
   def held, do: GenServer.call(__MODULE__, :held)
 
-  @doc "Sends the held PUBACKs for `seqs` in the given order (`:all`: publish order)."
+  @doc "Sends the held acks for `seqs` in the given order (`:all`: publish order)."
   @spec release_acks([non_neg_integer()] | :all) :: :ok
   def release_acks(seqs), do: GenServer.call(__MODULE__, {:release, seqs})
 
-  @doc "The next publish of each of `seqs` is received but never PUBACKed."
+  @doc "The next publish of each of `seqs` is received but never acked."
   @spec lose_ack(non_neg_integer() | [non_neg_integer()]) :: :ok
   def lose_ack(seqs), do: GenServer.call(__MODULE__, {:lose_ack, List.wrap(seqs)})
 
-  @doc "Forgets received messages."
+  @doc "Forgets received envelopes."
   @spec clear() :: :ok
   def clear, do: GenServer.call(__MODULE__, :clear)
 
@@ -89,31 +79,25 @@ defmodule Hub.Publisher.Memory do
     {:ok,
      %{
        down?: false,
-       messages: [],
+       envelopes: [],
        ack_delay: 0,
        hold?: false,
        # [{seq, pid, ref}], newest first
        held: [],
        lose: MapSet.new(),
-       # ref => pid, for PUBACKs on a delay timer
+       # ref => pid, for acks on a delay timer
        delayed: %{}
      }}
   end
 
   @impl GenServer
-  def handle_call({:publish, _topic, _payload}, _from, %{down?: true} = s),
-    do: {:reply, {:error, :broker_down}, s}
+  def handle_call({:publish_async, _envelope}, _from, %{down?: true} = s),
+    do: {:reply, {:error, :server_down}, s}
 
-  def handle_call({:publish, topic, payload}, _from, s),
-    do: {:reply, :ok, receive_message(s, topic, payload)}
-
-  def handle_call({:publish_async, _topic, _payload}, _from, %{down?: true} = s),
-    do: {:reply, {:error, :broker_down}, s}
-
-  def handle_call({:publish_async, topic, payload}, {pid, _}, s) do
+  def handle_call({:publish_async, envelope}, {pid, _}, s) do
     ref = make_ref()
-    s = receive_message(s, topic, payload)
-    seq = seq_of(payload)
+    s = %{s | envelopes: [envelope | s.envelopes]}
+    seq = envelope["seq"]
 
     s =
       cond do
@@ -126,11 +110,11 @@ defmodule Hub.Publisher.Memory do
     {:reply, {:ok, ref}, s}
   end
 
-  def handle_call(:messages, _from, s), do: {:reply, Enum.reverse(s.messages), s}
+  def handle_call(:envelopes, _from, s), do: {:reply, Enum.reverse(s.envelopes), s}
 
   def handle_call({:set_down, true}, _from, s) do
-    s = Enum.reduce(s.held, s, fn {_seq, pid, ref}, s -> reply(pid, ref, broker_down(), s) end)
-    s = Enum.reduce(s.delayed, s, fn {ref, pid}, s -> reply(pid, ref, broker_down(), s) end)
+    s = Enum.reduce(s.held, s, fn {_seq, pid, ref}, s -> reply(pid, ref, server_down(), s) end)
+    s = Enum.reduce(s.delayed, s, fn {ref, pid}, s -> reply(pid, ref, server_down(), s) end)
     {:reply, :ok, %{s | down?: true, held: [], delayed: %{}}}
   end
 
@@ -160,7 +144,7 @@ defmodule Hub.Publisher.Memory do
   def handle_call({:lose_ack, seqs}, _from, s),
     do: {:reply, :ok, %{s | lose: MapSet.union(s.lose, MapSet.new(seqs))}}
 
-  def handle_call(:clear, _from, s), do: {:reply, :ok, %{s | messages: []}}
+  def handle_call(:clear, _from, s), do: {:reply, :ok, %{s | envelopes: []}}
 
   @impl GenServer
   def handle_info({:delayed_ack, ref}, s) do
@@ -169,8 +153,6 @@ defmodule Hub.Publisher.Memory do
       {pid, delayed} -> {:noreply, reply(pid, ref, :ok, %{s | delayed: delayed})}
     end
   end
-
-  defp receive_message(s, topic, payload), do: %{s | messages: [{topic, payload} | s.messages]}
 
   defp delay_ack(s, pid, ref) do
     Process.send_after(self(), {:delayed_ack, ref}, s.ack_delay)
@@ -182,12 +164,5 @@ defmodule Hub.Publisher.Memory do
     s
   end
 
-  defp broker_down, do: {:error, :broker_down}
-
-  defp seq_of(payload) do
-    case Jason.decode(payload) do
-      {:ok, %{"seq" => seq}} -> seq
-      _ -> nil
-    end
-  end
+  defp server_down, do: {:error, :server_down}
 end

@@ -18,16 +18,15 @@ defmodule Overlander.Contracts.ExamplesTest do
 
     test "#{kind}: #{Path.basename(file, ".json")}" do
       envelope = @file_path |> File.read!() |> JSON.decode!()
-      topic = "overlander/v1/#{envelope["device"]}/#{envelope["source"]}"
 
       case @kind do
         "valid" ->
           assert {:ok, _} = Message.validate(envelope)
-          assert {:ok, :inserted, _} = Telemetry.ingest_mqtt(topic, JSON.encode!(envelope))
+          assert {:ok, :inserted, _} = Telemetry.ingest(envelope)
 
         "invalid" ->
           assert {:error, _} = Message.validate(envelope)
-          assert {:error, _} = Telemetry.ingest_mqtt(topic, JSON.encode!(envelope))
+          assert {:error, _} = Telemetry.ingest(envelope)
       end
     end
   end

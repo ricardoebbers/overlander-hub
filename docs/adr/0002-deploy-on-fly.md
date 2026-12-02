@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 ## Status
 
-Accepted; the secrets part is superseded by [ADR 0003](0003-secrets-in-a-password-manager.md). Facts about Fly.io were checked against its docs on 2026-12-02 (see below); only video on Fly is still open (#47).
+Accepted; the secrets part is superseded by [ADR 0003](0003-secrets-in-a-password-manager.md), and the Mosquitto app and Tailscale for telemetry by [ADR 0004](0004-hub-uplink-over-websocket.md) (the hub sends readings to the Phoenix app over a WebSocket). Facts about Fly.io were checked against its docs on 2026-12-02 (see below); only video on Fly is still open (#47).
 
 ## Context
 

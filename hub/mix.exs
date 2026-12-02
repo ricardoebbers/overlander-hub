@@ -12,8 +12,7 @@ defmodule Hub.MixProject do
       dialyzer: [
         plt_add_apps: [:mix, :ex_unit],
         plt_local_path: "priv/plts",
-        plt_core_path: "priv/plts",
-        ignore_warnings: ".dialyzer_ignore.exs"
+        plt_core_path: "priv/plts"
       ]
     ]
   end
@@ -32,7 +31,7 @@ defmodule Hub.MixProject do
     [
       {:jason, "~> 1.4"},
       {:exqlite, "~> 0.43.0"},
-      {:tortoise311, "~> 0.12.3"},
+      {:slipstream, "~> 1.3"},
       {:jsv, "~> 0.28.2"},
       {:stream_data, "~> 1.4", only: :test},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},

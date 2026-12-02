@@ -2,7 +2,7 @@ defmodule Hub.Queue do
   @moduledoc """
   Durable outbox in SQLite (`Hub.Store`). Every envelope goes in here first;
   `Hub.Uplink` takes them out in seq order and acks each one only after the
-  broker confirmed it. Nothing is lost on restart: a row is deleted only by
+  server confirmed it. Nothing is lost on restart: a row is deleted only by
   `ack/1`.
 
   `push/1` is the normal entry point: it allocates the next seq for the
@@ -11,6 +11,11 @@ defmodule Hub.Queue do
   """
 
   alias Hub.{Message, Seq, Store}
+
+  # The server closes the WebSocket on a frame over 64 KB, so a bigger
+  # envelope could never be delivered and would block everything behind it.
+  # 60,000 bytes leaves room for the channel's framing around the payload.
+  @max_envelope_bytes 60_000
 
   @doc """
   Stamps a reading with the next seq for its device and enqueues it.
@@ -98,8 +103,15 @@ defmodule Hub.Queue do
 
   defp validate(envelope) do
     case Message.validate(envelope) do
-      {:ok, _} = ok -> ok
+      {:ok, envelope} -> check_size(envelope)
       {:error, errors} -> {:error, {:invalid, errors}}
+    end
+  end
+
+  defp check_size(envelope) do
+    case envelope |> Message.encode!() |> byte_size() do
+      size when size > @max_envelope_bytes -> {:error, {:too_large, size}}
+      _size -> {:ok, envelope}
     end
   end
 

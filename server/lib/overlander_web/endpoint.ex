@@ -11,6 +11,13 @@ defmodule OverlanderWeb.Endpoint do
     same_site: "Lax"
   ]
 
+  # The hub's readings (ADR 0004). Readings are a few hundred bytes; 64 KB is
+  # far above any of them and keeps one frame from costing much memory.
+  socket "/hub", OverlanderWeb.HubSocket,
+    auth_token: true,
+    websocket: [max_frame_size: 64_000],
+    longpoll: false
+
   socket "/live", Phoenix.LiveView.Socket,
     websocket: [connect_info: [session: @session_options]],
     longpoll: [connect_info: [session: @session_options]]

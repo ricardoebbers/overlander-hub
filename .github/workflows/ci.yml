@@ -152,7 +152,6 @@ jobs:
             -e "SECRET_KEY_BASE=$key"
             -e PHX_HOST=overlander.example.org
             -e PORT=4000
-            -e MQTT_INGEST=false
           )
           docker run --rm --network host "${run_env[@]}" overlander-server:ci /app/bin/migrate
           docker run -d --name server --network host "${run_env[@]}" overlander-server:ci
@@ -162,6 +161,10 @@ jobs:
           host='Host: overlander.example.org'
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "$host" -H 'X-Forwarded-Proto: https' http://localhost:4000/sign-in)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "$host" http://localhost:4000/sign-in)" = 301
+          # The hub's socket gets past force_ssl and refuses an upgrade without a token.
+          ws=(-H "$host" -H 'X-Forwarded-Proto: https' -H 'Connection: Upgrade' -H 'Upgrade: websocket'
+            -H 'Sec-WebSocket-Version: 13' -H "Sec-WebSocket-Key: $(openssl rand -base64 16)")
+          test "$(curl -s -o /dev/null -w '%{http_code}' "${ws[@]}" http://localhost:4000/hub/websocket)" = 403
       - name: server log
         if: always()
         run: docker logs server || true
