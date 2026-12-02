@@ -15,7 +15,7 @@ msgstr ""
 msgid "%d/%m"
 msgstr "%m/%d"
 
-#: lib/overlander_web/live/health_live.ex:88
+#: lib/overlander_web/live/health_live.ex:74
 #: lib/overlander_web/live/people_live.ex:189
 msgid "%d/%m %H:%M"
 msgstr "%m/%d %H:%M"
@@ -27,6 +27,10 @@ msgstr "%m/%d/%Y"
 
 #: lib/overlander_web/live/people_live.ex:129
 msgid "30 min behind"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:113
+msgid "A JSON file exported from a trip page becomes a new trip. If anything in the file is wrong, nothing is imported."
 msgstr ""
 
 #: lib/overlander_web/live/people_live.ex:250
@@ -66,15 +70,15 @@ msgstr ""
 msgid "Border"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:194
+#: lib/overlander_web/live/health_live.ex:147
 msgid "Cabin camera"
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex:208
 #: lib/overlander_web/live/people_live.ex:194
 #: lib/overlander_web/live/people_live.ex:273
-#: lib/overlander_web/live/trip_live/show.ex:257
-#: lib/overlander_web/live/trip_live/show.ex:491
+#: lib/overlander_web/live/trip_live/show.ex:253
+#: lib/overlander_web/live/trip_live/show.ex:473
 msgid "Cancel"
 msgstr ""
 
@@ -82,15 +86,15 @@ msgstr ""
 msgid "Cancelled or no answer. Try again."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:195
+#: lib/overlander_web/live/health_live.ex:148
 msgid "Car (OBD)"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:192
+#: lib/overlander_web/live/health_live.ex:145
 msgid "Car hub"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:253
+#: lib/overlander_web/live/trip_live/show.ex:249
 msgid "Changing the departure date recalculates the date of every day."
 msgstr ""
 
@@ -106,11 +110,19 @@ msgstr ""
 msgid "Check the name and try again."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/index.ex:73
+msgid "Choose a .json file."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:74
+msgid "Choose one file."
+msgstr ""
+
 #: lib/overlander_web/live/people_live.ex:124
 msgid "City only"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:478
+#: lib/overlander_web/live/trip_live/show.ex:460
 msgid "Coordinates (lat, lon)"
 msgstr ""
 
@@ -134,7 +146,7 @@ msgstr ""
 msgid "Create passkey"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:106
+#: lib/overlander_web/live/trip_live/index.ex:60
 msgid "Create trip"
 msgstr ""
 
@@ -142,7 +154,7 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:409
+#: lib/overlander_web/live/trip_live/show.ex:391
 msgid "Day"
 msgstr ""
 
@@ -154,12 +166,12 @@ msgstr ""
 msgid "Day %{n} · %{weekday} %{date}"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:283
+#: lib/overlander_web/live/trip_live/show.ex:279
 msgid "Day title"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:97
-#: lib/overlander_web/live/trip_live/show.ex:248
+#: lib/overlander_web/live/trip_live/index.ex:51
+#: lib/overlander_web/live/trip_live/show.ex:244
 msgid "Departure date"
 msgstr ""
 
@@ -167,8 +179,8 @@ msgstr ""
 msgid "Departure date to be decided"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:98
-#: lib/overlander_web/live/trip_live/show.ex:249
+#: lib/overlander_web/live/trip_live/index.ex:52
+#: lib/overlander_web/live/trip_live/show.ex:245
 msgid "Departure time"
 msgstr ""
 
@@ -181,11 +193,11 @@ msgid "Device name"
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex:171
-#: lib/overlander_web/live/trip_live/show.ex:449
+#: lib/overlander_web/live/trip_live/show.ex:431
 msgid "Edit"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:212
+#: lib/overlander_web/live/trip_live/show.ex:211
 msgid "Edit trip"
 msgstr ""
 
@@ -193,11 +205,19 @@ msgstr ""
 msgid "Exact position"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:231
+#: lib/overlander_web/live/trip_live/show.ex:215
+msgid "Export (JSON)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:55
+msgid "Find a place or address"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:227
 msgid "Finish the trip?"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:234
+#: lib/overlander_web/live/trip_live/show.ex:230
 msgid "Finish trip"
 msgstr ""
 
@@ -214,7 +234,7 @@ msgid "Fuel"
 msgstr ""
 
 #: lib/overlander_web/components/layouts.ex:46
-#: lib/overlander_web/live/health_live.ex:31
+#: lib/overlander_web/live/health_live.ex:28
 msgid "Health"
 msgstr ""
 
@@ -224,6 +244,14 @@ msgstr ""
 
 #: lib/overlander_web/live/home_live.ex:8
 msgid "Home"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:137
+msgid "Import"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:111
+msgid "Import a trip"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex:9
@@ -243,12 +271,12 @@ msgstr ""
 msgid "Invite"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:404
+#: lib/overlander_web/live/trip_live/show.ex:386
 msgid "Leg"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:316
-#: lib/overlander_web/live/trip_live/show.ex:393
+#: lib/overlander_web/live/trip_live/show.ex:312
+#: lib/overlander_web/live/trip_live/show.ex:375
 msgid "Leg name"
 msgstr ""
 
@@ -276,15 +304,19 @@ msgstr ""
 msgid "Lodging"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:196
+#: lib/overlander_web/live/trip_live/stop_picker.ex:104
+msgid "Map: tap or click to place the stop, drag the marker to move it."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:149
 msgid "Motion sensor"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:438
+#: lib/overlander_web/live/trip_live/show.ex:420
 msgid "Move down"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:427
+#: lib/overlander_web/live/trip_live/show.ex:409
 msgid "Move up"
 msgstr ""
 
@@ -294,8 +326,8 @@ msgid "My account"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex:108
-#: lib/overlander_web/live/trip_live/index.ex:95
-#: lib/overlander_web/live/trip_live/show.ex:246
+#: lib/overlander_web/live/trip_live/index.ex:49
+#: lib/overlander_web/live/trip_live/show.ex:242
 msgid "Name"
 msgstr ""
 
@@ -319,7 +351,7 @@ msgstr ""
 msgid "New device: %{name}"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:93
+#: lib/overlander_web/live/trip_live/index.ex:47
 msgid "New trip"
 msgstr ""
 
@@ -327,13 +359,17 @@ msgstr ""
 msgid "No name"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:90
+#: lib/overlander_web/live/trip_live/stop_picker.ex:107
+msgid "No places found. Try other words or type the coordinates."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:44
 msgid "No trips yet."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:284
-#: lib/overlander_web/live/trip_live/show.ex:317
-#: lib/overlander_web/live/trip_live/show.ex:483
+#: lib/overlander_web/live/trip_live/show.ex:280
+#: lib/overlander_web/live/trip_live/show.ex:313
+#: lib/overlander_web/live/trip_live/show.ex:465
 msgid "Notes"
 msgstr ""
 
@@ -341,7 +377,7 @@ msgstr ""
 msgid "Open invites"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:193
+#: lib/overlander_web/live/health_live.ex:146
 msgid "Outside cameras"
 msgstr ""
 
@@ -385,7 +421,7 @@ msgstr ""
 
 #: lib/overlander_web/live/account_live.ex:149
 #: lib/overlander_web/live/people_live.ex:241
-#: lib/overlander_web/live/trip_live/show.ex:458
+#: lib/overlander_web/live/trip_live/show.ex:440
 msgid "Remove"
 msgstr ""
 
@@ -397,7 +433,7 @@ msgstr ""
 msgid "Remove this passkey?"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:455
+#: lib/overlander_web/live/trip_live/show.ex:437
 msgid "Remove? Everything inside goes too."
 msgstr ""
 
@@ -409,9 +445,26 @@ msgstr ""
 #: lib/overlander_web/live/account_live.ex:126
 #: lib/overlander_web/live/alerts_live.ex:206
 #: lib/overlander_web/live/people_live.ex:272
-#: lib/overlander_web/live/trip_live/show.ex:256
-#: lib/overlander_web/live/trip_live/show.ex:490
+#: lib/overlander_web/live/trip_live/show.ex:252
+#: lib/overlander_web/live/trip_live/show.ex:472
 msgid "Save"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:61
+msgid "Search"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:85
+msgid "Search by Nominatim, data © OpenStreetMap contributors."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:111
+msgid "Search is unavailable right now. Try again or type the coordinates."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:60
+#: lib/overlander_web/live/trip_live/stop_picker.ex:106
+msgid "Searching…"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex:18
@@ -436,7 +489,7 @@ msgstr ""
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:94
+#: lib/overlander_web/live/health_live.ex:80
 #: lib/overlander_web/live/home_live.ex:20
 msgid "Source health"
 msgstr ""
@@ -453,19 +506,19 @@ msgstr ""
 msgid "Start again with the button."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:222
+#: lib/overlander_web/live/trip_live/show.ex:218
 msgid "Start the trip now? Road alerts become active."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:225
+#: lib/overlander_web/live/trip_live/show.ex:221
 msgid "Start trip"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:382
+#: lib/overlander_web/live/trip_live/show.ex:364
 msgid "Stop"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:468
+#: lib/overlander_web/live/trip_live/show.ex:450
 msgid "Stop name"
 msgstr ""
 
@@ -489,15 +542,27 @@ msgstr ""
 msgid "The dashboard address does not match. Use the original link."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:102
+#: lib/overlander_web/live/trip_live/index.ex:56
 msgid "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:72
+msgid "The file is larger than 2 MB."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:63
+msgid "The file is not valid JSON."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:146
+msgid "The file was not imported. Nothing was changed."
 msgstr ""
 
 #: lib/overlander_web/controllers/session_controller.ex:14
 msgid "The sign-in link expired. Try again."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:64
+#: lib/overlander_web/live/trip_live/show.ex:63
 msgid "The trip already changed state."
 msgstr ""
 
@@ -529,25 +594,37 @@ msgstr ""
 msgid "This passkey does not belong to this dashboard."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:99
-#: lib/overlander_web/live/trip_live/show.ex:250
+#: lib/overlander_web/live/trip_live/index.ex:53
+#: lib/overlander_web/live/trip_live/show.ex:246
 msgid "Time zone at the origin"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:26
+#: lib/overlander_web/live/trip_live/index.ex:126
+msgid "Trip file (JSON)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:34
+msgid "Trip imported."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:25
 msgid "Trip not found."
 msgstr ""
 
 #: lib/overlander_web/components/layouts.ex:52
 #: lib/overlander_web/live/home_live.ex:19
 #: lib/overlander_web/live/trip_live/index.ex:13
-#: lib/overlander_web/live/trip_live/index.ex:81
-#: lib/overlander_web/live/trip_live/show.ex:203
+#: lib/overlander_web/live/trip_live/index.ex:35
+#: lib/overlander_web/live/trip_live/show.ex:202
 msgid "Trips"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:473
+#: lib/overlander_web/live/trip_live/show.ex:455
 msgid "Type"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:108
+msgid "Type at least 3 characters."
 msgstr ""
 
 #: lib/overlander_web/live/invite_live.ex:35
@@ -606,7 +683,7 @@ msgstr ""
 msgid "expires %{when} UTC"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:333
+#: lib/overlander_web/live/trip_live/show.ex:329
 msgid "map"
 msgstr ""
 
@@ -614,19 +691,19 @@ msgstr ""
 msgid "never used"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:268
+#: lib/overlander_web/live/health_live.ex:156
 msgid "no data"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:277
+#: lib/overlander_web/live/health_live.ex:165
 msgid "seen %{n} h ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:274
+#: lib/overlander_web/live/health_live.ex:162
 msgid "seen %{n} min ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:271
+#: lib/overlander_web/live/health_live.ex:159
 msgid "seen %{n} s ago"
 msgstr ""
 
@@ -689,43 +766,43 @@ msgstr ""
 msgid "Unknown language."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:199
+#: lib/overlander_web/live/health_live.ex:152
 msgid "Phone"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:198
+#: lib/overlander_web/live/health_live.ex:151
 msgid "Power station"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:197
+#: lib/overlander_web/live/health_live.ex:150
 msgid "Starlink"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:153
+#: lib/overlander_web/live/health_live.ex:106
 msgid "Ingest tokens"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:183
+#: lib/overlander_web/live/health_live.ex:136
 msgid "Revoke"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:179
+#: lib/overlander_web/live/health_live.ex:132
 msgid "Revoke %{name}? Readings sent with it will be refused."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:166
+#: lib/overlander_web/live/health_live.ex:119
 msgid "created %{when} UTC"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:167
+#: lib/overlander_web/live/health_live.ex:120
 msgid "last used %{when} UTC"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:172
+#: lib/overlander_web/live/health_live.ex:125
 msgid "revoked %{when} UTC"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:168
+#: lib/overlander_web/live/health_live.ex:121
 msgid "not used yet"
 msgstr ""
 
@@ -804,7 +881,6 @@ msgid "No open alerts."
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex:162
-#: lib/overlander_web/live/health_live.ex:227
 msgid "Off"
 msgstr ""
 
@@ -821,7 +897,6 @@ msgid "Open alerts"
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex:230
-#: lib/overlander_web/live/health_live.ex:231
 msgid "Parked"
 msgstr ""
 
@@ -863,83 +938,6 @@ msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex:126
 msgid "marked as fine"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:58
-msgid "Find a place or address"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:107
-msgid "Map: tap or click to place the stop, drag the marker to move it."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:112
-msgid "No places found. Try other words or type the coordinates."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:64
-msgid "Search"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:88
-msgid "Search by Nominatim, data © OpenStreetMap contributors."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:117
-msgid "Search is unavailable right now. Try again or type the coordinates."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:63
-#: lib/overlander_web/live/trip_live/stop_picker.ex:109
-msgid "Searching…"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:114
-msgid "Type at least 3 characters."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:113
-msgid "A JSON file exported from a trip page becomes a new trip. If anything in the file is wrong, nothing is imported."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:73
-msgid "Choose a .json file."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:74
-msgid "Choose one file."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:216
-msgid "Export (JSON)"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:137
-msgid "Import"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:111
-msgid "Import a trip"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:72
-msgid "The file is larger than 2 MB."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:63
-msgid "The file is not valid JSON."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:146
-msgid "The file was not imported. Nothing was changed."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:126
-msgid "Trip file (JSON)"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:34
-msgid "Trip imported."
 msgstr ""
 
 #: lib/overlander_web/live/health_live.ex:232
