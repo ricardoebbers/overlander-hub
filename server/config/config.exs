@@ -1,0 +1,82 @@
+# This file is responsible for configuring your application
+# and its dependencies with the aid of the Config module.
+#
+# This configuration file is loaded before any dependency and
+# is restricted to this project.
+
+# General application configuration
+import Config
+
+config :overlander,
+  ecto_repos: [Overlander.Repo],
+  generators: [timestamp_type: :utc_datetime]
+
+# Configure the endpoint
+config :overlander, OverlanderWeb.Endpoint,
+  url: [host: "localhost"],
+  adapter: Bandit.PhoenixAdapter,
+  render_errors: [
+    formats: [html: OverlanderWeb.ErrorHTML, json: OverlanderWeb.ErrorJSON],
+    layout: false
+  ],
+  pubsub_server: Overlander.PubSub,
+  live_view: [signing_salt: "jQDtIVPS"]
+
+# Configure LiveView
+config :phoenix_live_view,
+  # the attribute set on all root tags. Used for Phoenix.LiveView.ColocatedCSS.
+  root_tag_attribute: "phx-r"
+
+# Configure esbuild (the version is required)
+config :esbuild,
+  version: "0.25.4",
+  overlander: [
+    args:
+      ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
+    cd: Path.expand("../assets", __DIR__),
+    env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
+  ]
+
+# Configure tailwind (the version is required)
+config :tailwind,
+  version: "4.3.3",
+  overlander: [
+    args: ~w(
+      --input=assets/css/app.css
+      --output=priv/static/assets/css/app.css
+    ),
+    cd: Path.expand("..", __DIR__),
+    env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
+  ]
+
+# MQTT broker the server subscribes to for hub telemetry (contracts/README.md).
+config :overlander, :mqtt_ingest, false
+
+config :overlander, :mqtt,
+  host: ~c"localhost",
+  port: 1883,
+  client_id: "server-dev"
+
+# How long each source may stay silent before its health tile turns stale.
+config :overlander, :health_stale_after_seconds, %{
+  "hub" => 90,
+  "starlink" => 30,
+  "bluetti" => 90,
+  "obd" => 10,
+  "imu" => 10,
+  "iphone" => 300,
+  "im4c" => 60,
+  "dashcam" => 900
+}
+
+# Configure Elixir's Logger
+config :logger, :default_formatter,
+  format: "$time $metadata[$level] $message\n",
+  metadata: [:request_id]
+
+# Use Jason for JSON parsing in Phoenix
+config :phoenix, :json_library, Jason
+
+# Import environment specific config. This must remain at the bottom
+# of this file so it overrides the configuration defined above.
+import_config "#{config_env()}.exs"

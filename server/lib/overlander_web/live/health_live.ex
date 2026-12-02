@@ -1,0 +1,82 @@
+defmodule OverlanderWeb.HealthLive do
+  @moduledoc """
+  Health board: one tile per source with its main value and the age of its
+  last reading. Updates on every new reading and re-ages tiles every few seconds.
+  """
+  use OverlanderWeb, :live_view
+
+  alias Overlander.Health
+  alias Overlander.Telemetry
+
+  @reage_every_ms 5_000
+
+  @source_labels %{
+    "hub" => "Centro do carro",
+    "dashcam" => "Câmeras externas",
+    "im4c" => "Câmera da cabine",
+    "starlink" => "Starlink",
+    "bluetti" => "Bluetti",
+    "obd" => "Carro (OBD)",
+    "imu" => "Sensor de aceleração",
+    "iphone" => "iPhone"
+  }
+
+  @impl true
+  def mount(_params, _session, socket) do
+    if connected?(socket) do
+      Telemetry.subscribe()
+      :timer.send_interval(@reage_every_ms, :reage)
+    end
+
+    {:ok, socket |> assign(:page_title, "Saúde") |> refresh()}
+  end
+
+  @impl true
+  def handle_info({:reading, _reading}, socket), do: {:noreply, refresh(socket)}
+  def handle_info(:reage, socket), do: {:noreply, refresh(socket)}
+
+  defp refresh(socket), do: assign(socket, :tiles, Health.snapshot())
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash}>
+      <h1 class="text-xl font-semibold mb-4">Saúde das fontes</h1>
+      <ul id="health-tiles" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <li
+          :for={tile <- @tiles}
+          id={"tile-#{tile.source}"}
+          data-status={tile.status}
+          class={[
+            "rounded-lg border p-3",
+            tile.status == :fresh && "border-emerald-500/60",
+            tile.status != :fresh && "border-zinc-300 text-zinc-400"
+          ]}
+        >
+          <div class="flex items-center gap-2">
+            <span class={[
+              "inline-block size-2.5 rounded-full",
+              tile.status == :fresh && "bg-emerald-500",
+              tile.status != :fresh && "bg-zinc-400"
+            ]} />
+            <span class="font-medium">{label(tile.source)}</span>
+          </div>
+          <p class="mt-2 text-2xl tabular-nums">{tile.headline || "—"}</p>
+          <p class="mt-1 text-sm">{age_text(tile)}</p>
+        </li>
+      </ul>
+    </Layouts.app>
+    """
+  end
+
+  defp label(source), do: Map.get(@source_labels, source, source)
+
+  @doc false
+  def age_text(%Health.Tile{status: :never}), do: "sem dados"
+  def age_text(%Health.Tile{age_seconds: secs}) when secs < 60, do: "visto há #{secs} s"
+
+  def age_text(%Health.Tile{age_seconds: secs}) when secs < 3600,
+    do: "visto há #{div(secs, 60)} min"
+
+  def age_text(%Health.Tile{age_seconds: secs}), do: "visto há #{div(secs, 3600)} h"
+end
