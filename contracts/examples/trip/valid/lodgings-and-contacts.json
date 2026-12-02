@@ -1,0 +1,40 @@
+{
+  "schema_version": "0.2.0",
+  "trip": {
+    "name": "Viagem teste com hospedagens",
+    "departure_date": "2026-05-10",
+    "departure_time": "07:30:00",
+    "time_zone": "Etc/UTC",
+    "state": "planned",
+    "days": [
+      {
+        "index": 1,
+        "legs": [],
+        "lodging": {
+          "name": "Pousada Teste",
+          "location": { "lat": -30.5, "lon": -20.25 },
+          "nights": 2,
+          "check_in": "14:00:00",
+          "check_out": "11:00",
+          "address": "Rua Inventada, 1",
+          "phone": "+00 (00) 0000-0000",
+          "booking_url": "https://reservas.example.com/teste",
+          "pet_policy": "Aceita cão de porte médio.",
+          "parking": "Coberto"
+        }
+      },
+      { "index": 2, "legs": [] },
+      {
+        "index": 3,
+        "title": "Fronteira",
+        "is_border_day": true,
+        "legs": [],
+        "lodging": { "name": "Hotel Teste", "location": { "lat": -31, "lon": -21 } }
+      }
+    ],
+    "contacts": [
+      { "name": "Seguradora Teste", "category": "insurer", "phone": "+00 0000 0000" },
+      { "name": "Pessoa Teste", "category": "vet", "country": "Paisinventado", "city": "Cidade Teste", "notes": "Atende fim de semana." }
+    ]
+  }
+}

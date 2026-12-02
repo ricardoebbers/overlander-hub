@@ -47,9 +47,9 @@ defmodule Overlander.Trips.Stop do
     )
   end
 
-  @doc "The \"lat, lon\" text for a stored stop."
-  @spec coordinates_text(t()) :: String.t()
-  def coordinates_text(%__MODULE__{lat: lat, lon: lon}) when is_float(lat) and is_float(lon),
+  @doc "The \"lat, lon\" text for a stored stop or lodging."
+  @spec coordinates_text(map()) :: String.t()
+  def coordinates_text(%{lat: lat, lon: lon}) when is_float(lat) and is_float(lon),
     do: "#{lat}, #{lon}"
 
   def coordinates_text(_stop), do: ""
@@ -72,7 +72,8 @@ defmodule Overlander.Trips.Stop do
 
   def parse_coordinates(_), do: :error
 
-  defp put_coordinates(changeset) do
+  @doc "Turns a `:coordinates` change into `:lat` and `:lon`, or an error on it."
+  def put_coordinates(changeset) do
     case fetch_change(changeset, :coordinates) do
       {:ok, text} ->
         case parse_coordinates(text) do

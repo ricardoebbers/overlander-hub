@@ -132,16 +132,145 @@ defmodule OverlanderWeb.TripLiveTest do
     refute has_element?(view, "#day-#{day.id}")
   end
 
+  test "marks a border day and books a stay; an overlap is refused, then shown after a move", %{
+    conn: conn,
+    scope: scope
+  } do
+    trip = trip_fixture(scope, %{departure_date: ~D[2026-05-10]})
+    for t <- ~w(A B C), do: {:ok, _} = Trips.add_day(scope, trip, %{title: t})
+    [a, b, c] = Trips.get_trip(scope, trip.id).days
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    view |> element("#actions-day-#{c.id} button", "Editar") |> render_click()
+    view |> form("#edit-day-#{c.id}", day: %{is_border_day: "true"}) |> render_submit()
+    assert has_element?(view, "#border-day-#{c.id}", "Dia de fronteira")
+    refute has_element?(view, "#border-day-#{a.id}")
+
+    view |> element("#show-add-lodging-#{a.id}") |> render_click()
+    assert has_element?(view, "#picker-add-lodging-#{a.id}-map")
+
+    view
+    |> form("#add-lodging-#{a.id}",
+      lodging: %{
+        name: "Pousada Teste",
+        coordinates: "-30.5, -20.25",
+        nights: "2",
+        check_in: "14:00",
+        phone: "+00 (00) 0000-0000",
+        booking_url: "https://reservas.example.com/teste"
+      }
+    )
+    |> render_submit()
+
+    assert has_element?(
+             view,
+             "#day-#{a.id}",
+             "2 noites, check-out Dia 3 · ter 12/05 · check-in a partir das 14:00"
+           )
+
+    assert has_element?(view, ~s(#day-#{a.id} a[href="tel:+000000000000"]))
+    assert has_element?(view, ~s(#day-#{a.id} a[href="https://reservas.example.com/teste"]))
+    refute has_element?(view, "#show-add-lodging-#{a.id}")
+
+    view |> element("#show-add-lodging-#{b.id}") |> render_click()
+
+    html =
+      view
+      |> form("#add-lodging-#{b.id}",
+        lodging: %{name: "Hotel Teste", coordinates: "-31, -21", booking_url: "javascript:x"}
+      )
+      |> render_submit()
+
+    assert html =~ "deve ser um link começando com https:// ou http://"
+    assert html =~ "divide noites com a hospedagem que começa no dia 1"
+
+    view |> element("#add-lodging-#{b.id} button", "Cancelar") |> render_click()
+    view |> element("#show-add-lodging-#{c.id}") |> render_click()
+
+    view
+    |> form("#add-lodging-#{c.id}", lodging: %{name: "Hotel Teste", coordinates: "-31, -21"})
+    |> render_submit()
+
+    refute has_element?(view, "#lodging-overlap-#{c.id}")
+
+    # Day C moves up to day 2, inside the two nights booked on day 1.
+    view |> element("#actions-day-#{c.id} button[aria-label='Mover para cima']") |> render_click()
+
+    assert has_element?(
+             view,
+             "#lodging-overlap-#{c.id}",
+             "Divide uma noite com a hospedagem que começa no dia 1"
+           )
+
+    [%{lodging: lodging} | _] = Trips.get_trip(scope, trip.id).days
+    view |> element("#actions-lodging-#{lodging.id} button", "Remover") |> render_click()
+    refute has_element?(view, "#lodging-#{lodging.id}")
+    refute has_element?(view, "#lodging-overlap-#{c.id}")
+  end
+
+  test "keeps the trip's contacts", %{conn: conn, scope: scope} do
+    trip = trip_fixture(scope)
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    assert has_element?(view, "#contacts", "Nenhum contato ainda")
+    view |> element("#show-add-contact") |> render_click()
+
+    html =
+      view
+      |> form("#add-contact", contact: %{name: "Pessoa Teste", category: "vet", phone: "ligar"})
+      |> render_submit()
+
+    assert html =~ "use só dígitos, espaços e + ( ) - ."
+
+    view
+    |> form("#add-contact",
+      contact: %{name: "Pessoa Teste", category: "vet", phone: "+00 0000", city: "Cidade Teste"}
+    )
+    |> render_submit()
+
+    [contact] = Trips.get_trip(scope, trip.id).contacts
+    assert has_element?(view, "#contact-#{contact.id}", "Veterinário")
+    assert has_element?(view, "#contact-#{contact.id}", "Cidade Teste")
+    assert has_element?(view, ~s(#contact-#{contact.id} a[href="tel:+000000"]))
+
+    refute has_element?(
+             view,
+             "#actions-contact-#{contact.id} button[aria-label='Mover para cima']"
+           )
+
+    view |> element("#actions-contact-#{contact.id} button", "Editar") |> render_click()
+
+    view
+    |> form("#edit-contact-#{contact.id}", contact: %{category: "insurer"})
+    |> render_submit()
+
+    assert has_element?(view, "#contact-#{contact.id}", "Seguradora")
+
+    view |> element("#actions-contact-#{contact.id} button", "Remover") |> render_click()
+    refute has_element?(view, "#contact-#{contact.id}")
+  end
+
   test "ignores ids from another trip", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
     other = trip_fixture(scope, %{name: "Outra"})
     {:ok, foreign} = Trips.add_day(scope, other, %{title: "não mexer"})
+    {:ok, lodging} = Trips.add_lodging(scope, foreign, lodging_attrs())
+    {:ok, contact} = Trips.add_contact(scope, other, %{name: "Pessoa Teste", category: "vet"})
     {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
 
     render_hook(view, "delete", %{"type" => "day", "id" => to_string(foreign.id)})
     render_hook(view, "move", %{"type" => "day", "id" => to_string(foreign.id), "position" => 5})
+    render_hook(view, "delete", %{"type" => "lodging", "id" => to_string(lodging.id)})
+    render_hook(view, "delete", %{"type" => "contact", "id" => to_string(contact.id)})
+
+    render_hook(view, "move", %{
+      "type" => "contact",
+      "id" => to_string(contact.id),
+      "position" => 2
+    })
 
     assert day_titles(scope, other) == ["não mexer"]
+    assert %{days: [%{lodging: %{}}], contacts: [_]} = Trips.get_trip(scope, other.id)
   end
 
   test "a late submit with no open form does nothing", %{conn: conn, scope: scope} do

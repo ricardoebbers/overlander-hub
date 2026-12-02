@@ -1039,3 +1039,116 @@ msgstr "O centro do carro não está enviando"
 #: lib/overlander_web/live/health_live.ex:114
 msgid "The car is"
 msgstr "O carro está"
+
+#: lib/overlander_web/live/trip_live/labels.ex:38
+msgid "%{count} night, check-out %{day}"
+msgid_plural "%{count} nights, check-out %{day}"
+msgstr[0] "%{count} noite, check-out %{day}"
+msgstr[1] "%{count} noites, check-out %{day}"
+
+#: lib/overlander_web/live/trip_live/show.ex:709
+msgid "Address"
+msgstr "Endereço"
+
+#: lib/overlander_web/live/trip_live/show.ex:715
+msgid "Booking link"
+msgstr "Link da reserva"
+
+#: lib/overlander_web/live/trip_live/show.ex:314
+msgid "Border day"
+msgstr "Dia de fronteira"
+
+#: lib/overlander_web/live/trip_live/show.ex:329
+msgid "Border day (crosses into another country)"
+msgstr "Dia de fronteira (entra em outro país)"
+
+#: lib/overlander_web/live/trip_live/show.ex:705
+msgid "Check-in from"
+msgstr "Check-in a partir de"
+
+#: lib/overlander_web/live/trip_live/show.ex:706
+msgid "Check-out by"
+msgstr "Check-out até"
+
+#: lib/overlander_web/live/trip_live/show.ex:738
+msgid "City"
+msgstr "Cidade"
+
+#: lib/overlander_web/live/trip_live/labels.ex:27
+msgid "Consulate"
+msgstr "Consulado"
+
+#: lib/overlander_web/live/trip_live/show.ex:602
+msgid "Contact"
+msgstr "Contato"
+
+#: lib/overlander_web/live/trip_live/show.ex:549
+msgid "Contacts"
+msgstr "Contatos"
+
+#: lib/overlander_web/live/trip_live/show.ex:739
+msgid "Country"
+msgstr "País"
+
+#: lib/overlander_web/live/trip_live/labels.ex:29
+msgid "Emergency"
+msgstr "Emergência"
+
+#: lib/overlander_web/live/trip_live/labels.ex:28
+msgid "Garage"
+msgstr "Oficina"
+
+#: lib/overlander_web/live/trip_live/labels.ex:25
+msgid "Insurer"
+msgstr "Seguradora"
+
+#: lib/overlander_web/live/trip_live/show.ex:689
+msgid "Lodging name"
+msgstr "Nome da hospedagem"
+
+#: lib/overlander_web/live/trip_live/show.ex:702
+msgid "Nights"
+msgstr "Noites"
+
+#: lib/overlander_web/live/trip_live/show.ex:551
+msgid "No contacts yet: insurer, vet, consulates, garages."
+msgstr "Nenhum contato ainda: seguradora, veterinário, consulados, oficinas."
+
+#: lib/overlander_web/live/trip_live/labels.ex:30
+msgid "Other"
+msgstr "Outro"
+
+#: lib/overlander_web/live/trip_live/show.ex:371
+#: lib/overlander_web/live/trip_live/show.ex:720
+msgid "Parking"
+msgstr "Estacionamento"
+
+#: lib/overlander_web/live/trip_live/show.ex:370
+#: lib/overlander_web/live/trip_live/show.ex:719
+msgid "Pets"
+msgstr "Pets"
+
+#: lib/overlander_web/live/trip_live/show.ex:378
+msgid "Shares a night with the stay that starts on day %{day}. Change one of them."
+msgstr "Divide uma noite com a hospedagem que começa no dia %{day}. Altere uma delas."
+
+#: lib/overlander_web/live/trip_live/labels.ex:26
+msgid "Vet"
+msgstr "Veterinário"
+
+#: lib/overlander_web/live/trip_live/show.ex:367
+msgid "booking"
+msgstr "reserva"
+
+#: lib/overlander_web/live/trip_live/labels.ex:45
+msgid "check-in from %{time}"
+msgstr "check-in a partir das %{time}"
+
+#: lib/overlander_web/live/trip_live/labels.ex:47
+msgid "check-out by %{time}"
+msgstr "check-out até %{time}"
+
+#: lib/overlander_web/live/trip_live/show.ex:716
+#: lib/overlander_web/live/trip_live/show.ex:743
+msgid "Telephone"
+msgstr "Telefone"

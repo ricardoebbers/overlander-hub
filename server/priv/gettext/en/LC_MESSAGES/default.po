@@ -1039,3 +1039,116 @@ msgstr ""
 #: lib/overlander_web/live/health_live.ex:114
 msgid "The car is"
 msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:38
+msgid "%{count} night, check-out %{day}"
+msgid_plural "%{count} nights, check-out %{day}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/overlander_web/live/trip_live/show.ex:709
+msgid "Address"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:715
+msgid "Booking link"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:314
+msgid "Border day"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:329
+msgid "Border day (crosses into another country)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:705
+msgid "Check-in from"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:706
+msgid "Check-out by"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:738
+msgid "City"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:27
+msgid "Consulate"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:602
+msgid "Contact"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:549
+msgid "Contacts"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:739
+msgid "Country"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:29
+msgid "Emergency"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:28
+msgid "Garage"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:25
+msgid "Insurer"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:689
+msgid "Lodging name"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:702
+msgid "Nights"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:551
+msgid "No contacts yet: insurer, vet, consulates, garages."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:30
+msgid "Other"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:371
+#: lib/overlander_web/live/trip_live/show.ex:720
+msgid "Parking"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:370
+#: lib/overlander_web/live/trip_live/show.ex:719
+msgid "Pets"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:378
+msgid "Shares a night with the stay that starts on day %{day}. Change one of them."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:26
+msgid "Vet"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:367
+msgid "booking"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:45
+msgid "check-in from %{time}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:47
+msgid "check-out by %{time}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:716
+#: lib/overlander_web/live/trip_live/show.ex:743
+msgid "Telephone"
+msgstr ""

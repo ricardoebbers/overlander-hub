@@ -134,3 +134,15 @@ msgstr ""
 #: lib/overlander/alerts/rule.ex:67
 msgid "must be lower than the warning threshold"
 msgstr ""
+
+#: lib/overlander/trips/lodging.ex:75
+msgid "must be a link starting with https:// or http://"
+msgstr ""
+
+#: lib/overlander/trips.ex:337
+msgid "overlaps the stay that starts on day %{day}"
+msgstr ""
+
+#: lib/overlander/trips/contact.ex:49
+msgid "use digits, spaces and + ( ) - . only"
+msgstr ""

@@ -11,7 +11,7 @@ Both the hub and the server validate against `message.schema.json`; a change the
 
 ## Trip export
 
-`GET /trips/:id/export` (owner only) downloads the trip; the trip list imports a file as a new trip. Import is all or nothing: the schema is checked first, then what the schema cannot say (a known IANA `time_zone`, names up to 120 characters, days numbered 1, 2, 3... in array order), and every row goes in one transaction. The state and its timestamps are kept, so a planned trip whose departure has passed starts within a minute (AD-11). Sections the schema plans but no screen stores yet (`documents`, `requirements`, `checklist_templates`, `contacts`, `alert_params`, a day's `lodging` and `is_border_day`) make the import fail when filled in, rather than being dropped without a word.
+`GET /trips/:id/export` (owner only) downloads the trip; the trip list imports a file as a new trip. Import is all or nothing: the schema is checked first, then what the schema cannot say (a known IANA `time_zone`, names up to 120 characters, days numbered 1, 2, 3... in array order), and every row goes in one transaction. The state and its timestamps are kept, so a planned trip whose departure has passed starts within a minute (AD-11). A day's `lodging` is the stay that starts on it: check-out is `nights` days later (1 when absent), and two stays of a trip must not share a night; its `booking_url` must be an `http(s)` link. Sections the schema plans but no screen stores yet (`documents`, `requirements`, `checklist_templates`, `alert_params`) make the import fail when filled in, rather than being dropped without a word.
 
 ## Hub uplink (v1)
 
