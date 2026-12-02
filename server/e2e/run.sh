@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Runs the browser journeys against a throwaway server: own database, own port,
 # no MQTT. Extra arguments go to `playwright test` (e.g. --project desktop).
+#
+# With E2E_IMAGE set (e.g. E2E_IMAGE=overlander-server), the server is that
+# production image instead of `mix phx.server`: migrations run through the
+# release command and the owner invite comes from the running release. The
+# container uses host networking to reach PostgreSQL on localhost.
 set -euo pipefail
 
 e2e_dir="$(cd "$(dirname "$0")" && pwd)"
@@ -12,23 +17,54 @@ if [[ "$DB_NAME" == "overlander_dev" ]]; then
   echo "refusing to run e2e against the dev database" >&2
   exit 1
 fi
+image="${E2E_IMAGE:-}"
+container=overlander-e2e
 
 cd "$server_dir"
 mix ecto.drop --force-drop --quiet
 mix ecto.create --quiet
-mix ecto.migrate --quiet
-invite="$(mix overlander.invite_owner | tail -n 1)"
-
 rm -rf "$e2e_dir/artifacts" "$e2e_dir/test-results" "$e2e_dir/.auth"
-mix phx.server >"$e2e_dir/server.log" 2>&1 &
-server_pid=$!
-trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+
+if [[ -z "$image" ]]; then
+  mix ecto.migrate --quiet
+  invite="$(mix overlander.invite_owner | tail -n 1)"
+
+  mix phx.server >"$e2e_dir/server.log" 2>&1 &
+  server_pid=$!
+  trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+else
+  docker rm -f "$container" >/dev/null 2>&1 || true
+  # Throwaway secret: this database and its sessions are dropped on the next run.
+  run_env=(
+    -e "DATABASE_URL=ecto://postgres:postgres@localhost/$DB_NAME"
+    -e "SECRET_KEY_BASE=$(head -c 48 /dev/urandom | base64 | tr -d '\n')"
+    -e "PUBLIC_URL=http://localhost:$PORT"
+    -e "PORT=$PORT"
+    -e "MQTT_INGEST=false"
+  )
+  # shortcut: host networking reaches localhost PostgreSQL on Linux only, revisit if the image must run e2e on macOS (#54)
+  docker run --rm --network host "${run_env[@]}" "$image" /app/bin/migrate >/dev/null
+  docker run -d --name "$container" --network host "${run_env[@]}" "$image" >/dev/null
+  trap 'docker logs "$container" >"$e2e_dir/server.log" 2>&1 || true; docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+fi
 
 for _ in $(seq 1 120); do
   curl -sf -o /dev/null "http://localhost:$PORT/sign-in" && break
   sleep 1
 done
-curl -sf -o /dev/null "http://localhost:$PORT/sign-in" || { tail -n 40 "$e2e_dir/server.log" >&2; exit 1; }
+if ! curl -sf -o /dev/null "http://localhost:$PORT/sign-in"; then
+  if [[ -n "$image" ]]; then docker logs "$container" >"$e2e_dir/server.log" 2>&1 || true; fi
+  tail -n 40 "$e2e_dir/server.log" >&2
+  exit 1
+fi
+
+if [[ -n "$image" ]]; then
+  # Same as `mix overlander.invite_owner`, run inside the release.
+  invite="$(docker exec "$container" /app/bin/overlander rpc '
+    {:ok, raw, _invite} = Overlander.Accounts.create_owner_invite()
+    IO.puts(OverlanderWeb.Endpoint.url() <> "/invite/" <> raw)
+  ' | tail -n 1)"
+fi
 
 cd "$e2e_dir"
 E2E_BASE_URL="http://localhost:$PORT" E2E_OWNER_INVITE="$invite" npx playwright test "$@"

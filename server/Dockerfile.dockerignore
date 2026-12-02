@@ -1,0 +1,17 @@
+# Build context is the repository root (the server compiles the shared
+# contract), so send only what the Dockerfile copies. Docker picks this file
+# up because it sits next to the Dockerfile; Fly needs `[build] ignorefile`.
+*
+!contracts/message.schema.json
+!server/mix.exs
+!server/mix.lock
+!server/config/
+!server/priv/
+!server/lib/
+!server/assets/
+!server/rel/
+
+# Built inside the image
+server/priv/static/assets/
+server/priv/static/cache_manifest.json
+server/assets/node_modules/

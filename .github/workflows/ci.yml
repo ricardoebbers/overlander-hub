@@ -123,3 +123,45 @@ jobs:
       - run: mix format --check-formatted
       - run: mix credo --strict
       - run: mix test
+
+  # Builds the production image (never pushed) and boots it once, so a broken
+  # Dockerfile or runtime config fails here instead of on deploy.
+  image:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: overlander_image
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: docker build -f server/Dockerfile -t overlander-server:ci .
+      - name: migrate and boot
+        run: |
+          key="$(head -c 48 /dev/urandom | base64 | tr -d '\n')"
+          run_env=(
+            -e DATABASE_URL=ecto://postgres:postgres@localhost/overlander_image
+            -e "SECRET_KEY_BASE=$key"
+            -e PHX_HOST=overlander.example.org
+            -e PORT=4000
+            -e MQTT_INGEST=false
+          )
+          docker run --rm --network host "${run_env[@]}" overlander-server:ci /app/bin/migrate
+          docker run -d --name server --network host "${run_env[@]}" overlander-server:ci
+          for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4000/sign-in && break; sleep 1; done
+          # As Fly sees it (localhost is never redirected): its health check on
+          # /sign-in with X-Forwarded-Proto https gets 200, plain http gets 301.
+          host='Host: overlander.example.org'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "$host" -H 'X-Forwarded-Proto: https' http://localhost:4000/sign-in)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "$host" http://localhost:4000/sign-in)" = 301
+      - name: server log
+        if: always()
+        run: docker logs server || true
