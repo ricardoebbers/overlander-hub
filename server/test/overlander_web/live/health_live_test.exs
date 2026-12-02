@@ -1,11 +1,14 @@
 defmodule OverlanderWeb.HealthLiveTest do
-  use OverlanderWeb.ConnCase, async: true
+  # Not async: readings other tests ingest reach the board through the
+  # global PubSub topic and would open its refresh window.
+  use OverlanderWeb.ConnCase, async: false
 
   import Overlander.EnvelopeFixtures
   import Phoenix.LiveViewTest
 
   alias Overlander.Health.Tile
   alias Overlander.Telemetry
+  alias Overlander.Telemetry.IngestTokens
   alias OverlanderWeb.HealthLive
 
   setup :log_in_owner
@@ -26,6 +29,73 @@ defmodule OverlanderWeb.HealthLiveTest do
     assert has_element?(view, ~s(#tile-obd[data-status="fresh"]))
   end
 
+  test "a burst of readings reloads the board once, and the last one still shows up", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live(conn, ~p"/health")
+    count_reading_queries(view.pid)
+
+    for speed <- 61..65 do
+      {:ok, :inserted, _} =
+        Telemetry.ingest(envelope(%{"ts" => ts_ago(1), "data" => %{"speed_kmh" => speed}}))
+    end
+
+    # The view has handled every reading once :sys.get_state/1 returns. Which
+    # speed that one reload saw depends on how far the inserts had got.
+    _ = :sys.get_state(view.pid)
+    assert reading_queries() == 1
+
+    # The end of the one-second window, without waiting for it.
+    send(view.pid, :refresh_window_over)
+
+    _ = :sys.get_state(view.pid)
+    assert reading_queries() == 1
+    assert has_element?(view, "#tile-obd", "65 km/h")
+  end
+
+  describe "ingest tokens" do
+    test "lists name, device, dates and state, never the secret or its hash", %{conn: conn} do
+      {:ok, used_raw, used} = IngestTokens.create("Telefone teste", "iphone")
+      {:ok, _} = IngestTokens.verify(used_raw)
+      {:ok, unused_raw, unused} = IngestTokens.create("Hub teste", "pi4-a")
+      {:ok, _raw, revoked} = IngestTokens.create("Cartão antigo", "pi4-a")
+      {:ok, _} = IngestTokens.revoke(revoked)
+
+      {:ok, view, html} = live(conn, ~p"/health")
+
+      assert has_element?(view, ~s(#token-#{used.id}[data-status="active"]), "Telefone teste")
+      assert has_element?(view, "#token-#{used.id}", "iphone")
+      assert has_element?(view, "#token-#{used.id}", "criado em")
+      assert has_element?(view, "#token-#{used.id}", "usado por último em")
+      assert has_element?(view, "#token-#{unused.id}", "ainda não usado")
+      assert has_element?(view, ~s(#token-#{revoked.id}[data-status="revoked"]), "revogado em")
+      refute has_element?(view, "#token-#{revoked.id} button")
+
+      for token <- [used, unused, revoked], secret <- [used_raw, unused_raw] do
+        refute html =~ secret
+        refute html =~ Base.encode16(token.token_hash, case: :lower)
+        refute html =~ Base.encode16(token.token_hash)
+        refute html =~ Base.encode64(token.token_hash)
+        refute html =~ Base.url_encode64(token.token_hash, padding: false)
+      end
+    end
+
+    test "the owner revokes a token and the device can no longer send", %{conn: conn} do
+      {:ok, raw, token} = IngestTokens.create("Telefone teste", "iphone")
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      view |> element("#token-#{token.id} button", "Revogar") |> render_click()
+
+      assert has_element?(view, ~s(#token-#{token.id}[data-status="revoked"]), "revogado em")
+      assert :error = IngestTokens.verify(raw)
+    end
+
+    test "the section is absent when there are no tokens", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/health")
+      refute has_element?(view, "#ingest-tokens")
+    end
+  end
+
   test "age text" do
     assert HealthLive.age_text(%Tile{source: "x", status: :never}) == "sem dados"
 
@@ -37,5 +107,33 @@ defmodule OverlanderWeb.HealthLiveTest do
 
     assert HealthLive.age_text(%Tile{source: "x", status: :stale, age_seconds: 7200}) ==
              "visto há 2 h"
+  end
+
+  @doc false
+  def handle_query(_event, _measurements, %{source: "readings"}, %{pid: pid, test: test}) do
+    if self() == pid, do: send(test, :reading_query)
+  end
+
+  def handle_query(_event, _measurements, _metadata, _config), do: :ok
+
+  # Tells the test about each query on readings that the LiveView process runs.
+  defp count_reading_queries(pid) do
+    id = {__MODULE__, make_ref()}
+
+    :ok =
+      :telemetry.attach(id, [:overlander, :repo, :query], &__MODULE__.handle_query/4, %{
+        pid: pid,
+        test: self()
+      })
+
+    on_exit(fn -> :telemetry.detach(id) end)
+  end
+
+  defp reading_queries(count \\ 0) do
+    receive do
+      :reading_query -> reading_queries(count + 1)
+    after
+      0 -> count
+    end
   end
 end

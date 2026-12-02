@@ -16,6 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Server production image: multi-stage release Dockerfile, migrations as the release command, IPv6 for the MQTT client on Fly's private network, `PUBLIC_URL` for local runs; CI builds and boots the image on every server PR, and `E2E_IMAGE=… server/e2e/run.sh` runs the browser journeys against it.
 - Server on Fly.io: `infra/fly/server.toml` (gru, Managed Postgres, health check on `/sign-in`, migrations as the release command), deploys only from the Fly dashboard's Deploy button; Ecto pool tuned for the Developer plan (connect timeout for auto-pause, staggered connection lifetime).
 - Pi provisioning: `make pi HOST=<name>` (Ansible) installs the hub release on Raspberry Pi OS Lite and runs it under systemd with the hardware watchdog, and gives the device its own ingest token from the server, revoking the token of the card it replaces. CI builds the hub release for arm64, checks that it starts on Debian, and publishes it on `hub-v*` tags. The release runs without Erlang distribution.
+- Ingest tokens on `/health`: the owner sees every token (name, device, created, last used, revoked) and revokes one without a console.
 - Alert engine (#24): rules in the database, tuned by the owner on `/alerts` (thresholds, minimum duration, on/off); at most one open alert per rule, not raised again within 30 min unless worse; "Estou bem" and "Resolvido"; road and parked rules follow the days with legs of the trip in progress.
 - Agent harness: `CLAUDE.md` (rules, commands, definition of done) and project hooks that block writes under `data/`, check real-trip words and run `mix format` after every agent edit.
 
@@ -37,3 +38,4 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Fixed
 
 - Browser tabs end in "· Overlander" instead of the generator's "· Phoenix Framework".
+- The health board reloads at most once a second while readings arrive, instead of once per reading (a 1000-point phone batch meant 1000 database reads per open page); the last reading of a burst still shows.
