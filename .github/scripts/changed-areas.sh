@@ -27,7 +27,7 @@ while IFS= read -r path || [[ -n "$path" ]]; do
       server=true
       browser=true
       ;;
-    .github/workflows/ci.yml)
+    .github/workflows/ci.yml | scripts/replay-e2e.sh)
       hub=true
       server=true
       ;;

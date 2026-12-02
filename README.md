@@ -19,7 +19,7 @@ A small computer in the car reads the vehicle (OBD), the cabin camera, the Starl
 | `infra/` | Fly.io app configs, OpenTofu (DNS, storage) and Ansible (car devices) |
 | `hardware/` | Parts list and wiring |
 | `docs/` | Architecture, ADRs, failure runbook |
-| `samples/` | A made-up trip used by the replay and the demo |
+| `samples/` | A made-up trip export for the demo (the replay's made-up recording is `hub/priv/replay/sample.jsonl`) |
 
 ## How it fits together
 

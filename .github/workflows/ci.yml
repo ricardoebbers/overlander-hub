@@ -142,6 +142,39 @@ jobs:
       - run: mix credo --strict
       - run: mix test
 
+  # The hub plays the made-up trip (hub/priv/replay/sample.jsonl) to a real
+  # server over its WebSocket; passes once the health board shows every source
+  # of the trip fresh. No hardware, no browser.
+  replay:
+    needs: changes
+    if: needs.changes.outputs.hub == 'true' || needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28.5"
+          elixir-version: "1.20.5"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            hub/deps
+            hub/_build
+            server/deps
+            server/_build
+          key: replay-${{ runner.os }}-${{ hashFiles('hub/mix.lock', 'server/mix.lock') }}
+      - run: (cd hub && mix deps.get) && (cd server && mix deps.get)
+      - run: scripts/replay-e2e.sh
+
   # Builds the production image (never pushed) and boots it once, so a broken
   # Dockerfile or runtime config fails here instead of on deploy.
   image:
@@ -197,7 +230,7 @@ jobs:
   # can use, so a pull request's workflow never sees it. Same build and release
   # command as the Fly dashboard's Deploy button (infra/README.md).
   deploy:
-    needs: [changes, hygiene, server, hub, image]
+    needs: [changes, hygiene, server, hub, image, replay]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment: production

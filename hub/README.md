@@ -26,7 +26,7 @@ HUB_REPLAY=sample iex -S mix  # play priv/replay/sample.jsonl in a loop instead
 HUB_REPLAY=path/to/trip.jsonl iex -S mix
 ```
 
-Watch it arrive on the server's `/health` page. In iex, `Hub.health()` shows every source, the uplink and the connection to the server (`"server"`); `Hub.queue_depth()` shows what is waiting to go out.
+Watch it arrive on the server's `/health` page. `scripts/replay-e2e.sh` (from the repository root) does all of this on its own database and port 4200, plays the sample, and passes once the health board shows every source fresh; CI runs it on every PR that touches the hub, the server or the contracts. In iex, `Hub.health()` shows every source, the uplink and the connection to the server (`"server"`); `Hub.queue_depth()` shows what is waiting to go out.
 
 If the build machine cannot reach GitHub, build the SQLite NIF from source: `EXQLITE_FORCE_BUILD=true mix deps.compile exqlite` (needs gcc and make).
 
