@@ -752,22 +752,22 @@ msgstr ""
 msgid "never used"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:69
+#: lib/overlander_web/live/health_live.ex:72
 #, elixir-autogen, elixir-format
 msgid "no data"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:78
+#: lib/overlander_web/live/health_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "seen %{n} h ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:75
+#: lib/overlander_web/live/health_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "seen %{n} min ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:72
+#: lib/overlander_web/live/health_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "seen %{n} s ago"
 msgstr ""
@@ -842,4 +842,19 @@ msgstr ""
 #: lib/overlander_web/live/account_live.ex:28
 #, elixir-autogen, elixir-format
 msgid "Unknown language."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:68
+#, elixir-autogen, elixir-format
+msgid "Phone"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:67
+#, elixir-autogen, elixir-format
+msgid "Power station"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:66
+#, elixir-autogen, elixir-format
+msgid "Starlink"
 msgstr ""

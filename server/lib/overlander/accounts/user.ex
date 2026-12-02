@@ -71,7 +71,7 @@ defmodule Overlander.Accounts.User do
   def locale_changeset(user, attrs) do
     user
     |> cast(attrs, [:locale], empty_values: [""])
-    |> validate_inclusion(:locale, OverlanderWeb.Locale.locales())
+    |> validate_inclusion(:locale, Overlander.Locales.all())
   end
 
   @doc """

@@ -18,6 +18,16 @@ defmodule OverlanderWeb.LocaleTest do
       assert Locale.resolve(nil, "en-GB") == "en"
     end
 
+    test "q=0 means not acceptable" do
+      assert Locale.resolve(nil, "fr-FR, es;q=0") == "pt_BR"
+      assert Locale.resolve(nil, "es;q=0, en;q=0.5") == "en"
+    end
+
+    test "supported locales match the Gettext backend" do
+      assert Enum.sort(Locale.locales()) ==
+               Enum.sort(Gettext.known_locales(OverlanderWeb.Gettext))
+    end
+
     test "any Portuguese gets Brazilian Portuguese" do
       assert Locale.resolve(nil, "pt-PT") == "pt_BR"
     end
@@ -40,6 +50,14 @@ defmodule OverlanderWeb.LocaleTest do
 
       {:ok, view, _} = live(put_req_header(conn, "accept-language", "en-US"), ~p"/entrar")
       assert render(view) =~ "Sign in with a passkey"
+    end
+
+    test "the session cookie is not rewritten when the locale is unchanged", %{conn: conn} do
+      first = get(conn, ~p"/entrar")
+      assert get_resp_header(first, "set-cookie") != []
+
+      again = first |> recycle() |> get(~p"/entrar")
+      assert get_resp_header(again, "set-cookie") == []
     end
 
     test "default to Brazilian Portuguese", %{conn: conn} do

@@ -610,19 +610,19 @@ msgstr ""
 msgid "never used"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:69
+#: lib/overlander_web/live/health_live.ex:72
 msgid "no data"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:78
+#: lib/overlander_web/live/health_live.ex:81
 msgid "seen %{n} h ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:75
+#: lib/overlander_web/live/health_live.ex:78
 msgid "seen %{n} min ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:72
+#: lib/overlander_web/live/health_live.ex:75
 msgid "seen %{n} s ago"
 msgstr ""
 
@@ -683,4 +683,16 @@ msgstr ""
 
 #: lib/overlander_web/live/account_live.ex:28
 msgid "Unknown language."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:68
+msgid "Phone"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:67
+msgid "Power station"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:66
+msgid "Starlink"
 msgstr ""

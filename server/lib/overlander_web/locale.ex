@@ -15,7 +15,7 @@ defmodule OverlanderWeb.Locale do
   @session_key "locale"
 
   @doc "Locales the UI ships, default first."
-  def locales, do: Gettext.known_locales(@backend) |> sort_default_first()
+  def locales, do: Overlander.Locales.all()
 
   @doc "Name of each locale in its own language, for the picker."
   def choices, do: [{"Português (Brasil)", "pt_BR"}, {"Español", "es"}, {"English", "en"}]
@@ -37,7 +37,7 @@ defmodule OverlanderWeb.Locale do
   end
 
   @doc "Default locale."
-  def default, do: Application.get_env(:overlander, @backend)[:default_locale]
+  def default, do: Overlander.Locales.default()
 
   # ── Plug ───────────────────────────────────────────────────────────────
 
@@ -46,7 +46,11 @@ defmodule OverlanderWeb.Locale do
   def call(conn, _opts) do
     locale = resolve(saved(conn.assigns[:current_scope]), header(conn))
     Gettext.put_locale(@backend, locale)
-    put_session(conn, @session_key, locale)
+
+    # Only touch the session when the locale changed, so the cookie is not rewritten on every request.
+    if get_session(conn, @session_key) == locale,
+      do: conn,
+      else: put_session(conn, @session_key, locale)
   end
 
   # ── LiveView ───────────────────────────────────────────────────────────
@@ -75,7 +79,8 @@ defmodule OverlanderWeb.Locale do
     header
     |> String.split(",", trim: true)
     |> Enum.map(&parse_range/1)
-    |> Enum.reject(&is_nil/1)
+    # q=0 means "not acceptable" (RFC 9110).
+    |> Enum.reject(fn range -> is_nil(range) or elem(range, 1) <= 0 end)
     |> Enum.sort_by(fn {_tag, q} -> q end, :desc)
     |> Enum.find_value(fn {tag, _q} -> match_locale(tag) end)
   end
@@ -103,9 +108,4 @@ defmodule OverlanderWeb.Locale do
   defp match_locale("es" <> _), do: "es"
   defp match_locale("en" <> _), do: "en"
   defp match_locale(_), do: nil
-
-  defp sort_default_first(locales) do
-    default = default()
-    Enum.sort_by(locales, &(&1 != default))
-  end
 end

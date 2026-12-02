@@ -51,6 +51,7 @@ config :tailwind,
 
 # UI languages (#41): Brazilian Portuguese by default, plus Spanish and English.
 # msgids are English, so "en" needs no translations.
+# Keep in sync with Overlander.Locales.
 config :overlander, OverlanderWeb.Gettext, default_locale: "pt_BR", locales: ~w(pt_BR es en)
 
 # IANA time zones (trip departure is local to the origin; AD-10, AD-11).

@@ -63,7 +63,10 @@ defmodule OverlanderWeb.HealthLive do
   defp label("im4c"), do: gettext("Cabin camera")
   defp label("obd"), do: gettext("Car (OBD)")
   defp label("imu"), do: gettext("Motion sensor")
-  defp label(source), do: source |> String.capitalize() |> String.replace("Iphone", "iPhone")
+  defp label("starlink"), do: gettext("Starlink")
+  defp label("bluetti"), do: gettext("Power station")
+  defp label("iphone"), do: gettext("Phone")
+  defp label(source), do: source
 
   @doc false
   def age_text(%Health.Tile{status: :never}), do: gettext("no data")
