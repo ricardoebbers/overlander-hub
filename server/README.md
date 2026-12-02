@@ -31,7 +31,7 @@ mix overlander.ingest_token.create "Dev hub" dev-hub # token for the hub (HUB_IN
 
 Passkeys need a secure origin: `http://localhost:4000` in dev, `https://$PHX_HOST` (or `PUBLIC_URL`) in prod.
 
-To send readings, run the hub with its fake sources against this server (`../hub/README.md`).
+To send readings, run the hub with its fake sources against this server (`../hub/README.md`). `../scripts/replay-e2e.sh` runs server and hub together on a throwaway database and checks that the health board turns fresh.
 
 ## Production image
 
