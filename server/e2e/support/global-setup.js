@@ -5,6 +5,9 @@ const { chromium } = require('@playwright/test');
 const { addVirtualAuthenticator, liveReady } = require('./passkey');
 
 module.exports = async (config) => {
+  // Frames from an earlier run would end up in this run's flipbooks.
+  fs.rmSync(path.join(__dirname, '..', 'artifacts', 'frames'), { recursive: true, force: true });
+
   const invite = process.env.E2E_OWNER_INVITE;
   if (!invite) throw new Error('E2E_OWNER_INVITE is not set; run the suite through e2e/run.sh');
 

@@ -10,8 +10,13 @@ const ARTIFACTS = path.join(__dirname, '..', 'artifacts');
 
 // ── Recording ──────────────────────────────────────────────────────────
 
+const claimed = new Set();
+
 function flipbook(page, testInfo, journey) {
   const dir = path.join(ARTIFACTS, 'frames', `${testInfo.project.name}-${journey}`);
+  // Two tests with one journey name would overwrite each other's frames.
+  if (claimed.has(dir)) throw new Error(`flipbook journey "${journey}" is already used in ${testInfo.project.name}`);
+  claimed.add(dir);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   let count = 0;
@@ -64,8 +69,10 @@ function frameControl(sequence, ihdr, delayMs) {
   return chunk('fcTL', data);
 }
 
-// Frames must share width, height, bit depth and color type; any that do not
-// match the first frame are skipped rather than producing a broken image.
+// Frames must share width, height, bit depth and color type, and be truecolor
+// (with or without alpha): only IHDR and IDAT are carried over, so palette
+// images would lose their PLTE. Anything else fails loudly instead of
+// publishing a broken or silently shortened flipbook.
 function build(frameFiles, outFile) {
   const frames = frameFiles.map((file) => {
     const chunks = readChunks(fs.readFileSync(file));
@@ -76,8 +83,11 @@ function build(frameFiles, outFile) {
     };
   });
   const first = frames[0];
-  const usable = frames.filter((f) => f.ihdr.equals(first.ihdr));
-  const skipped = frames.length - usable.length;
+  const colorType = first.ihdr.readUInt8(9);
+  if (colorType !== 2 && colorType !== 6) throw new Error(`${first.file}: color type ${colorType} is not truecolor`);
+  const odd = frames.find((f) => !f.ihdr.equals(first.ihdr));
+  if (odd) throw new Error(`${odd.file}: size or format differs from ${first.file}`);
+  const usable = frames;
 
   const actl = Buffer.alloc(8);
   actl.writeUInt32BE(usable.length, 0);
@@ -100,7 +110,7 @@ function build(frameFiles, outFile) {
   });
   parts.push(chunk('IEND', Buffer.alloc(0)));
   fs.writeFileSync(outFile, Buffer.concat(parts));
-  return { frames: usable.length, skipped };
+  return { frames: usable.length };
 }
 
 // `node support/flipbook.js`: one APNG per recorded journey.
@@ -114,12 +124,19 @@ function buildAll() {
     const files = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort().map((f) => path.join(dir, f));
     if (files.length === 0) continue;
     const out = path.join(outDir, `${journey}.png`);
-    const { frames, skipped } = build(files, out);
+    const { frames } = build(files, out);
     const kb = Math.round(fs.statSync(out).size / 1024);
-    console.log(`${journey}: ${frames} frames, ${kb} KB${skipped ? `, ${skipped} skipped (size changed)` : ''}`);
+    console.log(`${journey}: ${frames} frames, ${kb} KB`);
   }
 }
 
-if (require.main === module) buildAll();
+if (require.main === module) {
+  try {
+    buildAll();
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+}
 
 module.exports = { flipbook, build };

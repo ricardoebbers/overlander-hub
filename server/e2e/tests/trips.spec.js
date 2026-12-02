@@ -80,7 +80,8 @@ test('fits the phone and reorders with the arrows @phone-only', async ({ page },
   await flip.step('two-days');
 
   const width = await page.evaluate(() => ({ inner: window.innerWidth, scroll: document.documentElement.scrollWidth }));
-  expect(width).toEqual({ inner: 390, scroll: 390 });
+  expect(width.inner).toBe(testInfo.project.use.viewport.width); // no zoom-out
+  expect(width.scroll).toBeLessThanOrEqual(width.inner); // no sideways scroll
 
   const second = await page.locator('#days > li').nth(1).getAttribute('data-id');
   await page.locator(`#actions-day-${second} button[aria-label="Mover para cima"]`).click();

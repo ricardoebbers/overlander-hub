@@ -48,7 +48,9 @@ if ! git -C "$work" diff --cached --quiet; then
   for attempt in 1 2 3; do
     git -C "$work" push --quiet "$remote" HEAD:pr-media && break
     [[ $attempt == 3 ]] && exit 1
-    git -C "$work" pull --quiet --rebase "$remote" pr-media
+    # The clone is shallow; deepen it so the rebase can find a merge base.
+    git -C "$work" fetch --quiet --deepen=50 "$remote" pr-media
+    git -C "$work" rebase --quiet FETCH_HEAD
   done
 fi
 

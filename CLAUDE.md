@@ -14,7 +14,7 @@ Prefix every shell command with `export LANG=C.UTF-8 LC_ALL=C.UTF-8` (Elixir war
 | --- | --- |
 | `hub/` | `mix format --check-formatted && mix compile --warnings-as-errors && mix credo --strict && mix test` (`mix test --include mqtt` needs Mosquitto on `localhost:1883`) |
 | `server/` | same four, with PostgreSQL on localhost (`postgres`/`postgres`) |
-| root | `check-jsonschema --check-metaschema contracts/*.schema.json`, `shellcheck scripts/*.sh .claude/hooks/*.sh` |
+| root | `check-jsonschema --check-metaschema contracts/*.schema.json`, `check-jsonschema --schemafile contracts/message.schema.json contracts/examples/message/valid/*.json`, `shellcheck scripts/*.sh .claude/hooks/*.sh .github/scripts/*.sh server/e2e/*.sh` |
 
 End to end without hardware: Mosquitto + `cd server && mix phx.server` + `cd hub && mix run --no-halt` (fake sources) → `/saude` shows fresh tiles.
 
