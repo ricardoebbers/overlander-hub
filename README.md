@@ -16,7 +16,7 @@ A small computer in the car reads the vehicle (OBD), the cabin camera, the Starl
 | `drivers/` | The three Python drivers the hub runs as ports (BLE bridge, Bluetti, Starlink) |
 | `server/` | Phoenix LiveView app: dashboards, admin, alert rules, notifications |
 | `contracts/` | JSON Schemas for telemetry messages and the trip export |
-| `infra/` | OpenTofu, Ansible and Docker Compose |
+| `infra/` | Fly.io app configs, OpenTofu (DNS, storage) and Ansible (car devices) |
 | `hardware/` | Parts list and wiring |
 | `docs/` | Architecture, ADRs, failure runbook |
 | `samples/` | A made-up trip used by the replay and the demo |
@@ -27,9 +27,10 @@ A small computer in the car reads the vehicle (OBD), the cabin camera, the Starl
  car                                  cloud                         screens
  ───                                  ─────                         ───────
  OBD, Starlink, Bluetti, IMU ─┐
- cabin camera (RTSP→SRT) ─────┼─► hub ──MQTT/SRT over Tailscale──► server ──► PWA (phone, laptop)
+ cabin camera (RTSP→SRT) ─────┼─► hub ──MQTT/SRT, private net────► server ──► PWA (phone, laptop)
  dashcam USB gadget ──────────┘   (offline queue in SQLite)         │
  iPhone (Overland) ─────────────────────── HTTPS ──────────────────►┘──► Pushover, Telegram, e-mail, SMS
+                                     (Fly.io, São Paulo)
 ```
 
 ## Ground rules
