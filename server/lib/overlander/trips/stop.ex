@@ -39,7 +39,7 @@ defmodule Overlander.Trips.Stop do
     |> validate_length(:name, max: 120)
     |> validate_inclusion(:kind, @kinds)
     |> put_coordinates()
-    |> validate_required([:lat, :lon], message: "enter coordinates as \"lat, lon\"")
+    |> validate_required([:lat, :lon], message: "informe as coordenadas como \"lat, lon\"")
   end
 
   @doc "The \"lat, lon\" text for a stored stop."
@@ -71,8 +71,11 @@ defmodule Overlander.Trips.Stop do
     case fetch_change(changeset, :coordinates) do
       {:ok, text} ->
         case parse_coordinates(text) do
-          {:ok, {lat, lon}} -> changeset |> put_change(:lat, lat) |> put_change(:lon, lon)
-          :error -> add_error(changeset, :coordinates, "use \"lat, lon\", e.g. -12.5, -45.25")
+          {:ok, {lat, lon}} ->
+            changeset |> put_change(:lat, lat) |> put_change(:lon, lon)
+
+          :error ->
+            add_error(changeset, :coordinates, "use \"lat, lon\", por exemplo -12.5, -45.25")
         end
 
       :error ->

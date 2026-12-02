@@ -23,9 +23,15 @@ defmodule Overlander.Trips.Autostart do
   @impl true
   def handle_info(:tick, state), do: tick(state)
 
+  # A failing query (database restarting) is logged and retried on the next
+  # tick; crashing here would restart-loop and could stop the whole app.
   defp tick(state) do
-    for trip <- Overlander.Trips.start_due_trips() do
-      Logger.info("trip #{trip.id} started at its departure time")
+    try do
+      for trip <- Overlander.Trips.start_due_trips() do
+        Logger.info("trip #{trip.id} started at its departure time")
+      end
+    rescue
+      error -> Logger.warning("trip autostart skipped a tick: #{Exception.message(error)}")
     end
 
     Process.send_after(self(), :tick, state.every)

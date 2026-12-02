@@ -39,7 +39,7 @@ defmodule Overlander.Trips.Trip do
     |> validate_required([:name, :time_zone])
     |> validate_length(:name, max: 120)
     |> validate_change(:time_zone, fn :time_zone, zone ->
-      if known_zone?(zone), do: [], else: [time_zone: "is not a known IANA time zone"]
+      if known_zone?(zone), do: [], else: [time_zone: "não é um fuso IANA conhecido"]
     end)
   end
 

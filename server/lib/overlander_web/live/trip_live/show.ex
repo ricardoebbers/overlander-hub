@@ -14,7 +14,11 @@ defmodule OverlanderWeb.TripLive.Show do
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
-    case Trips.get_trip(socket.assigns.current_scope, id) do
+    case Integer.parse(id) do
+      {trip_id, ""} -> Trips.get_trip(socket.assigns.current_scope, trip_id)
+      _ -> nil
+    end
+    |> case do
       nil ->
         {:ok,
          socket |> put_flash(:error, "Viagem não encontrada.") |> push_navigate(to: ~p"/viagens")}
@@ -183,6 +187,9 @@ defmodule OverlanderWeb.TripLive.Show do
 
   defp editing?(editing, %{__struct__: schema, id: id}), do: editing == {schema, id}
 
+  # Items stop being draggable while any form is open, so selecting text in an
+  # input never starts dragging the day or leg around it.
+
   # ── Rendering ──────────────────────────────────────────────────────────
 
   @impl true
@@ -246,7 +253,7 @@ defmodule OverlanderWeb.TripLive.Show do
           id={"day-#{day.id}"}
           data-sortable-item
           data-id={day.id}
-          draggable={to_string(!editing?(@editing, day))}
+          draggable={to_string(@editing == nil and @adding == nil)}
           class="rounded border p-3 space-y-2"
         >
           <div class="flex flex-wrap items-center gap-2">
@@ -281,7 +288,7 @@ defmodule OverlanderWeb.TripLive.Show do
               id={"leg-#{leg.id}"}
               data-sortable-item
               data-id={leg.id}
-              draggable={to_string(!editing?(@editing, leg))}
+              draggable={to_string(@editing == nil and @adding == nil)}
               class="space-y-1"
             >
               <div class="flex flex-wrap items-center gap-2">
@@ -306,7 +313,7 @@ defmodule OverlanderWeb.TripLive.Show do
                   id={"stop-#{stop.id}"}
                   data-sortable-item
                   data-id={stop.id}
-                  draggable={to_string(!editing?(@editing, stop))}
+                  draggable={to_string(@editing == nil and @adding == nil)}
                   class="py-1"
                 >
                   <div class="flex flex-wrap items-center gap-2">

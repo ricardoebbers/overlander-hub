@@ -47,7 +47,7 @@ defmodule OverlanderWeb.TripLiveTest do
       |> form("#new-trip-form", trip: %{name: "X", time_zone: "Mars/Olympus"})
       |> render_submit()
 
-    assert html =~ "is not a known IANA time zone"
+    assert html =~ "não é um fuso IANA conhecido"
   end
 
   test "builds days, legs and stops; dates follow the departure", %{conn: conn, scope: scope} do
@@ -94,7 +94,7 @@ defmodule OverlanderWeb.TripLiveTest do
       |> form("#add-stop-#{leg.id}", stop: %{name: "P", kind: "rest", coordinates: "longe"})
       |> render_submit()
 
-    assert html =~ "use &quot;lat, lon&quot;"
+    assert html =~ "use &quot;lat, lon&quot;, por exemplo"
     assert has_element?(view, "#add-stop-#{leg.id}")
   end
 
@@ -167,7 +167,18 @@ defmodule OverlanderWeb.TripLiveTest do
     refute has_element?(view, "#finish-trip")
   end
 
-  test "an unknown trip goes back to the list", %{conn: conn} do
+  test "an unknown or malformed trip id goes back to the list", %{conn: conn} do
     assert {:error, {:live_redirect, %{to: "/viagens"}}} = live(conn, ~p"/viagens/999999")
+    assert {:error, {:live_redirect, %{to: "/viagens"}}} = live(conn, "/viagens/12a")
+  end
+
+  test "nothing is draggable while a form is open", %{conn: conn, scope: scope} do
+    trip = trip_fixture(scope)
+    {:ok, day} = Trips.add_day(scope, trip)
+    {:ok, view, _} = live(conn, ~p"/viagens/#{trip.id}")
+
+    assert has_element?(view, ~s(#day-#{day.id}[draggable="true"]))
+    view |> element("#show-add-leg-#{day.id}") |> render_click()
+    assert has_element?(view, ~s(#day-#{day.id}[draggable="false"]))
   end
 end

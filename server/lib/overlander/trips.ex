@@ -221,15 +221,18 @@ defmodule Overlander.Trips do
 
   defp insert_last(struct, changeset, parent_field, parent_id) do
     Repo.transact(fn repo ->
-      # Lock the siblings so two appends cannot pick the same position.
+      # Lock the parent row: with no siblings yet there is nothing else to lock,
+      # and two appends must not both pick position 1.
+      from(p in parent_schema(parent_field), where: p.id == ^parent_id, lock: "FOR UPDATE")
+      |> repo.one()
+
       last =
         from(i in struct.__struct__,
           where: field(i, ^parent_field) == ^parent_id,
-          select: i.position,
-          lock: "FOR UPDATE"
+          select: max(i.position)
         )
-        |> repo.all()
-        |> Enum.max(fn -> 0 end)
+        |> repo.one()
+        |> Kernel.||(0)
 
       changeset
       |> Ecto.Changeset.change(Map.take(struct, [parent_field]))
@@ -261,6 +264,10 @@ defmodule Overlander.Trips do
   defp place(ids, id, position) do
     ids |> List.delete(id) |> List.insert_at(clamp(position, length(ids)) - 1, id)
   end
+
+  defp parent_schema(:trip_id), do: Trip
+  defp parent_schema(:day_id), do: Day
+  defp parent_schema(:leg_id), do: Leg
 
   defp parent_of(%Day{trip_id: id}), do: {:trip_id, id}
   defp parent_of(%Leg{day_id: id}), do: {:day_id, id}

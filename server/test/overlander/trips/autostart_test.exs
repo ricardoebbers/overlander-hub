@@ -22,4 +22,11 @@ defmodule Overlander.Trips.AutostartTest do
     assert Trips.get_trip(scope, due.id).state == "in_progress"
     assert Trips.get_trip(scope, later.id).state == "planned"
   end
+
+  test "survives a failing tick" do
+    pid = start_supervised!({Trips.Autostart, every_ms: 60_000})
+    # No sandbox access for the ticker: its query raises, and it must keep running.
+    send(pid, :tick)
+    assert %{every: 60_000} = :sys.get_state(pid)
+  end
 end
