@@ -29,6 +29,18 @@ The repository must never contain the real route, stops, dates, lodgings, bookin
 
 Guards in place: `data/` is git-ignored, gitleaks runs in pre-commit and CI, and `scripts/check-trip-words.sh` blocks words listed in `~/.config/overlander-hub/trip-words.txt` (kept outside the repo, one word per line).
 
+## Validation: every PR shows how it was checked
+
+The PR template's **Validação** section is mandatory. Which kind depends on the change:
+
+| The change… | Validation | How |
+| --- | --- | --- |
+| shows up in the browser | **Visual**: a Playwright journey covers it | Add or extend a test in `server/e2e/tests/`. Run `server/e2e/run.sh` locally (`npm ci` in `server/e2e` once). On the PR, the `e2e` job comments screenshots and GIFs; link the ones that matter in the PR text. |
+| is backend only (MQTT, phone feed, schemas, hub) | **Contract**: hub and server agree on the same examples | Add valid and invalid examples to `contracts/examples/`; both apps' test suites load them. |
+| touches both | both | |
+
+Screenshots and recordings are public: use made-up data only.
+
 ## Checks
 
 Each app has its own commands; CI runs the same ones.
@@ -37,6 +49,7 @@ Each app has its own commands; CI runs the same ones.
 | --- | --- |
 | `hub/` | `mix format --check-formatted && mix compile --warnings-as-errors && mix credo --strict && mix test` |
 | `server/` | same, with PostgreSQL running |
+| `server/e2e/` | `./run.sh` (PostgreSQL running; uses its own database `overlander_e2e` and port 4100) |
 
 ## Docs
 
