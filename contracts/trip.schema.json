@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ricardoebbers/overlander-hub/contracts/trip.schema.json",
+  "title": "Trip export",
+  "description": "Draft 0. Full-trip import/export format (AD-07). Days are relative (day 1, day 2...) so changing the departure date recomputes every date (AD-10).",
+  "type": "object",
+  "required": ["schema_version", "trip"],
+  "properties": {
+    "schema_version": { "const": "0.1.0" },
+    "trip": {
+      "type": "object",
+      "required": ["name", "state", "days"],
+      "properties": {
+        "name": { "type": "string" },
+        "departure_at": {
+          "description": "Unset while the date is still undecided.",
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "state": { "enum": ["planned", "in_progress", "finished"] },
+        "days": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/day" }
+        },
+        "documents": { "type": "array", "items": { "$ref": "#/$defs/document" } },
+        "requirements": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
+        "checklist_templates": { "type": "array", "items": { "$ref": "#/$defs/checklist_template" } },
+        "contacts": { "type": "array", "items": { "$ref": "#/$defs/contact" } },
+        "alert_params": {
+          "description": "Thresholds and time windows per alert rule, keyed by rule id.",
+          "type": "object"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "required": ["lat", "lon"],
+      "properties": {
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+      }
+    },
+    "day": {
+      "type": "object",
+      "required": ["index", "legs"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1 },
+        "is_border_day": { "type": "boolean" },
+        "legs": { "type": "array", "items": { "$ref": "#/$defs/leg" } },
+        "lodging": { "$ref": "#/$defs/lodging" }
+      }
+    },
+    "leg": {
+      "type": "object",
+      "required": ["stops"],
+      "properties": {
+        "stops": { "type": "array", "items": { "$ref": "#/$defs/stop" } }
+      }
+    },
+    "stop": {
+      "type": "object",
+      "required": ["name", "location", "kind"],
+      "properties": {
+        "name": { "type": "string" },
+        "location": { "$ref": "#/$defs/point" },
+        "kind": { "enum": ["start", "fuel", "charger", "rest", "border", "sight", "lodging", "end"] }
+      }
+    },
+    "lodging": {
+      "type": "object",
+      "required": ["name", "location"],
+      "properties": {
+        "name": { "type": "string" },
+        "location": { "$ref": "#/$defs/point" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "booking_url": { "type": "string", "format": "uri" },
+        "pet_policy": { "type": "string" },
+        "parking": { "type": "string" },
+        "check_in": { "type": "string", "format": "time" },
+        "check_out": { "type": "string", "format": "time" }
+      }
+    },
+    "document": {
+      "type": "object",
+      "required": ["owner", "kind"],
+      "properties": {
+        "owner": { "enum": ["person", "pet", "car"] },
+        "owner_name": { "type": "string" },
+        "kind": { "type": "string" },
+        "valid_until": { "type": "string", "format": "date" },
+        "physical_location": { "type": "string" }
+      }
+    },
+    "requirement": {
+      "type": "object",
+      "required": ["where", "document_kind"],
+      "properties": {
+        "where": { "description": "Country code or border crossing id.", "type": "string" },
+        "document_kind": { "type": "string" }
+      }
+    },
+    "checklist_template": {
+      "type": "object",
+      "required": ["name", "applies_to", "items"],
+      "properties": {
+        "name": { "type": "string" },
+        "applies_to": { "enum": ["before_departure", "every_day", "border_day", "evening"] },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label"],
+            "properties": {
+              "label": { "type": "string" },
+              "auto_check": { "description": "Metric that ticks the item on its own (PD-03).", "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "contact": {
+      "type": "object",
+      "required": ["name", "category"],
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "enum": ["insurer", "vet", "consulate", "garage", "emergency", "other"] },
+        "country": { "type": "string" },
+        "city": { "type": "string" },
+        "phone": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ricardoebbers/overlander-hub/contracts/message.schema.json",
+  "title": "Telemetry message",
+  "description": "Single versioned envelope for every reading (CD-04, FD-06). The hub and the server both validate against it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "source", "device", "ts", "seq", "type", "data"],
+  "properties": {
+    "v": {
+      "description": "Contract version for this envelope.",
+      "const": 1
+    },
+    "source": {
+      "description": "Source that produced the reading.",
+      "enum": ["dashcam", "im4c", "starlink", "bluetti", "obd", "imu", "iphone", "hub", "server"]
+    },
+    "device": {
+      "description": "Stable id of the emitting device, e.g. pi4-a, macbook, iphone.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,31}$"
+    },
+    "ts": {
+      "description": "Reading time in UTC, RFC 3339 with a trailing Z.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "seq": {
+      "description": "Per-device monotonic counter; the server drops duplicates by (device, seq) (TR-03).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "type": {
+      "description": "Kind of reading within the source, e.g. obd.speed, imu.event, heartbeat.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$"
+    },
+    "data": {
+      "description": "Payload; each type gets its own sub-schema as sources land.",
+      "type": "object"
+    }
+  }
+}

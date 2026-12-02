@@ -1,0 +1,40 @@
+# Real trip data never lives in git (PR-04, DV-01, DV-05)
+data/
+*.trip.json
+!samples/**/*.trip.json
+
+# Secrets: only SOPS-encrypted files get committed
+*.agekey
+.env
+.env.*
+!*.sops.*
+
+# Elixir
+_build/
+deps/
+*.ez
+erl_crash.dump
+.elixir_ls/
+cover/
+
+# Phoenix assets
+node_modules/
+priv/static/assets/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+
+# OpenTofu
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

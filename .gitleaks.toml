@@ -1,0 +1,11 @@
+title = "overlander-hub"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic sample trip and encrypted SOPS files"
+paths = [
+  '''samples/.*''',
+  '''.*\.sops\.(ya?ml|json|env)$''',
+]
