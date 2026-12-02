@@ -3,11 +3,9 @@ data/
 *.trip.json
 !samples/**/*.trip.json
 
-# Secrets: only SOPS-encrypted files get committed
-*.agekey
+# Secrets are never committed, encrypted or not (ADR 0003)
 .env
 .env.*
-!*.sops.*
 
 # Elixir
 _build/

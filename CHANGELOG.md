@@ -18,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- Secrets have their source of truth in the owner's password manager instead of SOPS-encrypted files in the repo; nothing secret is committed ([ADR 0003](docs/adr/0003-secrets-in-a-password-manager.md)).
 - The smallest-change rules are mandatory: every PR lists what it adds with the ladder step it stopped at, including items an issue asked for, and the `pr-body` check fails without it.
 - CI runs the hub, server and e2e jobs only when a PR touches their areas; docs-only PRs run the hygiene job alone.
 - The server will run on Fly.io instead of a self-managed VPS ([ADR 0002](docs/adr/0002-deploy-on-fly.md)).
