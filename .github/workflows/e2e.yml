@@ -59,10 +59,27 @@ jobs:
           npm ci
           npx playwright install chromium
       # GIFs are a nice-to-have: screenshots and full videos do not need ffmpeg.
+      # The .deb files are cached per runner image, so the slow apt mirror is
+      # hit once per image version instead of on every run.
+      - name: Runner image
+        id: image
+        run: echo "id=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/ffmpeg-debs
+          key: ffmpeg-debs-${{ steps.image.outputs.id }}
       - name: ffmpeg for GIFs
         continue-on-error: true
         timeout-minutes: 3
-        run: sudo apt-get install -y --no-install-recommends ffmpeg
+        run: |
+          if compgen -G "$HOME/ffmpeg-debs/*.deb" >/dev/null; then
+            sudo apt-get install -y --no-install-recommends "$HOME"/ffmpeg-debs/*.deb
+          else
+            sudo apt-get install -y --no-install-recommends --download-only ffmpeg
+            mkdir -p ~/ffmpeg-debs
+            cp /var/cache/apt/archives/*.deb ~/ffmpeg-debs/
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
       - name: Run journeys
         timeout-minutes: 6
         run: server/e2e/run.sh
