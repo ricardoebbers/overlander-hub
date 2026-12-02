@@ -696,3 +696,31 @@ msgstr ""
 #: lib/overlander_web/live/health_live.ex:66
 msgid "Starlink"
 msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:78
+msgid "Ingest tokens"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:108
+msgid "Revoke"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:104
+msgid "Revoke %{name}? Readings sent with it will be refused."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:91
+msgid "created %{when} UTC"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:92
+msgid "last used %{when} UTC"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:93
+msgid "not used yet"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:97
+msgid "revoked %{when} UTC"
+msgstr ""

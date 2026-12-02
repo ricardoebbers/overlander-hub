@@ -8,6 +8,7 @@ defmodule OverlanderWeb.HealthLiveTest do
 
   alias Overlander.Health.Tile
   alias Overlander.Telemetry
+  alias Overlander.Telemetry.IngestTokens
   alias OverlanderWeb.HealthLive
 
   setup :log_in_owner
@@ -50,6 +51,49 @@ defmodule OverlanderWeb.HealthLiveTest do
     _ = :sys.get_state(view.pid)
     assert reading_queries() == 1
     assert has_element?(view, "#tile-obd", "65 km/h")
+  end
+
+  describe "ingest tokens" do
+    test "lists name, device, dates and state, never the secret or its hash", %{conn: conn} do
+      {:ok, used_raw, used} = IngestTokens.create("Telefone teste", "iphone")
+      {:ok, _} = IngestTokens.verify(used_raw)
+      {:ok, unused_raw, unused} = IngestTokens.create("Hub teste", "pi4-a")
+      {:ok, _raw, revoked} = IngestTokens.create("Cartão antigo", "pi4-a")
+      {:ok, _} = IngestTokens.revoke(revoked)
+
+      {:ok, view, html} = live(conn, ~p"/health")
+
+      assert has_element?(view, ~s(#token-#{used.id}[data-status="active"]), "Telefone teste")
+      assert has_element?(view, "#token-#{used.id}", "iphone")
+      assert has_element?(view, "#token-#{used.id}", "criado em")
+      assert has_element?(view, "#token-#{used.id}", "usado por último em")
+      assert has_element?(view, "#token-#{unused.id}", "ainda não usado")
+      assert has_element?(view, ~s(#token-#{revoked.id}[data-status="revoked"]), "revogado em")
+      refute has_element?(view, "#token-#{revoked.id} button")
+
+      for token <- [used, unused, revoked], secret <- [used_raw, unused_raw] do
+        refute html =~ secret
+        refute html =~ Base.encode16(token.token_hash, case: :lower)
+        refute html =~ Base.encode16(token.token_hash)
+        refute html =~ Base.encode64(token.token_hash)
+        refute html =~ Base.url_encode64(token.token_hash, padding: false)
+      end
+    end
+
+    test "the owner revokes a token and the device can no longer send", %{conn: conn} do
+      {:ok, raw, token} = IngestTokens.create("Telefone teste", "iphone")
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      view |> element("#token-#{token.id} button", "Revogar") |> render_click()
+
+      assert has_element?(view, ~s(#token-#{token.id}[data-status="revoked"]), "revogado em")
+      assert :error = IngestTokens.verify(raw)
+    end
+
+    test "the section is absent when there are no tokens", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/health")
+      refute has_element?(view, "#ingest-tokens")
+    end
   end
 
   test "age text" do
