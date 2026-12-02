@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 ## Status
 
-Accepted. Two points are still to be verified against Fly.io's current docs before the steps that depend on them (see "Open points").
+Accepted. Facts about Fly.io were checked against its docs on 2026-12-02 (see below); only video on Fly is still open (#47).
 
 ## Context
 
@@ -21,20 +21,36 @@ Run the server components as Fly.io apps in the São Paulo region (`gru`):
 | Component | On Fly.io | Reachable from |
 | --- | --- | --- |
 | Phoenix (`server/`) | app built from a release Dockerfile; HTTPS by Fly's proxy; migrations as the release command | public HTTPS for readers and the phone feed |
-| PostgreSQL | Fly Managed Postgres if it is offered in `gru`; otherwise decided then (see "Open points") | private network only |
+| PostgreSQL | Fly Managed Postgres in `gru`, Developer plan to start | private network only |
 | Mosquitto | its own app with a volume, no public service; per-device users and ACLs | private network only (SG-02) |
-| MediaMTX (#17) | decided after a spike (see "Open points") | — |
+| MediaMTX (#17) | decided after a spike (#47) | — |
 
-- The Pi and the MacBook reach the private network over WireGuard (a Fly peer) or Tailscale; the choice is made with the Mosquitto step.
+- The Pi and the MacBook reach the private network through Tailscale running in the Mosquitto app (`gru` has no Fly WireGuard gateway).
 - Configuration lives in the repo as one `fly.toml` per app under `infra/fly/`; secrets are Fly secrets, with the source of truth encrypted in the repo (SOPS + age) as planned.
 - Deploys run from GitHub Actions (manual dispatch or tag, with approval), never from a laptop or an agent session. Rollback is redeploying the previous release.
 - OpenTofu keeps only what Fly does not manage: DNS and object storage. Ansible keeps the Pi and the MacBook (#19).
 - Database backups to object storage stay in scope (#30) regardless of what Fly snapshots offer.
 
-## Open points (verify before the step that needs them)
+## Verified against Fly.io's docs (2026-12-02)
 
-1. **Postgres in `gru`:** whether Fly Managed Postgres is available in São Paulo, and what it includes (backups, HA). If not, choose between Fly's unmanaged Postgres app and an external managed Postgres in São Paulo.
-2. **Video:** the cabin camera relay needs SRT in (can ride the private network) and WebRTC out to readers' browsers (UDP, or a TCP fallback). Fly's UDP support has its own rules. A spike decides between MediaMTX on Fly and a small separate host just for video.
+| Question | Answer | Source |
+| --- | --- | --- |
+| Managed Postgres in São Paulo? | Yes: `gru` is an MPG region. | [Regions](https://docs.fly.io/reference/regions.md) |
+| What MPG includes | Managed backups, HA with automatic failover, encryption, metrics; Postgres 16–18. | [Managed Postgres](https://docs.fly.io/postgres/index.md) |
+| Cheapest plan | **Developer, US$ 4 / 30 days**: two-node HA (256 MB each), up to 20 direct connections (no PgBouncer), up to 5 GB, one daily backup kept 1 day, no point-in-time restore, maintenance at any time, pauses after 15 min with no connections. **Basic, US$ 38/month**: 1 GB, PgBouncer, backups kept 10 days, point-in-time restore, weekly maintenance window. | [Developer plan](https://docs.fly.io/postgres/developer-plan.md), [pricing table](https://docs.fly.io/postgres/index.md) |
+| Phoenix with MPG | Through PgBouncer (Basic and up): `prepare: :unnamed`, migrations over the direct URL. Developer connects directly. | [Phoenix guide](https://docs.fly.io/postgres/guides-examples/phoenix-guide.md) |
+| Private network from outside | Apps share an IPv6 WireGuard mesh (6PN, `.internal` names). Outside devices join with a WireGuard peer through a gateway region — **`gru` has no gateway**, so a peer would route through another region. | [Private networking](https://docs.fly.io/networking/private-networking.md), [Regions](https://docs.fly.io/reference/regions.md) |
+| UDP | Needs a dedicated IPv4 (US$ 2/month), binding to `fly-global-services` on the same external port, no fixed MTU, no QUIC. UDP works over the private network. | [UDP and TCP](https://docs.fly.io/networking/udp-and-tcp.md), [Pricing](https://docs.fly.io/about/pricing.md) |
+| Volumes | Tied to one region; daily snapshots kept 5 days by default (1–60 configurable). | [Volume snapshots](https://docs.fly.io/volumes/snapshots.md) |
+| Infrastructure as code | "Fly.io has no Terraform provider": flyctl + GitHub Actions or the Machines API. | [Without Terraform](https://docs.fly.io/blueprints/infra-automation-without-terraform.md) |
+| Machine prices | `shared-cpu-1x`: 256 MB US$ 2.19, 512 MB US$ 3.69, 1 GB US$ 6.70 per month (US example; prices vary by region). Outbound data from South America US$ 0.04/GB. | [Pricing](https://docs.fly.io/about/pricing.md) |
+
+### What this changes
+
+- **Postgres:** start on the **Developer plan** in `gru`. It keeps a backup for one day only, so our own daily `pg_dump` to object storage (#30) is required, not optional. Watch the **5 GB limit**: raw telemetry for the whole trip may not fit, so readings need a retention/downsampling policy, or the cluster moves to Basic before the trip. The app must reconnect cleanly (maintenance can happen at any time).
+- **Car ↔ server:** with no WireGuard gateway in `gru`, the Pi and the MacBook join through **Tailscale running inside the Mosquitto app** (as the plan already assumed), not through a Fly WireGuard peer. The owner's devices use the same Tailscale network for owner-only pages.
+- **Video:** still open. UDP is possible but needs a dedicated IPv4 and `fly-global-services` binding; WebRTC from MediaMTX under those rules must be proven by the spike (#47) before #17 commits to Fly.
+- **Rough monthly cost before the trip** (US prices as a lower bound; `gru` may cost more): Phoenix 1 GB ≈ 6.70 + Mosquitto 256 MB ≈ 2.19 + MPG Developer 4.00 + a little egress ≈ **US$ 13–15**, plus US$ 2 for a dedicated IPv4 only if video runs on Fly.
 
 ## Consequences
 
