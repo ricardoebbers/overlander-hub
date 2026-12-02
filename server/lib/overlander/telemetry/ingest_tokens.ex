@@ -10,6 +10,7 @@ defmodule Overlander.Telemetry.IngestTokens do
 
   import Ecto.Query
 
+  alias Overlander.Accounts.Scope
   alias Overlander.Repo
   alias Overlander.Telemetry.IngestToken
 
@@ -75,6 +76,13 @@ defmodule Overlander.Telemetry.IngestTokens do
 
   def revoke(%IngestToken{} = token), do: {:ok, token}
 
+  @doc "Revokes a token as `revoke/1` does, for the owner only."
+  @spec revoke(Scope.t(), IngestToken.t()) ::
+          {:ok, IngestToken.t()} | {:error, :forbidden | Ecto.Changeset.t()}
+  def revoke(%Scope{} = scope, %IngestToken{} = token) do
+    if Scope.owner?(scope), do: revoke(token), else: {:error, :forbidden}
+  end
+
   @doc """
   Creates a token for `device` as `create/2` does, then revokes every other
   live token of that device. Used when a device is (re)provisioned: the token
@@ -94,10 +102,12 @@ defmodule Overlander.Telemetry.IngestTokens do
     end
   end
 
-  @doc "Every token, newest first, revoked ones included."
-  @spec list() :: [IngestToken.t()]
-  def list do
-    IngestToken |> order_by(desc: :inserted_at, desc: :id) |> Repo.all()
+  @doc "Every token, newest first, revoked ones included; none unless the scope is the owner's."
+  @spec list(Scope.t()) :: [IngestToken.t()]
+  def list(%Scope{} = scope) do
+    if Scope.owner?(scope),
+      do: IngestToken |> order_by(desc: :inserted_at, desc: :id) |> Repo.all(),
+      else: []
   end
 
   @doc "Id of the hub sockets opened with the token `id` (`OverlanderWeb.HubSocket`)."

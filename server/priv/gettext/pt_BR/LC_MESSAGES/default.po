@@ -696,3 +696,31 @@ msgstr "Estação de energia"
 #: lib/overlander_web/live/health_live.ex:66
 msgid "Starlink"
 msgstr "Starlink"
+
+#: lib/overlander_web/live/health_live.ex:78
+msgid "Ingest tokens"
+msgstr "Tokens de envio"
+
+#: lib/overlander_web/live/health_live.ex:108
+msgid "Revoke"
+msgstr "Revogar"
+
+#: lib/overlander_web/live/health_live.ex:104
+msgid "Revoke %{name}? Readings sent with it will be refused."
+msgstr "Revogar %{name}? As leituras enviadas com ele serão recusadas."
+
+#: lib/overlander_web/live/health_live.ex:91
+msgid "created %{when} UTC"
+msgstr "criado em %{when} UTC"
+
+#: lib/overlander_web/live/health_live.ex:92
+msgid "last used %{when} UTC"
+msgstr "usado por último em %{when} UTC"
+
+#: lib/overlander_web/live/health_live.ex:93
+msgid "not used yet"
+msgstr "ainda não usado"
+
+#: lib/overlander_web/live/health_live.ex:97
+msgid "revoked %{when} UTC"
+msgstr "revogado em %{when} UTC"
