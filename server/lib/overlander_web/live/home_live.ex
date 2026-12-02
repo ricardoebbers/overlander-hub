@@ -16,9 +16,9 @@ defmodule OverlanderWeb.HomeLive do
       </h1>
       <p class="text-zinc-500">{gettext("The trip dashboard is still being built.")}</p>
       <ul :if={Scope.owner?(@current_scope)} class="list-disc pl-5">
-        <li><.link navigate={~p"/viagens"} class="link">{gettext("Trips")}</.link></li>
-        <li><.link navigate={~p"/saude"} class="link">{gettext("Source health")}</.link></li>
-        <li><.link navigate={~p"/pessoas"} class="link">{gettext("People and invites")}</.link></li>
+        <li><.link navigate={~p"/trips"} class="link">{gettext("Trips")}</.link></li>
+        <li><.link navigate={~p"/health"} class="link">{gettext("Source health")}</.link></li>
+        <li><.link navigate={~p"/people"} class="link">{gettext("People and invites")}</.link></li>
       </ul>
     </Layouts.app>
     """

@@ -45,23 +45,23 @@ defmodule OverlanderWeb.LocaleTest do
   describe "pages" do
     test "follow Accept-Language on dead and live renders", %{conn: conn} do
       es = put_req_header(conn, "accept-language", "es-ES,es;q=0.9")
-      assert html_response(get(es, ~p"/entrar"), 200) =~ "Entrar con passkey"
-      assert html_response(get(es, ~p"/entrar"), 200) =~ ~s(lang="es")
+      assert html_response(get(es, ~p"/sign-in"), 200) =~ "Entrar con passkey"
+      assert html_response(get(es, ~p"/sign-in"), 200) =~ ~s(lang="es")
 
-      {:ok, view, _} = live(put_req_header(conn, "accept-language", "en-US"), ~p"/entrar")
+      {:ok, view, _} = live(put_req_header(conn, "accept-language", "en-US"), ~p"/sign-in")
       assert render(view) =~ "Sign in with a passkey"
     end
 
     test "the session cookie is not rewritten when the locale is unchanged", %{conn: conn} do
-      first = get(conn, ~p"/entrar")
+      first = get(conn, ~p"/sign-in")
       assert get_resp_header(first, "set-cookie") != []
 
-      again = first |> recycle() |> get(~p"/entrar")
+      again = first |> recycle() |> get(~p"/sign-in")
       assert get_resp_header(again, "set-cookie") == []
     end
 
     test "default to Brazilian Portuguese", %{conn: conn} do
-      html = html_response(get(conn, ~p"/entrar"), 200)
+      html = html_response(get(conn, ~p"/sign-in"), 200)
       assert html =~ "Entrar com passkey"
       assert html =~ ~s(lang="pt-BR")
     end
@@ -71,28 +71,28 @@ defmodule OverlanderWeb.LocaleTest do
       {:ok, owner} = Accounts.update_locale(Scope.for_user(owner), owner, %{"locale" => "en"})
 
       conn = conn |> log_in(owner) |> put_req_header("accept-language", "es")
-      {:ok, view, _} = live(conn, ~p"/viagens")
+      {:ok, view, _} = live(conn, ~p"/trips")
       assert has_element?(view, "h1", "Trips")
     end
   end
 
-  describe "choosing a language on /conta" do
+  describe "choosing a language on /account" do
     setup :log_in_owner
 
     test "saves it and reloads the page in that language", %{conn: conn, owner: owner} do
-      {:ok, view, _} = live(conn, ~p"/conta")
+      {:ok, view, _} = live(conn, ~p"/account")
 
-      assert {:error, {:redirect, %{to: "/conta"}}} =
+      assert {:error, {:redirect, %{to: "/account"}}} =
                view |> form("#locale-form", preferences: %{locale: "es"}) |> render_submit()
 
-      {:ok, view, _} = live(conn, ~p"/conta")
+      {:ok, view, _} = live(conn, ~p"/account")
       assert has_element?(view, "h1", "Mi cuenta")
       assert Accounts.get_user!(Scope.for_user(owner), owner.id).locale == "es"
     end
 
     test "an empty choice goes back to the browser", %{conn: conn, owner: owner} do
       {:ok, _} = Accounts.update_locale(Scope.for_user(owner), owner, %{"locale" => "en"})
-      {:ok, view, _} = live(conn, ~p"/conta")
+      {:ok, view, _} = live(conn, ~p"/account")
 
       view |> form("#locale-form", preferences: %{locale: ""}) |> render_submit()
       assert Accounts.get_user!(Scope.for_user(owner), owner.id).locale == nil

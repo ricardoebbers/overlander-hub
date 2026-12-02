@@ -29,7 +29,7 @@ defmodule OverlanderWeb.LoginLive do
     case Accounts.sign_in_with_passkey(socket.assigns.challenge, response) do
       {:ok, _user, session_token} ->
         {:noreply,
-         redirect(socket, to: ~p"/sessao/nova?#{[t: UserAuth.seal_handoff(session_token)]}")}
+         redirect(socket, to: ~p"/session/new?#{[t: UserAuth.seal_handoff(session_token)]}")}
 
       {:error, reason} ->
         {:noreply, assign(socket, challenge: nil, error: PasskeyMessages.for_reason(reason))}

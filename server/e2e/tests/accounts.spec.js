@@ -7,7 +7,7 @@ const { flipbook } = require('../support/flipbook');
 test('a reader joins by invite and signs in again with the passkey', async ({ page, browser }, testInfo) => {
   page.on('dialog', (d) => d.accept());
 
-  await page.goto('/pessoas');
+  await page.goto('/people');
   await liveReady(page);
   await page.selectOption('#invite-form select[name="invite[template]"]', 'amigo');
   await page.fill('#invite-form input[name="invite[name_hint]"]', 'Pessoa Amiga');
@@ -35,12 +35,12 @@ test('a reader joins by invite and signs in again with the passkey', async ({ pa
   await flip.step('signed-in');
 
   // Readers stay out of owner pages.
-  await reader.goto('/viagens');
+  await reader.goto('/trips');
   await expect(reader).toHaveURL(/\/$/);
 
-  await reader.goto('/conta');
+  await reader.goto('/account');
   await reader.getByText('Sair').click();
-  await expect(reader).toHaveURL(/\/entrar$/);
+  await expect(reader).toHaveURL(/\/sign-in$/);
   await liveReady(reader);
   await shot(reader, testInfo, 'sign-in');
   await flip.step('signed-out');

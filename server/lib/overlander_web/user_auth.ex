@@ -58,7 +58,7 @@ defmodule OverlanderWeb.UserAuth do
     conn
     |> configure_session(renew: true)
     |> clear_session()
-    |> redirect(to: ~p"/entrar")
+    |> redirect(to: ~p"/sign-in")
   end
 
   # ── Plugs ──────────────────────────────────────────────────────────────
@@ -73,7 +73,7 @@ defmodule OverlanderWeb.UserAuth do
   def require_authenticated(conn, _opts) do
     if conn.assigns.current_scope,
       do: conn,
-      else: conn |> redirect(to: ~p"/entrar") |> halt()
+      else: conn |> redirect(to: ~p"/sign-in") |> halt()
   end
 
   @doc "Only the owner gets through."
@@ -97,7 +97,7 @@ defmodule OverlanderWeb.UserAuth do
 
     if socket.assigns.current_scope,
       do: {:cont, socket},
-      else: {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/entrar")}
+      else: {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/sign-in")}
   end
 
   def on_mount(:require_owner, params, session, socket) do

@@ -1,4 +1,4 @@
-// The UI follows the browser's language, and a saved choice on /conta wins.
+// The UI follows the browser's language, and a saved choice on /account wins.
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot } = require('../support/shots');
@@ -10,7 +10,7 @@ test('a Spanish browser gets Spanish; the owner switches to English and back', a
   const visitorContext = await browser.newContext({ baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor, locale: 'es-ES', storageState: { cookies: [], origins: [] } });
   const visitor = await visitorContext.newPage();
   const visitorFlip = flipbook(visitor, testInfo, 'spanish-browser');
-  await visitor.goto('/entrar');
+  await visitor.goto('/sign-in');
   await liveReady(visitor);
   await expect(visitor.locator('#login-button')).toHaveText('Entrar con passkey');
   await expect(visitor.locator('html')).toHaveAttribute('lang', 'es');
@@ -20,7 +20,7 @@ test('a Spanish browser gets Spanish; the owner switches to English and back', a
 
   // The owner (browser in Portuguese) picks English, then goes back to the browser's language.
   const flip = flipbook(page, testInfo, 'switch-language');
-  await page.goto('/conta');
+  await page.goto('/account');
   await liveReady(page);
   await flip.step('account-in-portuguese');
   try {
@@ -32,11 +32,11 @@ test('a Spanish browser gets Spanish; the owner switches to English and back', a
     await shot(page, testInfo, 'account-en');
     await flip.step('account-in-english');
 
-    await page.goto('/viagens');
+    await page.goto('/trips');
     await expect(page.locator('h1')).toHaveText('Trips');
     await flip.step('trips-in-english');
   } finally {
-    await page.goto('/conta');
+    await page.goto('/account');
     await liveReady(page);
     await page.selectOption('#locale-form select', '');
     await page.locator('#locale-form button').click();

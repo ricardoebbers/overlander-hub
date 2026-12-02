@@ -20,12 +20,12 @@ defmodule OverlanderWeb.TripLiveTest do
     {reader, _} = reader_fixture(owner)
     conn = log_in(recycle(conn), reader)
 
-    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/viagens")
-    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/viagens/#{trip.id}")
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/trips")
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/trips/#{trip.id}")
   end
 
   test "creates a trip and opens it", %{conn: conn} do
-    {:ok, view, _} = live(conn, ~p"/viagens")
+    {:ok, view, _} = live(conn, ~p"/trips")
 
     view
     |> form("#new-trip-form",
@@ -40,7 +40,7 @@ defmodule OverlanderWeb.TripLiveTest do
   end
 
   test "shows errors for a bad time zone", %{conn: conn} do
-    {:ok, view, _} = live(conn, ~p"/viagens")
+    {:ok, view, _} = live(conn, ~p"/trips")
 
     html =
       view
@@ -52,7 +52,7 @@ defmodule OverlanderWeb.TripLiveTest do
 
   test "builds days, legs and stops; dates follow the departure", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope, %{departure_date: ~D[2026-05-10]})
-    {:ok, view, _} = live(conn, ~p"/viagens/#{trip.id}")
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
 
     view |> element("#add-day") |> render_click()
     view |> element("#add-day") |> render_click()
@@ -85,7 +85,7 @@ defmodule OverlanderWeb.TripLiveTest do
     trip = trip_fixture(scope)
     {:ok, day} = Trips.add_day(scope, trip)
     {:ok, leg} = Trips.add_leg(scope, day, %{name: "x"})
-    {:ok, view, _} = live(conn, ~p"/viagens/#{trip.id}")
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
 
     view |> element("#show-add-stop-#{leg.id}") |> render_click()
 
@@ -102,7 +102,7 @@ defmodule OverlanderWeb.TripLiveTest do
     trip = trip_fixture(scope)
     for t <- ~w(A B C), do: {:ok, _} = Trips.add_day(scope, trip, %{title: t})
     [a, _b, c] = Trips.get_trip(scope, trip.id).days
-    {:ok, view, _} = live(conn, ~p"/viagens/#{trip.id}")
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
 
     view
     |> element("#actions-day-#{a.id} button[aria-label='Mover para baixo']")
@@ -122,7 +122,7 @@ defmodule OverlanderWeb.TripLiveTest do
   test "edits and removes items", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
     {:ok, day} = Trips.add_day(scope, trip)
-    {:ok, view, _} = live(conn, ~p"/viagens/#{trip.id}")
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
 
     view |> element("#actions-day-#{day.id} button", "Editar") |> render_click()
     view |> form("#edit-day-#{day.id}", day: %{title: "Serra"}) |> render_submit()
@@ -136,7 +136,7 @@ defmodule OverlanderWeb.TripLiveTest do
     trip = trip_fixture(scope)
     other = trip_fixture(scope, %{name: "Outra"})
     {:ok, foreign} = Trips.add_day(scope, other, %{title: "não mexer"})
-    {:ok, view, _} = live(conn, ~p"/viagens/#{trip.id}")
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
 
     render_hook(view, "delete", %{"type" => "day", "id" => to_string(foreign.id)})
     render_hook(view, "move", %{"type" => "day", "id" => to_string(foreign.id), "position" => 5})
@@ -146,7 +146,7 @@ defmodule OverlanderWeb.TripLiveTest do
 
   test "a late submit with no open form does nothing", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
-    {:ok, view, _} = live(conn, ~p"/viagens/#{trip.id}")
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
 
     render_hook(view, "create", %{"leg" => %{"name" => "x"}})
     render_hook(view, "save", %{"day" => %{"title" => "x"}})
@@ -155,7 +155,7 @@ defmodule OverlanderWeb.TripLiveTest do
 
   test "start and finish buttons follow the state", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
-    {:ok, view, _} = live(conn, ~p"/viagens/#{trip.id}")
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
 
     refute has_element?(view, "#finish-trip")
     view |> element("#start-trip") |> render_click()
@@ -168,14 +168,14 @@ defmodule OverlanderWeb.TripLiveTest do
   end
 
   test "an unknown or malformed trip id goes back to the list", %{conn: conn} do
-    assert {:error, {:live_redirect, %{to: "/viagens"}}} = live(conn, ~p"/viagens/999999")
-    assert {:error, {:live_redirect, %{to: "/viagens"}}} = live(conn, "/viagens/12a")
+    assert {:error, {:live_redirect, %{to: "/trips"}}} = live(conn, ~p"/trips/999999")
+    assert {:error, {:live_redirect, %{to: "/trips"}}} = live(conn, "/trips/12a")
   end
 
   test "nothing is draggable while a form is open", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
     {:ok, day} = Trips.add_day(scope, trip)
-    {:ok, view, _} = live(conn, ~p"/viagens/#{trip.id}")
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
 
     assert has_element?(view, ~s(#day-#{day.id}[draggable="true"]))
     view |> element("#show-add-leg-#{day.id}") |> render_click()

@@ -12,11 +12,11 @@ defmodule OverlanderWeb.SessionController do
       {:error, _} ->
         conn
         |> put_flash(:error, gettext("The sign-in link expired. Try again."))
-        |> redirect(to: ~p"/entrar")
+        |> redirect(to: ~p"/sign-in")
     end
   end
 
-  def create(conn, _params), do: redirect(conn, to: ~p"/entrar")
+  def create(conn, _params), do: redirect(conn, to: ~p"/sign-in")
 
   def delete(conn, _params), do: UserAuth.log_out(conn)
 end

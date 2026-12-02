@@ -5,13 +5,13 @@ const { shot } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 
 async function newTrip(page, name) {
-  await page.goto('/viagens');
+  await page.goto('/trips');
   await liveReady(page);
   await page.fill('#new-trip-form input[name="trip[name]"]', name);
   await page.fill('#new-trip-form input[name="trip[departure_date]"]', '2026-05-10');
   await page.fill('#new-trip-form input[name="trip[departure_time]"]', '07:30');
   await page.click('#new-trip-form button');
-  await expect(page).toHaveURL(/\/viagens\/\d+$/);
+  await expect(page).toHaveURL(/\/trips\/\d+$/);
   await liveReady(page);
 }
 

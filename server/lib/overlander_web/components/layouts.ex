@@ -43,20 +43,20 @@ defmodule OverlanderWeb.Layouts do
         <ul class="flex flex-wrap px-1 gap-1 items-center text-sm">
           <%= if @current_scope do %>
             <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
-              <.link navigate={~p"/saude"} class="btn btn-ghost btn-sm">{gettext("Health")}</.link>
+              <.link navigate={~p"/health"} class="btn btn-ghost btn-sm">{gettext("Health")}</.link>
             </li>
             <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
-              <.link navigate={~p"/viagens"} class="btn btn-ghost btn-sm">{gettext("Trips")}</.link>
+              <.link navigate={~p"/trips"} class="btn btn-ghost btn-sm">{gettext("Trips")}</.link>
             </li>
             <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
-              <.link navigate={~p"/pessoas"} class="btn btn-ghost btn-sm">{gettext("People")}</.link>
+              <.link navigate={~p"/people"} class="btn btn-ghost btn-sm">{gettext("People")}</.link>
             </li>
             <li>
-              <.link navigate={~p"/conta"} class="btn btn-ghost btn-sm">{@current_scope.user.name}</.link>
+              <.link navigate={~p"/account"} class="btn btn-ghost btn-sm">{@current_scope.user.name}</.link>
             </li>
           <% else %>
             <li>
-              <.link navigate={~p"/entrar"} class="btn btn-ghost btn-sm">{gettext("Sign in")}</.link>
+              <.link navigate={~p"/sign-in"} class="btn btn-ghost btn-sm">{gettext("Sign in")}</.link>
             </li>
           <% end %>
           <li><.theme_toggle /></li>

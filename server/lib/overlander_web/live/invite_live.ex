@@ -58,7 +58,7 @@ defmodule OverlanderWeb.InviteLive do
     case Accounts.register_with_invite(token, identity, challenge, response, label) do
       {:ok, _user, session_token} ->
         {:noreply,
-         redirect(socket, to: ~p"/sessao/nova?#{[t: UserAuth.seal_handoff(session_token)]}")}
+         redirect(socket, to: ~p"/session/new?#{[t: UserAuth.seal_handoff(session_token)]}")}
 
       {:error, reason} ->
         {:noreply, assign(socket, challenge: nil, error: PasskeyMessages.for_reason(reason))}

@@ -16,7 +16,7 @@ defmodule Mix.Tasks.Overlander.InviteOwner do
   def run(_args) do
     case Overlander.Accounts.create_owner_invite() do
       {:ok, raw, invite} ->
-        url = OverlanderWeb.Endpoint.url() <> "/convite/" <> raw
+        url = OverlanderWeb.Endpoint.url() <> "/invite/" <> raw
         Mix.shell().info("Owner invite (single use, expires #{invite.expires_at} UTC):\n#{url}")
 
       {:error, :owner_exists} ->

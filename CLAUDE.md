@@ -16,7 +16,7 @@ Prefix every shell command with `export LANG=C.UTF-8 LC_ALL=C.UTF-8` (Elixir war
 | `server/` | same four, plus `mix gettext.extract --check-up-to-date`, with PostgreSQL on localhost (`postgres`/`postgres`) |
 | root | `check-jsonschema --check-metaschema contracts/*.schema.json`, `check-jsonschema --schemafile contracts/message.schema.json contracts/examples/message/valid/*.json`, `shellcheck scripts/*.sh .claude/hooks/*.sh .github/scripts/*.sh server/e2e/*.sh` |
 
-End to end without hardware: Mosquitto + `cd server && mix phx.server` + `cd hub && mix run --no-halt` (fake sources) → `/saude` shows fresh tiles.
+End to end without hardware: Mosquitto + `cd server && mix phx.server` + `cd hub && mix run --no-halt` (fake sources) → `/health` shows fresh tiles.
 
 Browser journeys: `server/e2e/run.sh` (own database `overlander_e2e`, port 4100, no MQTT; needs `npm ci` in `server/e2e` once). Screenshots land in `server/e2e/artifacts/shots/`, videos in `test-results/`; `node server/e2e/support/flipbook.js` turns per-step frames (`flipbook(page, testInfo, journey).step(label)`) into animated PNGs.
 
@@ -62,6 +62,7 @@ Report what was run and what was not. Never claim a check that did not run.
 
 - Branch per issue (`feat/…`, `fix/…`, `docs/…`), Conventional Commits, PR into `main`. Do not push to `main`.
 - Code, comments, commit messages, repo docs, issues and PR titles/descriptions in English.
+- URL paths and API endpoints in English (`/trips`, `/sign-in`, `/api/overland`); only the text on screen is translated.
 - UI text goes through Gettext with English msgids (`gettext("Save")`, validation messages with `dgettext_noop("errors", ...)`). After adding or changing text run `mix gettext.extract --merge` in `server/` and fill **pt_BR and es** in the same PR; `en` uses the msgid. Default locale is pt_BR; a person's saved choice, then `Accept-Language`, decide the rest (`OverlanderWeb.Locale`).
 - Requirement ids in issues and comments (`AD-01`, `TR-03`) refer to the private technical plan; the issue text has what you need.
 - Sources are read-only: no command that changes the car, the power station or the cameras (FD-01).

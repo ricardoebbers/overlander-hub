@@ -24,7 +24,7 @@ defmodule OverlanderWeb.AccountLive do
     scope = socket.assigns.current_scope
 
     case Accounts.update_locale(scope, scope.user, params) do
-      {:ok, _} -> {:noreply, redirect(socket, to: ~p"/conta")}
+      {:ok, _} -> {:noreply, redirect(socket, to: ~p"/account")}
       {:error, _} -> {:noreply, put_flash(socket, :error, gettext("Unknown language."))}
     end
   end
@@ -170,7 +170,7 @@ defmodule OverlanderWeb.AccountLive do
           <p :if={@error} id="account-error" class="text-sm text-red-600 mt-2">{@error}</p>
         </section>
 
-        <.link href={~p"/sessao"} method="delete" class="btn btn-ghost">{gettext("Sign out")}</.link>
+        <.link href={~p"/session"} method="delete" class="btn btn-ghost">{gettext("Sign out")}</.link>
       </div>
     </Layouts.app>
     """

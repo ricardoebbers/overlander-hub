@@ -19,7 +19,7 @@ defmodule OverlanderWeb.TripLive.Index do
   def handle_event("create", %{"trip" => params}, socket) do
     case Trips.create_trip(socket.assigns.current_scope, params) do
       {:ok, trip} ->
-        {:noreply, push_navigate(socket, to: ~p"/viagens/#{trip.id}")}
+        {:noreply, push_navigate(socket, to: ~p"/trips/#{trip.id}")}
 
       {:error, %Ecto.Changeset{} = cs} ->
         {:noreply, assign(socket, form: to_form(cs))}
@@ -36,7 +36,7 @@ defmodule OverlanderWeb.TripLive.Index do
 
       <ul id="trips" class="divide-y">
         <li :for={trip <- @trips} id={"trip-#{trip.id}"} class="py-2 flex items-center gap-2">
-          <.link navigate={~p"/viagens/#{trip.id}"} class="flex-1 font-medium link">{trip.name}</.link>
+          <.link navigate={~p"/trips/#{trip.id}"} class="flex-1 font-medium link">{trip.name}</.link>
           <span class="text-xs text-zinc-500">{Labels.departure(trip)}</span>
           <span class="badge badge-sm">{Labels.state(trip.state)}</span>
         </li>
