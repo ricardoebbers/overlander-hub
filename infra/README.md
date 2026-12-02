@@ -8,4 +8,4 @@ The server runs on Fly.io ([ADR 0002](../docs/adr/0002-deploy-on-fly.md)); the c
 | `tofu/` | OpenTofu | DNS and object storage (what Fly does not manage) |
 | `ansible/` | Ansible | One playbook per device role: pi, mac |
 
-Deploys run from GitHub Actions, never from a laptop. Secrets are Fly secrets whose source of truth is encrypted in the repo with SOPS + age. The age key lives in a password manager and on paper, never here.
+Deploys run from GitHub Actions, never from a laptop. Secrets live in the owner's password manager and are copied to Fly secrets, the GitHub `production` environment, or the device by Ansible; nothing secret is committed, encrypted or not ([ADR 0003](../docs/adr/0003-secrets-in-a-password-manager.md)).
