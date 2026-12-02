@@ -129,6 +129,15 @@ defmodule Overlander.NotificationsTest do
       assert Repo.aggregate(Channel, :count) == 1
     end
 
+    test "clearing a saved key is a form error, not a crash", %{scope: scope} do
+      confirmed_channel(scope)
+
+      assert {:error, cs} = Notifications.send_code(scope, %{"address" => " "})
+      assert errors_on(cs).address == ["can't be blank"]
+      refute_received {:pushover, _}
+      assert Notifications.get_channel(scope).confirmed_at
+    end
+
     test "each person sees and removes only their own channel", %{scope: scope, owner: owner} do
       confirmed_channel(scope)
       {reader, _} = reader_fixture(owner)

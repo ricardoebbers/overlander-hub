@@ -28,7 +28,7 @@ defmodule Overlander.Notifications.Channel do
   def address_changeset(channel, attrs, code_hash, now) do
     channel
     |> cast(attrs, [:address])
-    |> update_change(:address, &String.trim/1)
+    |> update_change(:address, &(&1 && String.trim(&1)))
     |> validate_required([:address])
     # Pushover user and group keys: 30 letters and digits.
     |> validate_format(:address, ~r/\A[A-Za-z0-9]{30}\z/,
