@@ -3,7 +3,7 @@ defmodule OverlanderWeb.TripLive.Labels do
 
   use Gettext, backend: OverlanderWeb.Gettext
 
-  alias Overlander.Trips.{Stop, Trip}
+  alias Overlander.Trips.{Contact, Lodging, Stop, Trip}
 
   def state("planned"), do: gettext("Planned")
   def state("in_progress"), do: gettext("In progress")
@@ -21,6 +21,37 @@ defmodule OverlanderWeb.TripLive.Labels do
   def kind(other), do: other
 
   def kind_options, do: Enum.map(Stop.kinds(), &{kind(&1), &1})
+
+  def category("insurer"), do: gettext("Insurer")
+  def category("vet"), do: gettext("Vet")
+  def category("consulate"), do: gettext("Consulate")
+  def category("garage"), do: gettext("Garage")
+  def category("emergency"), do: gettext("Emergency")
+  def category("other"), do: gettext("Other")
+  def category(other), do: other
+
+  def category_options, do: Enum.map(Contact.categories(), &{category(&1), &1})
+
+  @doc ~s|"2 nights, check-out Day 3 · Tue 12/05 · check-in from 14:00 · check-out by 11:00"|
+  def stay(%Trip{} = trip, position, %Lodging{} = lodging) do
+    [
+      ngettext(
+        "%{count} night, check-out %{day}",
+        "%{count} nights, check-out %{day}",
+        lodging.nights,
+        day: day_heading(trip, position + lodging.nights)
+      ),
+      lodging.check_in &&
+        gettext("check-in from %{time}", time: Calendar.strftime(lodging.check_in, "%H:%M")),
+      lodging.check_out &&
+        gettext("check-out by %{time}", time: Calendar.strftime(lodging.check_out, "%H:%M"))
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" · ")
+  end
+
+  @doc ~S|tel: link for a phone number as typed: "+00 (00) 0000-0000" → "tel:+000000000000".|
+  def tel_url(phone), do: "tel:" <> String.replace(phone, ~r/[^0-9+]/, "")
 
   @doc ~s|"Departure: 10/05/2026 08:00 (America/Sao_Paulo)", or a note that the date is open.|
   def departure(%Trip{departure_date: nil}), do: gettext("Departure date to be decided")

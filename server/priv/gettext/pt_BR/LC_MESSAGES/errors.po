@@ -124,3 +124,15 @@ msgstr "deve ser maior que o limite de atenção"
 #: lib/overlander/alerts/rule.ex:67
 msgid "must be lower than the warning threshold"
 msgstr "deve ser menor que o limite de atenção"
+
+#: lib/overlander/trips/lodging.ex:75
+msgid "must be a link starting with https:// or http://"
+msgstr "deve ser um link começando com https:// ou http://"
+
+#: lib/overlander/trips.ex:337
+msgid "overlaps the stay that starts on day %{day}"
+msgstr "divide noites com a hospedagem que começa no dia %{day}"
+
+#: lib/overlander/trips/contact.ex:49
+msgid "use digits, spaces and + ( ) - . only"
+msgstr "use só dígitos, espaços e + ( ) - ."

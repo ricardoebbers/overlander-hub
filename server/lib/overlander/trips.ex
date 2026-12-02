@@ -1,13 +1,17 @@
 defmodule Overlander.Trips do
   @moduledoc """
-  Trip admin (AD-01, AD-02, AD-03, AD-07, AD-10, AD-11): trips, their days, the
-  legs of each day and the stops of each leg, and the whole trip as a JSON file. Only the owner reads or changes them
-  here; readers will get their own filtered view.
+  Trip admin (AD-01, AD-02, AD-03, AD-07, AD-08, AD-10, AD-11): trips, their
+  days (border days, the stay that starts on each), the legs of each day and
+  the stops of each leg, the trip's contacts, and the whole trip as a JSON
+  file. Only the owner reads or changes them here; readers will get their own
+  filtered view.
 
   Days, legs and stops keep a 1-based `position` among their siblings. Adding
   appends; moving and deleting renumber the siblings in one transaction (the
   uniqueness check is deferred to commit).
   """
+
+  use Gettext, backend: OverlanderWeb.Gettext
 
   import Ecto.Query
 
@@ -15,9 +19,9 @@ defmodule Overlander.Trips do
   alias Overlander.Accounts.Scope
   alias Overlander.Contracts.Trip, as: TripContract
   alias Overlander.Repo
-  alias Overlander.Trips.{Day, Leg, Stop, Trip}
+  alias Overlander.Trips.{Contact, Day, Leg, Lodging, Stop, Trip}
 
-  @type item :: Day.t() | Leg.t() | Stop.t()
+  @type item :: Day.t() | Leg.t() | Stop.t() | Lodging.t() | Contact.t()
 
   # ── Trips ──────────────────────────────────────────────────────────────
 
@@ -29,11 +33,11 @@ defmodule Overlander.Trips do
       else: []
   end
 
-  @doc "A trip with its days, legs and stops in order, or nil."
+  @doc "A trip with its contacts, days (with their lodging), legs and stops in order, or nil."
   @spec get_trip(Scope.t(), integer() | String.t()) :: Trip.t() | nil
   def get_trip(%Scope{} = scope, id) do
     if Scope.owner?(scope) do
-      Trip |> Repo.get(id) |> Repo.preload(days: [legs: :stops])
+      Trip |> Repo.get(id) |> Repo.preload([:contacts, days: [:lodging, legs: :stops]])
     end
   end
 
@@ -161,23 +165,77 @@ defmodule Overlander.Trips do
     end
   end
 
-  @doc "Changeset for a day, leg or stop form."
+  @doc "Starts a stay on a day. Refused when it shares a night with another stay of the trip."
+  @spec add_lodging(Scope.t(), Day.t(), map()) :: {:ok, Lodging.t()} | {:error, term()}
+  def add_lodging(%Scope{} = scope, %Day{} = day, attrs) do
+    with :ok <- require_owner(scope) do
+      %Lodging{day_id: day.id}
+      |> Lodging.changeset(attrs)
+      |> Ecto.Changeset.unique_constraint(:day_id)
+      |> check_stay(day)
+      |> Repo.insert()
+    end
+  end
+
+  @doc "Adds a contact to the trip."
+  @spec add_contact(Scope.t(), Trip.t(), map()) :: {:ok, Contact.t()} | {:error, term()}
+  def add_contact(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
+    with :ok <- require_owner(scope) do
+      %Contact{trip_id: trip_id} |> Contact.changeset(attrs) |> Repo.insert()
+    end
+  end
+
+  @doc """
+  Day id → start day of an earlier stay it shares a night with. Saving refuses
+  overlaps, but moving or removing days afterwards can still create one, so
+  the editor shows them.
+  """
+  @spec overlapping_stays(Trip.t()) :: %{integer() => pos_integer()}
+  def overlapping_stays(%Trip{days: days}) do
+    days
+    |> Enum.flat_map(fn
+      %Day{lodging: %Lodging{nights: nights}} = day -> [{day.id, day.position, nights}]
+      _ -> []
+    end)
+    |> earlier_overlaps()
+    |> Map.new()
+  end
+
+  @doc "Changeset for a day, leg, stop, lodging or contact form."
   def change_day(%Day{} = day, attrs \\ %{}), do: Day.changeset(day, attrs)
   def change_leg(%Leg{} = leg, attrs \\ %{}), do: Leg.changeset(leg, attrs)
 
   def change_stop(%Stop{} = stop, attrs \\ %{}),
     do: Stop.changeset(%{stop | coordinates: Stop.coordinates_text(stop)}, attrs)
 
-  @doc "Edits a day, leg or stop."
+  def change_lodging(%Lodging{} = lodging, attrs \\ %{}),
+    do: Lodging.changeset(%{lodging | coordinates: Stop.coordinates_text(lodging)}, attrs)
+
+  def change_contact(%Contact{} = contact, attrs \\ %{}), do: Contact.changeset(contact, attrs)
+
+  @doc "Edits a day, leg, stop, lodging or contact."
   @spec update_item(Scope.t(), item(), map()) :: {:ok, item()} | {:error, term()}
+  def update_item(%Scope{} = scope, %Lodging{} = lodging, attrs) do
+    with :ok <- require_owner(scope) do
+      lodging
+      |> change_lodging(attrs)
+      |> check_stay(Repo.get!(Day, lodging.day_id))
+      |> Repo.update()
+    end
+  end
+
   def update_item(%Scope{} = scope, item, attrs) do
     with :ok <- require_owner(scope) do
       item |> changeset_for(attrs) |> Repo.update()
     end
   end
 
-  @doc "Deletes a day, leg or stop (and what it holds) and closes the gap."
+  @doc "Deletes a day, leg or stop (and what it holds) and closes the gap; or a lodging or contact."
   @spec delete_item(Scope.t(), item()) :: {:ok, item()} | {:error, term()}
+  def delete_item(%Scope{} = scope, %schema{} = item) when schema in [Lodging, Contact] do
+    with :ok <- require_owner(scope), do: Repo.delete(item)
+  end
+
   def delete_item(%Scope{} = scope, item) do
     with :ok <- require_owner(scope) do
       {parent_field, parent_id} = parent_of(item)
@@ -220,8 +278,9 @@ defmodule Overlander.Trips do
     end
   end
 
-  @doc "A day, leg or stop of a trip by id, or nil when it belongs elsewhere."
-  @spec get_item(Trip.t(), :day | :leg | :stop, integer() | String.t()) :: item() | nil
+  @doc "A day, leg, stop, lodging or contact of a trip by id, or nil when it belongs elsewhere."
+  @spec get_item(Trip.t(), :day | :leg | :stop | :lodging | :contact, integer() | String.t()) ::
+          item() | nil
   def get_item(%Trip{id: trip_id}, :day, id),
     do: Repo.one(from d in Day, where: d.id == ^id and d.trip_id == ^trip_id)
 
@@ -241,6 +300,72 @@ defmodule Overlander.Trips do
           join: d in assoc(l, :day),
           where: s.id == ^id and d.trip_id == ^trip_id
       )
+
+  def get_item(%Trip{id: trip_id}, :lodging, id),
+    do:
+      Repo.one(
+        from l in Lodging,
+          join: d in assoc(l, :day),
+          where: l.id == ^id and d.trip_id == ^trip_id
+      )
+
+  def get_item(%Trip{id: trip_id}, :contact, id),
+    do: Repo.one(from c in Contact, where: c.id == ^id and c.trip_id == ^trip_id)
+
+  # ── Stays ──────────────────────────────────────────────────────────────
+
+  defp check_stay(changeset, %Day{id: day_id, trip_id: trip_id, position: position}) do
+    case Ecto.Changeset.get_field(changeset, :nights) do
+      nights when is_integer(nights) and nights > 0 ->
+        add_overlap_error(changeset, {position, nights}, day_id, trip_id)
+
+      _ ->
+        changeset
+    end
+  end
+
+  defp add_overlap_error(changeset, stay, day_id, trip_id) do
+    others =
+      from(l in Lodging,
+        join: d in assoc(l, :day),
+        where: d.trip_id == ^trip_id and d.id != ^day_id,
+        order_by: d.position,
+        select: {d.position, l.nights}
+      )
+      |> Repo.all()
+
+    case overlap(stay, others) do
+      nil ->
+        changeset
+
+      day ->
+        Ecto.Changeset.add_error(
+          changeset,
+          :nights,
+          dgettext_noop("errors", "overlaps the stay that starts on day %{day}"),
+          day: day
+        )
+    end
+  end
+
+  # {key, start day, nights} → {key, start day of an earlier stay sharing a night}.
+  defp earlier_overlaps(stays) do
+    Enum.flat_map(stays, fn {key, position, nights} ->
+      earlier = for {_, p, n} <- stays, p < position, do: {p, n}
+
+      case overlap({position, nights}, earlier) do
+        nil -> []
+        day -> [{key, day}]
+      end
+    end)
+  end
+
+  # Checking out on the day another stay checks in is fine: no night is shared.
+  defp overlap({position, nights}, others) do
+    Enum.find_value(others, fn {other, other_nights} ->
+      if other < position + nights and position < other + other_nights, do: other
+    end)
+  end
 
   # ── Export and import (AD-07) ──────────────────────────────────────────
 
@@ -266,6 +391,8 @@ defmodule Overlander.Trips do
               "index" => day.position,
               "title" => day.title,
               "notes" => day.notes,
+              "is_border_day" => day.is_border_day,
+              "lodging" => export_lodging(day.lodging),
               "legs" =>
                 for leg <- day.legs do
                   compact(%{
@@ -283,14 +410,42 @@ defmodule Overlander.Trips do
                   })
                 end
             })
+          end,
+        "contacts" =>
+          for contact <- trip.contacts do
+            compact(%{
+              "name" => contact.name,
+              "category" => contact.category,
+              "country" => contact.country,
+              "city" => contact.city,
+              "phone" => contact.phone,
+              "notes" => contact.notes
+            })
           end
       }
     }
   end
 
+  defp export_lodging(nil), do: nil
+
+  defp export_lodging(%Lodging{} = lodging) do
+    compact(%{
+      "name" => lodging.name,
+      "location" => %{"lat" => lodging.lat, "lon" => lodging.lon},
+      "nights" => lodging.nights,
+      "check_in" => lodging.check_in && Time.to_iso8601(lodging.check_in),
+      "check_out" => lodging.check_out && Time.to_iso8601(lodging.check_out),
+      "address" => lodging.address,
+      "phone" => lodging.phone,
+      "booking_url" => lodging.booking_url,
+      "pet_policy" => lodging.pet_policy,
+      "parking" => lodging.parking
+    })
+  end
+
   # Sections the schema plans but no screen stores yet (#9, #24, #29). Importing
   # them would drop them without a word, so a file that fills them is refused.
-  @not_stored_yet ~w(documents requirements checklist_templates contacts alert_params)
+  @not_stored_yet ~w(documents requirements checklist_templates alert_params)
 
   @doc """
   Creates a new trip from a decoded export, all or nothing. Returns the trip,
@@ -302,7 +457,8 @@ defmodule Overlander.Trips do
     with :ok <- require_owner(scope),
          {:ok, %{"trip" => data}} <- TripContract.validate(export),
          :ok <- check_stored(data),
-         :ok <- check_day_numbers(data["days"]) do
+         :ok <- check_day_numbers(data["days"]),
+         :ok <- check_stays(data["days"]) do
       case data |> trip_changeset() |> Repo.insert() do
         {:ok, trip} -> {:ok, get_trip(scope, trip.id)}
         {:error, changeset} -> {:error, changeset_problems(changeset)}
@@ -311,15 +467,7 @@ defmodule Overlander.Trips do
   end
 
   defp check_stored(data) do
-    top = for key <- @not_stored_yet, data[key] not in [nil, [], %{}], do: "#/trip/#{key}"
-
-    days =
-      for {day, i} <- Enum.with_index(data["days"]),
-          key <- ~w(lodging is_border_day),
-          day[key] not in [nil, false],
-          do: "#/trip/days/#{i}/#{key}"
-
-    case top ++ days do
+    case for(key <- @not_stored_yet, data[key] not in [nil, [], %{}], do: "#/trip/#{key}") do
       [] -> :ok
       paths -> {:error, Enum.map(paths, &"#{&1}: this server does not store it yet")}
     end
@@ -334,6 +482,28 @@ defmodule Overlander.Trips do
     if misnumbered == [], do: :ok, else: {:error, misnumbered}
   end
 
+  defp check_stays(days) do
+    overlaps =
+      days
+      |> Enum.with_index()
+      |> Enum.flat_map(fn
+        {%{"lodging" => %{} = lodging}, i} -> [{i, i + 1, Map.get(lodging, "nights", 1)}]
+        _ -> []
+      end)
+      |> earlier_overlaps()
+
+    case overlaps do
+      [] ->
+        :ok
+
+      _ ->
+        {:error,
+         for {i, day} <- overlaps do
+           "#/trip/days/#{i}/lodging/nights: overlaps the stay that starts on day #{day}"
+         end}
+    end
+  end
+
   # One nested changeset, so Repo.insert/1 stores the whole tree in one
   # transaction and any invalid field leaves nothing behind.
   defp trip_changeset(data) do
@@ -341,13 +511,21 @@ defmodule Overlander.Trips do
     |> Trip.changeset(Map.take(data, ~w(name departure_date departure_time time_zone)))
     |> Ecto.Changeset.cast(data, [:state, :started_at, :finished_at])
     |> Ecto.Changeset.put_assoc(:days, positioned(data["days"], &day_changeset/1))
+    |> Ecto.Changeset.put_assoc(
+      :contacts,
+      Enum.map(data["contacts"] || [], &Contact.changeset(%Contact{}, &1))
+    )
   end
 
   defp day_changeset(day) do
     %Day{}
     |> Day.changeset(day)
     |> Ecto.Changeset.put_assoc(:legs, positioned(day["legs"], &leg_changeset/1))
+    |> Ecto.Changeset.put_assoc(:lodging, day["lodging"] && lodging_changeset(day["lodging"]))
   end
+
+  defp lodging_changeset(%{"location" => %{"lat" => lat, "lon" => lon}} = lodging),
+    do: Lodging.changeset(%Lodging{lat: lat / 1, lon: lon / 1}, lodging)
 
   defp leg_changeset(leg) do
     %Leg{}
@@ -451,6 +629,7 @@ defmodule Overlander.Trips do
   defp changeset_for(%Day{} = day, attrs), do: Day.changeset(day, attrs)
   defp changeset_for(%Leg{} = leg, attrs), do: Leg.changeset(leg, attrs)
   defp changeset_for(%Stop{} = stop, attrs), do: change_stop(stop, attrs)
+  defp changeset_for(%Contact{} = contact, attrs), do: change_contact(contact, attrs)
 
   defp clamp(_position, 0), do: 1
   defp clamp(position, count), do: position |> max(1) |> min(count)
