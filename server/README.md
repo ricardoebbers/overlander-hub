@@ -2,7 +2,7 @@
 
 Phoenix LiveView app (`:overlander`) with PostgreSQL.
 
-Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Accounts, Trips, Telemetry and Health.
+Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Accounts, Trips, Telemetry, Health and Alerts.
 
 ## What works today
 
@@ -13,6 +13,7 @@ Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notification
 - Phone feed: `POST /api/overland` takes Overland batches with a revocable ingest token (Bearer header or `?token=`). See `contracts/README.md`.
 - Languages: Brazilian Portuguese (default), Spanish and English through Gettext (`priv/gettext`, English msgids). The UI follows the person's choice on `/account`, else the browser's `Accept-Language`. A test fails if a pt_BR or es entry is missing, fuzzy, or has different placeholders.
 - Trip admin (`/trips`, owner only): trips with a departure date, time and IANA time zone; days numbered from the departure, so moving it moves every date (AD-10); legs per day and stops per leg with "lat, lon" coordinates (map picking is #39); reorder with ↑/↓ or drag and drop; "Iniciar viagem" / "Encerrar viagem", and a ticker that starts a planned trip at its departure (AD-11).
+- Alerts (`/alerts`, owner only; AL-01..AL-04): rules stored in the database, shipped by a migration; the owner tunes each rule's warning and critical thresholds, minimum duration and on/off. Each new reading is checked against its source's rules: a value must stay bad for the rule's duration, a rule keeps at most one open alert, raised again at most every 30 min unless it gets worse (warning → critical). "Estou bem" keeps it open and quiet until it gets worse; "Resolvido" closes it. Rules apply on the road, parked or always: on the road on a day of the trip in progress that has legs, parked otherwise (driving hours within a day are #74). Notifications are #25.
 - Accounts (US-01..US-03, SG-01): no passwords. A person joins through a single-use invite link (72 h) and creates a passkey; after that the passkey signs them in. The owner invites with a template (Esposa, Amigo, Personalizado), edits access profiles, suspends or removes people (their sessions end and open screens disconnect at once), and can issue a link that adds a passkey on a new device.
 
 ## Run locally
@@ -73,9 +74,12 @@ mix compile --warnings-as-errors
 | `OverlanderWeb.HubSocket`, `ReadingsChannel` | The hub's uplink: ingest token at connect, one reply per stored reading |
 | `Overlander.Health` | Fresh / stale / never per source |
 | `Overlander.Release` | Migrations from the release, without Mix |
+| `Overlander.Alerts`, `Alerts.Rule`, `Alerts.Alert` | Alert rules, evaluation of a reading, open alerts, "Estou bem" / "Resolvido" |
+| `Overlander.Alerts.Evaluator` | Checks every new reading against the rules, outside the ingest path |
 | `OverlanderWeb.HealthLive` | Health board |
+| `OverlanderWeb.AlertsLive` | Open alerts and rule tuning |
 | `Overlander.Telemetry.Overland`, `IngestTokens` | Phone feed and its tokens |
-| `Overlander.Trips` | Trips, days, legs, stops, ordering, state |
+| `Overlander.Trips` | Trips, days, legs, stops, ordering, state, road or parked from the day plan |
 | `Overlander.Trips.Autostart` | Starts planned trips at their departure, once a minute |
 | `TripLive.Index`, `TripLive.Show` | Trip list and editor |
 | `Overlander.Accounts` | People, invites, passkeys, sessions |
