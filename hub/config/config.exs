@@ -11,7 +11,15 @@ config :hub,
   publisher: Hub.Publisher.Mqtt,
   mqtt: [host: "localhost", port: 1883, publish_timeout_ms: 5_000],
   heartbeat_interval_ms: 30_000,
-  uplink: [batch_size: 50, idle_ms: 1_000, backoff_min_ms: 500, backoff_max_ms: 30_000],
+  # Hub.Uplink: up to max_inflight messages awaiting PUBACK (1 = one at a
+  # time); a PUBACK missing after ack_timeout_ms counts as a failure.
+  uplink: [
+    max_inflight: 32,
+    ack_timeout_ms: 10_000,
+    idle_ms: 1_000,
+    backoff_min_ms: 500,
+    backoff_max_ms: 30_000
+  ],
   # [{SourceModule, opts}]; opts may set :interval_ms and :name.
   sources: [],
   # Hub.Replay options; when set, the replay REPLACES :sources (no hardware).

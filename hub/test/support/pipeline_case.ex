@@ -35,7 +35,13 @@ defmodule Hub.PipelineCase do
           publisher: Hub.Publisher.Memory,
           publisher_opts: [],
           heartbeat_interval_ms: 60_000,
-          uplink: [idle_ms: 20, backoff_min_ms: 20, backoff_max_ms: 100, batch_size: 10],
+          uplink: [
+            idle_ms: 20,
+            backoff_min_ms: 20,
+            backoff_max_ms: 100,
+            max_inflight: 8,
+            ack_timeout_ms: 500
+          ],
           sources: []
         ],
         opts

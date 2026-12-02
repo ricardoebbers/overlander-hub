@@ -23,6 +23,9 @@ if config_env() != :test do
 
   config :hub, mqtt: mqtt
 
+  if n = System.get_env("HUB_MAX_INFLIGHT"),
+    do: config(:hub, uplink: [max_inflight: String.to_integer(n)])
+
   # HUB_REPLAY=sample plays the bundled recording; any other value is a path.
   # Uses its own key: `config` deep-merges keyword lists, so setting :sources
   # here would add to the configured sources instead of replacing them.

@@ -56,12 +56,22 @@ defmodule Hub.Queue do
     end
   end
 
-  @doc "Up to `n` queued envelopes, lowest seq first. Does not remove them."
-  @spec peek(pos_integer()) :: [Message.t()]
-  def peek(n) when is_integer(n) and n > 0 do
+  @doc """
+  Up to `n` queued envelopes, lowest seq first. Does not remove them.
+
+  With `after: seq` only envelopes with a higher seq are returned (the
+  uplink uses it to fill its window past what is already in flight).
+  """
+  @spec peek(pos_integer(), [{:after, integer()}]) :: [Message.t()]
+  def peek(n, opts \\ []) when is_integer(n) and n > 0 do
+    after_seq = Keyword.get(opts, :after, -1)
+
     Store.transaction(fn conn ->
       conn
-      |> Store.query!("SELECT payload FROM outbox ORDER BY seq LIMIT ?1", [n])
+      |> Store.query!("SELECT payload FROM outbox WHERE seq > ?1 ORDER BY seq LIMIT ?2", [
+        after_seq,
+        n
+      ])
       |> Enum.map(fn [payload] -> Jason.decode!(payload) end)
     end)
   end

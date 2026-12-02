@@ -4,12 +4,20 @@ defmodule Hub.Publisher.Mqtt do
 
   * client id `hub-<device>`
   * QoS 1, retain false
+  * `publish_async/3` uses `Tortoise311.publish/4`: it returns `{:ok, ref}`
+    once the message is queued on the connection, and Tortoise311 later
+    sends the caller `{{Tortoise311, client_id}, ref, :ok}` after the
+    broker's PUBACK (or `{:error, reason}`), which is the reply
+    `Hub.Publisher` asks for. Tortoise311 writes publishes to the socket in
+    call order, so a window of in-flight messages keeps its order.
   * `publish/3` uses `Tortoise311.publish_sync/4`, which returns `:ok` only
     after the broker's PUBACK.
 
   Options (from `config :hub, :mqtt`): `:host` (default `"localhost"`),
   `:port` (default 1883), `:device` (set by `Hub.Pipeline`),
-  `:publish_timeout_ms` (default 5000), `:user_name`, `:password`.
+  `:publish_timeout_ms` (default 5000: how long a publish waits for the
+  connection, and for `publish/3` also for the PUBACK), `:user_name`,
+  `:password`.
   """
 
   @behaviour Hub.Publisher
@@ -42,6 +50,18 @@ defmodule Hub.Publisher.Mqtt do
       retain: false,
       timeout: Keyword.get(opts, :publish_timeout_ms, 5_000)
     )
+  end
+
+  @impl true
+  def publish_async(topic, payload, opts) when is_binary(payload) do
+    case Tortoise311.publish(client_id(opts), topic, payload,
+           qos: 1,
+           retain: false,
+           timeout: Keyword.get(opts, :publish_timeout_ms, 5_000)
+         ) do
+      {:ok, ref} when is_reference(ref) -> {:ok, ref}
+      {:error, _} = error -> error
+    end
   end
 
   @doc "MQTT client id for the configured device."
