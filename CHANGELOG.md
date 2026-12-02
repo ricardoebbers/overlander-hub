@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- CI runs the hub, server and e2e jobs only when a PR touches their areas; docs-only PRs run the hygiene job alone.
 - The server will run on Fly.io instead of a self-managed VPS ([ADR 0002](docs/adr/0002-deploy-on-fly.md)).
 
 - URL paths are in English: `/sign-in`, `/invite/:token`, `/account`, `/health`, `/people`, `/trips`, `/session`.

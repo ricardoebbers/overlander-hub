@@ -44,7 +44,7 @@ Screenshots and recordings are public: use made-up data only.
 
 ## Checks
 
-Each app has its own commands; CI runs the same ones.
+Each app has its own commands; CI runs the same ones, but only for the areas a PR touches (`.github/scripts/changed-areas.sh`): a docs-only PR runs just the hygiene job (gitleaks, schemas, shellcheck). Pushes to `main` run everything.
 
 | App | Commands |
 | --- | --- |

@@ -14,7 +14,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides which heavy jobs this change needs. Jobs skipped by `if:` count as
+  # passed for required checks; a `paths:` filter would leave them pending.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      hub: ${{ steps.areas.outputs.hub }}
+      server: ${{ steps.areas.outputs.server }}
+      browser: ${{ steps.areas.outputs.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: areas
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$EVENT" == "pull_request" ]]; then
+            git diff --name-only "$BASE...$HEAD" | .github/scripts/changed-areas.sh | tee -a "$GITHUB_OUTPUT"
+          else
+            printf 'hub=true\nserver=true\nbrowser=true\n' | tee -a "$GITHUB_OUTPUT"
+          fi
+
   browser:
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
