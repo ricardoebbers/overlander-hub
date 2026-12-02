@@ -44,7 +44,7 @@ cd "$root/server"
 mix ecto.drop --force-drop --quiet
 mix ecto.create --quiet
 mix ecto.migrate --quiet
-token="$(mix overlander.ingest_token.create "Replay hub" "$device" | grep -v '^$' | tail -n 1)"
+token="$(mix overlander.ingest_token.create "Replay hub" "$device" | grep -E '^[A-Za-z0-9_-]{43}$')"
 
 mix phx.server >"$work/server.log" 2>&1 &
 pids+=($!)
