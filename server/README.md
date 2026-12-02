@@ -73,7 +73,7 @@ mix compile --warnings-as-errors
 | `OverlanderWeb.HubSocket`, `ReadingsChannel` | The hub's uplink: ingest token at connect, one reply per stored reading |
 | `Overlander.Health` | Fresh / stale / never per source |
 | `Overlander.Release` | Migrations from the release, without Mix |
-| `OverlanderWeb.HealthLive` | Health board |
+| `OverlanderWeb.HealthLive` | Health board; reloads at most once a second while readings arrive |
 | `Overlander.Telemetry.Overland`, `IngestTokens` | Phone feed and its tokens |
 | `Overlander.Trips` | Trips, days, legs, stops, ordering, state |
 | `Overlander.Trips.Autostart` | Starts planned trips at their departure, once a minute |
