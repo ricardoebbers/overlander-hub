@@ -3,6 +3,7 @@
 # up because it sits next to the Dockerfile; Fly needs `[build] ignorefile`.
 *
 !contracts/message.schema.json
+!contracts/trip.schema.json
 !server/mix.exs
 !server/mix.lock
 !server/config/

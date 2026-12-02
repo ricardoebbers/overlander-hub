@@ -87,8 +87,8 @@ msgstr ""
 #: lib/overlander_web/live/alerts_live.ex:208
 #: lib/overlander_web/live/people_live.ex:194
 #: lib/overlander_web/live/people_live.ex:273
-#: lib/overlander_web/live/trip_live/show.ex:254
-#: lib/overlander_web/live/trip_live/show.ex:488
+#: lib/overlander_web/live/trip_live/show.ex:257
+#: lib/overlander_web/live/trip_live/show.ex:491
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr ""
@@ -108,7 +108,7 @@ msgstr ""
 msgid "Car hub"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:250
+#: lib/overlander_web/live/trip_live/show.ex:253
 #, elixir-autogen, elixir-format
 msgid "Changing the departure date recalculates the date of every day."
 msgstr ""
@@ -133,7 +133,7 @@ msgstr ""
 msgid "City only"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:475
+#: lib/overlander_web/live/trip_live/show.ex:478
 #, elixir-autogen, elixir-format
 msgid "Coordinates (lat, lon)"
 msgstr ""
@@ -163,7 +163,7 @@ msgstr ""
 msgid "Create passkey"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:60
+#: lib/overlander_web/live/trip_live/index.ex:106
 #, elixir-autogen, elixir-format
 msgid "Create trip"
 msgstr ""
@@ -173,7 +173,7 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:406
+#: lib/overlander_web/live/trip_live/show.ex:409
 #, elixir-autogen, elixir-format
 msgid "Day"
 msgstr ""
@@ -188,13 +188,13 @@ msgstr ""
 msgid "Day %{n} · %{weekday} %{date}"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:280
+#: lib/overlander_web/live/trip_live/show.ex:283
 #, elixir-autogen, elixir-format
 msgid "Day title"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:51
-#: lib/overlander_web/live/trip_live/show.ex:245
+#: lib/overlander_web/live/trip_live/index.ex:97
+#: lib/overlander_web/live/trip_live/show.ex:248
 #, elixir-autogen, elixir-format
 msgid "Departure date"
 msgstr ""
@@ -204,8 +204,8 @@ msgstr ""
 msgid "Departure date to be decided"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:52
-#: lib/overlander_web/live/trip_live/show.ex:246
+#: lib/overlander_web/live/trip_live/index.ex:98
+#: lib/overlander_web/live/trip_live/show.ex:249
 #, elixir-autogen, elixir-format
 msgid "Departure time"
 msgstr ""
@@ -221,7 +221,7 @@ msgid "Device name"
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex:171
-#: lib/overlander_web/live/trip_live/show.ex:446
+#: lib/overlander_web/live/trip_live/show.ex:449
 #, elixir-autogen, elixir-format
 msgid "Edit"
 msgstr ""
@@ -236,12 +236,12 @@ msgstr ""
 msgid "Exact position"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:228
+#: lib/overlander_web/live/trip_live/show.ex:231
 #, elixir-autogen, elixir-format
 msgid "Finish the trip?"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:231
+#: lib/overlander_web/live/trip_live/show.ex:234
 #, elixir-autogen, elixir-format
 msgid "Finish trip"
 msgstr ""
@@ -298,13 +298,13 @@ msgstr ""
 msgid "Invite"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:401
+#: lib/overlander_web/live/trip_live/show.ex:404
 #, elixir-autogen, elixir-format
 msgid "Leg"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:313
-#: lib/overlander_web/live/trip_live/show.ex:390
+#: lib/overlander_web/live/trip_live/show.ex:316
+#: lib/overlander_web/live/trip_live/show.ex:393
 #, elixir-autogen, elixir-format
 msgid "Leg name"
 msgstr ""
@@ -344,12 +344,12 @@ msgstr ""
 msgid "Motion sensor"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:435
+#: lib/overlander_web/live/trip_live/show.ex:438
 #, elixir-autogen, elixir-format
 msgid "Move down"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:424
+#: lib/overlander_web/live/trip_live/show.ex:427
 #, elixir-autogen, elixir-format
 msgid "Move up"
 msgstr ""
@@ -361,8 +361,8 @@ msgid "My account"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex:108
-#: lib/overlander_web/live/trip_live/index.ex:49
-#: lib/overlander_web/live/trip_live/show.ex:243
+#: lib/overlander_web/live/trip_live/index.ex:95
+#: lib/overlander_web/live/trip_live/show.ex:246
 #, elixir-autogen, elixir-format
 msgid "Name"
 msgstr ""
@@ -392,7 +392,7 @@ msgstr ""
 msgid "New device: %{name}"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:47
+#: lib/overlander_web/live/trip_live/index.ex:93
 #, elixir-autogen, elixir-format
 msgid "New trip"
 msgstr ""
@@ -402,14 +402,14 @@ msgstr ""
 msgid "No name"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:44
+#: lib/overlander_web/live/trip_live/index.ex:90
 #, elixir-autogen, elixir-format
 msgid "No trips yet."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:281
-#: lib/overlander_web/live/trip_live/show.ex:314
-#: lib/overlander_web/live/trip_live/show.ex:480
+#: lib/overlander_web/live/trip_live/show.ex:284
+#: lib/overlander_web/live/trip_live/show.ex:317
+#: lib/overlander_web/live/trip_live/show.ex:483
 #, elixir-autogen, elixir-format
 msgid "Notes"
 msgstr ""
@@ -473,7 +473,7 @@ msgstr ""
 
 #: lib/overlander_web/live/account_live.ex:149
 #: lib/overlander_web/live/people_live.ex:241
-#: lib/overlander_web/live/trip_live/show.ex:455
+#: lib/overlander_web/live/trip_live/show.ex:458
 #, elixir-autogen, elixir-format
 msgid "Remove"
 msgstr ""
@@ -488,7 +488,7 @@ msgstr ""
 msgid "Remove this passkey?"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:452
+#: lib/overlander_web/live/trip_live/show.ex:455
 #, elixir-autogen, elixir-format
 msgid "Remove? Everything inside goes too."
 msgstr ""
@@ -502,8 +502,8 @@ msgstr ""
 #: lib/overlander_web/live/account_live.ex:126
 #: lib/overlander_web/live/alerts_live.ex:206
 #: lib/overlander_web/live/people_live.ex:272
-#: lib/overlander_web/live/trip_live/show.ex:253
-#: lib/overlander_web/live/trip_live/show.ex:487
+#: lib/overlander_web/live/trip_live/show.ex:256
+#: lib/overlander_web/live/trip_live/show.ex:490
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
@@ -556,22 +556,22 @@ msgstr ""
 msgid "Start again with the button."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:219
+#: lib/overlander_web/live/trip_live/show.ex:222
 #, elixir-autogen, elixir-format
 msgid "Start the trip now? Road alerts become active."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:222
+#: lib/overlander_web/live/trip_live/show.ex:225
 #, elixir-autogen, elixir-format
 msgid "Start trip"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:379
+#: lib/overlander_web/live/trip_live/show.ex:382
 #, elixir-autogen, elixir-format
 msgid "Stop"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:465
+#: lib/overlander_web/live/trip_live/show.ex:468
 #, elixir-autogen, elixir-format
 msgid "Stop name"
 msgstr ""
@@ -601,7 +601,7 @@ msgstr ""
 msgid "The dashboard address does not match. Use the original link."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:56
+#: lib/overlander_web/live/trip_live/index.ex:102
 #, elixir-autogen, elixir-format
 msgid "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
 msgstr ""
@@ -651,8 +651,8 @@ msgstr ""
 msgid "This passkey does not belong to this dashboard."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:53
-#: lib/overlander_web/live/trip_live/show.ex:247
+#: lib/overlander_web/live/trip_live/index.ex:99
+#: lib/overlander_web/live/trip_live/show.ex:250
 #, elixir-autogen, elixir-format
 msgid "Time zone at the origin"
 msgstr ""
@@ -665,13 +665,13 @@ msgstr ""
 #: lib/overlander_web/components/layouts.ex:52
 #: lib/overlander_web/live/home_live.ex:19
 #: lib/overlander_web/live/trip_live/index.ex:13
-#: lib/overlander_web/live/trip_live/index.ex:35
+#: lib/overlander_web/live/trip_live/index.ex:81
 #: lib/overlander_web/live/trip_live/show.ex:203
 #, elixir-autogen, elixir-format
 msgid "Trips"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:470
+#: lib/overlander_web/live/trip_live/show.ex:473
 #, elixir-autogen, elixir-format
 msgid "Type"
 msgstr ""
@@ -746,7 +746,7 @@ msgstr ""
 msgid "expires %{when} UTC"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex:330
+#: lib/overlander_web/live/trip_live/show.ex:333
 #, elixir-autogen, elixir-format
 msgid "map"
 msgstr ""
@@ -1106,6 +1106,61 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/stop_picker.ex:114
 #, elixir-autogen, elixir-format
 msgid "Type at least 3 characters."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:113
+#, elixir-autogen, elixir-format
+msgid "A JSON file exported from a trip page becomes a new trip. If anything in the file is wrong, nothing is imported."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:73
+#, elixir-autogen, elixir-format
+msgid "Choose a .json file."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:74
+#, elixir-autogen, elixir-format
+msgid "Choose one file."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:216
+#, elixir-autogen, elixir-format
+msgid "Export (JSON)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:137
+#, elixir-autogen, elixir-format
+msgid "Import"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:111
+#, elixir-autogen, elixir-format
+msgid "Import a trip"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:72
+#, elixir-autogen, elixir-format
+msgid "The file is larger than 2 MB."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:63
+#, elixir-autogen, elixir-format
+msgid "The file is not valid JSON."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:146
+#, elixir-autogen, elixir-format
+msgid "The file was not imported. Nothing was changed."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:126
+#, elixir-autogen, elixir-format
+msgid "Trip file (JSON)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:34
+#, elixir-autogen, elixir-format
+msgid "Trip imported."
 msgstr ""
 
 #: lib/overlander_web/live/health_live.ex:232

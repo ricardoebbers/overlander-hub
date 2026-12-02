@@ -2,22 +2,30 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ricardoebbers/overlander-hub/contracts/trip.schema.json",
   "title": "Trip export",
-  "description": "Draft 0. Full-trip import/export format (AD-07). Days are relative (day 1, day 2...) so changing the departure date recomputes every date (AD-10).",
+  "description": "Draft. Full-trip import/export format (AD-07). Days are relative (day 1, day 2...) so changing the departure date recomputes every date (AD-10).",
   "type": "object",
   "required": ["schema_version", "trip"],
   "properties": {
-    "schema_version": { "const": "0.1.0" },
+    "schema_version": { "const": "0.2.0" },
     "trip": {
       "type": "object",
-      "required": ["name", "state", "days"],
+      "required": ["name", "time_zone", "state", "days"],
       "properties": {
         "name": { "type": "string" },
-        "departure_at": {
-          "description": "Unset while the date is still undecided.",
+        "departure_date": {
+          "description": "Local date at the origin. Unset while the date is still undecided.",
           "type": ["string", "null"],
-          "format": "date-time"
+          "format": "date"
         },
+        "departure_time": {
+          "description": "Local time at the origin, 24 h. Unset means the start of that day.",
+          "type": ["string", "null"],
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$"
+        },
+        "time_zone": { "description": "IANA time zone of the origin, e.g. America/Sao_Paulo.", "type": "string" },
         "state": { "enum": ["planned", "in_progress", "finished"] },
+        "started_at": { "type": ["string", "null"], "format": "date-time" },
+        "finished_at": { "type": ["string", "null"], "format": "date-time" },
         "days": {
           "type": "array",
           "items": { "$ref": "#/$defs/day" }
@@ -46,7 +54,9 @@
       "type": "object",
       "required": ["index", "legs"],
       "properties": {
-        "index": { "type": "integer", "minimum": 1 },
+        "index": { "description": "1, 2, 3... in array order.", "type": "integer", "minimum": 1 },
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
         "is_border_day": { "type": "boolean" },
         "legs": { "type": "array", "items": { "$ref": "#/$defs/leg" } },
         "lodging": { "$ref": "#/$defs/lodging" }
@@ -54,8 +64,10 @@
     },
     "leg": {
       "type": "object",
-      "required": ["stops"],
+      "required": ["name", "stops"],
       "properties": {
+        "name": { "type": "string" },
+        "notes": { "type": "string" },
         "stops": { "type": "array", "items": { "$ref": "#/$defs/stop" } }
       }
     },
@@ -65,7 +77,8 @@
       "properties": {
         "name": { "type": "string" },
         "location": { "$ref": "#/$defs/point" },
-        "kind": { "enum": ["start", "fuel", "charger", "rest", "border", "sight", "lodging", "end"] }
+        "kind": { "enum": ["start", "fuel", "charger", "rest", "border", "sight", "lodging", "end"] },
+        "notes": { "type": "string" }
       }
     },
     "lodging": {

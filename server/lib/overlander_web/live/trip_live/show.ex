@@ -212,6 +212,9 @@ defmodule OverlanderWeb.TripLive.Show do
           <button :if={!@trip_form} id="edit-trip" phx-click="edit_trip" class="btn btn-sm">{gettext(
             "Edit trip"
           )}</button>
+          <.link id="export-trip" href={~p"/trips/#{@trip.id}/export"} class="btn btn-sm">
+            {gettext("Export (JSON)")}
+          </.link>
           <button
             :if={@trip.state == "planned"}
             id="start-trip"

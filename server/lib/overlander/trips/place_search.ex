@@ -51,8 +51,10 @@ defmodule Overlander.Trips.PlaceSearch do
 
       :error ->
         wait_for_turn(state.last_request)
-        started = System.monotonic_time(:millisecond)
         result = request(query)
+        # Counted from the end of this request: a slow connect cannot bring the
+        # next one to Nominatim less than a second after this one arrived.
+        finished = System.monotonic_time(:millisecond)
 
         cache =
           case result do
@@ -60,7 +62,7 @@ defmodule Overlander.Trips.PlaceSearch do
             _ -> state.cache
           end
 
-        {:reply, result, %{state | last_request: started, cache: cache}}
+        {:reply, result, %{state | last_request: finished, cache: cache}}
     end
   end
 

@@ -1,0 +1,11 @@
+{
+  "schema_version": "0.2.0",
+  "trip": {
+    "name": "Viagem sem data",
+    "departure_date": null,
+    "departure_time": null,
+    "time_zone": "America/Sao_Paulo",
+    "state": "planned",
+    "days": []
+  }
+}

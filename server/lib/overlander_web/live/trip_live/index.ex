@@ -12,10 +12,39 @@ defmodule OverlanderWeb.TripLive.Index do
      socket
      |> assign(page_title: gettext("Trips"))
      |> assign(form: to_form(Trips.change_trip(%Trip{})))
+     |> assign(import_form: to_form(%{}, as: :import), import_problems: [])
+     |> allow_upload(:trip_file, accept: ~w(.json), max_entries: 1, max_file_size: 2_000_000)
      |> load()}
   end
 
   @impl true
+  def handle_event("validate_import", _params, socket),
+    do: {:noreply, assign(socket, import_problems: [])}
+
+  def handle_event("import", _params, socket) do
+    scope = socket.assigns.current_scope
+
+    consume_uploaded_entries(socket, :trip_file, fn %{path: path}, _entry ->
+      {:ok, import_file(scope, File.read!(path))}
+    end)
+    |> case do
+      [{:ok, trip}] ->
+        {:noreply,
+         socket
+         |> put_flash(:info, gettext("Trip imported."))
+         |> push_navigate(to: ~p"/trips/#{trip.id}")}
+
+      [{:error, :forbidden}] ->
+        {:noreply, push_navigate(socket, to: ~p"/")}
+
+      [{:error, problems}] ->
+        {:noreply, assign(socket, import_problems: problems)}
+
+      [] ->
+        {:noreply, socket}
+    end
+  end
+
   def handle_event("create", %{"trip" => params}, socket) do
     case Trips.create_trip(socket.assigns.current_scope, params) do
       {:ok, trip} ->
@@ -27,6 +56,23 @@ defmodule OverlanderWeb.TripLive.Index do
   end
 
   defp load(socket), do: assign(socket, trips: Trips.list_trips(socket.assigns.current_scope))
+
+  defp import_file(scope, json) do
+    case JSON.decode(json) do
+      {:ok, export} -> Trips.import_trip(scope, export)
+      {:error, _reason} -> {:error, [gettext("The file is not valid JSON.")]}
+    end
+  end
+
+  defp upload_messages(upload) do
+    (upload_errors(upload) ++ Enum.flat_map(upload.entries, &upload_errors(upload, &1)))
+    |> Enum.map(&upload_error/1)
+  end
+
+  defp upload_error(:too_large), do: gettext("The file is larger than 2 MB.")
+  defp upload_error(:not_accepted), do: gettext("Choose a .json file.")
+  defp upload_error(:too_many_files), do: gettext("Choose one file.")
+  defp upload_error(other), do: to_string(other)
 
   @impl true
   def render(assigns) do
@@ -59,6 +105,49 @@ defmodule OverlanderWeb.TripLive.Index do
           </p>
           <button class="btn btn-primary">{gettext("Create trip")}</button>
         </.form>
+      </section>
+
+      <section id="import-trip" class="rounded border p-3 space-y-2">
+        <h2 class="font-semibold">{gettext("Import a trip")}</h2>
+        <p class="text-xs text-zinc-500">
+          {gettext(
+            "A JSON file exported from a trip page becomes a new trip. If anything in the file is wrong, nothing is imported."
+          )}
+        </p>
+        <.form
+          for={@import_form}
+          id="import-trip-form"
+          phx-change="validate_import"
+          phx-submit="import"
+          class="space-y-2"
+        >
+          <.live_file_input
+            upload={@uploads.trip_file}
+            aria-label={gettext("Trip file (JSON)")}
+            class="file-input file-input-sm w-full"
+          />
+          <p :for={message <- upload_messages(@uploads.trip_file)} class="text-sm text-red-600">
+            {message}
+          </p>
+          <button
+            id="import-trip-button"
+            class="btn"
+            disabled={@uploads.trip_file.entries == [] or upload_messages(@uploads.trip_file) != []}
+          >
+            {gettext("Import")}
+          </button>
+        </.form>
+        <div
+          :if={@import_problems != []}
+          id="import-problems"
+          role="alert"
+          class="text-sm text-red-600"
+        >
+          <p class="font-medium">{gettext("The file was not imported. Nothing was changed.")}</p>
+          <ul class="list-disc pl-5 break-all">
+            <li :for={problem <- Enum.take(@import_problems, 10)}>{problem}</li>
+          </ul>
+        </div>
       </section>
     </Layouts.app>
     """

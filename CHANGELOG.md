@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Internationalization: Brazilian Portuguese (default), Spanish and English; language follows the person's choice on `/conta`, else the browser. CI checks that extracted messages are up to date and tests that pt_BR and es are complete.
 - PR validation: Playwright journeys whose before × after screenshots and step-by-step flipbooks (animated PNG, no video tooling) are commented on each PR, with full videos and traces as artifacts; contract example corpus shared by hub and server; PR template with a mandatory validation section.
 - Trip admin: trips, days, legs and stops with ordering by buttons or drag and drop, departure in the origin's time zone, trip state with automatic start at departure.
+- Trip export and import (AD-07): a trip page downloads the whole trip as JSON in `contracts/trip.schema.json`; the trip list imports such a file as a new trip, all or nothing, listing what is wrong when it refuses.
 - Trip admin: stops can be placed on a map (Leaflet, OpenStreetMap tiles) by tapping it or dragging the marker, or by an address search through Nominatim that the server rate-limits to one request per second, caches and identifies with the app's name; typing "lat, lon" still works.
 - Server production image: multi-stage release Dockerfile, migrations as the release command, IPv6 for the MQTT client on Fly's private network, `PUBLIC_URL` for local runs; CI builds and boots the image on every server PR, and `E2E_IMAGE=… server/e2e/run.sh` runs the browser journeys against it.
 - Server on Fly.io: `infra/fly/server.toml` (gru, Managed Postgres, health check on `/sign-in`, migrations as the release command), deploys only from the Fly dashboard's Deploy button; Ecto pool tuned for the Developer plan (connect timeout for auto-pause, staggered connection lifetime).
@@ -39,7 +40,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - Message contract v1 gains a required `stream` field, so a reinstalled device restarting its seq at 0 is not mistaken for duplicates.
 
+- Trip export contract 0.2.0: the departure is a local `departure_date` and `departure_time` with the origin's `time_zone` instead of one `departure_at` instant; days carry `title` and `notes`, legs a required `name` and `notes`, stops `notes`; `started_at` and `finished_at` are kept.
+
 ### Fixed
 
 - Browser tabs end in "· Overlander" instead of the generator's "· Phoenix Framework".
+- Address search waits a full second after the previous Nominatim request ends, so a slow connect can no longer bring two requests to Nominatim less than a second apart.
 - The health board reloads at most once a second while readings arrive, instead of once per reading (a 1000-point phone batch meant 1000 database reads per open page); the last reading of a burst still shows.

@@ -1,0 +1,13 @@
+{
+  "schema_version": "0.2.0",
+  "trip": {
+    "name": "Viagem encerrada",
+    "departure_date": "2026-01-05",
+    "departure_time": "08:00",
+    "time_zone": "Etc/UTC",
+    "state": "finished",
+    "started_at": "2026-01-05T08:00:00Z",
+    "finished_at": "2026-01-20T18:00:00Z",
+    "days": [{ "index": 1, "legs": [{ "name": "Trecho único", "notes": "Sem paradas", "stops": [] }] }]
+  }
+}
