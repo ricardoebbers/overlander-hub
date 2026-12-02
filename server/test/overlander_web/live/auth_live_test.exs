@@ -80,6 +80,18 @@ defmodule OverlanderWeb.AuthLiveTest do
       assert redirected_to(conn) == ~p"/sign-in"
     end
 
+    test "the browser tab names the page and the app", %{conn: conn} do
+      title =
+        conn
+        |> get(~p"/sign-in")
+        |> html_response(200)
+        |> LazyHTML.from_document()
+        |> LazyHTML.query("title")
+        |> LazyHTML.text()
+
+      assert title == "Entrar · Overlander"
+    end
+
     test "signed-in visitors skip it", %{conn: conn} do
       {owner, _} = owner_fixture()
       assert {:error, {:redirect, %{to: "/"}}} = live(log_in(conn, owner), ~p"/sign-in")
