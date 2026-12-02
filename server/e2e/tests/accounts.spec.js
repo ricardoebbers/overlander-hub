@@ -2,6 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { addVirtualAuthenticator, liveReady } = require('../support/passkey');
 const { shot } = require('../support/shots');
+const { flipbook } = require('../support/flipbook');
 
 test('a reader joins by invite and signs in again with the passkey', async ({ page, browser }, testInfo) => {
   page.on('dialog', (d) => d.accept());
@@ -22,12 +23,15 @@ test('a reader joins by invite and signs in again with the passkey', async ({ pa
   });
   const reader = await readerContext.newPage();
   await addVirtualAuthenticator(readerContext, reader);
+  const flip = flipbook(reader, testInfo, 'join-and-sign-in');
   await reader.goto(link);
   await liveReady(reader);
   await expect(reader.locator('input[name="person[name]"]')).toHaveValue('Pessoa Amiga');
   await shot(reader, testInfo, 'invite');
+  await flip.step('invite');
   await reader.click('#invite-button');
   await expect(reader.getByText('Olá, Pessoa Amiga')).toBeVisible();
+  await flip.step('signed-in');
 
   // Readers stay out of owner pages.
   await reader.goto('/viagens');
@@ -38,8 +42,10 @@ test('a reader joins by invite and signs in again with the passkey', async ({ pa
   await expect(reader).toHaveURL(/\/entrar$/);
   await liveReady(reader);
   await shot(reader, testInfo, 'sign-in');
+  await flip.step('signed-out');
   await reader.click('#login-button');
   await expect(reader.getByText('Olá, Pessoa Amiga')).toBeVisible();
+  await flip.step('signed-in-again');
 
   await readerContext.close();
 });

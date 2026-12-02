@@ -18,7 +18,7 @@ Prefix every shell command with `export LANG=C.UTF-8 LC_ALL=C.UTF-8` (Elixir war
 
 End to end without hardware: Mosquitto + `cd server && mix phx.server` + `cd hub && mix run --no-halt` (fake sources) → `/saude` shows fresh tiles.
 
-Browser journeys: `server/e2e/run.sh` (own database `overlander_e2e`, port 4100, no MQTT; needs `npm ci` in `server/e2e` once). Screenshots land in `server/e2e/artifacts/shots/`, videos in `test-results/`, GIFs via `server/e2e/media.sh`.
+Browser journeys: `server/e2e/run.sh` (own database `overlander_e2e`, port 4100, no MQTT; needs `npm ci` in `server/e2e` once). Screenshots land in `server/e2e/artifacts/shots/`, videos in `test-results/`; `node server/e2e/support/flipbook.js` turns per-step frames (`flipbook(page, testInfo, journey).step(label)`) into animated PNGs.
 
 ## The smallest complete change
 
@@ -45,7 +45,7 @@ Read the task and every piece of code it touches first: callers, tests, fixtures
 2. Tests for the acceptance criteria exist and were seen failing before the fix when it is a bug.
 3. All checks in the table pass; no new warnings.
 4. The PR has a filled-in "Validation" section (see `.github/pull_request_template.md`):
-   - **UI changes:** a Playwright journey in `server/e2e/tests/` covers it (desktop and/or phone) and the PR links the screenshots/GIFs from the CI comment. Run locally with `server/e2e/run.sh`.
+   - **UI changes:** a Playwright journey in `server/e2e/tests/` covers it (desktop and/or phone) and the PR links the before × after screenshots and flipbooks from the CI comment. Record a flipbook step at each state a reviewer should see. Run locally with `server/e2e/run.sh`.
    - **Backend-only changes:** contract tests. Add or update examples in `contracts/examples/` (valid and invalid); hub and server run the same corpus.
 5. `/code-review` (or an independent reviewer) ran on the diff and its findings were fixed or answered.
 6. The app README (module map, run instructions) and `CHANGELOG.md` reflect the change.

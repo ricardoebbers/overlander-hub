@@ -2,6 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot } = require('../support/shots');
+const { flipbook } = require('../support/flipbook');
 
 async function newTrip(page, name) {
   await page.goto('/viagens');
@@ -34,9 +35,12 @@ const dayOrder = async (page) =>
 test('builds a trip and reorders by drag and drop @desktop-only', async ({ page }, testInfo) => {
   page.on('dialog', (d) => d.accept());
 
+  const flip = flipbook(page, testInfo, 'build-and-reorder-trip');
   await newTrip(page, 'Viagem de teste (desktop)');
   await expect(page.locator('#trip-header')).toContainText('Saída: 10/05/2026 07:30');
+  await flip.step('trip-created');
   const [a] = await addTitledDays(page, ['A', 'B', 'C']);
+  await flip.step('days-added');
   expect(await dayOrder(page)).toEqual(['Dia 1 · dom 10/05 · A', 'Dia 2 · seg 11/05 · B', 'Dia 3 · ter 12/05 · C']);
 
   await page.click(`#show-add-leg-${a}`);
@@ -51,11 +55,13 @@ test('builds a trip and reorders by drag and drop @desktop-only', async ({ page 
     await expect(page.locator(`#stops-${leg}`)).toContainText(name);
   }
   await shot(page, testInfo, 'trip-built');
+  await flip.step('leg-and-stops');
 
   const days = page.locator('#days > li');
   await days.nth(2).dragTo(days.nth(0), { targetPosition: { x: 40, y: 10 } });
   await expect(page.locator('#days > li h2').first()).toContainText('C');
   expect(await dayOrder(page)).toEqual(['Dia 1 · dom 10/05 · C', 'Dia 2 · seg 11/05 · A', 'Dia 3 · ter 12/05 · B']);
+  await flip.step('day-dragged-to-top');
 
   // Dragging a stop moves only stops, never the days around it.
   const stops = page.locator(`#stops-${leg} > li`);
@@ -63,12 +69,15 @@ test('builds a trip and reorders by drag and drop @desktop-only', async ({ page 
   await expect(stops.first()).toContainText('Ponto Y');
   expect(await dayOrder(page)).toEqual(['Dia 1 · dom 10/05 · C', 'Dia 2 · seg 11/05 · A', 'Dia 3 · ter 12/05 · B']);
   await shot(page, testInfo, 'trip-reordered');
+  await flip.step('stop-dragged');
 });
 
 test('fits the phone and reorders with the arrows @phone-only', async ({ page }, testInfo) => {
 
+  const flip = flipbook(page, testInfo, 'reorder-on-phone');
   await newTrip(page, 'Viagem de teste (celular)');
   await addTitledDays(page, ['A', 'B']);
+  await flip.step('two-days');
 
   const width = await page.evaluate(() => ({ inner: window.innerWidth, scroll: document.documentElement.scrollWidth }));
   expect(width).toEqual({ inner: 390, scroll: 390 });
@@ -77,4 +86,5 @@ test('fits the phone and reorders with the arrows @phone-only', async ({ page },
   await page.locator(`#actions-day-${second} button[aria-label="Mover para cima"]`).click();
   await expect(page.locator('#days > li h2').first()).toContainText('B');
   await shot(page, testInfo, 'trip-phone');
+  await flip.step('moved-up');
 });

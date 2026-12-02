@@ -6,7 +6,7 @@ on:
   pull_request:
 
 permissions:
-  contents: write        # publish screenshots/GIFs to the pr-media branch
+  contents: write        # publish screenshots and flipbooks to the pr-media branch
   pull-requests: write   # comment them on the PR
 
 concurrency:
@@ -58,34 +58,12 @@ jobs:
         run: |
           npm ci
           npx playwright install chromium
-      # GIFs are a nice-to-have: screenshots and full videos do not need ffmpeg.
-      # The .deb files are cached per runner image, so the slow apt mirror is
-      # hit once per image version instead of on every run.
-      - name: Runner image
-        id: image
-        run: echo "id=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ~/ffmpeg-debs
-          key: ffmpeg-debs-${{ steps.image.outputs.id }}
-      - name: ffmpeg for GIFs
-        continue-on-error: true
-        timeout-minutes: 3
-        run: |
-          if compgen -G "$HOME/ffmpeg-debs/*.deb" >/dev/null; then
-            sudo apt-get install -y --no-install-recommends "$HOME"/ffmpeg-debs/*.deb
-          else
-            sudo apt-get install -y --no-install-recommends --download-only ffmpeg
-            mkdir -p ~/ffmpeg-debs
-            cp /var/cache/apt/archives/*.deb ~/ffmpeg-debs/
-            sudo apt-get install -y --no-install-recommends ffmpeg
-          fi
       - name: Run journeys
         timeout-minutes: 6
         run: server/e2e/run.sh
-      - name: GIFs from videos
+      - name: Flipbooks
         if: always()
-        run: server/e2e/media.sh
+        run: node server/e2e/support/flipbook.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -96,13 +74,18 @@ jobs:
             server/e2e/artifacts
             server/e2e/server.log
           retention-days: 30
-      - name: Publish to the PR
+      - name: Publish evidence
+        # main builds refresh the "before" baseline; same-repo PRs get a comment.
         # Fork PRs get a read-only token: they keep the artifact only.
-        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: >-
+          always() && (
+            (github.event_name == 'push' && job.status == 'success') ||
+            (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+          )
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           JOB_STATUS: ${{ job.status }}
         run: .github/scripts/publish-pr-media.sh

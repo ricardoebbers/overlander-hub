@@ -61,6 +61,6 @@ mix compile --warnings-as-errors
 | `OverlanderWeb.UserAuth` | Session cookie, route guards, LiveView hooks |
 | `LoginLive`, `InviteLive`, `AccountLive`, `PeopleLive` | Sign-in, invite, own account, owner's people page |
 
-Browser journeys live in `e2e/` (Playwright Test, desktop and phone, passkeys through Chromium's virtual authenticator). `e2e/run.sh` starts a throwaway server (database `overlander_e2e`, port 4100, no MQTT) and runs them; `e2e/media.sh` turns the videos into GIFs. Unit tests use `Overlander.FakeAuthenticator`, which signs real WebAuthn responses.
+Browser journeys live in `e2e/` (Playwright Test, desktop and phone, passkeys through Chromium's virtual authenticator). `e2e/run.sh` starts a throwaway server (database `overlander_e2e`, port 4100, no MQTT) and runs them; journeys record flipbook steps that `node e2e/support/flipbook.js` stitches into animated PNGs, and the CI comment compares screenshots against the latest `main` build. Unit tests use `Overlander.FakeAuthenticator`, which signs real WebAuthn responses.
 
 `AGENTS.md` is the Phoenix generator's guide for coding agents; kept as-is.

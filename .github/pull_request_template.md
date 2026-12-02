@@ -11,7 +11,7 @@ Closes #
 ### Visual (something changes on screen)
 
 - [ ] Journey covered in `server/e2e/tests/` (desktop and/or phone).
-- [ ] The CI comment "Visual validation (e2e)" shows the screenshots and GIFs for this change; link the ones that matter below:
+- [ ] The CI comment "Visual validation (e2e)" shows before × after screenshots and step-by-step flipbooks for this change; link the ones that matter below:
 
 <!-- e.g. ![trip reordered](https://raw.githubusercontent.com/.../desktop-trip-reordered.png) -->
 

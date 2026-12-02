@@ -12,7 +12,7 @@ Thanks for helping. This is a small personal project, so the process is light.
 
 1. Pick an issue (or open one) and say you're on it.
 2. Branch from `main`: `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`.
-3. Open a PR with `Closes #<issue>` in the description and fill in the template's **Validation** section: screenshots/GIFs for UI changes (the e2e job comments them on the PR), contract tests for backend-only changes. CI must be green.
+3. Open a PR with `Closes #<issue>` in the description and fill in the template's **Validation** section: before × after screenshots and flipbooks for UI changes (the e2e job comments them on the PR), contract tests for backend-only changes. CI must be green.
 4. Issues, PR titles and descriptions are in English (the UI itself is in Brazilian Portuguese).
 5. Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(server): …`, `fix(hub): …`).
 6. A decision that changes the architecture or a contract gets an ADR in `docs/adr/`.
@@ -36,7 +36,7 @@ The PR template's **Validation** section is mandatory. Which kind depends on the
 
 | The change… | Validation | How |
 | --- | --- | --- |
-| shows up in the browser | **Visual**: a Playwright journey covers it | Add or extend a test in `server/e2e/tests/`. Run `server/e2e/run.sh` locally (`npm ci` in `server/e2e` once). On the PR, the `e2e` job comments screenshots and GIFs; link the ones that matter in the PR text. |
+| shows up in the browser | **Visual**: a Playwright journey covers it | Add or extend a test in `server/e2e/tests/`. Run `server/e2e/run.sh` locally (`npm ci` in `server/e2e` once). Call `flip.step("label")` at each state worth seeing. On the PR, the `e2e` job comments a main × this-PR table of screenshots and an animated flipbook per journey; link the ones that matter in the PR text. |
 | is backend only (MQTT, phone feed, schemas, hub) | **Contract**: hub and server agree on the same examples | Add valid and invalid examples to `contracts/examples/`; both apps' test suites load them. |
 | touches both | both | |
 

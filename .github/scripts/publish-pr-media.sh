@@ -1,40 +1,59 @@
 #!/usr/bin/env bash
-# Copies e2e screenshots and GIFs to the pr-media branch under pr-<n>/<sha>/
-# and keeps one comment on the PR that shows them. Needs GH_TOKEN, PR_NUMBER,
-# HEAD_SHA, RUN_URL, JOB_STATUS and GITHUB_REPOSITORY.
+# Publishes e2e evidence to the pr-media branch.
+#   push to main → main/: the screenshots become the "before" baseline.
+#   pull request → pr-<n>/<sha>/: screenshots and flipbooks, plus one PR
+#                  comment with a main | this PR table and the flipbooks.
+# Needs GH_TOKEN, GITHUB_REPOSITORY, HEAD_SHA, RUN_URL, JOB_STATUS, and
+# PR_NUMBER for pull requests.
 set -euo pipefail
 
 src="$(pwd)/server/e2e/artifacts"
 short="${HEAD_SHA:0:7}"
-dest="pr-$PR_NUMBER/$short"
 work="$(mktemp -d)"
 marker="<!-- e2e-media -->"
+remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+raw_base="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/pr-media"
 
 shopt -s nullglob
 shots=("$src"/shots/*.png)
-gifs=("$src"/gifs/*.gif)
+flips=("$src"/flipbooks/*.png)
 
 git config --global user.name "github-actions[bot]"
 git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
 if git ls-remote --exit-code --heads "$remote" pr-media >/dev/null 2>&1; then
   git clone --quiet --depth 1 --branch pr-media "$remote" "$work"
 else
   git init --quiet "$work"
   git -C "$work" checkout --quiet --orphan pr-media
-  printf '# pr-media\n\nScreenshots and GIFs from e2e runs, shown in PR comments. Safe to prune.\n' >"$work/README.md"
+  printf '# pr-media\n\nScreenshots and flipbooks from e2e runs, shown in PR comments. main/ is the baseline from the latest main build. Safe to prune.\n' >"$work/README.md"
 fi
 
-mkdir -p "$work/$dest"
-for f in "${shots[@]}" "${gifs[@]}"; do cp "$f" "$work/$dest/"; done
+if [[ -z "${PR_NUMBER:-}" ]]; then
+  dest="main"
+  rm -rf "${work:?}/$dest"
+  mkdir -p "$work/$dest"
+  for f in "${shots[@]}"; do cp "$f" "$work/$dest/"; done
+else
+  dest="pr-$PR_NUMBER/$short"
+  mkdir -p "$work/$dest/flipbooks"
+  for f in "${shots[@]}"; do cp "$f" "$work/$dest/"; done
+  for f in "${flips[@]}"; do cp "$f" "$work/$dest/flipbooks/"; done
+fi
+
 git -C "$work" add -A
 if ! git -C "$work" diff --cached --quiet; then
-  git -C "$work" commit --quiet -m "media for #$PR_NUMBER at $short"
-  git -C "$work" push --quiet "$remote" pr-media
+  git -C "$work" commit --quiet -m "e2e media: $dest"
+  # Runs for main and for PRs can publish at the same time.
+  for attempt in 1 2 3; do
+    git -C "$work" push --quiet "$remote" HEAD:pr-media && break
+    [[ $attempt == 3 ]] && exit 1
+    git -C "$work" pull --quiet --rebase "$remote" pr-media
+  done
 fi
 
-raw="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/pr-media/$dest"
+[[ -z "${PR_NUMBER:-}" ]] && exit 0
+
 status_line="✅ journeys passed"
 [[ "$JOB_STATUS" == "success" ]] || status_line="❌ journeys failed: see the run for traces"
 
@@ -42,26 +61,36 @@ status_line="✅ journeys passed"
   echo "$marker"
   echo "## Visual validation (e2e) — \`$short\`"
   echo
-  echo "$status_line · [run, videos and traces]($RUN_URL)"
+  echo "$status_line · [run, full videos and traces]($RUN_URL)"
   echo
-  if ((${#shots[@]})); then
-    echo "### Screenshots"
-    for f in "${shots[@]}"; do
-      name="$(basename "$f")"
-      echo "<details><summary>${name%.png}</summary>"
+  if ((${#flips[@]})); then
+    echo "### Flipbooks (one frame per step)"
+    for f in "${flips[@]}"; do
+      name="$(basename "$f" .png)"
+      echo "<details><summary>$name</summary>"
       echo
-      echo "![${name%.png}]($raw/$name)"
+      echo "![$name]($raw_base/$dest/flipbooks/$name.png)"
       echo "</details>"
     done
     echo
   fi
-  if ((${#gifs[@]})); then
-    echo "### GIFs"
-    for f in "${gifs[@]}"; do
-      name="$(basename "$f")"
-      echo "<details><summary>${name%.gif}</summary>"
+  if ((${#shots[@]})); then
+    echo "### Before × after"
+    echo
+    echo "\"main\" is the latest build of \`main\`; a screen missing there is new in this PR."
+    echo
+    for f in "${shots[@]}"; do
+      name="$(basename "$f" .png)"
+      if [[ -f "$work/main/$name.png" ]]; then
+        before="![main]($raw_base/main/$name.png)"
+      else
+        before="_new screen_"
+      fi
+      echo "<details><summary>$name</summary>"
       echo
-      echo "![${name%.gif}]($raw/$name)"
+      echo "| main | this PR |"
+      echo "| --- | --- |"
+      echo "| $before | ![this PR]($raw_base/$dest/$name.png) |"
       echo "</details>"
     done
   fi
