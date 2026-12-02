@@ -406,6 +406,13 @@ defmodule Overlander.Accounts do
       else: {:error, :forbidden}
   end
 
+  @doc "A person's own UI language (nil or \"\" goes back to the browser's)."
+  @spec update_locale(Scope.t(), User.t(), map()) :: {:ok, User.t()} | {:error, term()}
+  def update_locale(%Scope{user: %User{id: id}}, %User{id: id} = user, attrs),
+    do: user |> User.locale_changeset(attrs) |> Repo.update()
+
+  def update_locale(_scope, _user, _attrs), do: {:error, :forbidden}
+
   @doc "Suspends a reader now: sessions end and open screens disconnect (US-03)."
   @spec suspend_user(Scope.t(), User.t()) :: {:ok, User.t()} | {:error, term()}
   def suspend_user(%Scope{} = scope, %User{} = user) do

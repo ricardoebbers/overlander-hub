@@ -9,7 +9,7 @@ defmodule OverlanderWeb.LoginLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, page_title: "Entrar", challenge: nil, error: nil)}
+    {:ok, assign(socket, page_title: gettext("Sign in"), challenge: nil, error: nil)}
   end
 
   @impl true
@@ -44,10 +44,12 @@ defmodule OverlanderWeb.LoginLive do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div id="login" phx-hook="Passkey" class="mx-auto max-w-sm space-y-4 text-center">
-        <h1 class="text-2xl font-semibold">Entrar</h1>
-        <p class="text-sm text-zinc-500">Use a passkey criada no convite.</p>
+        <h1 class="text-2xl font-semibold">{gettext("Sign in")}</h1>
+        <p class="text-sm text-zinc-500">
+          {gettext("Use the passkey you created from your invite.")}
+        </p>
         <button id="login-button" phx-click="start" class="btn btn-primary w-full">
-          Entrar com passkey
+          {gettext("Sign in with a passkey")}
         </button>
         <p :if={@error} id="login-error" class="text-sm text-red-600">{@error}</p>
       </div>

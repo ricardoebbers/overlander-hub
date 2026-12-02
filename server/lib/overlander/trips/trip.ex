@@ -6,6 +6,8 @@ defmodule Overlander.Trips.Trip do
   """
   use Ecto.Schema
 
+  use Gettext, backend: OverlanderWeb.Gettext
+
   import Ecto.Changeset
 
   alias Overlander.Trips.Day
@@ -39,7 +41,9 @@ defmodule Overlander.Trips.Trip do
     |> validate_required([:name, :time_zone])
     |> validate_length(:name, max: 120)
     |> validate_change(:time_zone, fn :time_zone, zone ->
-      if known_zone?(zone), do: [], else: [time_zone: "não é um fuso IANA conhecido"]
+      if known_zone?(zone),
+        do: [],
+        else: [time_zone: dgettext_noop("errors", "is not a known IANA time zone")]
     end)
   end
 

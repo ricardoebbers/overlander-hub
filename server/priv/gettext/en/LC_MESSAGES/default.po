@@ -1,0 +1,686 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: lib/overlander_web/live/trip_live/labels.ex:47
+msgid "%d/%m"
+msgstr "%m/%d"
+
+#: lib/overlander_web/live/people_live.ex:189
+msgid "%d/%m %H:%M"
+msgstr "%m/%d %H:%M"
+
+#: lib/overlander_web/live/account_live.ex:139
+#: lib/overlander_web/live/trip_live/labels.ex:29
+msgid "%d/%m/%Y"
+msgstr "%m/%d/%Y"
+
+#: lib/overlander_web/live/people_live.ex:129
+msgid "30 min behind"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:250
+msgid "Access profile of %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:86
+msgid "Action not allowed."
+msgstr ""
+
+#: lib/overlander_web/components/core_components.ex:376
+msgid "Actions"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:168
+msgid "Add a passkey on this device"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:269
+msgid "Album"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:20
+msgid "Arrival"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:130
+msgid "At the end of the day"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex:104
+#: lib/overlander_web/components/layouts.ex:119
+msgid "Attempting to reconnect"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:17
+msgid "Border"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:63
+msgid "Cabin camera"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:194
+#: lib/overlander_web/live/people_live.ex:273
+#: lib/overlander_web/live/trip_live/show.ex:253
+#: lib/overlander_web/live/trip_live/show.ex:473
+msgid "Cancel"
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:20
+msgid "Cancelled or no answer. Try again."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:64
+msgid "Car (OBD)"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:61
+msgid "Car hub"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:249
+msgid "Changing the departure date recalculates the date of every day."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:15
+msgid "Charger"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:270
+msgid "Chat"
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:16
+msgid "Check the name and try again."
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:124
+msgid "City only"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:460
+msgid "Coordinates (lat, lon)"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:28
+msgid "Could not create the invite."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:92
+msgid "Could not remove it."
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex:83
+msgid "Create a passkey on this device. From now on it opens the dashboard, no password needed."
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:167
+msgid "Create link"
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex:99
+msgid "Create passkey"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:60
+msgid "Create trip"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:118
+msgid "Custom"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:391
+msgid "Day"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:41
+msgid "Day %{n}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:44
+msgid "Day %{n} · %{weekday} %{date}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:279
+msgid "Day title"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:51
+#: lib/overlander_web/live/trip_live/show.ex:244
+msgid "Departure date"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:26
+msgid "Departure date to be decided"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:52
+#: lib/overlander_web/live/trip_live/show.ex:245
+msgid "Departure time"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:34
+msgid "Departure: %{when} (%{zone})"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:164
+msgid "Device name"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:431
+msgid "Edit"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:211
+msgid "Edit trip"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:124
+msgid "Exact position"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:227
+msgid "Finish the trip?"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:230
+msgid "Finish trip"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:10
+msgid "Finished"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:117
+msgid "Friend"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:14
+msgid "Fuel"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex:46
+#: lib/overlander_web/live/health_live.ex:20
+msgid "Health"
+msgstr ""
+
+#: lib/overlander_web/live/home_live.ex:15
+msgid "Hello, %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/home_live.ex:8
+msgid "Home"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:9
+msgid "In progress"
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:12
+msgid "Invalid invite."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:43
+msgid "Invalid name."
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex:16
+#: lib/overlander_web/live/people_live.ex:151
+msgid "Invite"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:386
+msgid "Leg"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:312
+#: lib/overlander_web/live/trip_live/show.ex:375
+msgid "Leg name"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:171
+msgid "Link created (valid for 72 h, single use). Copy it now; it will not be shown again:"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:213
+msgid "Link for a new device"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:128
+msgid "Live"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:267
+msgid "Live video"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:255
+msgid "Location"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:19
+msgid "Lodging"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:65
+msgid "Motion sensor"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:420
+msgid "Move down"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:409
+msgid "Move up"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:15
+#: lib/overlander_web/live/account_live.ex:105
+msgid "My account"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:108
+#: lib/overlander_web/live/trip_live/index.ex:49
+#: lib/overlander_web/live/trip_live/show.ex:242
+msgid "Name"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:165
+msgid "Name (optional)"
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex:96
+msgid "Name of this device (optional)"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:40
+msgid "Name updated."
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex:79
+msgid "New device for %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:185
+msgid "New device: %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:47
+msgid "New trip"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:186
+msgid "No name"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:44
+msgid "No trips yet."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:280
+#: lib/overlander_web/live/trip_live/show.ex:313
+#: lib/overlander_web/live/trip_live/show.ex:465
+msgid "Notes"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:180
+msgid "Open invites"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:62
+msgid "Outside cameras"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:97
+msgid "Owner"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:70
+msgid "Passkey added."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:85
+msgid "Passkey removed."
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex:52
+#: lib/overlander_web/live/people_live.ex:16
+#: lib/overlander_web/live/people_live.ex:148
+msgid "People"
+msgstr ""
+
+#: lib/overlander_web/live/home_live.ex:21
+msgid "People and invites"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:8
+msgid "Planned"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:216
+msgid "Profile"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:64
+msgid "Profile updated."
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:233
+msgid "Reactivate"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:149
+#: lib/overlander_web/live/people_live.ex:241
+#: lib/overlander_web/live/trip_live/show.ex:440
+msgid "Remove"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:238
+msgid "Remove %{name}? Their passkeys stop working."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:146
+msgid "Remove this passkey?"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:437
+msgid "Remove? Everything inside goes too."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:16
+msgid "Rest"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:110
+#: lib/overlander_web/live/account_live.ex:126
+#: lib/overlander_web/live/people_live.ex:272
+#: lib/overlander_web/live/trip_live/show.ex:252
+#: lib/overlander_web/live/trip_live/show.ex:472
+msgid "Save"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:18
+msgid "Sightseeing"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex:59
+#: lib/overlander_web/live/login_live.ex:12
+#: lib/overlander_web/live/login_live.ex:47
+msgid "Sign in"
+msgstr ""
+
+#: lib/overlander_web/live/login_live.ex:52
+msgid "Sign in with a passkey"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:173
+msgid "Sign out"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex:111
+msgid "Something went wrong!"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:33
+#: lib/overlander_web/live/home_live.ex:20
+msgid "Source health"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:116
+msgid "Spouse"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:13
+msgid "Start"
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:15
+msgid "Start again with the button."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:218
+msgid "Start the trip now? Road alerts become active."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:221
+msgid "Start trip"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:364
+msgid "Stop"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:450
+msgid "Stop name"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:225
+msgid "Suspend"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:161
+msgid "Template"
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:17
+msgid "That did not work. Try again."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:29
+msgid "The browser refused the passkey. Try again."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:27
+msgid "The dashboard address does not match. Use the original link."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:56
+msgid "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
+msgstr ""
+
+#: lib/overlander_web/controllers/session_controller.ex:14
+msgid "The sign-in link expired. Try again."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:63
+msgid "The trip already changed state."
+msgstr ""
+
+#: lib/overlander_web/live/home_live.ex:17
+msgid "The trip dashboard is still being built."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:21
+msgid "This browser does not support passkeys."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:24
+msgid "This device already has a passkey for this dashboard."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:14
+msgid "This invite expired. Ask for a new one."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:13
+msgid "This invite was already used or cancelled."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:89
+msgid "This is your only passkey. Add another one first."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:7
+msgid "This passkey does not belong to this dashboard."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:53
+#: lib/overlander_web/live/trip_live/show.ex:246
+msgid "Time zone at the origin"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:25
+msgid "Trip not found."
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex:49
+#: lib/overlander_web/live/home_live.ex:19
+#: lib/overlander_web/live/trip_live/index.ex:13
+#: lib/overlander_web/live/trip_live/index.ex:35
+#: lib/overlander_web/live/trip_live/show.ex:202
+msgid "Trips"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:455
+msgid "Type"
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex:35
+msgid "Type your name."
+msgstr ""
+
+#: lib/overlander_web/live/login_live.ex:49
+msgid "Use the passkey you created from your invite."
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex:96
+msgid "We can't find the internet"
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex:80
+msgid "Welcome to the trip"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:261
+msgid "When"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:201
+msgid "Who has access"
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex:10
+msgid "Your access is suspended. Talk to the trip owner."
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex:91
+msgid "Your name"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:107
+msgid "album"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:108
+msgid "chat"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:103
+msgid "city only"
+msgstr ""
+
+#: lib/overlander_web/components/core_components.ex:82
+msgid "close"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:102
+msgid "exact position"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:188
+msgid "expires %{when} UTC"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex:329
+msgid "map"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:141
+msgid "never used"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:69
+msgid "no data"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:78
+msgid "seen %{n} h ago"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:75
+msgid "seen %{n} min ago"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:72
+msgid "seen %{n} s ago"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:207
+msgid "suspended"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:138
+msgid "used on %{date}"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex:106
+msgid "video"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:56
+msgctxt "weekday"
+msgid "Fri"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:52
+msgctxt "weekday"
+msgid "Mon"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:57
+msgctxt "weekday"
+msgid "Sat"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:58
+msgctxt "weekday"
+msgid "Sun"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:55
+msgctxt "weekday"
+msgid "Thu"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:53
+msgctxt "weekday"
+msgid "Tue"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex:54
+msgctxt "weekday"
+msgid "Wed"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:122
+msgid "Language"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:123
+msgid "Same as the browser"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex:28
+msgid "Unknown language."
+msgstr ""

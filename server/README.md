@@ -11,6 +11,7 @@ Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notification
 - Duplicates are dropped by `(device, stream, seq)` (TR-03); `stream` changes when a device is reinstalled.
 - `/saude` (owner only) shows one tile per source with its main value and age. A stale source turns grey and hides its last value (PL-01).
 - Phone feed: `POST /api/overland` takes Overland batches with a revocable ingest token (Bearer header or `?token=`). See `contracts/README.md`.
+- Languages: Brazilian Portuguese (default), Spanish and English through Gettext (`priv/gettext`, English msgids). The UI follows the person's choice on `/conta`, else the browser's `Accept-Language`. A test fails if a pt_BR or es entry is missing, fuzzy, or has different placeholders.
 - Trip admin (`/viagens`, owner only): trips with a departure date, time and IANA time zone; days numbered from the departure, so moving it moves every date (AD-10); legs per day and stops per leg with "lat, lon" coordinates (map picking is #39); reorder with ↑/↓ or drag and drop; "Iniciar viagem" / "Encerrar viagem", and a ticker that starts a planned trip at its departure (AD-11).
 - Accounts (US-01..US-03, SG-01): no passwords. A person joins through a single-use invite link (72 h) and creates a passkey; after that the passkey signs them in. The owner invites with a template (Esposa, Amigo, Personalizado), edits access profiles, suspends or removes people (their sessions end and open screens disconnect at once), and can issue a link that adds a passkey on a new device.
 
@@ -57,6 +58,7 @@ mix compile --warnings-as-errors
 | `Overlander.Trips.Autostart` | Starts planned trips at their departure, once a minute |
 | `TripLive.Index`, `TripLive.Show` | Trip list and editor |
 | `Overlander.Accounts` | People, invites, passkeys, sessions |
+| `OverlanderWeb.Locale` | Picks the UI language (plug and LiveView hook) |
 | `Overlander.Accounts.WebAuthn` | Passkey ceremonies on top of Wax |
 | `OverlanderWeb.UserAuth` | Session cookie, route guards, LiveView hooks |
 | `LoginLive`, `InviteLive`, `AccountLive`, `PeopleLive` | Sign-in, invite, own account, owner's people page |

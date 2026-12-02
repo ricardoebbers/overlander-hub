@@ -5,6 +5,8 @@ defmodule Overlander.Trips.Stop do
   """
   use Ecto.Schema
 
+  use Gettext, backend: OverlanderWeb.Gettext
+
   import Ecto.Changeset
 
   alias Overlander.Trips.Leg
@@ -39,7 +41,9 @@ defmodule Overlander.Trips.Stop do
     |> validate_length(:name, max: 120)
     |> validate_inclusion(:kind, @kinds)
     |> put_coordinates()
-    |> validate_required([:lat, :lon], message: "informe as coordenadas como \"lat, lon\"")
+    |> validate_required([:lat, :lon],
+      message: dgettext_noop("errors", "enter coordinates as \"lat, lon\"")
+    )
   end
 
   @doc "The \"lat, lon\" text for a stored stop."
@@ -75,7 +79,11 @@ defmodule Overlander.Trips.Stop do
             changeset |> put_change(:lat, lat) |> put_change(:lon, lon)
 
           :error ->
-            add_error(changeset, :coordinates, "use \"lat, lon\", por exemplo -12.5, -45.25")
+            add_error(
+              changeset,
+              :coordinates,
+              dgettext_noop("errors", "use \"lat, lon\", e.g. -12.5, -45.25")
+            )
         end
 
       :error ->

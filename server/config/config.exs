@@ -49,6 +49,10 @@ config :tailwind,
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
 
+# UI languages (#41): Brazilian Portuguese by default, plus Spanish and English.
+# msgids are English, so "en" needs no translations.
+config :overlander, OverlanderWeb.Gettext, default_locale: "pt_BR", locales: ~w(pt_BR es en)
+
 # IANA time zones (trip departure is local to the origin; AD-10, AD-11).
 config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 

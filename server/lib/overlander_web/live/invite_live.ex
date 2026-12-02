@@ -12,7 +12,8 @@ defmodule OverlanderWeb.InviteLive do
 
   @impl true
   def mount(%{"token" => token}, _session, socket) do
-    socket = assign(socket, page_title: "Convite", token: token, challenge: nil, identity: nil)
+    socket =
+      assign(socket, page_title: gettext("Invite"), token: token, challenge: nil, identity: nil)
 
     case Accounts.fetch_invite(token) do
       {:ok, invite} ->
@@ -31,7 +32,7 @@ defmodule OverlanderWeb.InviteLive do
     invite = socket.assigns.invite
 
     if is_nil(invite.user) and name == "" do
-      {:noreply, assign(socket, error: "Escreva seu nome.")}
+      {:noreply, assign(socket, error: gettext("Type your name."))}
     else
       identity = Accounts.invite_identity(invite, name)
       {challenge, options} = WebAuthn.registration_options(identity.handle, identity.name)
@@ -75,20 +76,27 @@ defmodule OverlanderWeb.InviteLive do
         <%= if @invite do %>
           <h1 class="text-2xl font-semibold">
             {if @invite.user,
-              do: "Novo aparelho para #{@invite.user.name}",
-              else: "Bem-vindo à viagem"}
+              do: gettext("New device for %{name}", name: @invite.user.name),
+              else: gettext("Welcome to the trip")}
           </h1>
           <p class="text-sm text-zinc-500">
-            Crie uma passkey neste aparelho. É ela que vai abrir o painel daqui em diante, sem senha.
+            {gettext(
+              "Create a passkey on this device. From now on it opens the dashboard, no password needed."
+            )}
           </p>
           <.form for={@form} id="invite-form" phx-submit="start" class="space-y-3">
-            <.input :if={is_nil(@invite.user)} field={@form[:name]} label="Seu nome" required />
+            <.input
+              :if={is_nil(@invite.user)}
+              field={@form[:name]}
+              label={gettext("Your name")}
+              required
+            />
             <.input
               field={@form[:label]}
-              label="Nome deste aparelho (opcional)"
+              label={gettext("Name of this device (optional)")}
               placeholder="iPhone, MacBook…"
             />
-            <button id="invite-button" class="btn btn-primary w-full">Criar passkey</button>
+            <button id="invite-button" class="btn btn-primary w-full">{gettext("Create passkey")}</button>
           </.form>
         <% end %>
         <p :if={@error} id="invite-error" class="text-sm text-red-600">{@error}</p>

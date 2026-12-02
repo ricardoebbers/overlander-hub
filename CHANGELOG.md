@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Server: MQTT ingest validated against the contract, dedupe by `(device, stream, seq)`, health board.
 - Hub: supervised sources with fakes, ELM327 decoder, SQLite outbox, MQTT uplink, heartbeat, replay.
 
+- Internationalization: Brazilian Portuguese (default), Spanish and English; language follows the person's choice on `/conta`, else the browser. CI checks that extracted messages are up to date and tests that pt_BR and es are complete.
 - PR validation: Playwright journeys whose before × after screenshots and step-by-step flipbooks (animated PNG, no video tooling) are commented on each PR, with full videos and traces as artifacts; contract example corpus shared by hub and server; PR template with a mandatory validation section.
 - Trip admin: trips, days, legs and stops with ordering by buttons or drag and drop, departure in the origin's time zone, trip state with automatic start at departure.
 - Agent harness: `CLAUDE.md` (rules, commands, definition of done) and project hooks that block writes under `data/`, check real-trip words and run `mix format` after every agent edit.

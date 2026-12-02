@@ -64,6 +64,7 @@ jobs:
       - run: mix compile --warnings-as-errors
       - run: mix format --check-formatted
       - run: mix credo --strict
+      - run: mix gettext.extract --check-up-to-date
       - run: mix test
 
   hub:
