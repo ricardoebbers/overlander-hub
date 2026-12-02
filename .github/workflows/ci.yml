@@ -61,3 +61,28 @@ jobs:
       - run: mix format --check-formatted
       - run: mix credo --strict
       - run: mix test
+
+  hub:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hub
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28.5"
+          elixir-version: "1.20.5"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            hub/deps
+            hub/_build
+          key: hub-${{ runner.os }}-${{ hashFiles('hub/mix.lock') }}
+      - run: mix deps.get
+      - run: mix compile --warnings-as-errors
+      - run: mix format --check-formatted
+      - run: mix credo --strict
+      - run: mix test
