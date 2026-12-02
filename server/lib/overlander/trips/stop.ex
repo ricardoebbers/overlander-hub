@@ -1,7 +1,8 @@
 defmodule Overlander.Trips.Stop do
   @moduledoc """
   A point on a leg. Coordinates are entered as one "lat, lon" text, the way
-  map apps copy them; picking on a map comes later (#39).
+  map apps copy them; the stop form's map and address search fill that same
+  text (`OverlanderWeb.TripLive.StopPicker`).
   """
   use Ecto.Schema
 

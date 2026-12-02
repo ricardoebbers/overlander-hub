@@ -1,0 +1,81 @@
+defmodule Overlander.Trips.PlaceSearchTest do
+  # The search process and its config are shared, so these run one at a time.
+  # Every test searches its own words: the cache outlives each test.
+  use ExUnit.Case, async: false
+
+  alias Overlander.FakeNominatim
+  alias Overlander.Trips.PlaceSearch
+
+  defp reply(results), do: fn _query -> {200, Jason.encode!(results)} end
+
+  test "returns named places and identifies the app" do
+    FakeNominatim.start!(
+      reply([FakeNominatim.place("Ilha Teste, Oceano", "-30.5000000", "-20.25")])
+    )
+
+    assert {:ok, [%{name: "Ilha Teste, Oceano", lat: -30.5, lon: -20.25}]} =
+             PlaceSearch.search("  Ilha   Teste ")
+
+    assert_received {:nominatim_request, "Ilha Teste", user_agent, _at}
+    assert user_agent =~ "overlander-hub"
+    assert user_agent =~ "https://github.com/ricardoebbers/overlander-hub"
+  end
+
+  test "drops results without a name or valid coordinates, keeps at most five" do
+    good = for i <- 1..7, do: FakeNominatim.place("Boia #{i}", "-31.#{i}", "-21")
+
+    bad = [
+      FakeNominatim.place("", "-31", "-21"),
+      FakeNominatim.place("Fora do mapa", "-91", "-21"),
+      FakeNominatim.place("Texto", "norte", "-21"),
+      %{"display_name" => "Sem coordenadas"},
+      %{"display_name" => 42, "lat" => "-31", "lon" => "-21"},
+      "não é um lugar"
+    ]
+
+    FakeNominatim.start!(reply(bad ++ good))
+
+    assert {:ok, places} = PlaceSearch.search("boias de teste")
+    assert Enum.map(places, & &1.name) == ["Boia 1", "Boia 2", "Boia 3", "Boia 4", "Boia 5"]
+  end
+
+  test "answers a repeated search from the cache" do
+    FakeNominatim.start!(reply([FakeNominatim.place("Farol Teste", "-32", "-22")]))
+
+    assert {:ok, [_]} = PlaceSearch.search("Farol Teste")
+    assert {:ok, [%{name: "Farol Teste"}]} = PlaceSearch.search("farol  teste")
+    assert_received {:nominatim_request, "Farol Teste", _, _}
+    refute_received {:nominatim_request, _, _, _}
+  end
+
+  test "sends at most one request per second" do
+    FakeNominatim.start!(reply([]))
+
+    assert {:ok, []} = PlaceSearch.search("primeira busca de teste")
+    assert {:ok, []} = PlaceSearch.search("segunda busca de teste")
+    assert_received {:nominatim_request, "primeira busca de teste", _, first}
+    assert_received {:nominatim_request, "segunda busca de teste", _, second}
+    assert second - first >= 1_000
+  end
+
+  test "refuses empty, short, long or non-text queries without a request" do
+    FakeNominatim.start!(reply([]))
+
+    for query <- ["", "  ab  ", String.duplicate("a", 201), <<0xFF, 0xFE, 0xFD>>, nil, 123] do
+      assert PlaceSearch.search(query) == {:error, :invalid_query}
+    end
+
+    refute_received {:nominatim_request, _, _, _}
+  end
+
+  test "reports the service as unavailable and does not cache the failure" do
+    FakeNominatim.start!(fn _ -> {503, "busy"} end)
+    assert PlaceSearch.search("porto de teste") == {:error, :unavailable}
+
+    FakeNominatim.start!(fn _ -> {200, ~s({"error": "not a list"})} end)
+    assert PlaceSearch.search("porto de teste") == {:error, :unavailable}
+
+    FakeNominatim.start!(reply([FakeNominatim.place("Porto Teste", "-33", "-23")]))
+    assert {:ok, [%{name: "Porto Teste"}]} = PlaceSearch.search("porto de teste")
+  end
+end

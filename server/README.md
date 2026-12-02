@@ -2,7 +2,7 @@
 
 Phoenix LiveView app (`:overlander`) with PostgreSQL.
 
-Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Accounts, Trips, Telemetry and Health.
+Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Accounts, Trips, Telemetry, Health and Alerts.
 
 ## What works today
 
@@ -13,7 +13,9 @@ Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notification
 - Phone feed: `POST /api/overland` takes Overland batches with a revocable ingest token (Bearer header or `?token=`). See `contracts/README.md`.
 - Ingest tokens (SG-04): `/health` lists every token (name, device, created, last used, revoked; never the token or its hash) and the owner revokes one there; revoking refuses the device's next request and closes its open hub socket.
 - Languages: Brazilian Portuguese (default), Spanish and English through Gettext (`priv/gettext`, English msgids). The UI follows the person's choice on `/account`, else the browser's `Accept-Language`. A test fails if a pt_BR or es entry is missing, fuzzy, or has different placeholders.
-- Trip admin (`/trips`, owner only): trips with a departure date, time and IANA time zone; days numbered from the departure, so moving it moves every date (AD-10); legs per day and stops per leg with "lat, lon" coordinates (map picking is #39); reorder with ↑/↓ or drag and drop; "Iniciar viagem" / "Encerrar viagem", and a ticker that starts a planned trip at its departure (AD-11).
+- Daily database backup (production): `pg_dump`, encrypted with `openssl cms` for the owner's certificate, uploaded to a Tigris bucket; restore steps in `../infra/README.md` ([ADR 0005](../docs/adr/0005-database-backup-to-tigris.md)). The test restores a dump made by this code into a fresh database, so it needs `pg_dump`, `pg_restore`, `createdb`, `dropdb` (of the local PostgreSQL server's major version) and `openssl` on the PATH.
+- Trip admin (`/trips`, owner only): trips with a departure date, time and IANA time zone; days numbered from the departure, so moving it moves every date (AD-10); legs per day and stops per leg, placed by tapping a map (OpenStreetMap tiles), by address search (Nominatim, one request per second at most, cached) or by typing "lat, lon"; reorder with ↑/↓ or drag and drop; "Iniciar viagem" / "Encerrar viagem", and a ticker that starts a planned trip at its departure (AD-11).
+- Alerts (`/alerts`, owner only; AL-01..AL-04): rules stored in the database, shipped by a migration; the owner tunes each rule's warning and critical thresholds, minimum duration and on/off. Each new reading is checked against its source's rules: a value must stay bad for the rule's duration, a rule keeps at most one open alert, raised again at most every 30 min unless it gets worse (warning → critical). "Estou bem" keeps it open and quiet until it gets worse; "Resolvido" closes it. Rules apply on the road, parked or always: on the road on a day of the trip in progress that has legs, parked otherwise (driving hours within a day are #74). Notifications are #25.
 - Accounts (US-01..US-03, SG-01): no passwords. A person joins through a single-use invite link (72 h) and creates a passkey; after that the passkey signs them in. The owner invites with a template (Esposa, Amigo, Personalizado), edits access profiles, suspends or removes people (their sessions end and open screens disconnect at once), and can issue a link that adds a passkey on a new device.
 
 ## Run locally
@@ -30,7 +32,7 @@ mix overlander.ingest_token.create "Dev hub" dev-hub # token for the hub (HUB_IN
 
 Passkeys need a secure origin: `http://localhost:4000` in dev, `https://$PHX_HOST` (or `PUBLIC_URL`) in prod.
 
-To send readings, run the hub with its fake sources against this server (`../hub/README.md`).
+To send readings, run the hub with its fake sources against this server (`../hub/README.md`). `../scripts/replay-e2e.sh` runs server and hub together on a throwaway database and checks that the health board turns fresh.
 
 ## Production image
 
@@ -53,6 +55,9 @@ docker run --network host -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX_HOST
 | `PORT` | no (4000) | HTTP port, bound on all IPv6 and IPv4 addresses |
 | `ECTO_IPV6` | on Fly | `true` to reach PostgreSQL by `.internal` names, which resolve to IPv6 only |
 | `POOL_SIZE`, `DNS_CLUSTER_QUERY` | no | Ecto pool size; clustering query |
+| `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` (`auto`) | for backups | the backup bucket, as `fly storage create` sets them (virtual-hosted style: `https://$BUCKET_NAME.<endpoint host>`) |
+| `BACKUP_RECIPIENT_CERT` | for backups | PEM certificate the daily dump is encrypted for; without it and the bucket, the app logs once an hour that backups are off |
+| `NOMINATIM_URL` | no | address search endpoint, default `https://nominatim.openstreetmap.org/search`; the browser journeys point it at a fake |
 
 `E2E_IMAGE=overlander-server e2e/run.sh` runs the browser journeys against the image instead of `mix phx.server` (Linux host networking; needs `mix` only to recreate the database). CI builds the image on every PR that touches the server (plain `docker build`, no layer cache), never pushes it, and boots it once against PostgreSQL.
 
@@ -75,16 +80,22 @@ mix compile --warnings-as-errors
 | `Overlander.Health` | Fresh / stale / never per source; band level and reason (pure `judge/2`, `band/1`); the expected state |
 | `Overlander.Release` | Migrations from the release, without Mix |
 | `OverlanderWeb.HealthLive` | Health board: status band, expected state, reasons and next steps; reloads at most once a second while readings arrive; list and revoke ingest tokens |
+| `Overlander.Alerts`, `Alerts.Rule`, `Alerts.Alert` | Alert rules, evaluation of a reading, open alerts, "Estou bem" / "Resolvido" |
+| `Overlander.Alerts.Evaluator` | Checks every new reading against the rules, outside the ingest path |
+| `Overlander.Backup` | Daily encrypted `pg_dump` to the Tigris bucket, checked hourly (production only; restore in `../infra/README.md`) |
+| `OverlanderWeb.AlertsLive` | Open alerts and rule tuning |
 | `Overlander.Telemetry.Overland`, `IngestTokens` | Phone feed and its tokens |
-| `Overlander.Trips` | Trips, days, legs, stops, ordering, state |
+| `Overlander.Trips` | Trips, days, legs, stops, ordering, state, road or parked from the day plan |
 | `Overlander.Trips.Autostart` | Starts planned trips at their departure, once a minute |
+| `Overlander.Trips.PlaceSearch` | Address search through Nominatim: rate limit, cache, User-Agent, checks on query and reply |
 | `TripLive.Index`, `TripLive.Show` | Trip list and editor |
+| `TripLive.StopPicker`, `assets/js/stop_map_hook.js` | Search and map above a stop form; the map writes "lat, lon" into the form (Leaflet 1.9.4 from npm, vendored in `assets/vendor/leaflet/`) |
 | `Overlander.Accounts` | People, invites, passkeys, sessions |
 | `OverlanderWeb.Locale` | Picks the UI language (plug and LiveView hook) |
 | `Overlander.Accounts.WebAuthn` | Passkey ceremonies on top of Wax |
 | `OverlanderWeb.UserAuth` | Session cookie, route guards, LiveView hooks |
 | `LoginLive`, `InviteLive`, `AccountLive`, `PeopleLive` | Sign-in, invite, own account, owner's people page |
 
-Browser journeys live in `e2e/` (Playwright Test, desktop and phone, passkeys through Chromium's virtual authenticator). `e2e/run.sh` starts a throwaway server (database `overlander_e2e`, port 4100, no hub) and runs them; journeys record flipbook steps that `node e2e/support/flipbook.js` stitches into animated PNGs, and the CI comment compares screenshots against the latest `main` build. Unit tests use `Overlander.FakeAuthenticator`, which signs real WebAuthn responses.
+Browser journeys live in `e2e/` (Playwright Test, desktop and phone, passkeys through Chromium's virtual authenticator). `e2e/run.sh` starts a throwaway server (database `overlander_e2e`, port 4100, no hub, address search pointed at a fake Nominatim on the port 1000 above, which the journeys start) and runs them; journeys record flipbook steps that `node e2e/support/flipbook.js` stitches into animated PNGs, and the CI comment compares screenshots against the latest `main` build. Unit tests use `Overlander.FakeAuthenticator`, which signs real WebAuthn responses.
 
 `AGENTS.md` is the Phoenix generator's guide for coding agents; kept as-is.

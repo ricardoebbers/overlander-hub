@@ -36,3 +36,10 @@ config :phoenix,
 
 # Trip state changes are driven by the tests themselves.
 config :overlander, :trip_autostart, false
+
+# Alert rules are evaluated by the tests themselves.
+config :overlander, :alert_evaluator, false
+
+# Searches never leave the machine: tests that search start a fake Nominatim
+# (Overlander.FakeNominatim) and point this at it; anything else is refused.
+config :overlander, :nominatim_url, "http://127.0.0.1:9/search"

@@ -57,8 +57,8 @@ msgstr "Chegada"
 msgid "At the end of the day"
 msgstr "No fim do dia"
 
-#: lib/overlander_web/components/layouts.ex:104
-#: lib/overlander_web/components/layouts.ex:119
+#: lib/overlander_web/components/layouts.ex:107
+#: lib/overlander_web/components/layouts.ex:122
 msgid "Attempting to reconnect"
 msgstr "Tentando reconectar"
 
@@ -70,10 +70,11 @@ msgstr "Fronteira"
 msgid "Cabin camera"
 msgstr "Câmera da cabine"
 
+#: lib/overlander_web/live/alerts_live.ex:208
 #: lib/overlander_web/live/people_live.ex:194
 #: lib/overlander_web/live/people_live.ex:273
-#: lib/overlander_web/live/trip_live/show.ex:253
-#: lib/overlander_web/live/trip_live/show.ex:473
+#: lib/overlander_web/live/trip_live/show.ex:254
+#: lib/overlander_web/live/trip_live/show.ex:488
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -89,7 +90,7 @@ msgstr "Carro (OBD)"
 msgid "Car hub"
 msgstr "Centro do carro"
 
-#: lib/overlander_web/live/trip_live/show.ex:249
+#: lib/overlander_web/live/trip_live/show.ex:250
 msgid "Changing the departure date recalculates the date of every day."
 msgstr "Mudar a data de saída recalcula a data de todos os dias."
 
@@ -109,7 +110,7 @@ msgstr "Confira o nome e tente de novo."
 msgid "City only"
 msgstr "Só a cidade"
 
-#: lib/overlander_web/live/trip_live/show.ex:460
+#: lib/overlander_web/live/trip_live/show.ex:475
 msgid "Coordinates (lat, lon)"
 msgstr "Coordenadas (lat, lon)"
 
@@ -141,7 +142,7 @@ msgstr "Criar viagem"
 msgid "Custom"
 msgstr "Personalizado"
 
-#: lib/overlander_web/live/trip_live/show.ex:391
+#: lib/overlander_web/live/trip_live/show.ex:406
 msgid "Day"
 msgstr "Dia"
 
@@ -153,12 +154,12 @@ msgstr "Dia %{n}"
 msgid "Day %{n} · %{weekday} %{date}"
 msgstr "Dia %{n} · %{weekday} %{date}"
 
-#: lib/overlander_web/live/trip_live/show.ex:279
+#: lib/overlander_web/live/trip_live/show.ex:280
 msgid "Day title"
 msgstr "Título do dia"
 
 #: lib/overlander_web/live/trip_live/index.ex:51
-#: lib/overlander_web/live/trip_live/show.ex:244
+#: lib/overlander_web/live/trip_live/show.ex:245
 msgid "Departure date"
 msgstr "Data de saída"
 
@@ -167,7 +168,7 @@ msgid "Departure date to be decided"
 msgstr "Data de saída a definir"
 
 #: lib/overlander_web/live/trip_live/index.ex:52
-#: lib/overlander_web/live/trip_live/show.ex:245
+#: lib/overlander_web/live/trip_live/show.ex:246
 msgid "Departure time"
 msgstr "Hora de saída"
 
@@ -179,11 +180,12 @@ msgstr "Saída: %{when} (%{zone})"
 msgid "Device name"
 msgstr "Nome do aparelho"
 
-#: lib/overlander_web/live/trip_live/show.ex:431
+#: lib/overlander_web/live/alerts_live.ex:171
+#: lib/overlander_web/live/trip_live/show.ex:446
 msgid "Edit"
 msgstr "Editar"
 
-#: lib/overlander_web/live/trip_live/show.ex:211
+#: lib/overlander_web/live/trip_live/show.ex:212
 msgid "Edit trip"
 msgstr "Editar viagem"
 
@@ -191,11 +193,11 @@ msgstr "Editar viagem"
 msgid "Exact position"
 msgstr "Posição exata"
 
-#: lib/overlander_web/live/trip_live/show.ex:227
+#: lib/overlander_web/live/trip_live/show.ex:228
 msgid "Finish the trip?"
 msgstr "Encerrar a viagem?"
 
-#: lib/overlander_web/live/trip_live/show.ex:230
+#: lib/overlander_web/live/trip_live/show.ex:231
 msgid "Finish trip"
 msgstr "Encerrar viagem"
 
@@ -241,12 +243,12 @@ msgstr "Nome inválido."
 msgid "Invite"
 msgstr "Convite"
 
-#: lib/overlander_web/live/trip_live/show.ex:386
+#: lib/overlander_web/live/trip_live/show.ex:401
 msgid "Leg"
 msgstr "Trecho"
 
-#: lib/overlander_web/live/trip_live/show.ex:312
-#: lib/overlander_web/live/trip_live/show.ex:375
+#: lib/overlander_web/live/trip_live/show.ex:313
+#: lib/overlander_web/live/trip_live/show.ex:390
 msgid "Leg name"
 msgstr "Nome do trecho"
 
@@ -278,11 +280,11 @@ msgstr "Hospedagem"
 msgid "Motion sensor"
 msgstr "Sensor de aceleração"
 
-#: lib/overlander_web/live/trip_live/show.ex:420
+#: lib/overlander_web/live/trip_live/show.ex:435
 msgid "Move down"
 msgstr "Mover para baixo"
 
-#: lib/overlander_web/live/trip_live/show.ex:409
+#: lib/overlander_web/live/trip_live/show.ex:424
 msgid "Move up"
 msgstr "Mover para cima"
 
@@ -293,7 +295,7 @@ msgstr "Minha conta"
 
 #: lib/overlander_web/live/account_live.ex:108
 #: lib/overlander_web/live/trip_live/index.ex:49
-#: lib/overlander_web/live/trip_live/show.ex:242
+#: lib/overlander_web/live/trip_live/show.ex:243
 msgid "Name"
 msgstr "Nome"
 
@@ -329,9 +331,9 @@ msgstr "Sem nome"
 msgid "No trips yet."
 msgstr "Nenhuma viagem cadastrada."
 
-#: lib/overlander_web/live/trip_live/show.ex:280
-#: lib/overlander_web/live/trip_live/show.ex:313
-#: lib/overlander_web/live/trip_live/show.ex:465
+#: lib/overlander_web/live/trip_live/show.ex:281
+#: lib/overlander_web/live/trip_live/show.ex:314
+#: lib/overlander_web/live/trip_live/show.ex:480
 msgid "Notes"
 msgstr "Notas"
 
@@ -355,7 +357,7 @@ msgstr "Passkey adicionada."
 msgid "Passkey removed."
 msgstr "Passkey removida."
 
-#: lib/overlander_web/components/layouts.ex:52
+#: lib/overlander_web/components/layouts.ex:55
 #: lib/overlander_web/live/people_live.ex:16
 #: lib/overlander_web/live/people_live.ex:148
 msgid "People"
@@ -383,7 +385,7 @@ msgstr "Reativar"
 
 #: lib/overlander_web/live/account_live.ex:149
 #: lib/overlander_web/live/people_live.ex:241
-#: lib/overlander_web/live/trip_live/show.ex:440
+#: lib/overlander_web/live/trip_live/show.ex:455
 msgid "Remove"
 msgstr "Remover"
 
@@ -395,7 +397,7 @@ msgstr "Remover %{name}? As passkeys dessa pessoa deixam de funcionar."
 msgid "Remove this passkey?"
 msgstr "Remover esta passkey?"
 
-#: lib/overlander_web/live/trip_live/show.ex:437
+#: lib/overlander_web/live/trip_live/show.ex:452
 msgid "Remove? Everything inside goes too."
 msgstr "Remover? O que estiver dentro também sai."
 
@@ -405,9 +407,10 @@ msgstr "Descanso"
 
 #: lib/overlander_web/live/account_live.ex:110
 #: lib/overlander_web/live/account_live.ex:126
+#: lib/overlander_web/live/alerts_live.ex:206
 #: lib/overlander_web/live/people_live.ex:272
-#: lib/overlander_web/live/trip_live/show.ex:252
-#: lib/overlander_web/live/trip_live/show.ex:472
+#: lib/overlander_web/live/trip_live/show.ex:253
+#: lib/overlander_web/live/trip_live/show.ex:487
 msgid "Save"
 msgstr "Salvar"
 
@@ -415,7 +418,7 @@ msgstr "Salvar"
 msgid "Sightseeing"
 msgstr "Passeio"
 
-#: lib/overlander_web/components/layouts.ex:59
+#: lib/overlander_web/components/layouts.ex:62
 #: lib/overlander_web/live/login_live.ex:12
 #: lib/overlander_web/live/login_live.ex:47
 msgid "Sign in"
@@ -429,7 +432,7 @@ msgstr "Entrar com passkey"
 msgid "Sign out"
 msgstr "Sair"
 
-#: lib/overlander_web/components/layouts.ex:111
+#: lib/overlander_web/components/layouts.ex:114
 msgid "Something went wrong!"
 msgstr "Algo deu errado!"
 
@@ -450,19 +453,19 @@ msgstr "Partida"
 msgid "Start again with the button."
 msgstr "Comece de novo pelo botão."
 
-#: lib/overlander_web/live/trip_live/show.ex:218
+#: lib/overlander_web/live/trip_live/show.ex:219
 msgid "Start the trip now? Road alerts become active."
 msgstr "Iniciar a viagem agora? Alertas de estrada passam a valer."
 
-#: lib/overlander_web/live/trip_live/show.ex:221
+#: lib/overlander_web/live/trip_live/show.ex:222
 msgid "Start trip"
 msgstr "Iniciar viagem"
 
-#: lib/overlander_web/live/trip_live/show.ex:364
+#: lib/overlander_web/live/trip_live/show.ex:379
 msgid "Stop"
 msgstr "Parada"
 
-#: lib/overlander_web/live/trip_live/show.ex:450
+#: lib/overlander_web/live/trip_live/show.ex:465
 msgid "Stop name"
 msgstr "Nome da parada"
 
@@ -494,7 +497,7 @@ msgstr "A data pode ficar em branco até ser decidida. O fuso segue o padrão IA
 msgid "The sign-in link expired. Try again."
 msgstr "O link de entrada expirou. Tente de novo."
 
-#: lib/overlander_web/live/trip_live/show.ex:63
+#: lib/overlander_web/live/trip_live/show.ex:64
 msgid "The trip already changed state."
 msgstr "A viagem já mudou de estado."
 
@@ -527,23 +530,23 @@ msgid "This passkey does not belong to this dashboard."
 msgstr "Esta passkey não é deste painel."
 
 #: lib/overlander_web/live/trip_live/index.ex:53
-#: lib/overlander_web/live/trip_live/show.ex:246
+#: lib/overlander_web/live/trip_live/show.ex:247
 msgid "Time zone at the origin"
 msgstr "Fuso horário da origem"
 
-#: lib/overlander_web/live/trip_live/show.ex:25
+#: lib/overlander_web/live/trip_live/show.ex:26
 msgid "Trip not found."
 msgstr "Viagem não encontrada."
 
-#: lib/overlander_web/components/layouts.ex:49
+#: lib/overlander_web/components/layouts.ex:52
 #: lib/overlander_web/live/home_live.ex:19
 #: lib/overlander_web/live/trip_live/index.ex:13
 #: lib/overlander_web/live/trip_live/index.ex:35
-#: lib/overlander_web/live/trip_live/show.ex:202
+#: lib/overlander_web/live/trip_live/show.ex:203
 msgid "Trips"
 msgstr "Viagens"
 
-#: lib/overlander_web/live/trip_live/show.ex:455
+#: lib/overlander_web/live/trip_live/show.ex:470
 msgid "Type"
 msgstr "Tipo"
 
@@ -555,7 +558,7 @@ msgstr "Escreva seu nome."
 msgid "Use the passkey you created from your invite."
 msgstr "Use a passkey criada no convite."
 
-#: lib/overlander_web/components/layouts.ex:96
+#: lib/overlander_web/components/layouts.ex:99
 msgid "We can't find the internet"
 msgstr "Sem conexão com a internet"
 
@@ -603,7 +606,7 @@ msgstr "posição exata"
 msgid "expires %{when} UTC"
 msgstr "expira %{when} UTC"
 
-#: lib/overlander_web/live/trip_live/show.ex:329
+#: lib/overlander_web/live/trip_live/show.ex:330
 msgid "map"
 msgstr "mapa"
 
@@ -726,6 +729,175 @@ msgstr "revogado em %{when} UTC"
 msgid "not used yet"
 msgstr "ainda não usado"
 
+#: lib/overlander_web/live/alerts_live.ex:274
+msgid "%{n} h ago"
+msgstr "há %{n} h"
+
+#: lib/overlander_web/live/alerts_live.ex:266
+msgid "%{n} min"
+msgstr "%{n} min"
+
+#: lib/overlander_web/live/alerts_live.ex:273
+msgid "%{n} min ago"
+msgstr "há %{n} min"
+
+#: lib/overlander_web/live/alerts_live.ex:268
+msgid "%{n} s"
+msgstr "%{n} s"
+
+#: lib/overlander_web/live/alerts_live.ex:272
+msgid "%{n} s ago"
+msgstr "há %{n} s"
+
+#: lib/overlander_web/live/alerts_live.ex:261
+msgid "Above %{warning} (critical above %{critical}) for %{duration}"
+msgstr "Acima de %{warning} (crítico acima de %{critical}) por %{duration}"
+
+#: lib/overlander_web/live/alerts_live.ex:258
+msgid "Above %{warning} for %{duration}"
+msgstr "Acima de %{warning} por %{duration}"
+
+#: lib/overlander_web/components/layouts.ex:49
+#: lib/overlander_web/live/alerts_live.ex:23
+#: lib/overlander_web/live/alerts_live.ex:91
+msgid "Alerts"
+msgstr "Alertas"
+
+#: lib/overlander_web/live/alerts_live.ex:231
+msgid "Always"
+msgstr "Sempre"
+
+#: lib/overlander_web/live/alerts_live.ex:255
+msgid "Below %{warning} (critical below %{critical}) for %{duration}"
+msgstr "Abaixo de %{warning} (crítico abaixo de %{critical}) por %{duration}"
+
+#: lib/overlander_web/live/alerts_live.ex:252
+msgid "Below %{warning} for %{duration}"
+msgstr "Abaixo de %{warning} por %{duration}"
+
+#: lib/overlander_web/live/alerts_live.ex:223
+msgid "Car 12 V battery low"
+msgstr "Bateria de 12 V do carro baixa"
+
+#: lib/overlander_web/live/alerts_live.ex:226
+msgid "Critical"
+msgstr "Crítico"
+
+#: lib/overlander_web/live/alerts_live.ex:194
+msgid "Critical at (%{unit})"
+msgstr "Crítico em (%{unit})"
+
+#: lib/overlander_web/live/alerts_live.ex:200
+msgid "For at least (seconds)"
+msgstr "Por pelo menos (segundos)"
+
+#: lib/overlander_web/live/alerts_live.ex:222
+msgid "Fuel low"
+msgstr "Combustível baixo"
+
+#: lib/overlander_web/live/alerts_live.ex:136
+msgid "I'm fine"
+msgstr "Estou bem"
+
+#: lib/overlander_web/live/alerts_live.ex:96
+msgid "No open alerts."
+msgstr "Nenhum alerta aberto."
+
+#: lib/overlander_web/live/alerts_live.ex:162
+#: lib/overlander_web/live/health_live.ex:227
+msgid "Off"
+msgstr "Desligada"
+
+#: lib/overlander_web/live/alerts_live.ex:204
+msgid "On"
+msgstr "Ligada"
+
+#: lib/overlander_web/live/alerts_live.ex:229
+msgid "On the road"
+msgstr "Na estrada"
+
+#: lib/overlander_web/live/alerts_live.ex:94
+msgid "Open alerts"
+msgstr "Alertas abertos"
+
+#: lib/overlander_web/live/alerts_live.ex:230
+#: lib/overlander_web/live/health_live.ex:231
+msgid "Parked"
+msgstr "Estacionado"
+
+#: lib/overlander_web/live/alerts_live.ex:220
+msgid "Phone battery low"
+msgstr "Bateria do celular baixa"
+
+#: lib/overlander_web/live/alerts_live.ex:219
+msgid "Power station battery low"
+msgstr "Bateria da estação de energia baixa"
+
+#: lib/overlander_web/live/alerts_live.ex:122
+msgid "Raised %{ago}"
+msgstr "Disparado %{ago}"
+
+#: lib/overlander_web/live/alerts_live.ex:144
+msgid "Resolved"
+msgstr "Resolvido"
+
+#: lib/overlander_web/live/alerts_live.ex:152
+msgid "Rules"
+msgstr "Regras"
+
+#: lib/overlander_web/live/alerts_live.ex:221
+msgid "Starlink slow"
+msgstr "Starlink lenta"
+
+#: lib/overlander_web/live/alerts_live.ex:227
+msgid "Warning"
+msgstr "Atenção"
+
+#: lib/overlander_web/live/alerts_live.ex:187
+msgid "Warning at (%{unit})"
+msgstr "Atenção em (%{unit})"
+
+#: lib/overlander_web/live/alerts_live.ex:124
+msgid "again %{ago}"
+msgstr "de novo %{ago}"
+
+#: lib/overlander_web/live/alerts_live.ex:126
+msgid "marked as fine"
+msgstr "marcado como \"Estou bem\""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:58
+msgid "Find a place or address"
+msgstr "Buscar lugar ou endereço"
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:107
+msgid "Map: tap or click to place the stop, drag the marker to move it."
+msgstr "Mapa: toque ou clique para marcar a parada e arraste o marcador para movê-la."
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:112
+msgid "No places found. Try other words or type the coordinates."
+msgstr "Nenhum lugar encontrado. Tente outras palavras ou digite as coordenadas."
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:64
+msgid "Search"
+msgstr "Buscar"
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:88
+msgid "Search by Nominatim, data © OpenStreetMap contributors."
+msgstr "Busca pelo Nominatim, dados © colaboradores do OpenStreetMap."
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:117
+msgid "Search is unavailable right now. Try again or type the coordinates."
+msgstr "A busca está indisponível agora. Tente de novo ou digite as coordenadas."
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:63
+#: lib/overlander_web/live/trip_live/stop_picker.ex:109
+msgid "Searching…"
+msgstr "Buscando…"
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:114
+msgid "Type at least 3 characters."
+msgstr "Digite pelo menos 3 caracteres."
+
 #: lib/overlander_web/live/health_live.ex:232
 msgid "At the hotel"
 msgstr "No hotel"
@@ -782,6 +954,10 @@ msgstr "Atrasada"
 msgid "Later than usual"
 msgstr "Mais atrasada que o normal"
 
+#: lib/overlander_web/live/health_live.ex:228
+msgid "Never seen"
+msgstr "Nunca vista"
+
 #: lib/overlander_web/live/health_live.ex:222
 msgid "No source is reporting"
 msgstr "Nenhuma fonte está enviando"
@@ -789,10 +965,6 @@ msgstr "Nenhuma fonte está enviando"
 #: lib/overlander_web/live/health_live.ex:224
 msgid "OK"
 msgstr "OK"
-
-#: lib/overlander_web/live/health_live.ex:227
-msgid "Off"
-msgstr "Desligada"
 
 #: lib/overlander_web/live/health_live.ex:238
 msgid "Off at the hotel"
@@ -805,10 +977,6 @@ msgstr "Desligado com o carro estacionado"
 #: lib/overlander_web/live/health_live.ex:248
 msgid "Open Overland on the phone and check that it is tracking and has signal."
 msgstr "Abra o Overland no celular e confira se está rastreando e tem sinal."
-
-#: lib/overlander_web/live/health_live.ex:231
-msgid "Parked"
-msgstr "Estacionado"
 
 #: lib/overlander_web/live/health_live.ex:221
 msgid "Problem: sources stopped sending"
@@ -829,7 +997,3 @@ msgstr "O centro do carro não está enviando"
 #: lib/overlander_web/live/health_live.ex:114
 msgid "The car is"
 msgstr "O carro está"
-
-#: lib/overlander_web/live/health_live.ex:228
-msgid "Never seen"
-msgstr "Nunca vista"

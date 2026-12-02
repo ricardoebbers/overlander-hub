@@ -1,69 +1,121 @@
-// The status band on /health follows the age of the phone's last point (grey, red, yellow, green),
+// The status band on /health follows the age of the car hub's last heartbeat (red, yellow, green),
 // and the owner's expected state greys out the car's sources.
-// Sends with run.sh's phone token, so it must run before ingest-tokens.spec.js revokes it
-// (files run in name order on one worker).
-const fs = require('fs');
+// Heartbeats go through the hub's real WebSocket uplink; the phone gets one fresh point so
+// only the hub decides the band. Both tokens are made here, like alerts.spec.js does.
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 
-const [point] = JSON.parse(
-  fs.readFileSync(path.join(__dirname, '..', '..', '..', 'contracts', 'examples', 'overland', 'batch.json'), 'utf8'),
-).locations;
+const serverDir = path.join(__dirname, '..', '..');
 
-// One phone point taken `secondsAgo` before now.
-const sendPointAgo = async (request, secondsAgo) => {
-  const timestamp = new Date(Date.now() - secondsAgo * 1000).toISOString();
-  const res = await request.post('/api/overland', {
-    headers: { Authorization: `Bearer ${process.env.E2E_INGEST_TOKEN}` },
-    data: { locations: [{ ...point, properties: { ...point.properties, timestamp } }] },
+function ingestToken(name, device) {
+  const out = execFileSync('mix', ['overlander.ingest_token.create', name, device], { cwd: serverDir, encoding: 'utf8' });
+  return out.trim().split('\n').pop().trim();
+}
+
+// The hub uplink (contracts/README.md): Phoenix channels v2 over a WebSocket, token in the subprotocol.
+async function hubUplink(baseURL, token) {
+  const url = `${baseURL.replace(/^http/, 'ws')}/hub/websocket?vsn=2.0.0`;
+  const ws = new WebSocket(url, ['phoenix', `base64url.bearer.phx.${Buffer.from(token).toString('base64url')}`]);
+  const waiting = new Map();
+  let ref = 0;
+  ws.addEventListener('message', (e) => {
+    const [, msgRef, , event, payload] = JSON.parse(e.data);
+    if (event === 'phx_reply' && waiting.has(msgRef)) waiting.get(msgRef)(payload);
   });
-  expect(res.status()).toBe(200);
-};
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('open', resolve);
+    ws.addEventListener('error', reject);
+  });
+  const push = (event, payload) =>
+    new Promise((resolve) => {
+      ref += 1;
+      waiting.set(String(ref), resolve);
+      ws.send(JSON.stringify(['1', String(ref), 'readings', event, payload]));
+    });
+  expect((await push('phx_join', {})).status).toBe('ok');
 
-test('the band turns red, yellow and green with the phone, and the hotel greys the car out @desktop-only', async ({
+  const stream = `e2e${Date.now().toString(36)}`;
+  let seq = 0;
+  return {
+    // One hub heartbeat taken `secondsAgo` before now; resolves once the server stored it.
+    async heartbeatAgo(secondsAgo) {
+      seq += 1;
+      const reply = await push('reading', {
+        v: 1,
+        source: 'hub',
+        device: 'e2e-hub',
+        stream,
+        ts: new Date(Date.now() - secondsAgo * 1000).toISOString(),
+        seq,
+        type: 'heartbeat',
+        data: { active_collector: true, queue_depth: 0 },
+      });
+      expect(reply.status).toBe('ok');
+    },
+    close: () => ws.close(),
+  };
+}
+
+test('the band turns red, yellow and green with the hub, and the hotel greys the car out @desktop-only', async ({
   page,
   request,
+  baseURL,
 }, testInfo) => {
+  const phoneToken = ingestToken('Celular do painel', 'iphone-health');
+  const hub = await hubUplink(baseURL, ingestToken('Hub do painel', 'e2e-hub'));
   const flip = flipbook(page, testInfo, 'health-band');
   const band = page.locator('#health-band');
-  const phone = page.locator('#tile-iphone');
+  const hubTile = page.locator('#tile-hub');
+
+  const phonePoint = await request.post('/api/overland', {
+    headers: { Authorization: `Bearer ${phoneToken}` },
+    data: {
+      locations: [
+        {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [-20.25, -30.5] },
+          properties: { timestamp: new Date().toISOString(), battery_level: 0.8, battery_state: 'unplugged' },
+        },
+      ],
+    },
+  });
+  expect(phonePoint.status()).toBe(200);
 
   await page.goto('/health');
   await liveReady(page);
-  await expect(band).toHaveAttribute('data-level', 'grey');
-  await expect(band).toContainText('Nenhuma fonte está enviando');
-  await flip.step('grey-nothing-sent-yet');
 
-  // Silent for 2 h, the phone's limit is 5 min: stopped.
-  await sendPointAgo(request, 2 * 3600);
+  // Silent for 2 h, the hub's limit is 90 s: stopped.
+  await hub.heartbeatAgo(2 * 3600);
   await expect(band).toHaveAttribute('data-level', 'red');
-  await expect(band).toContainText('Celular');
-  await expect(phone).toHaveAttribute('data-level', 'red');
-  await expect(phone).toContainText('Parou de enviar');
-  await expect(phone).toContainText('Abra o Overland no celular');
+  await expect(band).toContainText('Centro do carro');
+  await expect(hubTile).toHaveAttribute('data-level', 'red');
+  await expect(hubTile).toContainText('Parou de enviar');
+  await expect(hubTile).toContainText('Confira a energia do centro');
   await shot(page, testInfo, 'health-band-red');
-  await flip.step('red-phone-stopped');
+  await flip.step('red-hub-stopped');
 
-  await sendPointAgo(request, 10 * 60);
+  await hub.heartbeatAgo(3 * 60);
   await expect(band).toHaveAttribute('data-level', 'yellow');
-  await expect(phone).toContainText('Mais atrasada que o normal');
+  await expect(hubTile).toContainText('Mais atrasada que o normal');
   await shot(page, testInfo, 'health-band-yellow');
-  await flip.step('yellow-phone-late');
+  await flip.step('yellow-hub-late');
 
-  await sendPointAgo(request, 1);
+  await hub.heartbeatAgo(0);
   await expect(band).toHaveAttribute('data-level', 'green');
-  await expect(phone).toHaveAttribute('data-level', 'green');
-  await expect(phone).not.toContainText('Abra o Overland');
+  await expect(hubTile).toHaveAttribute('data-level', 'green');
+  await expect(hubTile).not.toContainText('Confira');
   await shot(page, testInfo, 'health-band-green');
-  await flip.step('green-phone-reporting');
+  await flip.step('green-hub-reporting');
+  hub.close();
 
   await page.getByRole('button', { name: 'No hotel' }).click();
   await expect(page.locator('#expected-hotel')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#tile-obd')).toContainText('Desligado no hotel');
-  await expect(page.locator('#tile-hub')).toHaveAttribute('data-level', 'grey');
+  await expect(hubTile).toHaveAttribute('data-level', 'grey');
+  await expect(hubTile).toContainText('Desligado no hotel');
   await expect(band).toHaveAttribute('data-level', 'green');
   await shot(page, testInfo, 'health-band-hotel');
   await flip.step('hotel-car-sources-off');

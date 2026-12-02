@@ -1,0 +1,188 @@
+defmodule Overlander.BackupTest do
+  # Not async: the backup reads committed rows, so this test commits one
+  # outside the sandbox and removes it afterwards.
+  use Overlander.DataCase, async: false
+
+  alias Ecto.Adapters.SQL.Sandbox
+  alias Overlander.Backup
+  alias Overlander.FakeBucket
+  alias Overlander.Telemetry.IngestTokens
+
+  @moduletag :tmp_dir
+
+  # Needs pg_dump, pg_restore, createdb, dropdb and openssl on the PATH, of the
+  # test database server's major version (pg_restore cannot target an older one).
+  describe "ensure/2" do
+    setup %{tmp_dir: tmp_dir} do
+      {:ok, objects} = start_supervised({Agent, fn -> %{} end})
+
+      bandit =
+        start_supervised!(
+          {Bandit,
+           plug: {FakeBucket, objects}, scheme: :http, ip: :loopback, port: 0, startup_log: false}
+        )
+
+      {:ok, {_ip, port}} = ThousandIsland.listener_info(bandit)
+
+      # A throwaway key pair; the owner's is made the same way (infra/README.md).
+      {_, 0} =
+        System.cmd(
+          "openssl",
+          ~w(req -x509 -newkey rsa:2048 -nodes -subj /CN=backup-test -days 1 -keyout key.pem -out cert.pem),
+          cd: tmp_dir,
+          stderr_to_stdout: true
+        )
+
+      config = [
+        bucket_url: "http://localhost:#{port}",
+        access_key_id: "test-key-id",
+        secret_access_key: "test-secret",
+        region: "auto",
+        recipient_cert: File.read!(Path.join(tmp_dir, "cert.pem"))
+      ]
+
+      %{objects: objects, config: config, key: Path.join(tmp_dir, "key.pem")}
+    end
+
+    test "uploads an encrypted dump that restores into a fresh database, once a day", ctx do
+      {:ok, _raw, _token} =
+        Sandbox.unboxed_run(Repo, fn -> IngestTokens.create("Backup teste", "backup-test") end)
+
+      on_exit(fn ->
+        Sandbox.unboxed_run(Repo, fn ->
+          Repo.delete_all(from t in "ingest_tokens", where: t.device == "backup-test")
+        end)
+      end)
+
+      assert {:ok, "2030-01-02.dump.cms"} = Backup.ensure(ctx.config, ~D[2030-01-02])
+      encrypted = Agent.get(ctx.objects, & &1["2030-01-02.dump.cms"])
+      # Not a plain pg_dump archive, which starts with "PGDMP".
+      refute String.starts_with?(encrypted, "PGDMP")
+
+      # The restore procedure in infra/README.md, step by step.
+      File.write!(Path.join(ctx.tmp_dir, "2030-01-02.dump.cms"), encrypted)
+
+      run!(ctx.tmp_dir, "openssl", [
+        "cms",
+        "-decrypt",
+        "-binary",
+        "-inform",
+        "DER",
+        "-inkey",
+        ctx.key,
+        "-in",
+        "2030-01-02.dump.cms",
+        "-out",
+        "2030-01-02.dump"
+      ])
+
+      fresh = "overlander_restore_test#{System.get_env("MIX_TEST_PARTITION")}"
+      run!(ctx.tmp_dir, "dropdb", ["--if-exists", "--force", fresh])
+      on_exit(fn -> run!(ctx.tmp_dir, "dropdb", ["--if-exists", "--force", fresh]) end)
+      run!(ctx.tmp_dir, "createdb", [fresh])
+
+      run!(ctx.tmp_dir, "pg_restore", [
+        "--no-owner",
+        "--no-privileges",
+        "--exit-on-error",
+        "--dbname",
+        fresh,
+        "2030-01-02.dump"
+      ])
+
+      conn = start_supervised!({Postgrex, Keyword.put(connection(), :database, fresh)})
+
+      assert %{rows: [["Backup teste"]]} =
+               Postgrex.query!(conn, "SELECT name FROM ingest_tokens WHERE device = $1", [
+                 "backup-test"
+               ])
+
+      # The day's object is never overwritten.
+      Agent.update(ctx.objects, &Map.put(&1, "2030-01-02.dump.cms", "earlier"))
+      assert :exists = Backup.ensure(ctx.config, ~D[2030-01-02])
+      assert Agent.get(ctx.objects, & &1["2030-01-02.dump.cms"]) == "earlier"
+    end
+
+    test "names the missing settings and uploads nothing", ctx do
+      config = Keyword.merge(ctx.config, recipient_cert: nil, bucket_url: nil)
+
+      assert {:error, reason} = Backup.ensure(config, ~D[2030-01-02])
+      assert reason =~ "bucket_url, recipient_cert"
+      assert Agent.get(ctx.objects, & &1) == %{}
+    end
+
+    test "a refused request is an error, not a skipped day", ctx do
+      config = Keyword.put(ctx.config, :bucket_url, "http://localhost:1")
+
+      assert {:error, reason} = Backup.ensure(config, ~D[2030-01-02])
+      assert reason =~ "HEAD 2030-01-02.dump.cms failed"
+    end
+  end
+
+  # AWS's own examples for Signature Version 4 with the Authorization header:
+  # https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html
+  describe "sign/6" do
+    @aws [
+      access_key_id: "AKIAIOSFODNN7EXAMPLE",
+      secret_access_key: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+      region: "us-east-1"
+    ]
+    @now ~U[2013-05-24 00:00:00Z]
+
+    test "GET Object" do
+      headers =
+        Backup.sign(
+          "GET",
+          "https://examplebucket.s3.amazonaws.com/test.txt",
+          [{"range", "bytes=0-9"}],
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          @aws,
+          @now
+        )
+
+      assert {"authorization",
+              "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request, " <>
+                "SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, " <>
+                "Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41"} in headers
+    end
+
+    test "PUT Object, with a key that needs encoding" do
+      payload_hash =
+        :sha256 |> :crypto.hash("Welcome to Amazon S3.") |> Base.encode16(case: :lower)
+
+      headers =
+        Backup.sign(
+          "PUT",
+          "https://examplebucket.s3.amazonaws.com/test$file.text",
+          [
+            {"date", "Fri, 24 May 2013 00:00:00 GMT"},
+            {"x-amz-storage-class", "REDUCED_REDUNDANCY"}
+          ],
+          payload_hash,
+          @aws,
+          @now
+        )
+
+      assert {"authorization", authorization} = List.keyfind(headers, "authorization", 0)
+
+      assert authorization =~
+               "Signature=98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd"
+    end
+  end
+
+  defp connection, do: Keyword.take(Repo.config(), [:hostname, :port, :username, :password])
+
+  defp run!(dir, executable, args) do
+    conn = connection()
+
+    env = [
+      {"PGHOST", conn[:hostname]},
+      {"PGPORT", to_string(conn[:port] || 5432)},
+      {"PGUSER", conn[:username]},
+      {"PGPASSWORD", conn[:password]}
+    ]
+
+    {output, status} = System.cmd(executable, args, cd: dir, env: env, stderr_to_stdout: true)
+    assert status == 0, "#{executable} failed: #{output}"
+  end
+end

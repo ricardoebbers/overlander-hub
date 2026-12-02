@@ -105,7 +105,7 @@ msgstr "deve ser igual a %{number}"
 msgid "already has an owner"
 msgstr "já tem um dono"
 
-#: lib/overlander/trips/stop.ex:45
+#: lib/overlander/trips/stop.ex:46
 msgid "enter coordinates as \"lat, lon\""
 msgstr "informe as coordenadas como \"lat, lon\""
 
@@ -113,6 +113,14 @@ msgstr "informe as coordenadas como \"lat, lon\""
 msgid "is not a known IANA time zone"
 msgstr "não é um fuso IANA conhecido"
 
-#: lib/overlander/trips/stop.ex:85
+#: lib/overlander/trips/stop.ex:86
 msgid "use \"lat, lon\", e.g. -12.5, -45.25"
 msgstr "use \"lat, lon\", por exemplo -12.5, -45.25"
+
+#: lib/overlander/alerts/rule.ex:68
+msgid "must be higher than the warning threshold"
+msgstr "deve ser maior que o limite de atenção"
+
+#: lib/overlander/alerts/rule.ex:67
+msgid "must be lower than the warning threshold"
+msgstr "deve ser menor que o limite de atenção"

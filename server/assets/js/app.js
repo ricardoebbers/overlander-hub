@@ -26,12 +26,13 @@ import {hooks as colocatedHooks} from "phoenix-colocated/overlander"
 import topbar from "../vendor/topbar"
 import {Passkey} from "./passkey_hook"
 import {Sortable} from "./sortable_hook"
+import {StopMap} from "./stop_map_hook"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, Passkey, Sortable},
+  hooks: {...colocatedHooks, Passkey, Sortable, StopMap},
 })
 
 // Show progress bar on live navigation and form submits

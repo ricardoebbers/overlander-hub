@@ -87,7 +87,10 @@ jobs:
       MIX_ENV: test
     services:
       postgres:
-        image: postgres:16
+        # The runner's client tools are PostgreSQL 18 (ubuntu-latest is 26.04);
+        # the backup test restores with pg_restore, which needs a server of the
+        # same major version.
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
@@ -139,6 +142,39 @@ jobs:
       - run: mix credo --strict
       - run: mix test
 
+  # The hub plays the made-up trip (hub/priv/replay/sample.jsonl) to a real
+  # server over its WebSocket; passes once the health board shows every source
+  # of the trip fresh. No hardware, no browser.
+  replay:
+    needs: changes
+    if: needs.changes.outputs.hub == 'true' || needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28.5"
+          elixir-version: "1.20.5"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            hub/deps
+            hub/_build
+            server/deps
+            server/_build
+          key: replay-${{ runner.os }}-${{ hashFiles('hub/mix.lock', 'server/mix.lock') }}
+      - run: (cd hub && mix deps.get) && (cd server && mix deps.get)
+      - run: scripts/replay-e2e.sh
+
   # Builds the production image (never pushed) and boots it once, so a broken
   # Dockerfile or runtime config fails here instead of on deploy.
   image:
@@ -169,6 +205,8 @@ jobs:
             -e PORT=4000
           )
           docker run --rm --network host "${run_env[@]}" overlander-server:ci /app/bin/migrate
+          # The daily backup's tools (Overlander.Backup) are in the image.
+          docker run --rm overlander-server:ci sh -c 'pg_dump --version && openssl version'
           docker run -d --name server --network host "${run_env[@]}" overlander-server:ci
           for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4000/sign-in && break; sleep 1; done
           # As Fly sees it (localhost is never redirected): its health check on
@@ -192,7 +230,7 @@ jobs:
   # can use, so a pull request's workflow never sees it. Same build and release
   # command as the Fly dashboard's Deploy button (infra/README.md).
   deploy:
-    needs: [changes, hygiene, server, hub, image]
+    needs: [changes, hygiene, server, hub, image, replay]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment: production

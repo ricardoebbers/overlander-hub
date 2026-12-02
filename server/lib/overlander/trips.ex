@@ -95,6 +95,30 @@ defmodule Overlander.Trips do
     end)
   end
 
+  @doc """
+  Whether the day plan has the car on the road or parked at `now` (AL-04): on
+  the road on a day, of a trip in progress, that has at least one leg; parked
+  on any other day (no trip in progress, a rest day without legs, outside the
+  planned days). Dates follow the trip's time zone, like the day headings.
+  """
+  # shortcut: a day with legs counts as road all day, nights included; revisit when the day plan has driving hours (#74)
+  @spec mode_at(DateTime.t()) :: :road | :parked
+  def mode_at(now \\ DateTime.utc_now()) do
+    from(t in Trip,
+      join: d in assoc(t, :days),
+      join: l in assoc(d, :legs),
+      where: t.state == "in_progress" and not is_nil(t.departure_date),
+      distinct: true,
+      select: {t, d.position}
+    )
+    |> Repo.all()
+    |> Enum.any?(fn {trip, position} ->
+      Trip.day_date(trip, position) ==
+        now |> DateTime.shift_zone!(trip.time_zone) |> DateTime.to_date()
+    end)
+    |> if(do: :road, else: :parked)
+  end
+
   # Conditional update so a button press and the autostart tick cannot both win.
   defp transition(%Trip{id: id}, from, to, now) do
     stamp = if to == "in_progress", do: :started_at, else: :finished_at

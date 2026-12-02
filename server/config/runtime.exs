@@ -23,6 +23,10 @@ end
 config :overlander, OverlanderWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+if nominatim_url = System.get_env("NOMINATIM_URL") do
+  config :overlander, :nominatim_url, nominatim_url
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :overlander, OverlanderWeb.Endpoint,
@@ -93,6 +97,26 @@ if config_env() == :prod do
       environment variable SECRET_KEY_BASE is missing.
       You can generate one by calling: mix phx.gen.secret
       """
+
+  # Daily database backup (Overlander.Backup, infra/README.md). `fly storage
+  # create` sets the bucket's variables; the owner sets the certificate. Until
+  # all are set, each hourly attempt logs what is missing.
+  bucket = System.get_env("BUCKET_NAME")
+  endpoint = System.get_env("AWS_ENDPOINT_URL_S3")
+
+  config :overlander, Overlander.Backup,
+    # Virtual-hosted style (https://BUCKET.host), the S3 clients' default.
+    bucket_url:
+      bucket && endpoint &&
+        URI.to_string(%{
+          URI.parse(endpoint)
+          | host: bucket <> "." <> URI.parse(endpoint).host,
+            path: nil
+        }),
+    access_key_id: System.get_env("AWS_ACCESS_KEY_ID"),
+    secret_access_key: System.get_env("AWS_SECRET_ACCESS_KEY"),
+    region: System.get_env("AWS_REGION", "auto"),
+    recipient_cert: System.get_env("BACKUP_RECIPIENT_CERT")
 
   config :overlander, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
