@@ -18,6 +18,11 @@ defmodule OverlanderWeb.Router do
     plug :accepts, ["json"]
   end
 
+  # Fly.io health check: no pipeline, so no session, CSRF or locale work.
+  scope "/", OverlanderWeb do
+    get "/healthz", HealthzController, :show
+  end
+
   scope "/", OverlanderWeb do
     pipe_through :browser
 

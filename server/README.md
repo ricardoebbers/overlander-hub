@@ -26,7 +26,7 @@ mix phx.server                  # open the link, create a passkey
 mix overlander.ingest_token.create iphone iphone-1   # token for Overland
 ```
 
-Passkeys need a secure origin: `http://localhost:4000` in dev, `https://$PHX_HOST` in prod.
+Passkeys need a secure origin: `http://localhost:4000` in dev, `https://$PHX_HOST` (or `PUBLIC_URL`) in prod.
 
 Send a reading by hand:
 
@@ -34,6 +34,32 @@ Send a reading by hand:
 mosquitto_pub -q 1 -t overlander/v1/dev-hub/obd -m \
   '{"v":1,"source":"obd","device":"dev-hub","ts":"'"$(date -u +%FT%T.000000Z)"'","seq":1,"type":"obd.speed","data":{"speed_kmh":80}}'
 ```
+
+## Production image
+
+`Dockerfile` builds a release in a Debian image. The build context is the repository root, because the server compiles the shared contract in `contracts/`; `Dockerfile.dockerignore` keeps the context to what the image needs (on Fly, point `[build] ignorefile` at it).
+
+```sh
+docker build -f server/Dockerfile -t overlander-server .   # from the repository root
+docker run --rm --network host -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX_HOST=... overlander-server /app/bin/migrate
+docker run --network host -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX_HOST=... overlander-server
+```
+
+`/app/bin/migrate` is the release command (`Overlander.Release.migrate/0`); `/app/bin/server` starts the endpoint. `GET /healthz` answers `ok` without a session or the database, for Fly's health checks, and is the only path not redirected to https.
+
+| Variable | Required | Meaning |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | `ecto://user:pass@host/db` |
+| `SECRET_KEY_BASE` | yes | `mix phx.gen.secret` |
+| `PHX_HOST` | yes, unless `PUBLIC_URL` | public host name; the app and passkeys use `https://$PHX_HOST` |
+| `PUBLIC_URL` | no | full public URL instead of `https://$PHX_HOST`, e.g. `http://localhost:4100` for a local run |
+| `PORT` | no (4000) | HTTP port, bound on all IPv6 and IPv4 addresses |
+| `ECTO_IPV6`, `MQTT_IPV6` | on Fly | `true` to reach PostgreSQL / Mosquitto by `.internal` names, which resolve to IPv6 only |
+| `MQTT_INGEST` | no (`true`) | `false` runs without a broker |
+| `MQTT_HOST`, `MQTT_PORT`, `MQTT_CLIENT_ID`, `MQTT_USERNAME`, `MQTT_PASSWORD` | with ingest | broker connection |
+| `POOL_SIZE`, `DNS_CLUSTER_QUERY` | no | Ecto pool size; clustering query |
+
+`E2E_IMAGE=overlander-server e2e/run.sh` runs the browser journeys against the image instead of `mix phx.server` (Linux host networking; needs `mix` only to recreate the database). CI builds the image on every PR that touches the server, never pushes it, and boots it once against PostgreSQL.
 
 ## Checks
 
@@ -52,6 +78,8 @@ mix compile --warnings-as-errors
 | `Overlander.Telemetry` | Ingest, dedupe, latest reading per source, PubSub broadcast |
 | `Overlander.Telemetry.MqttIngest` | Tortoise311 subscription feeding `Telemetry` |
 | `Overlander.Health` | Fresh / stale / never per source |
+| `OverlanderWeb.HealthzController` | `GET /healthz` liveness probe for Fly |
+| `Overlander.Release` | Migrations from the release, without Mix |
 | `OverlanderWeb.HealthLive` | Health board |
 | `Overlander.Telemetry.Overland`, `IngestTokens` | Phone feed and its tokens |
 | `Overlander.Trips` | Trips, days, legs, stops, ordering, state |

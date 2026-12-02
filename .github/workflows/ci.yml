@@ -121,3 +121,51 @@ jobs:
       - run: mix format --check-formatted
       - run: mix credo --strict
       - run: mix test
+
+  # Builds the production image (never pushed) and boots it once, so a broken
+  # Dockerfile or runtime config fails here instead of on deploy.
+  image:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: overlander_image
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: server/Dockerfile
+          tags: overlander-server:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=server-image
+          cache-to: type=gha,scope=server-image,mode=max
+      - name: migrate and boot
+        run: |
+          key="$(head -c 48 /dev/urandom | base64 | tr -d '\n')"
+          run_env=(
+            -e DATABASE_URL=ecto://postgres:postgres@localhost/overlander_image
+            -e "SECRET_KEY_BASE=$key"
+            -e PHX_HOST=overlander.example.org
+            -e PORT=4000
+            -e MQTT_INGEST=false
+          )
+          docker run --rm --network host "${run_env[@]}" overlander-server:ci /app/bin/migrate
+          docker run -d --name server --network host "${run_env[@]}" overlander-server:ci
+          for _ in $(seq 1 60); do curl -sf http://localhost:4000/healthz && break; sleep 1; done
+          curl -sf http://localhost:4000/healthz
+          # Anything but the probe goes to https, as behind Fly's proxy.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: overlander.example.org' http://localhost:4000/sign-in)" = 301
+      - name: server log
+        if: always()
+        run: docker logs server || true

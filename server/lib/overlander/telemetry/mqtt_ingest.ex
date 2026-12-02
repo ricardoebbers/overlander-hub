@@ -23,7 +23,9 @@ defmodule Overlander.Telemetry.MqttIngest do
       client_id: Keyword.fetch!(settings, :client_id),
       server:
         {Tortoise311.Transport.Tcp,
-         host: Keyword.fetch!(settings, :host), port: Keyword.fetch!(settings, :port)},
+         host: Keyword.fetch!(settings, :host),
+         port: Keyword.fetch!(settings, :port),
+         opts: if(Keyword.get(settings, :inet6, false), do: [:inet6], else: [])},
       user_name: Keyword.get(settings, :username),
       password: Keyword.get(settings, :password),
       clean_session: false,

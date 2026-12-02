@@ -41,9 +41,19 @@ if config_env() == :dev do
 end
 
 if config_env() == :prod do
-  # Passkeys are bound to the public host name.
+  # The URL people open. On Fly it is https on 443 behind Fly's proxy; a local
+  # run of the image (server/e2e/run.sh with E2E_IMAGE) sets PUBLIC_URL to
+  # plain http on its port instead.
+  public_url =
+    URI.parse(
+      System.get_env("PUBLIC_URL") ||
+        "https://" <> (System.get_env("PHX_HOST") || raise("PHX_HOST is missing"))
+    )
+
+  # Passkeys are bound to the exact origin.
   config :overlander, :webauthn,
-    origin: "https://#{System.get_env("PHX_HOST") || raise("PHX_HOST is missing")}",
+    origin:
+      URI.to_string(%URI{scheme: public_url.scheme, host: public_url.host, port: public_url.port}),
     rp_id: :auto
 
   # Telemetry broker (Mosquitto on the Tailscale network, SG-02).
@@ -54,7 +64,9 @@ if config_env() == :prod do
     port: String.to_integer(System.get_env("MQTT_PORT", "1883")),
     client_id: System.get_env("MQTT_CLIENT_ID", "server"),
     username: System.get_env("MQTT_USERNAME"),
-    password: System.get_env("MQTT_PASSWORD")
+    password: System.get_env("MQTT_PASSWORD"),
+    # Fly private network names (*.internal) resolve to IPv6 only.
+    inet6: System.get_env("MQTT_IPV6") in ~w(true 1)
 
   database_url =
     System.get_env("DATABASE_URL") ||
@@ -85,12 +97,10 @@ if config_env() == :prod do
       You can generate one by calling: mix phx.gen.secret
       """
 
-  host = System.get_env("PHX_HOST") || "example.com"
-
   config :overlander, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
   config :overlander, OverlanderWeb.Endpoint,
-    url: [host: host, port: 443, scheme: "https"],
+    url: [host: public_url.host, port: public_url.port, scheme: public_url.scheme],
     http: [
       # Enable IPv6 and bind on all interfaces.
       # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.

@@ -20,6 +20,8 @@ End to end without hardware: Mosquitto + `cd server && mix phx.server` + `cd hub
 
 Browser journeys: `server/e2e/run.sh` (own database `overlander_e2e`, port 4100, no MQTT; needs `npm ci` in `server/e2e` once). Screenshots land in `server/e2e/artifacts/shots/`, videos in `test-results/`; `node server/e2e/support/flipbook.js` turns per-step frames (`flipbook(page, testInfo, journey).step(label)`) into animated PNGs.
 
+Production image: `docker build -f server/Dockerfile -t overlander-server .` from the repository root (the server compiles `contracts/`); `E2E_IMAGE=overlander-server server/e2e/run.sh` runs the journeys against it.
+
 ## The smallest complete change
 
 Adapted from [Ponytail](https://github.com/dietrichgebert/ponytail) (MIT, Dietrich Gebert).
