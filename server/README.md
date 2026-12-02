@@ -2,7 +2,7 @@
 
 Phoenix LiveView app (`:overlander`) with PostgreSQL.
 
-Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Accounts, Telemetry and Health.
+Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Accounts, Trips, Telemetry and Health.
 
 ## What works today
 
@@ -11,6 +11,7 @@ Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notification
 - Duplicates are dropped by `(device, stream, seq)` (TR-03); `stream` changes when a device is reinstalled.
 - `/saude` (owner only) shows one tile per source with its main value and age. A stale source turns grey and hides its last value (PL-01).
 - Phone feed: `POST /api/overland` takes Overland batches with a revocable ingest token (Bearer header or `?token=`). See `contracts/README.md`.
+- Trip admin (`/viagens`, owner only): trips with a departure date, time and IANA time zone; days numbered from the departure, so moving it moves every date (AD-10); legs per day and stops per leg with "lat, lon" coordinates (map picking is #39); reorder with ↑/↓ or drag and drop; "Iniciar viagem" / "Encerrar viagem", and a ticker that starts a planned trip at its departure (AD-11).
 - Accounts (US-01..US-03, SG-01): no passwords. A person joins through a single-use invite link (72 h) and creates a passkey; after that the passkey signs them in. The owner invites with a template (Esposa, Amigo, Personalizado), edits access profiles, suspends or removes people (their sessions end and open screens disconnect at once), and can issue a link that adds a passkey on a new device.
 
 ## Run locally
@@ -52,11 +53,14 @@ mix compile --warnings-as-errors
 | `Overlander.Health` | Fresh / stale / never per source |
 | `OverlanderWeb.HealthLive` | Health board |
 | `Overlander.Telemetry.Overland`, `IngestTokens` | Phone feed and its tokens |
+| `Overlander.Trips` | Trips, days, legs, stops, ordering, state |
+| `Overlander.Trips.Autostart` | Starts planned trips at their departure, once a minute |
+| `TripLive.Index`, `TripLive.Show` | Trip list and editor |
 | `Overlander.Accounts` | People, invites, passkeys, sessions |
 | `Overlander.Accounts.WebAuthn` | Passkey ceremonies on top of Wax |
 | `OverlanderWeb.UserAuth` | Session cookie, route guards, LiveView hooks |
 | `LoginLive`, `InviteLive`, `AccountLive`, `PeopleLive` | Sign-in, invite, own account, owner's people page |
 
-`e2e/passkey_e2e.js` drives the real browser flow (invite → passkey → sign out → sign in) with a Chromium virtual authenticator. Unit tests use `Overlander.FakeAuthenticator`, which signs real WebAuthn responses.
+`e2e/trip_e2e.js` drives the trip editor (including drag and drop and a phone-width check). `e2e/passkey_e2e.js` drives the real browser flow (invite → passkey → sign out → sign in) with a Chromium virtual authenticator. Unit tests use `Overlander.FakeAuthenticator`, which signs real WebAuthn responses.
 
 `AGENTS.md` is the Phoenix generator's guide for coding agents; kept as-is.
