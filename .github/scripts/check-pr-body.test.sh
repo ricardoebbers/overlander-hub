@@ -21,6 +21,10 @@ check "steps named" pass $'## Smallest change\n\n- `Overlander.Release`: step 5,
 check "nothing added" pass $'## Smallest change\n\n- Nothing added: docs only.\n'"$left"
 check "CRLF from the web editor" pass $'## Smallest change\r\n\r\n- Nothing added: docs only.\r\n\r\n## Left out or not verified\r\n\r\nNothing.\r\n'
 check "star bullets, any case" pass $'## Smallest change\n\n* new column: Step 5, nothing stores it today.\n'"$left"
+check "details under an item" pass $'## Smallest change\n\n- `Overlander.Release`: step 5, no task exists.\n  - drops `rollback/2` (no caller)\n'"$left"
+check "heading with trailing space and capitals" pass $'## Smallest Change  \n\n- Nothing added: docs only.\n'"$left"
+check "code block in the section" pass $'## Smallest change\n\n- check on `/sign-in`: step 2, a public page.\n\n```toml\n- path = "/sign-in"\n```\n'"$left"
+check "item only in a code block" fail $'## Smallest change\n\n```\n- a: step 2, x.\n```\n'"$left"
 check "section missing" fail $'## What changes\n\nStuff.\n'"$left"
 check "only the template hint" fail $'## Smallest change\n\n<!-- - <what>: step N, <why steps before it do not cover it> -->\n'"$left"
 check "item without a step" fail $'## Smallest change\n\n- `GET /healthz`: Fly needs it.\n'"$left"

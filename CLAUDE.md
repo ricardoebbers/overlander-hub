@@ -39,7 +39,7 @@ Read the task and every piece of code it touches first: callers, tests, fixtures
 - A known limit you accept on purpose gets a one-line comment `shortcut: <the limit>, <when to revisit>` and an issue on the board.
 - End every report with what you skipped or did not check, and any risk the owner should know.
 - An issue's checklist describes outcomes to reach, not code to write. An item that fails step 1 is dropped, and the PR says so. When writing issues, state the outcome ("Fly can tell when a machine is ready"), not the mechanism ("add `GET /healthz`").
-- The PR's "Smallest change" section lists every added thing with the step where it stopped and why the earlier steps do not cover it; "Left out or not verified" lists what step 1 dropped and what was not checked. The `pr-body` check fails without them. If an item cannot be justified there, it comes out of the change.
+- The PR's "Smallest change" section lists every added thing with the step where it stopped and why the earlier steps do not cover it; "Left out or not verified" lists what step 1 dropped and what was not checked. The `pr-body` check (a required check) fails without them; it checks the form, and `/code-review` judges whether each reason holds. If an item cannot be justified there, it comes out of the change.
 
 ## Definition of done
 

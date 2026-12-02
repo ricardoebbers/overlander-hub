@@ -8,15 +8,20 @@
 #   ## Left out or not verified
 #     at least one line of text.
 #
-# HTML comments (the template's hints) do not count as content.
+# HTML comments (the template's hints) and fenced code blocks do not count as
+# content. Only top-level items name a step; indented lines are their details.
+#
+# shortcut: checks the form only (a step is named), not whether the reason holds;
+# /code-review and the reviewer judge that, revisit if items pass with no reason (#57).
 set -euo pipefail
 
-body="$(cat | tr -d '\r' | perl -0pe 's/<!--.*?-->//gs')"
+body="$(cat | tr -d '\r' | perl -0pe 's/<!--.*?-->//gs; s/^[ \t]*```.*?^[ \t]*```[^\n]*$//gms')"
 
 # Prints the lines under "## <title>" up to the next "## " heading.
 section() {
   awk -v title="## $1" '
-    $0 == title { inside = 1; found = 1; next }
+    { line = $0; sub(/[ \t]+$/, "", line) }
+    tolower(line) == tolower(title) { inside = 1; found = 1; next }
     inside && /^## / { inside = 0 }
     inside { print }
     END { if (!found) exit 3 }
@@ -30,16 +35,16 @@ fail() {
 }
 
 if smallest="$(section "Smallest change")"; then
-  items="$(grep -E '^[[:space:]]*[-*] ' <<<"$smallest" || true)"
+  items="$(grep -E '^[-*] ' <<<"$smallest" || true)"
   if [[ -z "$items" ]]; then
     fail '"Smallest change" has no items. List each thing the PR adds with the ladder step it stopped at, or "- Nothing added: <why>".'
   else
     while IFS= read -r item; do
-      if ! grep -qiE 'step [1-5]\b|^[[:space:]]*[-*] nothing added: *[^ ]' <<<"$item"; then
+      if ! grep -qiE 'step [1-5]\b|^[-*] nothing added: *[^ ]' <<<"$item"; then
         fail "this \"Smallest change\" item names no ladder step (step 1-5): $item"
       fi
     done <<<"$items"
-    if grep -qiE '^[[:space:]]*[-*] nothing added' <<<"$items" && [[ "$(wc -l <<<"$items")" -gt 1 ]]; then
+    if grep -qiE '^[-*] nothing added' <<<"$items" && [[ "$(wc -l <<<"$items")" -gt 1 ]]; then
       fail '"Nothing added" cannot sit next to other "Smallest change" items.'
     fi
   fi
