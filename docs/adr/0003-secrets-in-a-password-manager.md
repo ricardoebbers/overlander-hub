@@ -28,7 +28,7 @@ Passkeys and ingest tokens are not in this list: the server stores only public k
 
 - **Source of truth: the owner's password manager.** One entry per secret above, with where it is used. Its vault must be available offline on the MacBook and the phone, since a device may need rebuilding on the road.
 - **Fly secrets** hold what the apps read at runtime (`fly secrets set`). `fly secrets list` shows only digests, but anyone with deploy or SSH access to an app can read its secrets inside the machine, so Fly access is granted as carefully as the password manager.
-- **GitHub Actions** holds no deploy token: deploys start from the Fly dashboard (#50). Credentials a later workflow needs (storage, DNS) go in a `production` environment that requires the owner's approval.
+- **GitHub Actions** holds one Fly deploy token, scoped to the `overlander-hub` app, as the secret `FLY_API_TOKEN` of the `production` environment, which only `main` can use (#69). It is not kept in the password manager: a lost or leaked one is revoked and replaced (`infra/README.md`). Other credentials a later workflow needs (storage, DNS) go in that environment too.
 - **The car's devices** get their secrets from Ansible, run from the MacBook: it asks for them at provisioning time (or reads them from environment variables the owner fills from the password manager) and writes only that device's secrets to a root-owned `0600` file its service loads. On the Pi and the MacBook a Tailscale auth key is used once and not kept on disk.
 - **Nothing secret is committed**, encrypted or not. `.env*`, key files and Ansible files named `*secret*` are git-ignored, and gitleaks has no exception for encrypted files.
 

@@ -168,3 +168,26 @@ jobs:
       - name: server log
         if: always()
         run: docker logs server || true
+
+  # Every push to main whose jobs above pass goes to production (#69). The
+  # deploy token is a secret of the `production` environment, which only main
+  # can use, so a pull request's workflow never sees it. Same build and release
+  # command as the Fly dashboard's Deploy button (infra/README.md).
+  deploy:
+    needs: [hygiene, server, hub, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    # One deploy at a time; a newer push waits instead of cancelling one midway.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      - name: deploy
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: flyctl deploy --remote-only --config infra/fly/server.toml

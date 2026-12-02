@@ -1,7 +1,7 @@
-# Phoenix server on Fly.io (ADR 0002). In the Fly dashboard the app builds from
-# the repository root (working directory empty) with this file as its config
-# path, and "Deploy on push" stays off: a deploy happens only when the owner
-# presses Deploy. Secrets and rollback: infra/README.md.
+# Phoenix server on Fly.io (ADR 0002). CI deploys every push to main whose jobs
+# pass (`deploy` in .github/workflows/ci.yml), from the repository root with
+# this file as its config; the dashboard's Deploy button does the same, and its
+# "Deploy on push" stays off. Secrets and rollback: infra/README.md.
 #
 # Paths under [build] are relative to this file.
 
