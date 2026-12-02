@@ -1,0 +1,22 @@
+name: pr-body
+
+# The smallest-change sections of the PR description (CLAUDE.md). Runs again
+# when the description is edited, which a push-triggered job would miss.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  smallest-change:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      # Passed through the environment, never interpolated into the script.
+      - env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s' "$BODY" | .github/scripts/check-pr-body.sh
