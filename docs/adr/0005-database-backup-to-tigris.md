@@ -42,4 +42,4 @@ Weighed and not chosen:
 - The copy is with Fly's storage partner, under the same Fly account: it survives losing the database, not losing the account.
 - Objects are kept forever; nothing expires them yet.
 - A failed backup only shows in the app's log.
-- A cluster on PostgreSQL 18 needs a newer `pg_dump` than Debian trixie ships.
+- `pg_dump` must be at least as new as the cluster and `pg_restore`'s target at least as new as the dump: a cluster on PostgreSQL 18 needs a newer `pg_dump` than Debian trixie's 17, and a restore needs a 17+ server.

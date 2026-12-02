@@ -87,7 +87,10 @@ jobs:
       MIX_ENV: test
     services:
       postgres:
-        image: postgres:16
+        # The runner's client tools are PostgreSQL 18 (ubuntu-latest is 26.04);
+        # the backup test restores with pg_restore, which needs a server of the
+        # same major version.
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]

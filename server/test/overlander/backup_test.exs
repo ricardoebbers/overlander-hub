@@ -10,8 +10,8 @@ defmodule Overlander.BackupTest do
 
   @moduletag :tmp_dir
 
-  # Needs pg_dump, pg_restore, createdb, dropdb and openssl on the PATH, with a
-  # pg_dump at least as new as the test database's server.
+  # Needs pg_dump, pg_restore, createdb, dropdb and openssl on the PATH, of the
+  # test database server's major version (pg_restore cannot target an older one).
   describe "ensure/2" do
     setup %{tmp_dir: tmp_dir} do
       {:ok, objects} = start_supervised({Agent, fn -> %{} end})

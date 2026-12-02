@@ -58,7 +58,7 @@ Besides Managed Postgres's own backup (kept one day on the Developer plan), the 
 3. Create the bucket, private: `fly storage create -a overlander-hub -n <bucket name>`. It sets `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3` and `BUCKET_NAME` on the app and restarts it; copy the printed credentials to the password manager.
 4. Check: within a minute of the restart `fly logs -a overlander-hub` shows `database backup YYYY-MM-DD.dump.cms uploaded`. `database backup failed: …` says what is wrong (a missing setting, the bucket refusing, `pg_dump` older than the server: the image has PostgreSQL 17's).
 
-**Restore into a fresh database** (laptop with OpenSSL 3 and PostgreSQL 17+ client tools; on macOS `brew install openssl@3 libpq`, since the system's LibreSSL may lack `cms`). `server/test/overlander/backup_test.exs` runs steps 2 and 4 against a fresh local database in CI.
+**Restore into a fresh database** (laptop with OpenSSL 3 and the PostgreSQL client tools of the new cluster's major version; on macOS e.g. `brew install openssl@3 postgresql@17`, since the system's LibreSSL may lack `cms`). `server/test/overlander/backup_test.exs` runs steps 2 and 4 against a fresh local database in CI.
 
 1. Download the day's object: `fly storage dashboard <bucket name>` opens the Tigris console, which downloads it (any S3 client with the bucket's keys works too).
 2. Decrypt it with the private key from the password manager (decryption holds the file in memory, about three times its size):
@@ -67,7 +67,7 @@ Besides Managed Postgres's own backup (kept one day on the Developer plan), the 
    openssl cms -decrypt -binary -inform DER -inkey backup-key.pem -in YYYY-MM-DD.dump.cms -out db.dump
    ```
 
-3. Get an empty database: a new cluster (`fly mpg create`) or a new database in the current one (`fly mpg databases create`). In another terminal, `fly mpg proxy <cluster id>` makes it reachable on `localhost:16380`.
+3. Get an empty database on PostgreSQL 17 or newer (the dumps come from the image's `pg_dump` 17; `pg_restore` cannot restore them into an older server): a new cluster (`fly mpg create`) or a new database in the current one (`fly mpg databases create`). In another terminal, `fly mpg proxy <cluster id>` makes it reachable on `localhost:16380`.
 4. Restore:
 
    ```sh
