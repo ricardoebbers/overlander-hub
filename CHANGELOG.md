@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Server on Fly.io: `infra/fly/server.toml` (gru, Managed Postgres, health check on `/sign-in`, migrations as the release command), deploys only from the Fly dashboard's Deploy button; Ecto pool tuned for the Developer plan (connect timeout for auto-pause, staggered connection lifetime).
 - Pi provisioning: `make pi HOST=<name>` (Ansible) installs the hub release on Raspberry Pi OS Lite and runs it under systemd with the hardware watchdog, and gives the device its own ingest token from the server, revoking the token of the card it replaces. CI builds the hub release for arm64, checks that it starts on Debian, and publishes it on `hub-v*` tags. The release runs without Erlang distribution.
 - Ingest tokens on `/health`: the owner sees every token (name, device, created, last used, revoked) and revokes one without a console.
+- Health board status band: green, yellow, red or grey per source and overall, named in words as well as colour, with a one-line reason and the next thing to check for each yellow or red source. The owner says whether the car is driving, parked or at the hotel, and sources that are off on purpose in that state turn grey.
 - Agent harness: `CLAUDE.md` (rules, commands, definition of done) and project hooks that block writes under `data/`, check real-trip words and run `mix format` after every agent edit.
 
 ### Changed

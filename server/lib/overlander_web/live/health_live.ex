@@ -1,8 +1,11 @@
 defmodule OverlanderWeb.HealthLive do
   @moduledoc """
-  Health board: one tile per source with its main value and the age of its
-  last reading. Updates at most once a second while readings arrive and
-  re-ages tiles every few seconds.
+  Health board: a status band (green, yellow, red, grey) over one tile per
+  source with its main value, the age of its last reading and, when it is
+  yellow or red, a one-line reason and the next thing to check. The owner
+  says whether the car is driving, parked or at the hotel; sources that are
+  off on purpose in that state turn grey. Updates at most once a second while
+  readings arrive and re-ages tiles every few seconds.
 
   Below the tiles, the owner sees the ingest tokens (never their secret or
   hash) and revokes one (SG-04).
@@ -32,6 +35,11 @@ defmodule OverlanderWeb.HealthLive do
   end
 
   @impl true
+  def handle_event("set_expected_state", %{"state" => state}, socket) do
+    _ = Health.set_expected_state(socket.assigns.current_scope, state)
+    {:noreply, refresh(socket)}
+  end
+
   def handle_event("revoke_token", %{"id" => id}, socket) do
     case Enum.find(socket.assigns.tokens, &(to_string(&1.id) == id)) do
       nil -> :ok
@@ -66,7 +74,13 @@ defmodule OverlanderWeb.HealthLive do
     socket |> assign(:refresh_window, :open) |> refresh()
   end
 
-  defp refresh(socket), do: assign(socket, :tiles, Health.snapshot())
+  # The expected state is read again too, so every open board follows the
+  # owner's latest choice within a few seconds.
+  defp refresh(socket) do
+    expected = Health.expected_state()
+    tiles = Health.snapshot(expected)
+    assign(socket, expected: expected, tiles: tiles, band: Health.band(tiles))
+  end
 
   defp load_tokens(socket),
     do: assign(socket, :tokens, IngestTokens.list(socket.assigns.current_scope))
@@ -78,27 +92,60 @@ defmodule OverlanderWeb.HealthLive do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <h1 class="text-xl font-semibold mb-4">{gettext("Source health")}</h1>
+
+      <section
+        id="health-band"
+        data-level={@band}
+        role="status"
+        class={["rounded-lg border-l-8 p-3 mb-4", band_class(@band)]}
+      >
+        <p class="font-semibold">{band_title(@band)}</p>
+        <p :if={@band in [:yellow, :red]} class="text-sm">
+          {@tiles |> Enum.filter(&(&1.level == @band)) |> Enum.map_join(", ", &label(&1.source))}
+        </p>
+      </section>
+
+      <div
+        id="expected-state"
+        role="group"
+        aria-labelledby="expected-state-label"
+        class="flex flex-wrap items-center gap-2 mb-4"
+      >
+        <span id="expected-state-label" class="text-sm">{gettext("The car is")}</span>
+        <button
+          :for={state <- Health.expected_states()}
+          id={"expected-#{state}"}
+          type="button"
+          phx-click="set_expected_state"
+          phx-value-state={state}
+          aria-pressed={to_string(state == @expected)}
+          class={["btn btn-sm", if(state == @expected, do: "btn-primary", else: "btn-outline")]}
+        >
+          {state_label(state)}
+        </button>
+      </div>
+
       <ul id="health-tiles" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <li
           :for={tile <- @tiles}
           id={"tile-#{tile.source}"}
           data-status={tile.status}
-          class={[
-            "rounded-lg border p-3",
-            tile.status == :fresh && "border-emerald-500/60",
-            tile.status != :fresh && "border-zinc-300 text-zinc-400"
-          ]}
+          data-level={tile.level}
+          class={["rounded-lg border p-3", tile_class(tile.level)]}
         >
           <div class="flex items-center gap-2">
-            <span class={[
-              "inline-block size-2.5 rounded-full",
-              tile.status == :fresh && "bg-emerald-500",
-              tile.status != :fresh && "bg-zinc-400"
-            ]} />
+            <span class={["inline-block size-2.5 shrink-0 rounded-full", dot_class(tile.level)]} />
             <span class="font-medium">{label(tile.source)}</span>
           </div>
+          <p class="mt-1 text-xs font-semibold uppercase">{level_word(tile)}</p>
           <p class="mt-2 text-2xl tabular-nums">{tile.headline || "—"}</p>
           <p class="mt-1 text-sm">{age_text(tile)}</p>
+          <p :if={tile.reason not in [nil, :no_data]} class="mt-2 text-sm font-medium">
+            {reason_text(tile.reason, @expected)}
+          </p>
+          <p :if={tile.level in [:yellow, :red]} class="text-sm">
+            {action_text(tile)}
+          </p>
         </li>
       </ul>
 
@@ -151,6 +198,72 @@ defmodule OverlanderWeb.HealthLive do
   defp label("bluetti"), do: gettext("Power station")
   defp label("iphone"), do: gettext("Phone")
   defp label(source), do: source
+
+  # Theme colours, so the band reads in light and dark mode. Colour is never
+  # the only signal: the band and each tile say their level in words.
+  defp band_class(:green), do: "border-success bg-success/10"
+  defp band_class(:yellow), do: "border-warning bg-warning/15"
+  defp band_class(:red), do: "border-error bg-error/15"
+  defp band_class(:grey), do: "border-base-300 bg-base-200"
+
+  defp tile_class(:green), do: "border-success"
+  defp tile_class(:yellow), do: "border-warning border-2"
+  defp tile_class(:red), do: "border-error border-2"
+  defp tile_class(:grey), do: "border-base-300 text-base-content/60"
+
+  defp dot_class(:green), do: "bg-success"
+  defp dot_class(:yellow), do: "bg-warning"
+  defp dot_class(:red), do: "bg-error"
+  defp dot_class(:grey), do: "bg-base-content/40"
+
+  defp band_title(:green), do: gettext("Everything that should report is reporting")
+  defp band_title(:yellow), do: gettext("Attention: late sources")
+  defp band_title(:red), do: gettext("Problem: sources stopped sending")
+  defp band_title(:grey), do: gettext("No source is reporting")
+
+  defp level_word(%Health.Tile{level: :green}), do: gettext("OK")
+  defp level_word(%Health.Tile{level: :yellow}), do: gettext("Late")
+  defp level_word(%Health.Tile{level: :red}), do: gettext("Stopped")
+  defp level_word(%Health.Tile{reason: :off}), do: gettext("Off")
+  defp level_word(%Health.Tile{reason: :no_data}), do: gettext("Never seen")
+
+  defp state_label("driving"), do: gettext("Driving")
+  defp state_label("parked"), do: gettext("Parked")
+  defp state_label("hotel"), do: gettext("At the hotel")
+
+  defp reason_text(:late, _expected), do: gettext("Later than usual")
+  defp reason_text(:stopped, _expected), do: gettext("Stopped sending")
+  defp reason_text(:hub_silent, _expected), do: gettext("The car hub is not sending")
+  defp reason_text(:off, "parked"), do: gettext("Off while parked")
+  defp reason_text(:off, "hotel"), do: gettext("Off at the hotel")
+
+  # Things a person checks; never a command to the car, the power station or
+  # the cameras (FD-01).
+  @doc false
+  def action_text(%Health.Tile{reason: :hub_silent}), do: gettext("Check the car hub first.")
+
+  def action_text(%Health.Tile{source: "hub"}),
+    do: gettext("Check the hub's power and the car's internet connection.")
+
+  def action_text(%Health.Tile{source: "iphone"}),
+    do: gettext("Open Overland on the phone and check that it is tracking and has signal.")
+
+  def action_text(%Health.Tile{source: "obd"}),
+    do: gettext("Check that the OBD adapter is plugged in and the ignition is on.")
+
+  def action_text(%Health.Tile{source: "imu"}),
+    do: gettext("Check the motion sensor's cable to the hub.")
+
+  def action_text(%Health.Tile{source: "starlink"}),
+    do: gettext("Check that Starlink has power and a clear view of the sky.")
+
+  def action_text(%Health.Tile{source: "bluetti"}),
+    do: gettext("Check that the power station is on and close to the hub.")
+
+  def action_text(%Health.Tile{source: source}) when source in ["dashcam", "im4c"],
+    do: gettext("Check that the camera has power and is connected to the hub.")
+
+  def action_text(%Health.Tile{}), do: gettext("Check its power and connection.")
 
   @doc false
   def age_text(%Health.Tile{status: :never}), do: gettext("no data")

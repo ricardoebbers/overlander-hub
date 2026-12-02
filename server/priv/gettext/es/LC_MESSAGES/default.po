@@ -15,6 +15,7 @@ msgstr ""
 msgid "%d/%m"
 msgstr "%d/%m"
 
+#: lib/overlander_web/live/health_live.ex:88
 #: lib/overlander_web/live/people_live.ex:189
 msgid "%d/%m %H:%M"
 msgstr "%d/%m %H:%M"
@@ -65,7 +66,7 @@ msgstr "Intentando reconectar"
 msgid "Border"
 msgstr "Frontera"
 
-#: lib/overlander_web/live/health_live.ex:63
+#: lib/overlander_web/live/health_live.ex:194
 msgid "Cabin camera"
 msgstr "Cámara de la cabina"
 
@@ -80,11 +81,11 @@ msgstr "Cancelar"
 msgid "Cancelled or no answer. Try again."
 msgstr "Cancelado o sin respuesta. Inténtalo de nuevo."
 
-#: lib/overlander_web/live/health_live.ex:64
+#: lib/overlander_web/live/health_live.ex:195
 msgid "Car (OBD)"
 msgstr "Coche (OBD)"
 
-#: lib/overlander_web/live/health_live.ex:61
+#: lib/overlander_web/live/health_live.ex:192
 msgid "Car hub"
 msgstr "Centro del coche"
 
@@ -211,7 +212,7 @@ msgid "Fuel"
 msgstr "Gasolinera"
 
 #: lib/overlander_web/components/layouts.ex:46
-#: lib/overlander_web/live/health_live.ex:20
+#: lib/overlander_web/live/health_live.ex:31
 msgid "Health"
 msgstr "Salud"
 
@@ -273,7 +274,7 @@ msgstr "Ubicación"
 msgid "Lodging"
 msgstr "Alojamiento"
 
-#: lib/overlander_web/live/health_live.ex:65
+#: lib/overlander_web/live/health_live.ex:196
 msgid "Motion sensor"
 msgstr "Sensor de aceleración"
 
@@ -338,7 +339,7 @@ msgstr "Notas"
 msgid "Open invites"
 msgstr "Invitaciones abiertas"
 
-#: lib/overlander_web/live/health_live.ex:62
+#: lib/overlander_web/live/health_live.ex:193
 msgid "Outside cameras"
 msgstr "Cámaras exteriores"
 
@@ -432,7 +433,7 @@ msgstr "Salir"
 msgid "Something went wrong!"
 msgstr "¡Algo salió mal!"
 
-#: lib/overlander_web/live/health_live.ex:33
+#: lib/overlander_web/live/health_live.ex:94
 #: lib/overlander_web/live/home_live.ex:20
 msgid "Source health"
 msgstr "Salud de las fuentes"
@@ -610,19 +611,19 @@ msgstr "mapa"
 msgid "never used"
 msgstr "nunca usada"
 
-#: lib/overlander_web/live/health_live.ex:72
+#: lib/overlander_web/live/health_live.ex:269
 msgid "no data"
 msgstr "sin datos"
 
-#: lib/overlander_web/live/health_live.ex:81
+#: lib/overlander_web/live/health_live.ex:278
 msgid "seen %{n} h ago"
 msgstr "visto hace %{n} h"
 
-#: lib/overlander_web/live/health_live.ex:78
+#: lib/overlander_web/live/health_live.ex:275
 msgid "seen %{n} min ago"
 msgstr "visto hace %{n} min"
 
-#: lib/overlander_web/live/health_live.ex:75
+#: lib/overlander_web/live/health_live.ex:272
 msgid "seen %{n} s ago"
 msgstr "visto hace %{n} s"
 
@@ -685,42 +686,150 @@ msgstr "Igual que el navegador"
 msgid "Unknown language."
 msgstr "Idioma desconocido."
 
-#: lib/overlander_web/live/health_live.ex:68
+#: lib/overlander_web/live/health_live.ex:199
 msgid "Phone"
 msgstr "Teléfono"
 
-#: lib/overlander_web/live/health_live.ex:67
+#: lib/overlander_web/live/health_live.ex:198
 msgid "Power station"
 msgstr "Estación de energía"
 
-#: lib/overlander_web/live/health_live.ex:66
+#: lib/overlander_web/live/health_live.ex:197
 msgid "Starlink"
 msgstr "Starlink"
 
-#: lib/overlander_web/live/health_live.ex:78
+#: lib/overlander_web/live/health_live.ex:153
 msgid "Ingest tokens"
 msgstr "Tokens de envío"
 
-#: lib/overlander_web/live/health_live.ex:108
+#: lib/overlander_web/live/health_live.ex:183
 msgid "Revoke"
 msgstr "Revocar"
 
-#: lib/overlander_web/live/health_live.ex:104
+#: lib/overlander_web/live/health_live.ex:179
 msgid "Revoke %{name}? Readings sent with it will be refused."
 msgstr "¿Revocar %{name}? Las lecturas enviadas con él serán rechazadas."
 
-#: lib/overlander_web/live/health_live.ex:91
+#: lib/overlander_web/live/health_live.ex:166
 msgid "created %{when} UTC"
 msgstr "creado el %{when} UTC"
 
-#: lib/overlander_web/live/health_live.ex:92
+#: lib/overlander_web/live/health_live.ex:167
 msgid "last used %{when} UTC"
 msgstr "usado por última vez el %{when} UTC"
 
-#: lib/overlander_web/live/health_live.ex:93
+#: lib/overlander_web/live/health_live.ex:172
+msgid "revoked %{when} UTC"
+msgstr "revocado el %{when} UTC"
+
+#: lib/overlander_web/live/health_live.ex:168
 msgid "not used yet"
 msgstr "aún no usado"
 
-#: lib/overlander_web/live/health_live.ex:97
-msgid "revoked %{when} UTC"
-msgstr "revocado el %{when} UTC"
+#: lib/overlander_web/live/health_live.ex:232
+msgid "At the hotel"
+msgstr "En el hotel"
+
+#: lib/overlander_web/live/health_live.ex:220
+msgid "Attention: late sources"
+msgstr "Atención: fuentes atrasadas"
+
+#: lib/overlander_web/live/health_live.ex:266
+msgid "Check its power and connection."
+msgstr "Revisa la energía y la conexión."
+
+#: lib/overlander_web/live/health_live.ex:258
+msgid "Check that Starlink has power and a clear view of the sky."
+msgstr "Revisa que Starlink tenga energía y vista despejada del cielo."
+
+#: lib/overlander_web/live/health_live.ex:252
+msgid "Check that the OBD adapter is plugged in and the ignition is on."
+msgstr "Revisa que el adaptador OBD esté conectado y el encendido activado."
+
+#: lib/overlander_web/live/health_live.ex:264
+msgid "Check that the camera has power and is connected to the hub."
+msgstr "Revisa que la cámara tenga energía y esté conectada al centro."
+
+#: lib/overlander_web/live/health_live.ex:261
+msgid "Check that the power station is on and close to the hub."
+msgstr "Revisa que la estación de energía esté encendida y cerca del centro."
+
+#: lib/overlander_web/live/health_live.ex:243
+msgid "Check the car hub first."
+msgstr "Revisa primero el centro del coche."
+
+#: lib/overlander_web/live/health_live.ex:246
+msgid "Check the hub's power and the car's internet connection."
+msgstr "Revisa la energía del centro y la conexión a internet del coche."
+
+#: lib/overlander_web/live/health_live.ex:255
+msgid "Check the motion sensor's cable to the hub."
+msgstr "Revisa el cable del sensor de aceleración al centro."
+
+#: lib/overlander_web/live/health_live.ex:230
+msgid "Driving"
+msgstr "En marcha"
+
+#: lib/overlander_web/live/health_live.ex:219
+msgid "Everything that should report is reporting"
+msgstr "Todo lo que debería enviar está enviando"
+
+#: lib/overlander_web/live/health_live.ex:225
+msgid "Late"
+msgstr "Atrasada"
+
+#: lib/overlander_web/live/health_live.ex:234
+msgid "Later than usual"
+msgstr "Más atrasada de lo normal"
+
+#: lib/overlander_web/live/health_live.ex:222
+msgid "No source is reporting"
+msgstr "Ninguna fuente está enviando"
+
+#: lib/overlander_web/live/health_live.ex:224
+msgid "OK"
+msgstr "OK"
+
+#: lib/overlander_web/live/health_live.ex:227
+msgid "Off"
+msgstr "Apagada"
+
+#: lib/overlander_web/live/health_live.ex:238
+msgid "Off at the hotel"
+msgstr "Apagado en el hotel"
+
+#: lib/overlander_web/live/health_live.ex:237
+msgid "Off while parked"
+msgstr "Apagado con el coche estacionado"
+
+#: lib/overlander_web/live/health_live.ex:249
+msgid "Open Overland on the phone and check that it is tracking and has signal."
+msgstr "Abre Overland en el teléfono y revisa que esté rastreando y tenga señal."
+
+#: lib/overlander_web/live/health_live.ex:231
+msgid "Parked"
+msgstr "Estacionado"
+
+#: lib/overlander_web/live/health_live.ex:221
+msgid "Problem: sources stopped sending"
+msgstr "Problema: fuentes dejaron de enviar"
+
+#: lib/overlander_web/live/health_live.ex:226
+msgid "Stopped"
+msgstr "Detenida"
+
+#: lib/overlander_web/live/health_live.ex:235
+msgid "Stopped sending"
+msgstr "Dejó de enviar"
+
+#: lib/overlander_web/live/health_live.ex:236
+msgid "The car hub is not sending"
+msgstr "El centro del coche no está enviando"
+
+#: lib/overlander_web/live/health_live.ex:114
+msgid "The car is"
+msgstr "El coche está"
+
+#: lib/overlander_web/live/health_live.ex:228
+msgid "Never seen"
+msgstr "Nunca vista"
