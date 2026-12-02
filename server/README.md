@@ -9,7 +9,7 @@ Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notification
 - Hub uplink: the hub sends each reading on a WebSocket (`/hub/websocket`, channel `readings`), authenticated by its ingest token; the reply goes out only once the reading is stored ([ADR 0004](../docs/adr/0004-hub-uplink-over-websocket.md)). Revoking the token closes the hub's open socket.
 - Every envelope is checked against `../contracts/message.schema.json`, and its `device` must be the ingest token's.
 - Duplicates are dropped by `(device, stream, seq)` (TR-03); `stream` changes when a device is reinstalled.
-- `/health` (owner only) shows one tile per source with its main value and age. A stale source turns grey and hides its last value (PL-01).
+- `/health` (owner only) shows one tile per source with its main value and age. A stale source hides its last value (PL-01). A status band and each tile say green (reporting), yellow (stale), red (silent for 5 times its stale limit) or grey (never seen, or off on purpose), in words as well as colour; a yellow or red tile gives a one-line reason and the next thing to check, and a car source points at the car hub when the hub is silent too. The owner says whether the car is driving, parked or at the hotel; sources off on purpose in that state turn grey (which ones is a guess until #81).
 - Phone feed: `POST /api/overland` takes Overland batches with a revocable ingest token (Bearer header or `?token=`). See `contracts/README.md`.
 - Ingest tokens (SG-04): `/health` lists every token (name, device, created, last used, revoked; never the token or its hash) and the owner revokes one there; revoking refuses the device's next request and closes its open hub socket.
 - Languages: Brazilian Portuguese (default), Spanish and English through Gettext (`priv/gettext`, English msgids). The UI follows the person's choice on `/account`, else the browser's `Accept-Language`. A test fails if a pt_BR or es entry is missing, fuzzy, or has different placeholders.
@@ -78,12 +78,12 @@ mix compile --warnings-as-errors
 | `Overlander.Contracts.Trip` | Validates trip exports against `trip.schema.json` |
 | `Overlander.Telemetry` | Ingest, dedupe, latest reading per source, PubSub broadcast |
 | `OverlanderWeb.HubSocket`, `ReadingsChannel` | The hub's uplink: ingest token at connect, one reply per stored reading |
-| `Overlander.Health` | Fresh / stale / never per source |
+| `Overlander.Health` | Fresh / stale / never per source; band level and reason (pure `judge/2`, `band/1`); the expected state |
 | `Overlander.Release` | Migrations from the release, without Mix |
+| `OverlanderWeb.HealthLive` | Health board: status band, expected state, reasons and next steps; reloads at most once a second while readings arrive; list and revoke ingest tokens |
 | `Overlander.Alerts`, `Alerts.Rule`, `Alerts.Alert` | Alert rules, evaluation of a reading, open alerts, "Estou bem" / "Resolvido" |
 | `Overlander.Alerts.Evaluator` | Checks every new reading against the rules, outside the ingest path |
 | `Overlander.Backup` | Daily encrypted `pg_dump` to the Tigris bucket, checked hourly (production only; restore in `../infra/README.md`) |
-| `OverlanderWeb.HealthLive` | Health board; reloads at most once a second while readings arrive; list and revoke ingest tokens |
 | `OverlanderWeb.AlertsLive` | Open alerts and rule tuning |
 | `Overlander.Telemetry.Overland`, `IngestTokens` | Phone feed and its tokens |
 | `Overlander.Trips` | Trips, days, legs, stops, lodgings, contacts, ordering, state, road or parked from the day plan, export and import |
