@@ -4,8 +4,9 @@ title = "overlander-hub"
 useDefault = true
 
 [allowlist]
-description = "Synthetic sample trip and encrypted SOPS files"
+description = "Synthetic sample trip, SOPS-encrypted files, and Phoenix's local-only dev/test secret_key_base (production reads SECRET_KEY_BASE from the environment)"
 paths = [
   '''samples/.*''',
   '''.*\.sops\.(ya?ml|json|env)$''',
+  '''^server/config/(dev|test)\.exs$''',
 ]
