@@ -17,6 +17,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- CI runs the hub, server and e2e jobs only when a PR touches their areas; docs-only PRs run the hygiene job alone.
+
 - URL paths are in English: `/sign-in`, `/invite/:token`, `/account`, `/health`, `/people`, `/trips`, `/session`.
 
 - The top navigation wraps on narrow screens instead of forcing phones to zoom out.

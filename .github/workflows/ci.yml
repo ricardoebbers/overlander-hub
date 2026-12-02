@@ -9,6 +9,30 @@ permissions:
   contents: read
 
 jobs:
+  # Decides which heavy jobs this change needs. Jobs skipped by `if:` count as
+  # passed for required checks; a `paths:` filter would leave them pending.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      hub: ${{ steps.areas.outputs.hub }}
+      server: ${{ steps.areas.outputs.server }}
+      browser: ${{ steps.areas.outputs.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: areas
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$EVENT" == "pull_request" ]]; then
+            git diff --name-only "$BASE...$HEAD" | .github/scripts/changed-areas.sh | tee -a "$GITHUB_OUTPUT"
+          else
+            printf 'hub=true\nserver=true\nbrowser=true\n' | tee -a "$GITHUB_OUTPUT"
+          fi
+
   hygiene:
     runs-on: ubuntu-latest
     steps:
@@ -30,10 +54,14 @@ jobs:
           pip install --quiet check-jsonschema
           check-jsonschema --check-metaschema contracts/*.schema.json
           check-jsonschema --schemafile contracts/message.schema.json contracts/examples/message/valid/*.json
+      - name: changed-areas rules
+        run: .github/scripts/changed-areas.test.sh
       - name: shellcheck
         run: shellcheck scripts/*.sh .claude/hooks/*.sh .github/scripts/*.sh server/e2e/*.sh
 
   server:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -68,6 +96,8 @@ jobs:
       - run: mix test
 
   hub:
+    needs: changes
+    if: needs.changes.outputs.hub == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
