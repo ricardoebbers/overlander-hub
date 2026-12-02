@@ -1,7 +1,7 @@
 defmodule OverlanderWeb.Router do
   use OverlanderWeb, :router
 
-  import OverlanderWeb.UserAuth, only: [fetch_current_scope: 2]
+  import OverlanderWeb.UserAuth, only: [fetch_current_scope: 2, require_owner: 2]
 
   pipeline :browser do
     plug :accepts, ["html"]
@@ -43,6 +43,12 @@ defmodule OverlanderWeb.Router do
       live "/trips", TripLive.Index
       live "/trips/:id", TripLive.Show
     end
+  end
+
+  scope "/", OverlanderWeb do
+    pipe_through [:browser, :require_owner]
+
+    get "/trips/:id/export", TripExportController, :show
   end
 
   # Phone location feed (Overland app). Authenticated by a revocable ingest token.

@@ -28,6 +28,10 @@ msgstr "%m/%d/%Y"
 msgid "30 min behind"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/index.ex:113
+msgid "A JSON file exported from a trip page becomes a new trip. If anything in the file is wrong, nothing is imported."
+msgstr ""
+
 #: lib/overlander_web/live/people_live.ex:250
 msgid "Access profile of %{name}"
 msgstr ""
@@ -102,6 +106,14 @@ msgstr ""
 
 #: lib/overlander_web/live/passkey_messages.ex:16
 msgid "Check the name and try again."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:73
+msgid "Choose a .json file."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:74
+msgid "Choose one file."
 msgstr ""
 
 #: lib/overlander_web/live/people_live.ex:124
@@ -190,6 +202,10 @@ msgstr ""
 msgid "Exact position"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/show.ex:215
+msgid "Export (JSON)"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex:227
 msgid "Finish the trip?"
 msgstr ""
@@ -221,6 +237,14 @@ msgstr ""
 
 #: lib/overlander_web/live/home_live.ex:8
 msgid "Home"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:137
+msgid "Import"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:111
+msgid "Import a trip"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex:9
@@ -489,6 +513,18 @@ msgstr ""
 msgid "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/index.ex:72
+msgid "The file is larger than 2 MB."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:63
+msgid "The file is not valid JSON."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:146
+msgid "The file was not imported. Nothing was changed."
+msgstr ""
+
 #: lib/overlander_web/controllers/session_controller.ex:14
 msgid "The sign-in link expired. Try again."
 msgstr ""
@@ -528,6 +564,14 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/index.ex:53
 #: lib/overlander_web/live/trip_live/show.ex:246
 msgid "Time zone at the origin"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:126
+msgid "Trip file (JSON)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:34
+msgid "Trip imported."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex:25

@@ -216,4 +216,109 @@ defmodule Overlander.TripsTest do
       assert Trips.start_due_trips(~U[2026-06-01 09:00:00Z]) == []
     end
   end
+
+  describe "export and import (AD-07)" do
+    defp built_trip(scope) do
+      trip =
+        trip_fixture(scope, %{
+          departure_date: ~D[2026-05-10],
+          departure_time: ~T[07:30:00]
+        })
+
+      {:ok, day1} = Trips.add_day(scope, trip, %{title: "A", notes: "Nota"})
+      {:ok, _day2} = Trips.add_day(scope, trip)
+      {:ok, leg} = Trips.add_leg(scope, day1, %{name: "Trecho"})
+      {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{name: "X", notes: "Obs"}))
+      {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{name: "Y", coordinates: "-31, -21"}))
+      {:ok, _} = Trips.start_trip(scope, trip, ~U[2026-05-10 07:30:00Z])
+      Trips.get_trip(scope, trip.id)
+    end
+
+    defp export_of(trip, changes),
+      do: Map.update!(Trips.export_trip(trip), "trip", changes)
+
+    test "an exported trip imports as a new trip with the same content", %{scope: scope} do
+      trip = built_trip(scope)
+      export = Trips.export_trip(trip)
+
+      assert {:ok, imported} = Trips.import_trip(scope, export)
+      assert imported.id != trip.id
+      assert Trips.export_trip(imported) == export
+
+      assert [%{title: "A", legs: [%{stops: [%{name: "X", lat: -30.5}, %{name: "Y"}]}]}, _] =
+               imported.days
+
+      assert imported.state == "in_progress"
+    end
+
+    test "only the owner imports", %{scope: scope, owner: owner} do
+      {reader, _} = reader_fixture(owner)
+      export = Trips.export_trip(built_trip(scope))
+      assert {:error, :forbidden} = Trips.import_trip(Scope.for_user(reader), export)
+    end
+
+    test "a field the database refuses stores nothing at all", %{scope: scope} do
+      export =
+        export_of(built_trip(scope), fn data ->
+          put_in(
+            data,
+            ["days", Access.at(0), "legs", Access.at(0), "stops", Access.at(1), "name"],
+            String.duplicate("x", 121)
+          )
+        end)
+
+      trips_before = length(Trips.list_trips(scope))
+
+      assert {:error, ["#/trip/days/0/legs/0/stops/1/name: should be at most 120 character(s)"]} =
+               Trips.import_trip(scope, export)
+
+      assert length(Trips.list_trips(scope)) == trips_before
+      assert Repo.aggregate(Stop, :count) == 2
+    end
+
+    test "refuses an unknown time zone", %{scope: scope} do
+      export = export_of(built_trip(scope), &Map.put(&1, "time_zone", "Mars/Olympus"))
+
+      assert {:error, ["#/trip/time_zone: is not a known IANA time zone"]} =
+               Trips.import_trip(scope, export)
+    end
+
+    test "refuses sections this server does not store yet, accepts them empty", %{scope: scope} do
+      trip = built_trip(scope)
+
+      with_contacts =
+        export_of(
+          trip,
+          &Map.put(&1, "contacts", [%{"name" => "Pessoa Teste", "category" => "vet"}])
+        )
+
+      with_lodging =
+        export_of(trip, fn data ->
+          put_in(data, ["days", Access.at(1), "lodging"], %{
+            "name" => "Pousada teste",
+            "location" => %{"lat" => -30.5, "lon" => -20.25}
+          })
+        end)
+
+      assert {:error, ["#/trip/contacts: this server does not store it yet"]} =
+               Trips.import_trip(scope, with_contacts)
+
+      assert {:error, ["#/trip/days/1/lodging: this server does not store it yet"]} =
+               Trips.import_trip(scope, with_lodging)
+
+      empty = export_of(trip, &Map.merge(&1, %{"contacts" => [], "alert_params" => %{}}))
+      assert {:ok, _} = Trips.import_trip(scope, empty)
+    end
+
+    test "refuses days that are not numbered 1, 2, 3... in order", %{scope: scope} do
+      export =
+        export_of(built_trip(scope), &Map.update!(&1, "days", fn days -> Enum.reverse(days) end))
+
+      assert {:error, [_, _]} = Trips.import_trip(scope, export)
+    end
+
+    test "refuses what is not a JSON object", %{scope: scope} do
+      assert {:error, ["#: must be a JSON object"]} = Trips.import_trip(scope, [])
+    end
+  end
 end

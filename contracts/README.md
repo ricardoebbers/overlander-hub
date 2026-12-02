@@ -1,13 +1,17 @@
 # contracts
 
 - `message.schema.json`: the envelope every reading travels in. Version 1.
-- `trip.schema.json`: full-trip import/export. Draft, will change while the admin screens get built.
+- `trip.schema.json`: full-trip import/export, version 0.2.0. Draft, will change while the admin screens get built. Only the server reads it.
 
-Both the hub and the server validate against these files. A change here needs a contract test on both sides.
+Both the hub and the server validate against `message.schema.json`; a change there needs a contract test on both sides.
 
 ## Examples (contract tests)
 
-`examples/message/valid/*.json` must be accepted and `examples/message/invalid/*.json` rejected by **both** the hub (`hub/test/hub/contract_examples_test.exs`) and the server (`server/test/overlander/contracts/examples_test.exs`); CI also checks the valid ones with `check-jsonschema`. `examples/overland/batch.json` is a phone feed batch the server's controller tests replay. A backend change that touches a contract adds examples here instead of screenshots.
+`examples/message/valid/*.json` must be accepted and `examples/message/invalid/*.json` rejected by **both** the hub (`hub/test/hub/contract_examples_test.exs`) and the server (`server/test/overlander/contracts/examples_test.exs`); CI also checks the valid ones with `check-jsonschema`. `examples/trip/valid/*.json` must pass the schema and import, `examples/trip/invalid/*.json` must be refused with nothing stored (`server/test/overlander/contracts/trip_examples_test.exs`). `examples/overland/batch.json` is a phone feed batch the server's controller tests replay. A backend change that touches a contract adds examples here instead of screenshots.
+
+## Trip export
+
+`GET /trips/:id/export` (owner only) downloads the trip; the trip list imports a file as a new trip. Import is all or nothing: the schema is checked first, then what the schema cannot say (a known IANA `time_zone`, names up to 120 characters, days numbered 1, 2, 3... in array order), and every row goes in one transaction. The state and its timestamps are kept, so a planned trip whose departure has passed starts within a minute (AD-11). Sections the schema plans but no screen stores yet (`documents`, `requirements`, `checklist_templates`, `contacts`, `alert_params`, a day's `lodging` and `is_border_day`) make the import fail when filled in, rather than being dropped without a word.
 
 ## Hub uplink (v1)
 
