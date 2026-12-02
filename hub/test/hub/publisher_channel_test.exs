@@ -59,10 +59,17 @@ defmodule Hub.Publisher.ChannelTest do
     end)
   end
 
-  test "an ingest token is required" do
-    assert_raise ArgumentError, ~r/HUB_INGEST_TOKEN/, fn ->
-      Channel.init(url: "ws://localhost:4000/hub/websocket")
-    end
+  test "without an ingest token it does not connect, and says so in Health" do
+    stop_supervised!(Channel)
+
+    log =
+      capture_log(fn ->
+        start_supervised!({Channel, url: "ws://localhost:4000/hub/websocket"})
+        assert {:error, :not_joined} = Channel.publish_async(@envelope, [])
+      end)
+
+    assert log =~ "no ingest token"
+    assert %{status: :error, last_error: :missing_ingest_token} = Hub.Health.get("server")
   end
 
   # Publishes from another process (as Hub.Uplink does): this test process

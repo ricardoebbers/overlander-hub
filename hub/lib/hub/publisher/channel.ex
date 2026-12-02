@@ -45,12 +45,23 @@ defmodule Hub.Publisher.Channel do
 
   @impl Slipstream
   def init(opts) do
-    token =
-      Keyword.get(opts, :token) ||
-        raise ArgumentError, "the ingest token is missing (HUB_INGEST_TOKEN)"
-
     Health.register("server")
+    socket = new_socket() |> assign(:waiting, %{})
 
+    case Keyword.get(opts, :token) do
+      nil ->
+        # Collecting must go on without the uplink: readings wait in the outbox
+        # and every push fails with :not_joined until the token is set.
+        Logger.error("server: no ingest token (HUB_INGEST_TOKEN), not connecting")
+        Health.report_error("server", :missing_ingest_token)
+        {:ok, socket}
+
+      token ->
+        {:ok, connect!(socket, config(opts, token))}
+    end
+  end
+
+  defp config(opts, token) do
     config = [
       uri: Keyword.fetch!(opts, :url),
       headers: [
@@ -61,9 +72,7 @@ defmodule Hub.Publisher.Channel do
     ]
 
     # Slipstream.SocketTest drives a client started with test_mode?: true.
-    config = config ++ Keyword.take(opts, [:test_mode?])
-
-    {:ok, new_socket() |> assign(:waiting, %{}) |> connect!(config)}
+    config ++ Keyword.take(opts, [:test_mode?])
   end
 
   @impl Slipstream
@@ -73,6 +82,8 @@ defmodule Hub.Publisher.Channel do
   def handle_join(@topic, _response, socket) do
     Logger.info("server: connected")
     Health.report_ok("server", 0)
+    # The uplink may be backing off after pushes refused while not joined.
+    Hub.Uplink.drain_now()
     {:ok, socket}
   end
 

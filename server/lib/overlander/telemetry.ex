@@ -12,6 +12,7 @@ defmodule Overlander.Telemetry do
   alias Overlander.Repo
   alias Overlander.Telemetry.Reading
 
+  @contract_version Message.version()
   @pubsub Overlander.PubSub
   @topic "telemetry:readings"
 
@@ -38,8 +39,15 @@ defmodule Overlander.Telemetry do
   @doc """
   Validates an already-decoded envelope against the contract and stores it.
   A repeated `(device, stream, seq)` is accepted and reported as `:duplicate`.
+
+  An envelope from a newer contract than this server knows gives
+  `{:error, {:newer_contract, v}}`: it is not invalid, only early, and the
+  sender should keep it until the server is updated.
   """
   @spec ingest(map()) :: ingest_result()
+  def ingest(%{"v" => v}) when is_integer(v) and v > @contract_version,
+    do: {:error, {:newer_contract, v}}
+
   def ingest(envelope) do
     with {:ok, envelope} <- Message.validate(envelope),
          {:ok, ts, _offset} <- DateTime.from_iso8601(envelope["ts"]) do

@@ -12,6 +12,11 @@ defmodule Hub.Queue do
 
   alias Hub.{Message, Seq, Store}
 
+  # The server closes the WebSocket on a frame over 64 KB, so a bigger
+  # envelope could never be delivered and would block everything behind it.
+  # 60,000 bytes leaves room for the channel's framing around the payload.
+  @max_envelope_bytes 60_000
+
   @doc """
   Stamps a reading with the next seq for its device and enqueues it.
 
@@ -98,8 +103,15 @@ defmodule Hub.Queue do
 
   defp validate(envelope) do
     case Message.validate(envelope) do
-      {:ok, _} = ok -> ok
+      {:ok, envelope} -> check_size(envelope)
       {:error, errors} -> {:error, {:invalid, errors}}
+    end
+  end
+
+  defp check_size(envelope) do
+    case envelope |> Message.encode!() |> byte_size() do
+      size when size > @max_envelope_bytes -> {:error, {:too_large, size}}
+      _size -> {:ok, envelope}
     end
   end
 

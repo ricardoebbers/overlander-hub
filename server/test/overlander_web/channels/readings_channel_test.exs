@@ -36,16 +36,6 @@ defmodule OverlanderWeb.ReadingsChannelTest do
       {:ok, _} = IngestTokens.revoke(token)
       assert :error = connect(HubSocket, %{}, connect_info: %{auth_token: raw})
     end
-
-    test "revoking the token closes the sockets open with it", %{raw: raw, token: token} do
-      {:ok, socket} = connect(HubSocket, %{}, connect_info: %{auth_token: raw})
-      @endpoint.subscribe(HubSocket.id(socket))
-
-      {:ok, _} = IngestTokens.revoke(token)
-
-      assert_receive %Phoenix.Socket.Broadcast{event: "disconnect", topic: topic}
-      assert topic == HubSocket.id(socket)
-    end
   end
 
   describe "readings" do
@@ -76,12 +66,28 @@ defmodule OverlanderWeb.ReadingsChannelTest do
 
     test "every invalid example is rejected for good and not stored", %{socket: socket} do
       capture_log(fn ->
-        for file <- Path.wildcard(Path.join([@corpus, "invalid", "*.json"])) do
-          ref = push(socket, "reading", file |> File.read!() |> JSON.decode!())
+        for file <- Path.wildcard(Path.join([@corpus, "invalid", "*.json"])),
+            envelope = file |> File.read!() |> JSON.decode!(),
+            envelope["v"] == 1 do
+          ref = push(socket, "reading", envelope)
           assert_reply ref, :error, %{rejected: _reason}, 2_000
         end
       end)
 
+      assert Repo.aggregate(Reading, :count) == 0
+    end
+
+    test "a newer contract version is not rejected, so the hub keeps it", %{socket: socket} do
+      envelope = "hub-heartbeat" |> example() |> Map.put("v", 2)
+
+      log =
+        capture_log(fn ->
+          ref = push(socket, "reading", envelope)
+          assert_reply ref, :error, %{reason: reason}
+          assert reason =~ "newer_contract"
+        end)
+
+      assert log =~ "kept on the hub"
       assert Repo.aggregate(Reading, :count) == 0
     end
 
@@ -131,6 +137,19 @@ defmodule OverlanderWeb.ReadingsChannelTest do
 
       assert upgrade(ctx.port, nil) =~ "HTTP/1.1 403"
     end
+
+    test "revoking the token closes a hub's open socket", ctx do
+      {:ok, socket} = :gen_tcp.connect(~c"localhost", ctx.port, [:binary, active: false])
+
+      :ok =
+        :gen_tcp.send(socket, upgrade_request("phoenix, base64url.bearer.phx." <> b64(ctx.raw)))
+
+      assert {:ok, "HTTP/1.1 101" <> _} = :gen_tcp.recv(socket, 0, 2_000)
+
+      {:ok, _} = IngestTokens.revoke(ctx.token)
+
+      assert closed?(socket)
+    end
   end
 
   defp example(name),
@@ -138,10 +157,16 @@ defmodule OverlanderWeb.ReadingsChannelTest do
 
   defp b64(raw), do: Base.encode64(raw, padding: false)
 
-  # The status line of a WebSocket upgrade request to /hub/websocket.
+  # The response to a WebSocket upgrade request to /hub/websocket.
   defp upgrade(port, subprotocols) do
     {:ok, socket} = :gen_tcp.connect(~c"localhost", port, [:binary, active: false])
+    :ok = :gen_tcp.send(socket, upgrade_request(subprotocols))
+    {:ok, response} = :gen_tcp.recv(socket, 0, 2_000)
+    :gen_tcp.close(socket)
+    response
+  end
 
+  defp upgrade_request(subprotocols) do
     headers =
       [
         "GET /hub/websocket?vsn=2.0.0 HTTP/1.1",
@@ -154,9 +179,16 @@ defmodule OverlanderWeb.ReadingsChannelTest do
       ]
       |> Enum.reject(&is_nil/1)
 
-    :ok = :gen_tcp.send(socket, Enum.join(headers, "\r\n") <> "\r\n\r\n")
-    {:ok, response} = :gen_tcp.recv(socket, 0, 2_000)
-    :gen_tcp.close(socket)
-    response
+    Enum.join(headers, "\r\n") <> "\r\n\r\n"
+  end
+
+  # Reads (and drops) whatever the server sends, such as a close frame, until
+  # it closes the connection.
+  defp closed?(socket) do
+    case :gen_tcp.recv(socket, 0, 2_000) do
+      {:ok, _frame} -> closed?(socket)
+      {:error, :closed} -> true
+      {:error, :timeout} -> false
+    end
   end
 end

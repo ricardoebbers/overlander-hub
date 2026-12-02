@@ -12,6 +12,11 @@ defmodule Overlander.Contracts.Message do
   @raw_contract @contract_path |> File.read!() |> JSON.decode!()
   @compiled_root JSV.build!(@raw_contract, formats: true)
   @source_names @raw_contract["properties"]["source"]["enum"]
+  @version @raw_contract["properties"]["v"]["const"]
+
+  @doc "The contract version (`v`) this server accepts."
+  @spec version() :: pos_integer()
+  def version, do: @version
 
   @doc "Every source id the contract accepts, in schema order."
   @spec sources() :: [String.t()]

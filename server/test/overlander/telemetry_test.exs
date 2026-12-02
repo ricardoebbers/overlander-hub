@@ -60,10 +60,16 @@ defmodule Overlander.TelemetryTest do
     end
 
     test "rejects envelopes that break the contract" do
-      env = envelope(%{"v" => 2})
+      env = envelope(%{"seq" => -1})
 
       assert {:error, {:invalid_envelope, _}} =
                Telemetry.ingest_for(env["device"], env)
+    end
+
+    test "an envelope from a newer contract is early, not invalid" do
+      env = envelope(%{"v" => 2})
+      assert {:error, {:newer_contract, 2}} = Telemetry.ingest_for(env["device"], env)
+      assert Repo.aggregate(Reading, :count) == 0
     end
   end
 

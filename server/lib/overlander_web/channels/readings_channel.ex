@@ -9,6 +9,9 @@ defmodule OverlanderWeb.ReadingsChannel do
     * `{:error, %{rejected: reason}}` - refused for good (it breaks the
       contract or names another device); sending it again would not help, so
       the hub drops it.
+    * `{:error, %{reason: reason}}` - not stored yet: the envelope comes from a
+      newer contract than this server knows. The hub keeps it and sends it
+      again, so updating the server later loses nothing.
 
   Anything else (the database away) crashes the channel before any reply;
   the hub gets no acknowledgement and sends the reading again.
@@ -30,6 +33,10 @@ defmodule OverlanderWeb.ReadingsChannel do
     case Telemetry.ingest_for(device, envelope) do
       {:ok, _outcome, _reading} ->
         {:reply, :ok, socket}
+
+      {:error, {:newer_contract, _v} = reason} ->
+        Logger.warning("hub #{device}: reading kept on the hub: #{inspect(reason)}")
+        {:reply, {:error, %{reason: inspect(reason)}}, socket}
 
       {:error, reason} ->
         Logger.warning("hub #{device}: reading rejected: #{inspect(reason)}")

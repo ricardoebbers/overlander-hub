@@ -40,6 +40,17 @@ defmodule Hub.QueueTest do
     assert [%{"seq" => 0}] = push(1)
   end
 
+  test "an envelope too large for the server's WebSocket never enters the outbox" do
+    big = %{"blob" => String.duplicate("x", 60_000)}
+
+    assert {:error, {:too_large, size}} =
+             Queue.push(device: device(), source: "obd", type: "obd.snapshot", data: big)
+
+    assert size > 60_000
+    assert Queue.depth() == 0
+    assert [%{"seq" => 0}] = push(1)
+  end
+
   test "enqueue/1 takes a pre-built envelope, rejects duplicates and bumps the counter" do
     env =
       Message.new(

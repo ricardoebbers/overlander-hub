@@ -21,9 +21,9 @@ The hub sends readings over a WebSocket to the server, as pushes on a Phoenix ch
 | Event | `reading`, payload: one `message.schema.json` envelope, no batching |
 | Reply `ok` | stored, or already stored: the hub may delete it |
 | Reply `error` with `rejected` | refused for good (breaks the contract, or its `device` is not the token's): the hub deletes it too, and logs it |
-| No reply, or any other reply | not stored: the hub sends it again |
+| No reply, or any other reply | not stored: the hub sends it again (e.g. `error` with `reason` for a `v` newer than the server knows, so updating the server later loses nothing) |
 
-The envelope's `device` must be the ingest token's device. Frames are limited to 64 KB.
+The envelope's `device` must be the ingest token's device. Frames are limited to 64 KB, so the hub refuses to queue an envelope over 60,000 bytes of JSON (the rest is the channel's framing).
 
 The hub removes a reading from its offline queue only after the reply. Readings leave the queue in `seq` order on one connection. The server drops duplicates by `(device, stream, seq)`.
 
