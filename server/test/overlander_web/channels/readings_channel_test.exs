@@ -146,6 +146,11 @@ defmodule OverlanderWeb.ReadingsChannelTest do
 
       assert {:ok, "HTTP/1.1 101" <> _} = :gen_tcp.recv(socket, 0, 2_000)
 
+      # The 101 goes out before the socket process subscribes to its id; a
+      # heartbeat reply shows it has, so the revoke below cannot slip past it.
+      :ok = :gen_tcp.send(socket, client_text_frame(~s([null,"1","phoenix","heartbeat",{}])))
+      assert {:ok, <<0x81, _rest::binary>>} = :gen_tcp.recv(socket, 0, 2_000)
+
       {:ok, _} = IngestTokens.revoke(ctx.token)
 
       assert closed?(socket)
@@ -180,6 +185,20 @@ defmodule OverlanderWeb.ReadingsChannelTest do
       |> Enum.reject(&is_nil/1)
 
     Enum.join(headers, "\r\n") <> "\r\n\r\n"
+  end
+
+  # A masked text frame, as a client must send it (RFC 6455), for payloads
+  # under 126 bytes.
+  defp client_text_frame(text) when byte_size(text) < 126 do
+    mask = :crypto.strong_rand_bytes(4)
+
+    masked =
+      text
+      |> :binary.bin_to_list()
+      |> Enum.with_index()
+      |> Enum.map(fn {byte, i} -> Bitwise.bxor(byte, :binary.at(mask, rem(i, 4))) end)
+
+    <<0x81, 1::1, byte_size(text)::7, mask::binary, :erlang.list_to_binary(masked)::binary>>
   end
 
   # Reads (and drops) whatever the server sends, such as a close frame, until
