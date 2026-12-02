@@ -39,12 +39,14 @@ Restoring the app from nothing: create it, link the repository with the settings
 
 **Once on the laptop:** `ansible-core` (`pipx install ansible-core` or `brew install ansible`), and `fly auth login` with access to the app.
 
-**Flash the card** with Raspberry Pi Imager: Raspberry Pi OS Lite (64-bit); in its settings, the host name is the hub's device id (e.g. `pi4-a`: lowercase letters, digits, `-`, `_`, as in the contract), a user with your SSH public key, password login off, and a network it shares with the laptop, which reaches it as `<host name>.local`. Then:
+**Flash the card** with Raspberry Pi Imager: Raspberry Pi OS Lite (64-bit), the current one (Debian 13 "trixie"), not Legacy (the playbook checks); in its settings, the host name is the hub's device id (e.g. `pi4-a`: lowercase letters, digits, `-`, `_`, as in the contract), a user with your SSH public key, password login off, and a network it shares with the laptop, which reaches it as `<host name>.local`. Then:
 
 ```sh
 make pi HOST=pi4-a.local                     # the latest hub release
 make pi HOST=pi4-a.local VERSION=hub-v0.1.0  # a given release (rollback)
 ```
+
+A run without `VERSION` installs the latest release, so after a rollback keep passing `VERSION` until a fixed release is tagged. `HOST` may also be an IP address or an SSH alias; the device id is always the host name set in Imager.
 
 What it does:
 
@@ -58,5 +60,5 @@ Override a setting for one run with `-e`, e.g. `ansible-playbook -i 'pi4-a.local
 
 **Publishing a hub release:** push a tag `hub-vX.Y.Z` on `main`. The `hub-release` workflow builds `hub/Dockerfile` on an arm64 runner, checks that the release starts on Debian with only the packages `pi.yml` installs, and attaches `hub-aarch64.tar.gz` to a GitHub release of that name. Pull requests that touch the hub run the same build and check, without publishing.
 
-**Reinstall from zero:** flash a card as above and run `make pi`. The new card starts a new `stream` with `seq` back at 0, which the server keeps apart from the old card's readings; readings still in the old card's outbox are lost unless that card is read.
+**Reinstall from zero:** flash a card as above, forget the old card's SSH host key (`ssh-keygen -R pi4-a.local`), and run `make pi`. The new card starts a new `stream` with `seq` back at 0, which the server keeps apart from the old card's readings; readings still in the old card's outbox are lost unless that card is read.
 

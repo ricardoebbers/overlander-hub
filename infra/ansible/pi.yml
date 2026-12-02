@@ -12,8 +12,9 @@
   hosts: all
   become: true
   vars:
-    # Envelope `device`: the host name without the domain, e.g. pi4-a.
-    hub_device: "{{ inventory_hostname_short }}"
+    # Envelope `device`: the Pi's own host name (set in Raspberry Pi Imager),
+    # whatever HOST was (a .local name, an IP, an SSH alias).
+    hub_device: "{{ ansible_facts['hostname'] }}"
     hub_server_url: wss://overlander-hub.fly.dev/hub/websocket
     fly_app: overlander-hub
     # A GitHub release tag (hub-vX.Y.Z), or latest.
@@ -26,6 +27,17 @@
     hub_data_dir: /var/lib/hub
 
   tasks:
+    # The release is built on Debian 13 (hub/Dockerfile); an older Pi OS
+    # (Imager's "Legacy") lacks the glibc it needs.
+    - name: Check the Pi runs 64-bit Raspberry Pi OS on Debian 13
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['architecture'] == 'aarch64'
+          - ansible_facts['distribution_release'] == 'trixie'
+        fail_msg: >-
+          Found {{ ansible_facts['distribution_release'] }} on {{ ansible_facts['architecture'] }};
+          flash Raspberry Pi OS Lite (64-bit), the current one (Debian 13 "trixie"), not Legacy.
+
     - name: Check the device id against the contract
       ansible.builtin.assert:
         that: hub_device is match('^[a-z0-9][a-z0-9_-]{1,31}$')
@@ -105,7 +117,14 @@
           become: false
           register: hub_minted
           changed_when: true
+          failed_when: false
           no_log: true
+
+        # stderr and the exit code never hold the token; stdout may.
+        - name: Stop if the server could not create it
+          ansible.builtin.fail:
+            msg: "fly ssh console failed ({{ hub_minted.rc | default('not run') }}): {{ hub_minted.msg | default('') }} {{ hub_minted.stderr | default('') }}"
+          when: hub_minted.rc | default(1) != 0
 
         - name: Check what the server printed
           ansible.builtin.assert:
