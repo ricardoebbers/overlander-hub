@@ -12,7 +12,8 @@ defmodule Overlander.Application do
         OverlanderWeb.Telemetry,
         Overlander.Repo,
         {DNSCluster, query: Application.get_env(:overlander, :dns_cluster_query) || :ignore},
-        {Phoenix.PubSub, name: Overlander.PubSub}
+        {Phoenix.PubSub, name: Overlander.PubSub},
+        Overlander.Trips.PlaceSearch
       ] ++
         autostart_children() ++ alert_children() ++ backup_children() ++ [OverlanderWeb.Endpoint]
 

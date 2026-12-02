@@ -1,0 +1,76 @@
+// Map beside a stop form (AD-03), on OpenStreetMap tiles. Tapping the map or
+// dragging the marker writes "lat, lon" into the form's coordinates field;
+// a search result does the same through the "stop-map:pick" event
+// ({lat, lon} in its detail). Typing in the field moves the marker. The field
+// stays the source of truth: the server parses and validates it on save.
+import {map, tileLayer, marker, divIcon, latLng} from "../vendor/leaflet/leaflet-src.esm.js"
+
+const parse = (text) => {
+  const parts = text.trim().split(/\s*[,;]\s*|\s+/).filter(Boolean)
+  if (parts.length !== 2) return null
+  const [lat, lon] = parts.map(Number)
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null
+  return latLng(lat, lon)
+}
+
+const pin = divIcon({
+  className: "rounded-full bg-primary border-2 border-white shadow-md",
+  iconSize: [22, 22],
+})
+
+export const StopMap = {
+  mounted() {
+    const form = document.getElementById(this.el.dataset.form)
+    const input = form.elements.namedItem(this.el.dataset.field)
+
+    this.map = map(this.el, {worldCopyJump: true})
+    // OSM tile policy: attribution shown, light use (one map at a time).
+    tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(this.map)
+
+    let pinned = null
+    const show = (point) => {
+      if (pinned) return pinned.setLatLng(point)
+      pinned = marker(point, {icon: pin, draggable: true}).addTo(this.map)
+      pinned.on("dragend", () => write(pinned.getLatLng().wrap()))
+    }
+    const write = (point) => {
+      input.value = `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`
+    }
+
+    this.map.on("click", ({latlng}) => {
+      const point = latlng.wrap()
+      show(point)
+      write(point)
+    })
+
+    this.el.addEventListener("stop-map:pick", ({detail}) => {
+      const point = latLng(detail.lat, detail.lon)
+      show(point)
+      write(point)
+      this.map.setView(point, 15)
+    })
+
+    input.addEventListener("input", () => {
+      const point = parse(input.value)
+      if (point) {
+        show(point)
+        this.map.setView(point, Math.max(this.map.getZoom(), 13))
+      }
+    })
+
+    const start = parse(input.value)
+    if (start) {
+      show(start)
+      this.map.setView(start, 13)
+    } else {
+      this.map.setView([0, 0], 1)
+    }
+  },
+
+  destroyed() {
+    this.map.remove()
+  },
+}
