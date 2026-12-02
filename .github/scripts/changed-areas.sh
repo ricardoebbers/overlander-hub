@@ -31,6 +31,8 @@ while IFS= read -r path || [[ -n "$path" ]]; do
       hub=true
       server=true
       ;;
+    # The server's Fly config: the image job checks it, and main deploys it.
+    infra/fly/server.toml) server=true ;;
     .github/workflows/e2e.yml | .github/scripts/publish-pr-media.sh) browser=true ;;
     .github/scripts/changed-areas.sh)
       hub=true
