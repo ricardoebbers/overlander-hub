@@ -21,27 +21,27 @@ defmodule OverlanderWeb.Router do
   scope "/", OverlanderWeb do
     pipe_through :browser
 
-    get "/sessao/nova", SessionController, :create
-    delete "/sessao", SessionController, :delete
+    get "/session/new", SessionController, :create
+    delete "/session", SessionController, :delete
 
     live_session :guest, on_mount: [{OverlanderWeb.UserAuth, :redirect_if_authenticated}] do
-      live "/entrar", LoginLive
+      live "/sign-in", LoginLive
     end
 
     live_session :invite, on_mount: [{OverlanderWeb.UserAuth, :mount_current_scope}] do
-      live "/convite/:token", InviteLive
+      live "/invite/:token", InviteLive
     end
 
     live_session :signed_in, on_mount: [{OverlanderWeb.UserAuth, :require_authenticated}] do
       live "/", HomeLive
-      live "/conta", AccountLive
+      live "/account", AccountLive
     end
 
     live_session :owner, on_mount: [{OverlanderWeb.UserAuth, :require_owner}] do
-      live "/saude", HealthLive
-      live "/pessoas", PeopleLive
-      live "/viagens", TripLive.Index
-      live "/viagens/:id", TripLive.Show
+      live "/health", HealthLive
+      live "/people", PeopleLive
+      live "/trips", TripLive.Index
+      live "/trips/:id", TripLive.Show
     end
   end
 

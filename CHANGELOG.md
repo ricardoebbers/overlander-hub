@@ -17,6 +17,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- URL paths are in English: `/sign-in`, `/invite/:token`, `/account`, `/health`, `/people`, `/trips`, `/session`.
+
 - The top navigation wraps on narrow screens instead of forcing phones to zoom out.
 
 - Message contract v1 gains a required `stream` field, so a reinstalled device restarting its seq at 0 is not mistaken for duplicates.

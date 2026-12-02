@@ -23,7 +23,7 @@ defmodule OverlanderWeb.TripLive.Show do
         {:ok,
          socket
          |> put_flash(:error, gettext("Trip not found."))
-         |> push_navigate(to: ~p"/viagens")}
+         |> push_navigate(to: ~p"/trips")}
 
       trip ->
         {:ok,
@@ -199,7 +199,7 @@ defmodule OverlanderWeb.TripLive.Show do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <.link navigate={~p"/viagens"} class="text-sm link">← {gettext("Trips")}</.link>
+      <.link navigate={~p"/trips"} class="text-sm link">← {gettext("Trips")}</.link>
 
       <header id="trip-header" class="space-y-1">
         <div class="flex flex-wrap items-center gap-2">

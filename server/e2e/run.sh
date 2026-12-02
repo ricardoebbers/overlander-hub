@@ -25,10 +25,10 @@ server_pid=$!
 trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
 
 for _ in $(seq 1 120); do
-  curl -sf -o /dev/null "http://localhost:$PORT/entrar" && break
+  curl -sf -o /dev/null "http://localhost:$PORT/sign-in" && break
   sleep 1
 done
-curl -sf -o /dev/null "http://localhost:$PORT/entrar" || { tail -n 40 "$e2e_dir/server.log" >&2; exit 1; }
+curl -sf -o /dev/null "http://localhost:$PORT/sign-in" || { tail -n 40 "$e2e_dir/server.log" >&2; exit 1; }
 
 cd "$e2e_dir"
 E2E_BASE_URL="http://localhost:$PORT" E2E_OWNER_INVITE="$invite" npx playwright test "$@"

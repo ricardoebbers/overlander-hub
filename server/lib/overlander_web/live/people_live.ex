@@ -92,7 +92,7 @@ defmodule OverlanderWeb.PeopleLive do
     assign(socket, users: Accounts.list_users(scope), invites: Accounts.list_open_invites(scope))
   end
 
-  defp invite_url(raw), do: url(~p"/convite/#{raw}")
+  defp invite_url(raw), do: url(~p"/invite/#{raw}")
 
   defp profile_summary(%User{role: "owner"}), do: gettext("Owner")
 
