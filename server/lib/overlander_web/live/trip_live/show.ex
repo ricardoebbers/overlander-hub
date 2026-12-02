@@ -2,13 +2,14 @@ defmodule OverlanderWeb.TripLive.Show do
   @moduledoc """
   Owner's editor for one trip: departure and state, then days → legs → stops.
   Order changes with ↑/↓ buttons (phones, keyboards, screen readers) or by
-  dragging on a desktop (the `Sortable` hook).
+  dragging on a desktop (the `Sortable` hook). Stop forms come with a map and
+  an address search (`StopPicker`).
   """
   use OverlanderWeb, :live_view
 
   alias Overlander.Trips
   alias Overlander.Trips.{Day, Leg, Stop}
-  alias OverlanderWeb.TripLive.Labels
+  alias OverlanderWeb.TripLive.{Labels, StopPicker}
 
   @types %{"day" => :day, "leg" => :leg, "stop" => :stop}
 
@@ -334,6 +335,13 @@ defmodule OverlanderWeb.TripLive.Show do
                     )}</a>
                     <.item_actions type="stop" item={stop} count={length(leg.stops)} />
                   </div>
+                  <.live_component
+                    :if={editing?(@editing, stop)}
+                    module={StopPicker}
+                    id={"picker-edit-#{stop.id}"}
+                    form_id={"edit-stop-#{stop.id}"}
+                    field={@edit_form[:coordinates]}
+                  />
                   <.form
                     :if={editing?(@editing, stop)}
                     for={@edit_form}
@@ -346,6 +354,13 @@ defmodule OverlanderWeb.TripLive.Show do
                   </.form>
                 </li>
               </ol>
+              <.live_component
+                :if={@adding == {:stop, leg.id}}
+                module={StopPicker}
+                id={"picker-add-#{leg.id}"}
+                form_id={"add-stop-#{leg.id}"}
+                field={@add_form[:coordinates]}
+              />
               <.form
                 :if={@adding == {:stop, leg.id}}
                 for={@add_form}

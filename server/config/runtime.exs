@@ -23,6 +23,10 @@ end
 config :overlander, OverlanderWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+if nominatim_url = System.get_env("NOMINATIM_URL") do
+  config :overlander, :nominatim_url, nominatim_url
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :overlander, OverlanderWeb.Endpoint,

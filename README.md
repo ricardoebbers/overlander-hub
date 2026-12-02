@@ -4,7 +4,7 @@ Live telemetry, alerts and a daily checklist for a long road trip by car.
 
 A small computer in the car reads the vehicle (OBD), the cabin camera, the Starlink dish, the portable power station and a motion sensor. It forwards everything to a server, which works out whether things look normal, warns the people who signed up, and serves a dashboard for both the driver and anyone following along.
 
-> Status: early development. Working today: the in-car hub with simulated sources, an offline queue and a WebSocket uplink; the server's telemetry ingest, health board, passkey accounts and phone location feed. Real hardware drivers, the trip admin, alerts and the reader dashboard are next.
+> Status: early development. Working today: the in-car hub with simulated sources, an offline queue and a WebSocket uplink; the server's telemetry ingest, health board, passkey accounts, phone location feed, trip admin and alert engine. Real hardware drivers, notifications and the reader dashboard are next.
 
 [![ci](https://github.com/ricardoebbers/overlander-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/ricardoebbers/overlander-hub/actions/workflows/ci.yml)
 
@@ -19,7 +19,7 @@ A small computer in the car reads the vehicle (OBD), the cabin camera, the Starl
 | `infra/` | Fly.io app configs, OpenTofu (DNS, storage) and Ansible (car devices) |
 | `hardware/` | Parts list and wiring |
 | `docs/` | Architecture, ADRs, failure runbook |
-| `samples/` | A made-up trip used by the replay and the demo |
+| `samples/` | A made-up trip export for the demo (the replay's made-up recording is `hub/priv/replay/sample.jsonl`) |
 
 ## How it fits together
 

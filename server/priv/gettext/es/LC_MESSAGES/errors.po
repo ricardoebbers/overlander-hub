@@ -116,3 +116,11 @@ msgstr "no es una zona horaria IANA conocida"
 #: lib/overlander/trips/stop.ex:85
 msgid "use \"lat, lon\", e.g. -12.5, -45.25"
 msgstr "usa \"lat, lon\", por ejemplo -12.5, -45.25"
+
+#: lib/overlander/alerts/rule.ex:68
+msgid "must be higher than the warning threshold"
+msgstr "debe ser mayor que el umbral de atención"
+
+#: lib/overlander/alerts/rule.ex:67
+msgid "must be lower than the warning threshold"
+msgstr "debe ser menor que el umbral de atención"

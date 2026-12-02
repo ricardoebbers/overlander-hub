@@ -321,4 +321,28 @@ defmodule Overlander.TripsTest do
       assert {:error, ["#: must be a JSON object"]} = Trips.import_trip(scope, [])
     end
   end
+
+  describe "road or parked (AL-04)" do
+    test "follows the days with legs of the trip in progress", %{scope: scope} do
+      trip =
+        trip_fixture(scope, %{departure_date: ~D[2026-03-10], time_zone: "America/Sao_Paulo"})
+
+      {:ok, road_day} = Trips.add_day(scope, trip)
+      {:ok, _rest_day} = Trips.add_day(scope, trip)
+      {:ok, _} = Trips.add_leg(scope, road_day, %{name: "Trecho"})
+
+      # Day 1 in the trip's time zone, before and after the trip starts.
+      assert Trips.mode_at(~U[2026-03-10 15:00:00Z]) == :parked
+      {:ok, trip} = Trips.start_trip(scope, trip)
+      assert Trips.mode_at(~U[2026-03-10 15:00:00Z]) == :road
+      # 23:00 local on day 1 is already the 11th in UTC.
+      assert Trips.mode_at(~U[2026-03-11 02:00:00Z]) == :road
+      # Day 2 has no legs: a rest day. Day 3 is not planned.
+      assert Trips.mode_at(~U[2026-03-11 15:00:00Z]) == :parked
+      assert Trips.mode_at(~U[2026-03-12 15:00:00Z]) == :parked
+
+      {:ok, _} = Trips.finish_trip(scope, trip)
+      assert Trips.mode_at(~U[2026-03-10 15:00:00Z]) == :parked
+    end
+  end
 end
