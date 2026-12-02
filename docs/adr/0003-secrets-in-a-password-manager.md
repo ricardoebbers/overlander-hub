@@ -20,7 +20,6 @@ What the project actually holds is small and almost all of it can be regenerated
 | `DATABASE_URL` | Phoenix | given again by Fly Managed Postgres |
 | MQTT password per device and for the server | Mosquitto, hub, server | set a new one on both ends |
 | Tailscale auth key | Mosquitto app, Pi, MacBook | create a new one in the Tailscale admin |
-| Fly deploy token | GitHub Actions | create a new one |
 | Object storage and DNS credentials (#30, OpenTofu) | backups, DNS | create new ones at the provider |
 
 Passkeys and ingest tokens are not in this list: the server stores only public keys and SHA-256 hashes, and the raw ingest token lives in the phone's app.
@@ -29,7 +28,7 @@ Passkeys and ingest tokens are not in this list: the server stores only public k
 
 - **Source of truth: the owner's password manager.** One entry per secret above, with where it is used. Its vault must be available offline on the MacBook and the phone, since a device may need rebuilding on the road.
 - **Fly secrets** hold what the apps read at runtime (`fly secrets set`). `fly secrets list` shows only digests, but anyone with deploy or SSH access to an app can read its secrets inside the machine, so Fly access is granted as carefully as the password manager.
-- **GitHub Actions** holds only the deploy token (and later the storage and DNS credentials), as secrets of a `production` environment that requires the owner's approval.
+- **GitHub Actions** holds no deploy token: deploys start from the Fly dashboard (#50). Credentials a later workflow needs (storage, DNS) go in a `production` environment that requires the owner's approval.
 - **The car's devices** get their secrets from Ansible, run from the MacBook: it asks for them at provisioning time (or reads them from environment variables the owner fills from the password manager) and writes only that device's secrets to a root-owned `0600` file its service loads. On the Pi and the MacBook a Tailscale auth key is used once and not kept on disk.
 - **The Mosquitto app on Fly** keeps Tailscale's node state on its volume, so a machine restart reconnects without a key; its auth key is a tagged one held as a Fly secret only for the first start or a lost volume.
 - **Nothing secret is committed**, encrypted or not. `.env*`, key files and Ansible files named `*secret*` are git-ignored, and gitleaks has no exception for encrypted files.

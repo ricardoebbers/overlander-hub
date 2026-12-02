@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - PR validation: Playwright journeys whose before × after screenshots and step-by-step flipbooks (animated PNG, no video tooling) are commented on each PR, with full videos and traces as artifacts; contract example corpus shared by hub and server; PR template with a mandatory validation section.
 - Trip admin: trips, days, legs and stops with ordering by buttons or drag and drop, departure in the origin's time zone, trip state with automatic start at departure.
 - Server production image: multi-stage release Dockerfile, migrations as the release command, IPv6 for the MQTT client on Fly's private network, `PUBLIC_URL` for local runs; CI builds and boots the image on every server PR, and `E2E_IMAGE=… server/e2e/run.sh` runs the browser journeys against it.
+- Server on Fly.io: `infra/fly/server.toml` (gru, Managed Postgres, health check on `/sign-in`, migrations as the release command), deploys only from the Fly dashboard's Deploy button; Ecto pool tuned for the Developer plan (connect timeout for auto-pause, staggered connection lifetime).
 - Agent harness: `CLAUDE.md` (rules, commands, definition of done) and project hooks that block writes under `data/`, check real-trip words and run `mix format` after every agent edit.
 
 ### Changed

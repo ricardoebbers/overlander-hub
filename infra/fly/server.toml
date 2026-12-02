@@ -1,0 +1,53 @@
+# Phoenix server on Fly.io (ADR 0002). In the Fly dashboard the app builds from
+# the repository root (working directory empty) with this file as its config
+# path, and "Deploy on push" stays off: a deploy happens only when the owner
+# presses Deploy. Secrets and rollback: infra/README.md.
+#
+# Paths under [build] are relative to this file.
+
+app = "overlander-hub"
+primary_region = "gru"
+
+[build]
+  dockerfile = "../../server/Dockerfile"
+  ignorefile = "../../server/Dockerfile.dockerignore"
+
+[deploy]
+  # The Developer plan has no PgBouncer, so DATABASE_URL is already the direct
+  # connection migrations need.
+  release_command = "/app/bin/migrate"
+
+[env]
+  PHX_HOST = "overlander-hub.fly.dev"
+  PORT = "8080"
+  # MPG and .internal names resolve over Fly's private IPv6 network.
+  ECTO_IPV6 = "true"
+  # The Developer plan allows 20 connections; during a deploy the old machine,
+  # the new one and the release command can all be connected.
+  POOL_SIZE = "5"
+  # shortcut: no broker on Fly yet, the server runs without MQTT ingest until Mosquitto lands (#49)
+  MQTT_INGEST = "false"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Always on: the trip autostart ticker and, later, the MQTT subscription
+  # need a running server.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  # /sign-in answers 200 without a session or the database; the header keeps
+  # Plug.SSL from redirecting the plain-HTTP probe.
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/sign-in"
+    [http_service.checks.headers]
+      X-Forwarded-Proto = "https"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
