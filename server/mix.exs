@@ -21,7 +21,7 @@ defmodule Overlander.MixProject do
   def application do
     [
       mod: {Overlander.Application, []},
-      extra_applications: [:logger, :runtime_tools]
+      extra_applications: [:logger, :runtime_tools, :inets, :ssl]
     ]
   end
 
