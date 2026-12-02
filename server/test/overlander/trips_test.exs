@@ -201,6 +201,24 @@ defmodule Overlander.TripsTest do
       assert [%Day{lodging: nil} | _] = days(scope, trip)
     end
 
+    test "clearing a stay's link, phone or name on edit is a form error, not a crash", %{
+      scope: scope,
+      days: [a | _]
+    } do
+      {:ok, lodging} =
+        Trips.add_lodging(
+          scope,
+          a,
+          lodging_attrs(%{booking_url: "https://reservas.example", phone: "+00 11 2222"})
+        )
+
+      assert {:ok, %Lodging{booking_url: nil, phone: nil}} =
+               Trips.update_item(scope, lodging, %{booking_url: "", phone: " "})
+
+      assert {:error, cs} = Trips.update_item(scope, lodging, %{name: ""})
+      assert %{name: [_]} = errors_on(cs)
+    end
+
     test "check-out comes at least one night after check-in", %{scope: scope, days: [a | _]} do
       for nights <- ["0", "-1", "366", "dois"] do
         assert {:error, cs} = Trips.add_lodging(scope, a, lodging_attrs(%{nights: nights}))
@@ -275,6 +293,8 @@ defmodule Overlander.TripsTest do
       assert %{name: [_], category: [_]} = errors_on(cs)
 
       assert [%Contact{name: "Pessoa Teste"}] = Trips.get_trip(scope, trip.id).contacts
+      assert {:error, cs} = Trips.update_item(scope, contact, %{name: "", phone: ""})
+      assert %{name: [_]} = errors_on(cs)
       assert {:ok, _} = Trips.delete_item(scope, contact)
       assert Trips.get_trip(scope, trip.id).contacts == []
     end

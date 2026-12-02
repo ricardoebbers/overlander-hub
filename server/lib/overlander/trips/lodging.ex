@@ -49,8 +49,8 @@ defmodule Overlander.Trips.Lodging do
       :pet_policy,
       :parking
     ])
-    |> update_change(:name, &String.trim/1)
-    |> update_change(:booking_url, &String.trim/1)
+    |> update_change(:name, &(&1 && String.trim(&1)))
+    |> update_change(:booking_url, &(&1 && String.trim(&1)))
     |> validate_required([:name, :nights])
     |> validate_length(:name, max: 120)
     |> validate_length(:address, max: 200)

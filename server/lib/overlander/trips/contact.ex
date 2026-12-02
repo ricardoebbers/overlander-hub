@@ -32,7 +32,8 @@ defmodule Overlander.Trips.Contact do
   def changeset(contact, attrs) do
     contact
     |> cast(attrs, [:name, :category, :country, :city, :phone, :notes])
-    |> update_change(:name, &String.trim/1)
+    # A cleared field is cast to nil; String.trim/1 alone would crash on it.
+    |> update_change(:name, &(&1 && String.trim(&1)))
     |> validate_required([:name, :category])
     |> validate_length(:name, max: 120)
     |> validate_length(:country, max: 120)
@@ -44,7 +45,7 @@ defmodule Overlander.Trips.Contact do
   @doc "Phone numbers become tel: links: digits, spaces and + ( ) - . only."
   def validate_phone(changeset) do
     changeset
-    |> update_change(:phone, &String.trim/1)
+    |> update_change(:phone, &(&1 && String.trim(&1)))
     |> validate_format(:phone, ~r/^\+?[0-9 ().-]{3,30}$/,
       message: dgettext_noop("errors", "use digits, spaces and + ( ) - . only")
     )
