@@ -4,6 +4,18 @@ Closes #
 
 <!-- One or two sentences: what the user or the system can do now. -->
 
+## Smallest change
+
+<!-- Mandatory, checked by CI (CLAUDE.md, "The smallest complete change").
+One item per thing this PR adds: module, function, route, endpoint, column,
+config key, env var, dependency, CI job or action, option. Name the ladder step
+where it stopped and why the steps before it do not cover it:
+  1 not needed at all · 2 already in the codebase · 3 Elixir/OTP, Phoenix or the browser
+  4 an installed dependency · 5 new code
+Items listed in the issue go through the same ladder. Example:
+- `Overlander.Release.migrate/0`: step 5, the release has no Mix and no task runs migrations.
+Docs-only or nothing new: a single "- Nothing added: <why>". -->
+
 ## Validation
 
 <!-- Mandatory. Keep what applies, delete the rest. -->
@@ -28,4 +40,4 @@ Closes #
 
 ## Left out or not verified
 
-<!-- Deliberate shortcuts (with an issue), risks, what could not be tested. -->
+<!-- Mandatory, checked by CI. What step 1 dropped, deliberate shortcuts (with an issue), risks, what could not be tested. "Nothing." if so. -->

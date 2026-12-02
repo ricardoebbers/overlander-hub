@@ -14,7 +14,7 @@ Prefix every shell command with `export LANG=C.UTF-8 LC_ALL=C.UTF-8` (Elixir war
 | --- | --- |
 | `hub/` | `mix format --check-formatted && mix compile --warnings-as-errors && mix credo --strict && mix test` (`mix test --include mqtt` needs Mosquitto on `localhost:1883`) |
 | `server/` | same four, plus `mix gettext.extract --check-up-to-date`, with PostgreSQL on localhost (`postgres`/`postgres`) |
-| root | `check-jsonschema --check-metaschema contracts/*.schema.json`, `check-jsonschema --schemafile contracts/message.schema.json contracts/examples/message/valid/*.json`, `shellcheck scripts/*.sh .claude/hooks/*.sh .github/scripts/*.sh server/e2e/*.sh` |
+| root | `check-jsonschema --check-metaschema contracts/*.schema.json`, `check-jsonschema --schemafile contracts/message.schema.json contracts/examples/message/valid/*.json`, `shellcheck scripts/*.sh .claude/hooks/*.sh .github/scripts/*.sh server/e2e/*.sh`, `.github/scripts/*.test.sh` |
 
 End to end without hardware: Mosquitto + `cd server && mix phx.server` + `cd hub && mix run --no-halt` (fake sources) → `/health` shows fresh tiles.
 
@@ -22,9 +22,9 @@ Browser journeys: `server/e2e/run.sh` (own database `overlander_e2e`, port 4100,
 
 ## The smallest complete change
 
-Adapted from [Ponytail](https://github.com/dietrichgebert/ponytail) (MIT, Dietrich Gebert).
+Adapted from [Ponytail](https://github.com/dietrichgebert/ponytail) (MIT, Dietrich Gebert). These rules are not advice: every change follows them, and there is no exception for being in a hurry, for code a generator produced, or for an item an issue lists.
 
-Read the task and every piece of code it touches first: callers, tests, fixtures, config, the contract. That list is the scope; features nobody asked for are not. Then take the first option that fully works:
+Read the task and every piece of code it touches first: callers, tests, fixtures, config, the contract. That list is the scope; features nobody asked for are not. Then, for **each thing the change adds** (module, function, route, endpoint, column, config key, env var, dependency, CI job or action, option), take the first option that fully works:
 
 1. Does it need to exist at all? Leave out options and flexibility nobody asked for, and say in one line what you left out.
 2. Does the codebase already have it (a context function, component, helper, pattern)? Use it the way the surrounding code does.
@@ -38,6 +38,8 @@ Read the task and every piece of code it touches first: callers, tests, fixtures
 - Never trimmed for size: validation at trust boundaries (MQTT, HTTP, forms), handling that prevents data loss (the outbox, the dedupe), security, accessibility, and the calibration real hardware needs.
 - A known limit you accept on purpose gets a one-line comment `shortcut: <the limit>, <when to revisit>` and an issue on the board.
 - End every report with what you skipped or did not check, and any risk the owner should know.
+- An issue's checklist describes outcomes to reach, not code to write. An item that fails step 1 is dropped, and the PR says so. When writing issues, state the outcome ("Fly can tell when a machine is ready"), not the mechanism ("add `GET /healthz`").
+- The PR's "Smallest change" section lists every added thing with the step where it stopped and why the earlier steps do not cover it; "Left out or not verified" lists what step 1 dropped and what was not checked. The `pr-body` check fails without them. If an item cannot be justified there, it comes out of the change.
 
 ## Definition of done
 
@@ -48,7 +50,8 @@ Read the task and every piece of code it touches first: callers, tests, fixtures
    - **UI changes:** a Playwright journey in `server/e2e/tests/` covers it (desktop and/or phone) and the PR links the before × after screenshots and flipbooks from the CI comment. Record a flipbook step at each state a reviewer should see. Run locally with `server/e2e/run.sh`.
    - **Backend-only changes:** contract tests. Add or update examples in `contracts/examples/` (valid and invalid); hub and server run the same corpus.
 5. `/code-review` (or an independent reviewer) ran on the diff and its findings were fixed or answered.
-6. The app README (module map, run instructions) and `CHANGELOG.md` reflect the change.
+6. The PR's "Smallest change" and "Left out or not verified" sections are filled in and the `pr-body` check passes.
+7. The app README (module map, run instructions) and `CHANGELOG.md` reflect the change.
 
 Report what was run and what was not. Never claim a check that did not run.
 
