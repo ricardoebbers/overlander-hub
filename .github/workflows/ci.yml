@@ -140,16 +140,8 @@ jobs:
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: server/Dockerfile
-          tags: overlander-server:ci
-          load: true
-          push: false
-          cache-from: type=gha,scope=server-image
-          cache-to: type=gha,scope=server-image,mode=max
+      - name: build
+        run: docker build -f server/Dockerfile -t overlander-server:ci .
       - name: migrate and boot
         run: |
           key="$(head -c 48 /dev/urandom | base64 | tr -d '\n')"
@@ -162,11 +154,12 @@ jobs:
           )
           docker run --rm --network host "${run_env[@]}" overlander-server:ci /app/bin/migrate
           docker run -d --name server --network host "${run_env[@]}" overlander-server:ci
-          for _ in $(seq 1 60); do curl -sf http://localhost:4000/healthz && break; sleep 1; done
-          # With the public host (localhost is never redirected): the probe answers
-          # over plain HTTP, anything else goes to https, as behind Fly's proxy.
-          test "$(curl -s -H 'Host: overlander.example.org' http://localhost:4000/healthz)" = ok
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: overlander.example.org' http://localhost:4000/sign-in)" = 301
+          for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4000/sign-in && break; sleep 1; done
+          # As Fly sees it (localhost is never redirected): its health check on
+          # /sign-in with X-Forwarded-Proto https gets 200, plain http gets 301.
+          host='Host: overlander.example.org'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "$host" -H 'X-Forwarded-Proto: https' http://localhost:4000/sign-in)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "$host" http://localhost:4000/sign-in)" = 301
       - name: server log
         if: always()
         run: docker logs server || true

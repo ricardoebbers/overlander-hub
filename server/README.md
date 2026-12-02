@@ -45,7 +45,7 @@ docker run --rm --network host -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX
 docker run --network host -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX_HOST=... overlander-server
 ```
 
-`/app/bin/migrate` is the release command (`Overlander.Release.migrate/0`); `/app/bin/server` starts the endpoint. `GET /healthz` answers `ok` without a session or the database, for Fly's health checks, and is the only path not redirected to https.
+`/app/bin/migrate` is the release command (`Overlander.Release.migrate/0`); `/app/bin/server` starts the endpoint. Fly's health check needs no endpoint of its own: `GET /sign-in` with the header `X-Forwarded-Proto: https` answers 200 without a session or the database (without the header, every path redirects to https).
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ docker run --network host -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX_HOST
 | `MQTT_HOST`, `MQTT_PORT`, `MQTT_CLIENT_ID`, `MQTT_USERNAME`, `MQTT_PASSWORD` | with ingest | broker connection |
 | `POOL_SIZE`, `DNS_CLUSTER_QUERY` | no | Ecto pool size; clustering query |
 
-`E2E_IMAGE=overlander-server e2e/run.sh` runs the browser journeys against the image instead of `mix phx.server` (Linux host networking; needs `mix` only to recreate the database). CI builds the image on every PR that touches the server, never pushes it, and boots it once against PostgreSQL.
+`E2E_IMAGE=overlander-server e2e/run.sh` runs the browser journeys against the image instead of `mix phx.server` (Linux host networking; needs `mix` only to recreate the database). CI builds the image on every PR that touches the server (plain `docker build`, no layer cache), never pushes it, and boots it once against PostgreSQL.
 
 ## Checks
 
@@ -78,7 +78,6 @@ mix compile --warnings-as-errors
 | `Overlander.Telemetry` | Ingest, dedupe, latest reading per source, PubSub broadcast |
 | `Overlander.Telemetry.MqttIngest` | Tortoise311 subscription feeding `Telemetry` |
 | `Overlander.Health` | Fresh / stale / never per source |
-| `OverlanderWeb.HealthzController` | `GET /healthz` liveness probe for Fly |
 | `Overlander.Release` | Migrations from the release, without Mix |
 | `OverlanderWeb.HealthLive` | Health board |
 | `Overlander.Telemetry.Overland`, `IngestTokens` | Phone feed and its tokens |
