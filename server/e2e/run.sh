@@ -28,6 +28,8 @@ rm -rf "$e2e_dir/artifacts" "$e2e_dir/test-results" "$e2e_dir/.auth"
 if [[ -z "$image" ]]; then
   mix ecto.migrate --quiet
   invite="$(mix overlander.invite_owner | tail -n 1)"
+  # A phone token for the token list journey; the raw value is the 43-character line.
+  ingest_token="$(mix overlander.ingest_token.create "Telefone de teste" iphone | grep -E '^[A-Za-z0-9_-]{43}$')"
 
   mix phx.server >"$e2e_dir/server.log" 2>&1 &
   server_pid=$!
@@ -63,7 +65,13 @@ if [[ -n "$image" ]]; then
     {:ok, raw, _invite} = Overlander.Accounts.create_owner_invite()
     IO.puts(OverlanderWeb.Endpoint.url() <> "/invite/" <> raw)
   ' | tail -n 1)"
+  # Same as `mix overlander.ingest_token.create`, run inside the release.
+  ingest_token="$(docker exec "$container" /app/bin/overlander rpc '
+    {:ok, raw, _token} = Overlander.Telemetry.IngestTokens.create("Telefone de teste", "iphone")
+    IO.puts(raw)
+  ' | tail -n 1)"
 fi
 
 cd "$e2e_dir"
-E2E_BASE_URL="http://localhost:$PORT" E2E_OWNER_INVITE="$invite" npx playwright test "$@"
+E2E_BASE_URL="http://localhost:$PORT" E2E_OWNER_INVITE="$invite" E2E_INGEST_TOKEN="$ingest_token" \
+  npx playwright test "$@"

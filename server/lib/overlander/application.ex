@@ -13,7 +13,7 @@ defmodule Overlander.Application do
         Overlander.Repo,
         {DNSCluster, query: Application.get_env(:overlander, :dns_cluster_query) || :ignore},
         {Phoenix.PubSub, name: Overlander.PubSub}
-      ] ++ autostart_children() ++ [OverlanderWeb.Endpoint]
+      ] ++ autostart_children() ++ backup_children() ++ [OverlanderWeb.Endpoint]
 
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options
@@ -25,6 +25,13 @@ defmodule Overlander.Application do
   defp autostart_children do
     if Application.get_env(:overlander, :trip_autostart, true),
       do: [Overlander.Trips.Autostart],
+      else: []
+  end
+
+  # Only production configures backups (config/runtime.exs).
+  defp backup_children do
+    if Application.get_env(:overlander, Overlander.Backup),
+      do: [Overlander.Backup],
       else: []
   end
 

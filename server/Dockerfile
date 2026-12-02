@@ -63,8 +63,11 @@ RUN mix release
 
 FROM ${RUNNER_IMAGE} AS final
 
+# postgresql-client and openssl: the daily database backup (Overlander.Backup)
+# runs pg_dump and encrypts with openssl. pg_dump must be at least as new as
+# the database server (Debian trixie ships 17).
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends libstdc++6 openssl libncurses6 locales ca-certificates \
+  && apt-get install -y --no-install-recommends libstdc++6 openssl libncurses6 locales ca-certificates postgresql-client \
   && rm -rf /var/lib/apt/lists/*
 
 RUN sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen \
