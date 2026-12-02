@@ -2,23 +2,29 @@
 
 Phoenix LiveView app (`:overlander`) with PostgreSQL.
 
-Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Telemetry and Health.
+Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Accounts, Telemetry and Health.
 
 ## What works today
 
 - MQTT ingest: subscribes to `overlander/v1/+/+` with QoS 1 and a persistent session, so the broker keeps messages while the server is down.
 - Every envelope is checked against `../contracts/message.schema.json`. The topic must match the envelope's `device` and `source`.
 - Duplicates are dropped by `(device, stream, seq)` (TR-03); `stream` changes when a device is reinstalled.
-- `/health` (dev only for now) shows one tile per source with its main value and age. A stale source turns grey and hides its last value (PL-01).
+- `/saude` (owner only) shows one tile per source with its main value and age. A stale source turns grey and hides its last value (PL-01).
+- Phone feed: `POST /api/overland` takes Overland batches with a revocable ingest token (Bearer header or `?token=`). See `contracts/README.md`.
+- Accounts (US-01..US-03, SG-01): no passwords. A person joins through a single-use invite link (72 h) and creates a passkey; after that the passkey signs them in. The owner invites with a template (Esposa, Amigo, Personalizado), edits access profiles, suspends or removes people (their sessions end and open screens disconnect at once), and can issue a link that adds a passkey on a new device.
 
 ## Run locally
 
 Needs Elixir 1.20 / OTP 28, PostgreSQL on localhost (`postgres`/`postgres`) and Mosquitto on `localhost:1883`.
 
 ```sh
-mix setup          # deps, database, assets
-mix phx.server     # http://localhost:4000/health
+mix setup                       # deps, database, assets
+mix overlander.invite_owner     # prints the owner's first invite link (once)
+mix phx.server                  # open the link, create a passkey
+mix overlander.ingest_token.create iphone iphone-1   # token for Overland
 ```
+
+Passkeys need a secure origin: `http://localhost:4000` in dev, `https://$PHX_HOST` in prod.
 
 Send a reading by hand:
 
@@ -45,5 +51,12 @@ mix compile --warnings-as-errors
 | `Overlander.Telemetry.MqttIngest` | Tortoise311 subscription feeding `Telemetry` |
 | `Overlander.Health` | Fresh / stale / never per source |
 | `OverlanderWeb.HealthLive` | Health board |
+| `Overlander.Telemetry.Overland`, `IngestTokens` | Phone feed and its tokens |
+| `Overlander.Accounts` | People, invites, passkeys, sessions |
+| `Overlander.Accounts.WebAuthn` | Passkey ceremonies on top of Wax |
+| `OverlanderWeb.UserAuth` | Session cookie, route guards, LiveView hooks |
+| `LoginLive`, `InviteLive`, `AccountLive`, `PeopleLive` | Sign-in, invite, own account, owner's people page |
+
+`e2e/passkey_e2e.js` drives the real browser flow (invite → passkey → sign out → sign in) with a Chromium virtual authenticator. Unit tests use `Overlander.FakeAuthenticator`, which signs real WebAuthn responses.
 
 `AGENTS.md` is the Phoenix generator's guide for coding agents; kept as-is.

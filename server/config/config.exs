@@ -49,6 +49,9 @@ config :tailwind,
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
 
+# Passkeys (WebAuthn). The origin must be exactly the URL people open.
+config :overlander, :webauthn, origin: "http://localhost:4000", rp_id: :auto
+
 # MQTT broker the server subscribes to for hub telemetry (contracts/README.md).
 config :overlander, :mqtt_ingest, false
 

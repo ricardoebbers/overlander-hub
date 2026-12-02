@@ -1,0 +1,76 @@
+defmodule Overlander.Telemetry.IngestTokens do
+  @moduledoc """
+  Creates, checks and revokes ingest tokens (SG-04: revocable per device).
+
+  A raw token is 32 random bytes in URL-safe Base64 without padding. It is
+  returned once by `create/2` and never stored: the database keeps only its
+  SHA-256. `verify/1` hashes what it is given and looks the hash up, so the
+  comparison never walks the secret byte by byte.
+  """
+
+  import Ecto.Query
+
+  alias Overlander.Repo
+  alias Overlander.Telemetry.IngestToken
+
+  @token_bytes 32
+  @stream_bytes 8
+  # A real token is 43 characters; anything far longer is not worth hashing.
+  @max_raw_length 256
+
+  @doc """
+  Creates a token for `device`. Returns the raw token (show it once, it cannot
+  be recovered) and the stored row.
+  """
+  @spec create(String.t(), String.t()) ::
+          {:ok, String.t(), IngestToken.t()} | {:error, Ecto.Changeset.t()}
+  def create(name, device) do
+    raw = @token_bytes |> :crypto.strong_rand_bytes() |> Base.url_encode64(padding: false)
+
+    attrs = %{
+      name: name,
+      device: device,
+      stream: @stream_bytes |> :crypto.strong_rand_bytes() |> Base.encode16(case: :lower),
+      token_hash: hash(raw)
+    }
+
+    case %IngestToken{} |> IngestToken.create_changeset(attrs) |> Repo.insert() do
+      {:ok, token} -> {:ok, raw, token}
+      {:error, changeset} -> {:error, changeset}
+    end
+  end
+
+  @doc """
+  Returns the active token matching `raw` and records that it was used.
+  Unknown, malformed and revoked tokens all give `:error`.
+  """
+  @spec verify(term()) :: {:ok, IngestToken.t()} | :error
+  def verify(raw) when is_binary(raw) and byte_size(raw) in 1..@max_raw_length do
+    case Repo.get_by(IngestToken, token_hash: hash(raw)) do
+      %IngestToken{revoked_at: nil} = token -> {:ok, touch(token)}
+      _revoked_or_unknown -> :error
+    end
+  end
+
+  def verify(_raw), do: :error
+
+  @doc "Revokes a token. Revoking it again keeps the first revocation time."
+  @spec revoke(IngestToken.t()) :: {:ok, IngestToken.t()} | {:error, Ecto.Changeset.t()}
+  def revoke(%IngestToken{revoked_at: nil} = token) do
+    token |> Ecto.Changeset.change(revoked_at: DateTime.utc_now()) |> Repo.update()
+  end
+
+  def revoke(%IngestToken{} = token), do: {:ok, token}
+
+  @doc "Every token, newest first, revoked ones included."
+  @spec list() :: [IngestToken.t()]
+  def list do
+    IngestToken |> order_by(desc: :inserted_at, desc: :id) |> Repo.all()
+  end
+
+  defp touch(token) do
+    token |> Ecto.Changeset.change(last_used_at: DateTime.utc_now()) |> Repo.update!()
+  end
+
+  defp hash(raw), do: :crypto.hash(:sha256, raw)
+end

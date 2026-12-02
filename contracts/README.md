@@ -22,3 +22,15 @@ The hub removes a message from its offline queue only after the broker's PUBACK.
 `stream` is a random id the hub creates together with its local database. Reinstalling a device or swapping in the spare card starts a new stream with `seq` back at 0; keying on `(device, seq)` alone would make the server silently discard that new data as duplicates.
 
 Heartbeat: every 30 s the hub sends `source = "hub"`, `type = "heartbeat"`, `data = {"active_collector": true, "queue_depth": <int>}`.
+
+## Phone feed
+
+The phone runs Overland (iOS), which posts batches of GeoJSON points to `POST /api/overland` over HTTPS, not MQTT. It authenticates with a revocable per-device ingest token (`mix overlander.ingest_token.create NAME DEVICE`), sent as `Authorization: Bearer <token>` or `?token=<token>`. The server turns each point into one envelope with `source = "iphone"`, `type = "iphone.location"` and `device` taken from the token.
+
+Overland has no counter, and it resends the whole batch until it gets `{"result":"ok"}`. So for this feed:
+
+- `seq` is the point's timestamp in milliseconds since the Unix epoch (UTC). A resent point gets the same `seq` and is dropped as a duplicate. Two points with the same millisecond are the same reading.
+- `stream` is a random id stored with the token. A new token (new phone, reinstall) starts a new stream.
+- `ts` is that instant in UTC with a trailing `Z`, at millisecond precision.
+
+`data`: `lat`, `lon`, `altitude_m`, `speed_kmh` (left out when the phone does not know it), `accuracy_m` (horizontal), `motion` (list), `battery_pct` (0-100), `battery_state`.

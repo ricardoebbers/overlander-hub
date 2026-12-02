@@ -28,11 +28,27 @@ defmodule OverlanderWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import OverlanderWeb.ConnCase
+      import Overlander.AccountsFixtures
     end
   end
 
   setup tags do
     Overlander.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
+  end
+
+  @doc "Signs `user` in on `conn` with a real session row."
+  def log_in(conn, user) do
+    token = Overlander.Accounts.create_session(user)
+
+    conn
+    |> Phoenix.ConnTest.init_test_session(%{})
+    |> Plug.Conn.put_session("user_token", token)
+  end
+
+  @doc "Setup helper: signs in a fresh owner."
+  def log_in_owner(%{conn: conn}) do
+    {owner, auth} = Overlander.AccountsFixtures.owner_fixture()
+    %{conn: log_in(conn, owner), owner: owner, owner_auth: auth}
   end
 end

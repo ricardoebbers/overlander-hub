@@ -1,0 +1,22 @@
+defmodule OverlanderWeb.SessionController do
+  use OverlanderWeb, :controller
+
+  alias OverlanderWeb.UserAuth
+
+  @doc "Turns a sealed handoff from the passkey LiveViews into the session cookie."
+  def create(conn, %{"t" => sealed}) do
+    case UserAuth.open_handoff(sealed) do
+      {:ok, session_token} ->
+        UserAuth.log_in(conn, session_token)
+
+      {:error, _} ->
+        conn
+        |> put_flash(:error, "O link de entrada expirou. Tente de novo.")
+        |> redirect(to: ~p"/entrar")
+    end
+  end
+
+  def create(conn, _params), do: redirect(conn, to: ~p"/entrar")
+
+  def delete(conn, _params), do: UserAuth.log_out(conn)
+end

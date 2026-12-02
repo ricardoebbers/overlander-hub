@@ -1,0 +1,148 @@
+{
+  "locations": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-121.40312, -41.20457]
+      },
+      "properties": {
+        "timestamp": "2026-12-01T14:00:00Z",
+        "altitude": 12.5,
+        "speed": 25.0,
+        "speed_accuracy": 0.8,
+        "course": 271.4,
+        "course_accuracy": 4.2,
+        "horizontal_accuracy": 5,
+        "vertical_accuracy": 3,
+        "motion": ["driving"],
+        "battery_state": "unplugged",
+        "battery_level": 0.83,
+        "device_id": "test-phone",
+        "wifi": "",
+        "deferred": 0,
+        "significant_change": "disabled",
+        "locations_in_payload": 3,
+        "desired_accuracy": 100,
+        "activity": "automotive_navigation",
+        "pauses": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-121.40498, -41.20461]
+      },
+      "properties": {
+        "timestamp": "2026-12-01T11:00:05.250-03:00",
+        "altitude": 12.9,
+        "speed": -1,
+        "speed_accuracy": -1,
+        "course": -1,
+        "course_accuracy": -1,
+        "horizontal_accuracy": 8.5,
+        "vertical_accuracy": 4,
+        "motion": ["driving", "stationary"],
+        "battery_state": "charging",
+        "battery_level": 0.82,
+        "device_id": "test-phone",
+        "wifi": "",
+        "deferred": 0,
+        "significant_change": "disabled",
+        "locations_in_payload": 3,
+        "desired_accuracy": 100,
+        "activity": "automotive_navigation",
+        "pauses": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-121.40501, -41.20463]
+      },
+      "properties": {
+        "timestamp": "2026-12-01T14:00:10Z",
+        "altitude": 13.1,
+        "speed": 0,
+        "speed_accuracy": 0.5,
+        "course": -1,
+        "course_accuracy": -1,
+        "horizontal_accuracy": 4,
+        "vertical_accuracy": 3,
+        "motion": [],
+        "battery_state": "full",
+        "battery_level": 1.0,
+        "device_id": "test-phone",
+        "wifi": "",
+        "deferred": 0,
+        "significant_change": "disabled",
+        "locations_in_payload": 3,
+        "desired_accuracy": 100,
+        "activity": "automotive_navigation",
+        "pauses": false
+      }
+    }
+  ],
+  "current": {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [-121.40501, -41.20463]
+    },
+    "properties": {
+      "timestamp": "2026-12-01T14:00:10Z",
+      "altitude": 13.1,
+      "speed": 0,
+      "horizontal_accuracy": 4,
+      "vertical_accuracy": 3,
+      "motion": [],
+      "battery_state": "full",
+      "battery_level": 1.0,
+      "wifi": ""
+    }
+  },
+  "trip": {
+    "mode": "car",
+    "start": "2026-12-01T13:12:40Z",
+    "start_location": {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-121.38820, -41.19977]
+      },
+      "properties": {
+        "timestamp": "2026-12-01T13:12:40Z",
+        "altitude": 9.0,
+        "speed": 0,
+        "horizontal_accuracy": 10,
+        "vertical_accuracy": 6,
+        "motion": ["stationary"],
+        "battery_state": "unplugged",
+        "battery_level": 0.9,
+        "wifi": ""
+      }
+    },
+    "current_location": {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-121.40501, -41.20463]
+      },
+      "properties": {
+        "timestamp": "2026-12-01T14:00:10Z",
+        "altitude": 13.1,
+        "speed": 0,
+        "horizontal_accuracy": 4,
+        "vertical_accuracy": 3,
+        "motion": [],
+        "battery_state": "full",
+        "battery_level": 1.0,
+        "wifi": ""
+      }
+    },
+    "distance": 1890.4,
+    "steps": 0
+  }
+}

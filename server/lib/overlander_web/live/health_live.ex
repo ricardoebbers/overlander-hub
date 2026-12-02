@@ -40,7 +40,7 @@ defmodule OverlanderWeb.HealthLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
       <h1 class="text-xl font-semibold mb-4">Saúde das fontes</h1>
       <ul id="health-tiles" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <li

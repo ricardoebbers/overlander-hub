@@ -41,6 +41,11 @@ if config_env() == :dev do
 end
 
 if config_env() == :prod do
+  # Passkeys are bound to the public host name.
+  config :overlander, :webauthn,
+    origin: "https://#{System.get_env("PHX_HOST") || raise("PHX_HOST is missing")}",
+    rp_id: :auto
+
   # Telemetry broker (Mosquitto on the Tailscale network, SG-02).
   config :overlander, :mqtt_ingest, System.get_env("MQTT_INGEST", "true") == "true"
 

@@ -8,8 +8,10 @@ defmodule OverlanderWeb.HealthLiveTest do
   alias Overlander.Telemetry
   alias OverlanderWeb.HealthLive
 
+  setup :log_in_owner
+
   test "renders one tile per source and updates when a reading arrives", %{conn: conn} do
-    {:ok, view, html} = live_isolated(conn, HealthLive)
+    {:ok, view, html} = live(conn, ~p"/saude")
 
     for source <- Overlander.Health.tile_sources() do
       assert html =~ ~s(id="tile-#{source}")

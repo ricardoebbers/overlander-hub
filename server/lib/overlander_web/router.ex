@@ -1,6 +1,8 @@
 defmodule OverlanderWeb.Router do
   use OverlanderWeb, :router
 
+  import OverlanderWeb.UserAuth, only: [fetch_current_scope: 2]
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -8,6 +10,7 @@ defmodule OverlanderWeb.Router do
     plug :put_root_layout, html: {OverlanderWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    plug :fetch_current_scope
   end
 
   pipeline :api do
@@ -17,23 +20,37 @@ defmodule OverlanderWeb.Router do
   scope "/", OverlanderWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
-  end
+    get "/sessao/nova", SessionController, :create
+    delete "/sessao", SessionController, :delete
 
-  # Other scopes may use custom stacks.
-  # scope "/api", OverlanderWeb do
-  #   pipe_through :api
-  # end
-
-  # Enable LiveDashboard in development
-  # Health board stays dev-only until accounts and passkey login land (US-01, SG-01).
-  if Application.compile_env(:overlander, :dev_routes) do
-    scope "/", OverlanderWeb do
-      pipe_through :browser
-
-      live "/health", HealthLive
+    live_session :guest, on_mount: [{OverlanderWeb.UserAuth, :redirect_if_authenticated}] do
+      live "/entrar", LoginLive
     end
 
+    live_session :invite, on_mount: [{OverlanderWeb.UserAuth, :mount_current_scope}] do
+      live "/convite/:token", InviteLive
+    end
+
+    live_session :signed_in, on_mount: [{OverlanderWeb.UserAuth, :require_authenticated}] do
+      live "/", HomeLive
+      live "/conta", AccountLive
+    end
+
+    live_session :owner, on_mount: [{OverlanderWeb.UserAuth, :require_owner}] do
+      live "/saude", HealthLive
+      live "/pessoas", PeopleLive
+    end
+  end
+
+  # Phone location feed (Overland app). Authenticated by a revocable ingest token.
+  scope "/api", OverlanderWeb do
+    pipe_through :api
+
+    post "/overland", OverlandController, :create
+  end
+
+  # Enable LiveDashboard in development
+  if Application.compile_env(:overlander, :dev_routes) do
     # If you want to use the LiveDashboard in production, you should put
     # it behind authentication and allow only admins to access it.
     # If your application does not have an admins-only section yet,
