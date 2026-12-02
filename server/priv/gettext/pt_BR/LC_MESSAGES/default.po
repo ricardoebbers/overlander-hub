@@ -193,6 +193,10 @@ msgstr "Editar viagem"
 msgid "Exact position"
 msgstr "Posição exata"
 
+#: lib/overlander_web/live/trip_live/stop_picker.ex:55
+msgid "Find a place or address"
+msgstr "Buscar lugar ou endereço"
+
 #: lib/overlander_web/live/trip_live/show.ex:227
 msgid "Finish the trip?"
 msgstr "Encerrar a viagem?"
@@ -276,6 +280,10 @@ msgstr "Localização"
 msgid "Lodging"
 msgstr "Hospedagem"
 
+#: lib/overlander_web/live/trip_live/stop_picker.ex:104
+msgid "Map: tap or click to place the stop, drag the marker to move it."
+msgstr "Mapa: toque ou clique para marcar a parada e arraste o marcador para movê-la."
+
 #: lib/overlander_web/live/health_live.ex:149
 msgid "Motion sensor"
 msgstr "Sensor de aceleração"
@@ -326,6 +334,10 @@ msgstr "Nova viagem"
 #: lib/overlander_web/live/people_live.ex:186
 msgid "No name"
 msgstr "Sem nome"
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:107
+msgid "No places found. Try other words or type the coordinates."
+msgstr "Nenhum lugar encontrado. Tente outras palavras ou digite as coordenadas."
 
 #: lib/overlander_web/live/trip_live/index.ex:44
 msgid "No trips yet."
@@ -413,6 +425,23 @@ msgstr "Descanso"
 #: lib/overlander_web/live/trip_live/show.ex:472
 msgid "Save"
 msgstr "Salvar"
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:61
+msgid "Search"
+msgstr "Buscar"
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:85
+msgid "Search by Nominatim, data © OpenStreetMap contributors."
+msgstr "Busca pelo Nominatim, dados © colaboradores do OpenStreetMap."
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:111
+msgid "Search is unavailable right now. Try again or type the coordinates."
+msgstr "A busca está indisponível agora. Tente de novo ou digite as coordenadas."
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:60
+#: lib/overlander_web/live/trip_live/stop_picker.ex:106
+msgid "Searching…"
+msgstr "Buscando…"
 
 #: lib/overlander_web/live/trip_live/labels.ex:18
 msgid "Sightseeing"
@@ -549,6 +578,10 @@ msgstr "Viagens"
 #: lib/overlander_web/live/trip_live/show.ex:455
 msgid "Type"
 msgstr "Tipo"
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:108
+msgid "Type at least 3 characters."
+msgstr "Digite pelo menos 3 caracteres."
 
 #: lib/overlander_web/live/invite_live.ex:35
 msgid "Type your name."

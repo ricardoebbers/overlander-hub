@@ -60,6 +60,10 @@ config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 # Passkeys (WebAuthn). The origin must be exactly the URL people open.
 config :overlander, :webauthn, origin: "http://localhost:4000", rp_id: :auto
 
+# Address search for trip stops (Overlander.Trips.PlaceSearch). NOMINATIM_URL
+# overrides it at boot; the browser journeys point it at a local fake.
+config :overlander, :nominatim_url, "https://nominatim.openstreetmap.org/search"
+
 # How long each source may stay silent before its health tile turns stale.
 config :overlander, :health_stale_after_seconds, %{
   "hub" => 90,

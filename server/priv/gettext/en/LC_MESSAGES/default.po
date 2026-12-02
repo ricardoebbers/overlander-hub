@@ -193,6 +193,10 @@ msgstr ""
 msgid "Exact position"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stop_picker.ex:55
+msgid "Find a place or address"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex:227
 msgid "Finish the trip?"
 msgstr ""
@@ -276,6 +280,10 @@ msgstr ""
 msgid "Lodging"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stop_picker.ex:104
+msgid "Map: tap or click to place the stop, drag the marker to move it."
+msgstr ""
+
 #: lib/overlander_web/live/health_live.ex:149
 msgid "Motion sensor"
 msgstr ""
@@ -325,6 +333,10 @@ msgstr ""
 
 #: lib/overlander_web/live/people_live.ex:186
 msgid "No name"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:107
+msgid "No places found. Try other words or type the coordinates."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/index.ex:44
@@ -412,6 +424,23 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex:252
 #: lib/overlander_web/live/trip_live/show.ex:472
 msgid "Save"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:61
+msgid "Search"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:85
+msgid "Search by Nominatim, data © OpenStreetMap contributors."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:111
+msgid "Search is unavailable right now. Try again or type the coordinates."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:60
+#: lib/overlander_web/live/trip_live/stop_picker.ex:106
+msgid "Searching…"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex:18
@@ -548,6 +577,10 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex:455
 msgid "Type"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex:108
+msgid "Type at least 3 characters."
 msgstr ""
 
 #: lib/overlander_web/live/invite_live.ex:35

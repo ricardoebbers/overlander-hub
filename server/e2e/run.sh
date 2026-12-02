@@ -13,6 +13,8 @@ server_dir="$(dirname "$e2e_dir")"
 
 export MIX_ENV=dev LANG="${LANG:-C.UTF-8}" LC_ALL="${LC_ALL:-C.UTF-8}"
 export DB_NAME="${E2E_DB_NAME:-overlander_e2e}" PORT="${E2E_PORT:-4100}"
+# Address search goes to a fake Nominatim that the journeys start on this port.
+export NOMINATIM_URL="http://127.0.0.1:$((PORT + 1000))/search"
 if [[ "$DB_NAME" == "overlander_dev" ]]; then
   echo "refusing to run e2e against the dev database" >&2
   exit 1
@@ -42,6 +44,7 @@ else
     -e "SECRET_KEY_BASE=$(head -c 48 /dev/urandom | base64 | tr -d '\n')"
     -e "PUBLIC_URL=http://localhost:$PORT"
     -e "PORT=$PORT"
+    -e "NOMINATIM_URL=$NOMINATIM_URL"
   )
   # shortcut: host networking reaches localhost PostgreSQL on Linux only, revisit if the image must run e2e on macOS (#54)
   docker run --rm --network host "${run_env[@]}" "$image" /app/bin/migrate >/dev/null
