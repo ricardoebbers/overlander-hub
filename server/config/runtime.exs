@@ -87,7 +87,12 @@ if config_env() == :prod do
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     # For machines with several cores, consider starting multiple pools of `pool_size`
     # pool_count: 4,
-    socket_options: maybe_ipv6
+    socket_options: maybe_ipv6,
+    # Fly Managed Postgres: the Developer plan pauses after 15 min without
+    # connections and takes up to 25 s to wake; its proxy closes connections
+    # after 10 min, so the pool recycles them first, staggered.
+    connect_timeout: 30_000,
+    max_lifetime: 540_000..600_000
 
   # The secret key base is used to sign/encrypt cookies and other secrets.
   # A default value is used in config/dev.exs and config/test.exs but you
