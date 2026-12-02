@@ -46,6 +46,9 @@ defmodule OverlanderWeb.Layouts do
               <.link navigate={~p"/health"} class="btn btn-ghost btn-sm">{gettext("Health")}</.link>
             </li>
             <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
+              <.link navigate={~p"/alerts"} class="btn btn-ghost btn-sm">{gettext("Alerts")}</.link>
+            </li>
+            <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
               <.link navigate={~p"/trips"} class="btn btn-ghost btn-sm">{gettext("Trips")}</.link>
             </li>
             <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>

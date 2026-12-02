@@ -36,3 +36,6 @@ config :phoenix,
 
 # Trip state changes are driven by the tests themselves.
 config :overlander, :trip_autostart, false
+
+# Alert rules are evaluated by the tests themselves.
+config :overlander, :alert_evaluator, false

@@ -127,3 +127,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "use \"lat, lon\", e.g. -12.5, -45.25"
 msgstr ""
+
+#: lib/overlander/alerts/rule.ex:68
+#, elixir-autogen, elixir-format
+msgid "must be higher than the warning threshold"
+msgstr ""
+
+#: lib/overlander/alerts/rule.ex:67
+#, elixir-autogen, elixir-format
+msgid "must be lower than the warning threshold"
+msgstr ""
