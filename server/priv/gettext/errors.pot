@@ -149,7 +149,7 @@ msgstr ""
 msgid "overlaps the stay that starts on day %{day}"
 msgstr ""
 
-#: lib/overlander/trips/contact.ex:49
+#: lib/overlander/trips/contact.ex:50
 #, elixir-autogen, elixir-format
 msgid "use digits, spaces and + ( ) - . only"
 msgstr ""
