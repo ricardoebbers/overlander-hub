@@ -76,11 +76,17 @@ defmodule Overlander.Telemetry.IngestTokens do
 
   def revoke(%IngestToken{} = token), do: {:ok, token}
 
-  @doc "Revokes a token as `revoke/1` does, for the owner only."
+  @doc """
+  Revokes a token as `revoke/1` does, for the owner only. Reads the stored
+  row first, so a copy loaded before someone else revoked it keeps the first
+  revocation time.
+  """
   @spec revoke(Scope.t(), IngestToken.t()) ::
           {:ok, IngestToken.t()} | {:error, :forbidden | Ecto.Changeset.t()}
-  def revoke(%Scope{} = scope, %IngestToken{} = token) do
-    if Scope.owner?(scope), do: revoke(token), else: {:error, :forbidden}
+  def revoke(%Scope{} = scope, %IngestToken{id: id}) do
+    if Scope.owner?(scope),
+      do: IngestToken |> Repo.get!(id) |> revoke(),
+      else: {:error, :forbidden}
   end
 
   @doc """

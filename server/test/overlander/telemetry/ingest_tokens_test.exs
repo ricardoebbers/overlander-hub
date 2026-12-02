@@ -126,6 +126,17 @@ defmodule Overlander.Telemetry.IngestTokensTest do
 
       assert :error = IngestTokens.verify(raw)
     end
+
+    test "a copy loaded before another revoke keeps the first revocation time" do
+      {owner, _} = owner_fixture()
+      {:ok, _raw, loaded} = IngestTokens.create("Phone", "iphone")
+      {:ok, first} = IngestTokens.revoke(loaded)
+
+      assert {:ok, %IngestToken{revoked_at: at}} =
+               IngestTokens.revoke(Scope.for_user(owner), loaded)
+
+      assert at == first.revoked_at
+    end
   end
 
   describe "list/1" do
