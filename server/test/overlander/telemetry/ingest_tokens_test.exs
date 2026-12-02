@@ -1,6 +1,9 @@
 defmodule Overlander.Telemetry.IngestTokensTest do
   use Overlander.DataCase, async: true
 
+  import Overlander.AccountsFixtures
+
+  alias Overlander.Accounts.Scope
   alias Overlander.Telemetry.IngestToken
   alias Overlander.Telemetry.IngestTokens
 
@@ -109,13 +112,43 @@ defmodule Overlander.Telemetry.IngestTokensTest do
     end
   end
 
-  describe "list/0" do
-    test "lists every token, revoked ones included" do
+  describe "revoke/2" do
+    test "the owner revokes a token; a reader cannot" do
+      {owner, _} = owner_fixture()
+      {reader, _} = reader_fixture(owner)
+      {:ok, raw, token} = IngestTokens.create("Phone", "iphone")
+
+      assert {:error, :forbidden} = IngestTokens.revoke(Scope.for_user(reader), token)
+      assert {:ok, _} = IngestTokens.verify(raw)
+
+      assert {:ok, %IngestToken{revoked_at: %DateTime{}}} =
+               IngestTokens.revoke(Scope.for_user(owner), token)
+
+      assert :error = IngestTokens.verify(raw)
+    end
+
+    test "a copy loaded before another revoke keeps the first revocation time" do
+      {owner, _} = owner_fixture()
+      {:ok, _raw, loaded} = IngestTokens.create("Phone", "iphone")
+      {:ok, first} = IngestTokens.revoke(loaded)
+
+      assert {:ok, %IngestToken{revoked_at: at}} =
+               IngestTokens.revoke(Scope.for_user(owner), loaded)
+
+      assert at == first.revoked_at
+    end
+  end
+
+  describe "list/1" do
+    test "lists every token for the owner, revoked ones included, and none for a reader" do
+      {owner, _} = owner_fixture()
+      {reader, _} = reader_fixture(owner)
       {:ok, _raw, a} = IngestTokens.create("A", "iphone")
       {:ok, _raw, b} = IngestTokens.create("B", "ipad")
       {:ok, _} = IngestTokens.revoke(a)
 
-      assert [b.id, a.id] == Enum.map(IngestTokens.list(), & &1.id)
+      assert [b.id, a.id] == Enum.map(IngestTokens.list(Scope.for_user(owner)), & &1.id)
+      assert [] == IngestTokens.list(Scope.for_user(reader))
     end
   end
 end

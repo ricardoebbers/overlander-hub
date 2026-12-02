@@ -16,6 +16,7 @@ msgstr ""
 msgid "%d/%m"
 msgstr ""
 
+#: lib/overlander_web/live/health_live.ex:74
 #: lib/overlander_web/live/people_live.ex:189
 #, elixir-autogen, elixir-format
 msgid "%d/%m %H:%M"
@@ -78,7 +79,7 @@ msgstr ""
 msgid "Border"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:63
+#: lib/overlander_web/live/health_live.ex:147
 #, elixir-autogen, elixir-format
 msgid "Cabin camera"
 msgstr ""
@@ -96,12 +97,12 @@ msgstr ""
 msgid "Cancelled or no answer. Try again."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:64
+#: lib/overlander_web/live/health_live.ex:148
 #, elixir-autogen, elixir-format
 msgid "Car (OBD)"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:61
+#: lib/overlander_web/live/health_live.ex:145
 #, elixir-autogen, elixir-format
 msgid "Car hub"
 msgstr ""
@@ -259,7 +260,7 @@ msgid "Fuel"
 msgstr ""
 
 #: lib/overlander_web/components/layouts.ex:46
-#: lib/overlander_web/live/health_live.ex:20
+#: lib/overlander_web/live/health_live.ex:28
 #, elixir-autogen, elixir-format
 msgid "Health"
 msgstr ""
@@ -336,7 +337,7 @@ msgstr ""
 msgid "Lodging"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:65
+#: lib/overlander_web/live/health_live.ex:149
 #, elixir-autogen, elixir-format
 msgid "Motion sensor"
 msgstr ""
@@ -416,7 +417,7 @@ msgstr ""
 msgid "Open invites"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:62
+#: lib/overlander_web/live/health_live.ex:146
 #, elixir-autogen, elixir-format
 msgid "Outside cameras"
 msgstr ""
@@ -531,7 +532,7 @@ msgstr ""
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:33
+#: lib/overlander_web/live/health_live.ex:80
 #: lib/overlander_web/live/home_live.ex:20
 #, elixir-autogen, elixir-format
 msgid "Source health"
@@ -752,22 +753,22 @@ msgstr ""
 msgid "never used"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:72
+#: lib/overlander_web/live/health_live.ex:156
 #, elixir-autogen, elixir-format
 msgid "no data"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:81
+#: lib/overlander_web/live/health_live.ex:165
 #, elixir-autogen, elixir-format
 msgid "seen %{n} h ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:78
+#: lib/overlander_web/live/health_live.ex:162
 #, elixir-autogen, elixir-format
 msgid "seen %{n} min ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:75
+#: lib/overlander_web/live/health_live.ex:159
 #, elixir-autogen, elixir-format
 msgid "seen %{n} s ago"
 msgstr ""
@@ -844,17 +845,52 @@ msgstr ""
 msgid "Unknown language."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:68
+#: lib/overlander_web/live/health_live.ex:152
 #, elixir-autogen, elixir-format
 msgid "Phone"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:67
+#: lib/overlander_web/live/health_live.ex:151
 #, elixir-autogen, elixir-format
 msgid "Power station"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:66
+#: lib/overlander_web/live/health_live.ex:150
 #, elixir-autogen, elixir-format
 msgid "Starlink"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:106
+#, elixir-autogen, elixir-format
+msgid "Ingest tokens"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:136
+#, elixir-autogen, elixir-format
+msgid "Revoke"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:132
+#, elixir-autogen, elixir-format
+msgid "Revoke %{name}? Readings sent with it will be refused."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:119
+#, elixir-autogen, elixir-format
+msgid "created %{when} UTC"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:120
+#, elixir-autogen, elixir-format
+msgid "last used %{when} UTC"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:125
+#, elixir-autogen, elixir-format
+msgid "revoked %{when} UTC"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:121
+#, elixir-autogen, elixir-format
+msgid "not used yet"
 msgstr ""
