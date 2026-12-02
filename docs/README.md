@@ -12,3 +12,5 @@ Start here.
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Board, workflow, data rules |
 
 Coming next: architecture overview and the failure runbook (issue #34).
+
+<!-- throwaway line to test docs-only CI; this branch is never merged -->
