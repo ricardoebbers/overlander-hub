@@ -1,0 +1,43 @@
+# Contributing
+
+Thanks for helping. This is a small personal project, so the process is light.
+
+## Where work is tracked
+
+- **Board:** [Overlander project](https://github.com/users/ricardoebbers/projects/4). Columns follow the issue: new issues land in *Todo*, closed issues and merged PRs move to *Done*. Drag a card to *In Progress* when you pick it up.
+- **Issues** hold one feature or bug each. Milestones match the planned releases (v0.1 → v1.0).
+- Plan references such as `AD-01` or `TR-03` point to requirement ids in the private technical plan; the issue text carries what you need.
+
+## Workflow
+
+1. Pick an issue (or open one) and say you're on it.
+2. Branch from `main`: `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`.
+3. Open a PR with `Closes #<issue>` in the description. CI must be green.
+4. Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(server): …`, `fix(hub): …`).
+5. A decision that changes the architecture or a contract gets an ADR in `docs/adr/`.
+
+## Before your first commit
+
+```sh
+pipx install pre-commit      # or: uv tool install pre-commit
+pre-commit install
+```
+
+## No real trip data, ever
+
+The repository must never contain the real route, stops, dates, lodgings, bookings, contacts, names, plate, recordings or photos, in any form (code, tests, fixtures, issues, PRs, screenshots). Use made-up data: coordinates in open ocean, generic names.
+
+Guards in place: `data/` is git-ignored, gitleaks runs in pre-commit and CI, and `scripts/check-trip-words.sh` blocks words listed in `~/.config/overlander-hub/trip-words.txt` (kept outside the repo, one word per line).
+
+## Checks
+
+Each app has its own commands; CI runs the same ones.
+
+| App | Commands |
+| --- | --- |
+| `hub/` | `mix format --check-formatted && mix compile --warnings-as-errors && mix credo --strict && mix test` |
+| `server/` | same, with PostgreSQL running |
+
+## Docs
+
+Project documentation lives in [`docs/`](docs/) and in each app's README, so it is reviewed with the code it describes.
