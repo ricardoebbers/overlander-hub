@@ -1055,3 +1055,103 @@ msgstr "Seu código de confirmação: %{code}"
 #: lib/overlander_web/live/account_live.ex:336
 msgid "until"
 msgstr "até"
+
+#: lib/overlander_web/live/health_live.ex:232
+msgid "At the hotel"
+msgstr "No hotel"
+
+#: lib/overlander_web/live/health_live.ex:220
+msgid "Attention: late sources"
+msgstr "Atenção: fontes atrasadas"
+
+#: lib/overlander_web/live/health_live.ex:265
+msgid "Check its power and connection."
+msgstr "Confira a energia e a conexão."
+
+#: lib/overlander_web/live/health_live.ex:257
+msgid "Check that Starlink has power and a clear view of the sky."
+msgstr "Confira se a Starlink tem energia e céu aberto à vista."
+
+#: lib/overlander_web/live/health_live.ex:251
+msgid "Check that the OBD adapter is plugged in and the ignition is on."
+msgstr "Confira se o adaptador OBD está encaixado e a ignição ligada."
+
+#: lib/overlander_web/live/health_live.ex:263
+msgid "Check that the camera has power and is connected to the hub."
+msgstr "Confira se a câmera tem energia e está conectada ao centro."
+
+#: lib/overlander_web/live/health_live.ex:260
+msgid "Check that the power station is on and close to the hub."
+msgstr "Confira se a estação de energia está ligada e perto do centro."
+
+#: lib/overlander_web/live/health_live.ex:242
+msgid "Check the car hub first."
+msgstr "Confira primeiro o centro do carro."
+
+#: lib/overlander_web/live/health_live.ex:245
+msgid "Check the hub's power and the car's internet connection."
+msgstr "Confira a energia do centro e a internet do carro."
+
+#: lib/overlander_web/live/health_live.ex:254
+msgid "Check the motion sensor's cable to the hub."
+msgstr "Confira o cabo do sensor de aceleração até o centro."
+
+#: lib/overlander_web/live/health_live.ex:230
+msgid "Driving"
+msgstr "Rodando"
+
+#: lib/overlander_web/live/health_live.ex:219
+msgid "Everything that should report is reporting"
+msgstr "Tudo o que deveria enviar está enviando"
+
+#: lib/overlander_web/live/health_live.ex:225
+msgid "Late"
+msgstr "Atrasada"
+
+#: lib/overlander_web/live/health_live.ex:234
+msgid "Later than usual"
+msgstr "Mais atrasada que o normal"
+
+#: lib/overlander_web/live/health_live.ex:228
+msgid "Never seen"
+msgstr "Nunca vista"
+
+#: lib/overlander_web/live/health_live.ex:222
+msgid "No source is reporting"
+msgstr "Nenhuma fonte está enviando"
+
+#: lib/overlander_web/live/health_live.ex:224
+msgid "OK"
+msgstr "OK"
+
+#: lib/overlander_web/live/health_live.ex:238
+msgid "Off at the hotel"
+msgstr "Desligado no hotel"
+
+#: lib/overlander_web/live/health_live.ex:237
+msgid "Off while parked"
+msgstr "Desligado com o carro estacionado"
+
+#: lib/overlander_web/live/health_live.ex:248
+msgid "Open Overland on the phone and check that it is tracking and has signal."
+msgstr "Abra o Overland no celular e confira se está rastreando e tem sinal."
+
+#: lib/overlander_web/live/health_live.ex:221
+msgid "Problem: sources stopped sending"
+msgstr "Problema: fontes pararam de enviar"
+
+#: lib/overlander_web/live/health_live.ex:226
+msgid "Stopped"
+msgstr "Parada"
+
+#: lib/overlander_web/live/health_live.ex:235
+msgid "Stopped sending"
+msgstr "Parou de enviar"
+
+#: lib/overlander_web/live/health_live.ex:236
+msgid "The car hub is not sending"
+msgstr "O centro do carro não está enviando"
+
+#: lib/overlander_web/live/health_live.ex:114
+msgid "The car is"
+msgstr "O carro está"

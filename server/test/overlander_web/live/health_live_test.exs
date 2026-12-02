@@ -53,6 +53,59 @@ defmodule OverlanderWeb.HealthLiveTest do
     assert has_element?(view, "#tile-obd", "65 km/h")
   end
 
+  describe "status band" do
+    test "is grey with no data, and red with the reason and next step of a stopped source", %{
+      conn: conn
+    } do
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      assert has_element?(view, ~s(#health-band[data-level="grey"]), "Nenhuma fonte")
+
+      {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"ts" => ts_ago(600)}))
+
+      assert has_element?(view, ~s(#health-band[data-level="red"]), "Carro (OBD)")
+      assert has_element?(view, ~s(#tile-obd[data-level="red"]), "Parou de enviar")
+      assert has_element?(view, "#tile-obd", "adaptador OBD")
+      assert has_element?(view, ~s(#tile-hub[data-level="grey"]))
+      refute has_element?(view, "#tile-hub", "Confira")
+    end
+
+    test "a late phone is yellow and a fresh one green", %{conn: conn} do
+      {:ok, :inserted, _} =
+        Telemetry.ingest(
+          envelope(%{"source" => "iphone", "type" => "iphone.location", "ts" => ts_ago(400)})
+        )
+
+      {:ok, view, _html} = live(conn, ~p"/health")
+      assert has_element?(view, ~s(#health-band[data-level="yellow"]), "Celular")
+      assert has_element?(view, ~s(#tile-iphone[data-level="yellow"]), "Overland")
+
+      {:ok, :inserted, _} =
+        Telemetry.ingest(
+          envelope(%{"source" => "iphone", "type" => "iphone.location", "ts" => ts_ago(1)})
+        )
+
+      assert has_element?(view, ~s(#health-band[data-level="green"]))
+      assert has_element?(view, ~s(#tile-iphone[data-level="green"]))
+    end
+
+    test "the owner says the car is at the hotel and its sources turn grey", %{conn: conn} do
+      {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"ts" => ts_ago(600)}))
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      assert has_element?(view, ~s(#expected-driving[aria-pressed="true"]))
+      assert has_element?(view, ~s(#tile-obd[data-level="red"]))
+
+      view |> element("#expected-hotel") |> render_click()
+
+      assert has_element?(view, ~s(#expected-hotel[aria-pressed="true"]))
+      assert has_element?(view, ~s(#expected-driving[aria-pressed="false"]))
+      assert has_element?(view, ~s(#tile-obd[data-level="grey"]), "Desligado no hotel")
+      assert has_element?(view, ~s(#health-band[data-level="grey"]))
+      assert Overlander.Health.expected_state() == "hotel"
+    end
+  end
+
   describe "ingest tokens" do
     test "lists name, device, dates and state, never the secret or its hash", %{conn: conn} do
       {:ok, used_raw, used} = IngestTokens.create("Telefone teste", "iphone")
