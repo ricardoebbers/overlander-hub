@@ -18,6 +18,25 @@ Prefix every shell command with `export LANG=C.UTF-8 LC_ALL=C.UTF-8` (Elixir war
 
 End to end without hardware: Mosquitto + `cd server && mix phx.server` + `cd hub && mix run --no-halt` (fake sources) → `/saude` shows fresh tiles. Passkey UI: `node server/e2e/passkey_e2e.js "<invite url>" <out dir>` against a dev server.
 
+## The smallest complete change
+
+Adapted from [Ponytail](https://github.com/dietrichgebert/ponytail) (MIT, Dietrich Gebert).
+
+Read the task and every piece of code it touches first: callers, tests, fixtures, config, the contract. That list is the scope; features nobody asked for are not. Then take the first option that fully works:
+
+1. Does it need to exist at all? Leave out options and flexibility nobody asked for, and say in one line what you left out.
+2. Does the codebase already have it (a context function, component, helper, pattern)? Use it the way the surrounding code does.
+3. Does Elixir/OTP, Phoenix or the browser already do it? Use that.
+4. Does an installed dependency do it? Use it. Never add a dependency for a few lines.
+5. Only then write the minimum code that works, in the structure the codebase already has.
+
+- No wrappers, abstractions, config or "for later" code without a caller today.
+- Fixing a bug: find every caller of what you touch and fix the root cause once.
+- Moved or merged code keeps its validation and error handling.
+- Never trimmed for size: validation at trust boundaries (MQTT, HTTP, forms), handling that prevents data loss (the outbox, the dedupe), security, accessibility, and the calibration real hardware needs.
+- A known limit you accept on purpose gets a one-line comment `shortcut: <the limit>, <when to revisit>` and an issue on the board.
+- End every report with what you skipped or did not check, and any risk the owner should know.
+
 ## Definition of done
 
 1. The change answers one issue; the PR says `Closes #N`.
