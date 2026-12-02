@@ -130,6 +130,22 @@ defmodule Overlander.AlertsTest do
       assert [%Alert{severity: "warning"}] = alerts()
     end
 
+    test "a reading that is late but not a backlog still counts" do
+      # Past the health board's freshness limit for bluetti (90 s), within 30 min.
+      late = fn streaks, after_s ->
+        reading = %Reading{
+          source: "bluetti",
+          data: %{"soc_pct" => 15},
+          ts: DateTime.add(@t0, after_s)
+        }
+
+        Alerts.evaluate(reading, streaks, DateTime.add(@t0, after_s + 600))
+      end
+
+      %{} |> late.(0) |> late.(120)
+      assert [%Alert{severity: "warning"}] = alerts()
+    end
+
     test "disabled rules and stale readings raise nothing", %{scope: scope} do
       stale = %Reading{source: "bluetti", data: %{"soc_pct" => 5}, ts: @t0}
       later = DateTime.add(@t0, 3600)
@@ -170,6 +186,14 @@ defmodule Overlander.AlertsTest do
       soc(streaks, 5, 31 * 60)
       assert_receive {:alert, %Alert{id: ^id, severity: "critical", value: 5.0}}
       assert [%Alert{raised_at: @t0}] = alerts()
+    end
+
+    test "a repeat reports the current severity, even when it is better" do
+      streaks = soc(%{}, 5, 0)
+      assert_receive {:alert, %Alert{severity: "critical", id: id}}
+
+      soc(streaks, 15, 30 * 60)
+      assert_receive {:alert, %Alert{id: ^id, severity: "warning", value: 15.0}}
     end
 
     test "\"I'm fine\" keeps it quiet until it gets worse", %{scope: scope} do

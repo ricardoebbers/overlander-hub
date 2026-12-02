@@ -21,7 +21,6 @@ defmodule Overlander.Alerts do
 
   alias Overlander.Accounts.Scope
   alias Overlander.Alerts.{Alert, Rule}
-  alias Overlander.Health
   alias Overlander.Repo
   alias Overlander.Telemetry.Reading
   alias Overlander.Trips
@@ -29,6 +28,7 @@ defmodule Overlander.Alerts do
   @pubsub Overlander.PubSub
   @topic "alerts"
   @no_repeat_s 30 * 60
+  @backlog_s 30 * 60
   @rank %{"warning" => 1, "critical" => 2}
 
   @typedoc "Since when each rule's value has been past each threshold, by rule id."
@@ -108,13 +108,15 @@ defmodule Overlander.Alerts do
 
   @doc """
   Checks one reading against the rules of its source and raises what is due.
-  Takes and returns the streaks (see `t:streaks/0`). A stale reading (older
-  than its source's health limit, e.g. a backlog sent after a dead zone)
-  changes nothing, so old trouble is not raised as new.
+  Takes and returns the streaks (see `t:streaks/0`). A reading more than 30
+  minutes old when it arrives (a backlog sent after a dead zone) changes
+  nothing, so old trouble is not raised as new. The health board's
+  freshness limits are far shorter (10 s for OBD) and would drop readings
+  that are merely late.
   """
   @spec evaluate(Reading.t(), streaks(), DateTime.t()) :: streaks()
   def evaluate(%Reading{} = reading, streaks, now \\ DateTime.utc_now()) do
-    if DateTime.diff(now, reading.ts) > Health.stale_after(reading.source) do
+    if DateTime.diff(now, reading.ts) > @backlog_s do
       streaks
     else
       rules = Repo.all(from r in Rule, where: r.source == ^reading.source)
@@ -181,8 +183,9 @@ defmodule Overlander.Alerts do
       open.acknowledged_at || recent?(open, at) ->
         :quiet
 
+      # The repeat says how bad it is now, which may be better than before.
       true ->
-        raise_again(open, value: value, last_raised_at: at)
+        raise_again(open, severity: severity, value: value, last_raised_at: at)
     end
   end
 
