@@ -1,0 +1,29 @@
+{
+  "schema_version": "0.2.0",
+  "trip": {
+    "name": "Viagem teste",
+    "departure_date": "2026-05-10",
+    "departure_time": "07:30:00",
+    "time_zone": "Etc/UTC",
+    "state": "planned",
+    "started_at": null,
+    "finished_at": null,
+    "days": [
+      {
+        "index": 1,
+        "title": "Primeiro dia",
+        "notes": "Sair cedo.",
+        "legs": [
+          {
+            "name": "Trecho 1",
+            "stops": [
+              { "name": "Ponto A", "kind": "start", "location": { "lat": -30.5, "lon": -20.25 } },
+              { "name": "Ponto B", "kind": "fuel", "location": { "lat": -31, "lon": -21 }, "notes": "Posto teste" }
+            ]
+          }
+        ]
+      },
+      { "index": 2, "legs": [] }
+    ]
+  }
+}

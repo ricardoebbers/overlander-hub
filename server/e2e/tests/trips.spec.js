@@ -1,4 +1,6 @@
-// Trip editor: days, legs, stops, ordering by drag (desktop) and by arrows (phone).
+// Trip editor: days, legs, stops, ordering by drag (desktop) and by arrows (phone);
+// export to a JSON file and import it back.
+const fs = require('fs');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot } = require('../support/shots');
@@ -70,6 +72,48 @@ test('builds a trip and reorders by drag and drop @desktop-only', async ({ page 
   expect(await dayOrder(page)).toEqual(['Dia 1 · dom 10/05 · C', 'Dia 2 · seg 11/05 · A', 'Dia 3 · ter 12/05 · B']);
   await shot(page, testInfo, 'trip-reordered');
   await flip.step('stop-dragged');
+});
+
+test('exports a trip and imports it back; a wrong file changes nothing @desktop-only', async ({ page }, testInfo) => {
+  const flip = flipbook(page, testInfo, 'export-and-import-trip');
+  await newTrip(page, 'Viagem exportada');
+  await addTitledDays(page, ['A', 'B']);
+  const original = page.url();
+  await flip.step('trip-to-export');
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#export-trip')]);
+  const file = testInfo.outputPath('viagem.json');
+  await download.saveAs(file);
+  const exported = JSON.parse(fs.readFileSync(file, 'utf8'));
+  expect(exported.schema_version).toBe('0.2.0');
+  expect(exported.trip.days.map((d) => d.title)).toEqual(['A', 'B']);
+
+  await page.goto('/trips');
+  await liveReady(page);
+  await page.setInputFiles('#import-trip-form input[type="file"]', file);
+  await expect(page.locator('#import-trip-button')).toBeEnabled();
+  await flip.step('file-chosen');
+  await page.click('#import-trip-button');
+  await expect(page).toHaveURL(/\/trips\/\d+$/);
+  expect(page.url()).not.toBe(original);
+  await liveReady(page);
+  await expect(page.locator('#flash-info')).toContainText('Viagem importada.');
+  expect(await dayOrder(page)).toEqual(['Dia 1 · dom 10/05 · A', 'Dia 2 · seg 11/05 · B']);
+  await shot(page, testInfo, 'trip-imported');
+  await flip.step('trip-imported');
+
+  const bad = testInfo.outputPath('ruim.json');
+  fs.writeFileSync(bad, JSON.stringify({ schema_version: '0.2.0', trip: { name: 'Sem fuso', state: 'planned', days: [] } }));
+  await page.goto('/trips');
+  await liveReady(page);
+  const trips = await page.locator('#trips > li').count();
+  await page.setInputFiles('#import-trip-form input[type="file"]', bad);
+  await page.click('#import-trip-button');
+  await expect(page.locator('#import-problems')).toContainText('Nada foi alterado.');
+  await expect(page.locator('#import-problems')).toContainText("property 'time_zone' is required");
+  await expect(page.locator('#trips > li')).toHaveCount(trips);
+  await shot(page, testInfo, 'import-refused');
+  await flip.step('import-refused');
 });
 
 test('fits the phone and reorders with the arrows @phone-only', async ({ page }, testInfo) => {

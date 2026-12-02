@@ -14,7 +14,7 @@ Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notification
 - Ingest tokens (SG-04): `/health` lists every token (name, device, created, last used, revoked; never the token or its hash) and the owner revokes one there; revoking refuses the device's next request and closes its open hub socket.
 - Languages: Brazilian Portuguese (default), Spanish and English through Gettext (`priv/gettext`, English msgids). The UI follows the person's choice on `/account`, else the browser's `Accept-Language`. A test fails if a pt_BR or es entry is missing, fuzzy, or has different placeholders.
 - Daily database backup (production): `pg_dump`, encrypted with `openssl cms` for the owner's certificate, uploaded to a Tigris bucket; restore steps in `../infra/README.md` ([ADR 0005](../docs/adr/0005-database-backup-to-tigris.md)). The test restores a dump made by this code into a fresh database, so it needs `pg_dump`, `pg_restore`, `createdb`, `dropdb` (of the local PostgreSQL server's major version) and `openssl` on the PATH.
-- Trip admin (`/trips`, owner only): trips with a departure date, time and IANA time zone; days numbered from the departure, so moving it moves every date (AD-10); legs per day and stops per leg, placed by tapping a map (OpenStreetMap tiles), by address search (Nominatim, one request per second at most, cached) or by typing "lat, lon"; reorder with ↑/↓ or drag and drop; "Iniciar viagem" / "Encerrar viagem", and a ticker that starts a planned trip at its departure (AD-11).
+- Trip admin (`/trips`, owner only): trips with a departure date, time and IANA time zone; days numbered from the departure, so moving it moves every date (AD-10); legs per day and stops per leg, placed by tapping a map (OpenStreetMap tiles), by address search (Nominatim, one request per second at most, cached) or by typing "lat, lon"; reorder with ↑/↓ or drag and drop; "Iniciar viagem" / "Encerrar viagem", and a ticker that starts a planned trip at its departure (AD-11). Each trip downloads as JSON in `../contracts/trip.schema.json`, and the trip list imports such a file as a new trip, all or nothing (AD-07; see `contracts/README.md`).
 - Alerts (`/alerts`, owner only; AL-01..AL-04): rules stored in the database, shipped by a migration; the owner tunes each rule's warning and critical thresholds, minimum duration and on/off. Each new reading is checked against its source's rules: a value must stay bad for the rule's duration, a rule keeps at most one open alert, raised again at most every 30 min unless it gets worse (warning → critical). "Estou bem" keeps it open and quiet until it gets worse; "Resolvido" closes it. Rules apply on the road, parked or always: on the road on a day of the trip in progress that has legs, parked otherwise (driving hours within a day are #74). Notifications are #25.
 - Accounts (US-01..US-03, SG-01): no passwords. A person joins through a single-use invite link (72 h) and creates a passkey; after that the passkey signs them in. The owner invites with a template (Esposa, Amigo, Personalizado), edits access profiles, suspends or removes people (their sessions end and open screens disconnect at once), and can issue a link that adds a passkey on a new device.
 
@@ -75,6 +75,7 @@ mix compile --warnings-as-errors
 | Module | Role |
 | --- | --- |
 | `Overlander.Contracts.Message` | Validates envelopes against the shared JSON Schema |
+| `Overlander.Contracts.Trip` | Validates trip exports against `trip.schema.json` |
 | `Overlander.Telemetry` | Ingest, dedupe, latest reading per source, PubSub broadcast |
 | `OverlanderWeb.HubSocket`, `ReadingsChannel` | The hub's uplink: ingest token at connect, one reply per stored reading |
 | `Overlander.Health` | Fresh / stale / never per source |
@@ -85,11 +86,12 @@ mix compile --warnings-as-errors
 | `OverlanderWeb.HealthLive` | Health board; reloads at most once a second while readings arrive; list and revoke ingest tokens |
 | `OverlanderWeb.AlertsLive` | Open alerts and rule tuning |
 | `Overlander.Telemetry.Overland`, `IngestTokens` | Phone feed and its tokens |
-| `Overlander.Trips` | Trips, days, legs, stops, ordering, state, road or parked from the day plan |
+| `Overlander.Trips` | Trips, days, legs, stops, ordering, state, road or parked from the day plan, export and import |
 | `Overlander.Trips.Autostart` | Starts planned trips at their departure, once a minute |
 | `Overlander.Trips.PlaceSearch` | Address search through Nominatim: rate limit, cache, User-Agent, checks on query and reply |
-| `TripLive.Index`, `TripLive.Show` | Trip list and editor |
+| `TripLive.Index`, `TripLive.Show` | Trip list with import, and editor |
 | `TripLive.StopPicker`, `assets/js/stop_map_hook.js` | Search and map above a stop form; the map writes "lat, lon" into the form (Leaflet 1.9.4 from npm, vendored in `assets/vendor/leaflet/`) |
+| `OverlanderWeb.TripExportController` | `GET /trips/:id/export`, the trip as a JSON download |
 | `Overlander.Accounts` | People, invites, passkeys, sessions |
 | `OverlanderWeb.Locale` | Picks the UI language (plug and LiveView hook) |
 | `Overlander.Accounts.WebAuthn` | Passkey ceremonies on top of Wax |

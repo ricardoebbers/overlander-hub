@@ -29,6 +29,10 @@ msgstr "%d/%m/%Y"
 msgid "30 min behind"
 msgstr "Con 30 min de retraso"
 
+#: lib/overlander_web/live/trip_live/index.ex:113
+msgid "A JSON file exported from a trip page becomes a new trip. If anything in the file is wrong, nothing is imported."
+msgstr "Un archivo JSON exportado desde la página de un viaje se convierte en un viaje nuevo. Si algo del archivo está mal, no se importa nada."
+
 #: lib/overlander_web/live/people_live.ex:250
 msgid "Access profile of %{name}"
 msgstr "Perfil de acceso de %{name}"
@@ -105,6 +109,14 @@ msgstr "Chat"
 #: lib/overlander_web/live/passkey_messages.ex:16
 msgid "Check the name and try again."
 msgstr "Revisa el nombre e inténtalo de nuevo."
+
+#: lib/overlander_web/live/trip_live/index.ex:73
+msgid "Choose a .json file."
+msgstr "Elige un archivo .json."
+
+#: lib/overlander_web/live/trip_live/index.ex:74
+msgid "Choose one file."
+msgstr "Elige un solo archivo."
 
 #: lib/overlander_web/live/people_live.ex:124
 msgid "City only"
@@ -193,6 +205,10 @@ msgstr "Editar viaje"
 msgid "Exact position"
 msgstr "Posición exacta"
 
+#: lib/overlander_web/live/trip_live/show.ex:215
+msgid "Export (JSON)"
+msgstr "Exportar (JSON)"
+
 #: lib/overlander_web/live/trip_live/stop_picker.ex:55
 msgid "Find a place or address"
 msgstr "Buscar un lugar o dirección"
@@ -229,6 +245,14 @@ msgstr "Hola, %{name}"
 #: lib/overlander_web/live/home_live.ex:8
 msgid "Home"
 msgstr "Inicio"
+
+#: lib/overlander_web/live/trip_live/index.ex:137
+msgid "Import"
+msgstr "Importar"
+
+#: lib/overlander_web/live/trip_live/index.ex:111
+msgid "Import a trip"
+msgstr "Importar un viaje"
 
 #: lib/overlander_web/live/trip_live/labels.ex:9
 msgid "In progress"
@@ -522,6 +546,18 @@ msgstr "La dirección del panel no coincide. Usa el enlace original."
 msgid "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
 msgstr "La fecha puede quedar en blanco hasta decidirla. La zona horaria usa el formato IANA (p. ej., America/Sao_Paulo)."
 
+#: lib/overlander_web/live/trip_live/index.ex:72
+msgid "The file is larger than 2 MB."
+msgstr "El archivo supera los 2 MB."
+
+#: lib/overlander_web/live/trip_live/index.ex:63
+msgid "The file is not valid JSON."
+msgstr "El archivo no es un JSON válido."
+
+#: lib/overlander_web/live/trip_live/index.ex:146
+msgid "The file was not imported. Nothing was changed."
+msgstr "El archivo no se importó. No se cambió nada."
+
 #: lib/overlander_web/controllers/session_controller.ex:14
 msgid "The sign-in link expired. Try again."
 msgstr "El enlace de acceso expiró. Inténtalo de nuevo."
@@ -562,6 +598,14 @@ msgstr "Esta passkey no pertenece a este panel."
 #: lib/overlander_web/live/trip_live/show.ex:246
 msgid "Time zone at the origin"
 msgstr "Zona horaria del origen"
+
+#: lib/overlander_web/live/trip_live/index.ex:126
+msgid "Trip file (JSON)"
+msgstr "Archivo del viaje (JSON)"
+
+#: lib/overlander_web/live/trip_live/index.ex:34
+msgid "Trip imported."
+msgstr "Viaje importado."
 
 #: lib/overlander_web/live/trip_live/show.ex:25
 msgid "Trip not found."

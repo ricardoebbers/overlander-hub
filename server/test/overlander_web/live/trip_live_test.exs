@@ -181,4 +181,70 @@ defmodule OverlanderWeb.TripLiveTest do
     view |> element("#show-add-leg-#{day.id}") |> render_click()
     assert has_element?(view, ~s(#day-#{day.id}[draggable="false"]))
   end
+
+  describe "export and import (AD-07)" do
+    defp upload_trip(view, content) do
+      view
+      |> file_input("#import-trip-form", :trip_file, [
+        %{name: "viagem.json", content: content, type: "application/json"}
+      ])
+      |> render_upload("viagem.json")
+
+      view |> form("#import-trip-form") |> render_submit()
+    end
+
+    test "downloads the trip and imports it back as a new trip", %{conn: conn, scope: scope} do
+      trip = trip_fixture(scope, %{name: "Viagem exportada"})
+      {:ok, day} = Trips.add_day(scope, trip, %{title: "A"})
+      {:ok, _} = Trips.add_leg(scope, day, %{name: "Trecho"})
+
+      {:ok, show, _} = live(conn, ~p"/trips/#{trip.id}")
+      assert has_element?(show, ~s(#export-trip[href="/trips/#{trip.id}/export"]))
+
+      download = get(conn, ~p"/trips/#{trip.id}/export")
+      assert response_content_type(download, :json)
+
+      assert [disposition] = get_resp_header(download, "content-disposition")
+      assert disposition =~ ~r/^attachment; .*filename\*=utf-8''Viagem%20exportada\.json$/
+
+      {:ok, view, _} = live(conn, ~p"/trips")
+      upload_trip(view, download.resp_body)
+
+      {path, flash} = assert_redirect(view)
+      assert flash["info"] == "Viagem importada."
+
+      assert ["Viagem exportada", "Viagem exportada"] =
+               Enum.map(Trips.list_trips(scope), & &1.name)
+
+      {:ok, imported, _} = live(conn, path)
+      assert has_element?(imported, "#days h2", "A")
+    end
+
+    test "a wrong file is refused with its problems and nothing changes", %{
+      conn: conn,
+      scope: scope
+    } do
+      {:ok, view, _} = live(conn, ~p"/trips")
+
+      upload_trip(
+        view,
+        ~s({"schema_version": "0.2.0", "trip": {"name": "X", "state": "planned", "days": []}})
+      )
+
+      assert has_element?(view, "#import-problems", "#/trip: property 'time_zone' is required")
+
+      upload_trip(view, "not json")
+      assert has_element?(view, "#import-problems", "O arquivo não é um JSON válido.")
+      assert Trips.list_trips(scope) == []
+    end
+
+    test "export is for the owner only", %{conn: conn, owner: owner, scope: scope} do
+      trip = trip_fixture(scope)
+      assert get(conn, "/trips/999999/export").status == 404
+
+      {reader, _} = reader_fixture(owner)
+      assert get(log_in(recycle(conn), reader), ~p"/trips/#{trip.id}/export").status == 403
+      assert get(build_conn(), ~p"/trips/#{trip.id}/export").status == 403
+    end
+  end
 end

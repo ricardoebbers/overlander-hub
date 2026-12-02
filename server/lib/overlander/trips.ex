@@ -1,7 +1,7 @@
 defmodule Overlander.Trips do
   @moduledoc """
-  Trip admin (AD-01, AD-02, AD-03, AD-10, AD-11): trips, their days, the legs
-  of each day and the stops of each leg. Only the owner reads or changes them
+  Trip admin (AD-01, AD-02, AD-03, AD-07, AD-10, AD-11): trips, their days, the
+  legs of each day and the stops of each leg, and the whole trip as a JSON file. Only the owner reads or changes them
   here; readers will get their own filtered view.
 
   Days, legs and stops keep a 1-based `position` among their siblings. Adding
@@ -13,6 +13,7 @@ defmodule Overlander.Trips do
 
   alias Ecto.Multi
   alias Overlander.Accounts.Scope
+  alias Overlander.Contracts.Trip, as: TripContract
   alias Overlander.Repo
   alias Overlander.Trips.{Day, Leg, Stop, Trip}
 
@@ -240,6 +241,156 @@ defmodule Overlander.Trips do
           join: d in assoc(l, :day),
           where: s.id == ^id and d.trip_id == ^trip_id
       )
+
+  # ── Export and import (AD-07) ──────────────────────────────────────────
+
+  @doc """
+  The whole trip in the `contracts/trip.schema.json` format, ready to encode.
+  Takes a trip from `get_trip/2`, which already checked the owner.
+  """
+  @spec export_trip(Trip.t()) :: map()
+  def export_trip(%Trip{} = trip) do
+    %{
+      "schema_version" => TripContract.version(),
+      "trip" => %{
+        "name" => trip.name,
+        "departure_date" => trip.departure_date && Date.to_iso8601(trip.departure_date),
+        "departure_time" => trip.departure_time && Time.to_iso8601(trip.departure_time),
+        "time_zone" => trip.time_zone,
+        "state" => trip.state,
+        "started_at" => trip.started_at && DateTime.to_iso8601(trip.started_at),
+        "finished_at" => trip.finished_at && DateTime.to_iso8601(trip.finished_at),
+        "days" =>
+          for day <- trip.days do
+            compact(%{
+              "index" => day.position,
+              "title" => day.title,
+              "notes" => day.notes,
+              "legs" =>
+                for leg <- day.legs do
+                  compact(%{
+                    "name" => leg.name,
+                    "notes" => leg.notes,
+                    "stops" =>
+                      for stop <- leg.stops do
+                        compact(%{
+                          "name" => stop.name,
+                          "kind" => stop.kind,
+                          "location" => %{"lat" => stop.lat, "lon" => stop.lon},
+                          "notes" => stop.notes
+                        })
+                      end
+                  })
+                end
+            })
+          end
+      }
+    }
+  end
+
+  # Sections the schema plans but no screen stores yet (#9, #24, #29). Importing
+  # them would drop them without a word, so a file that fills them is refused.
+  @not_stored_yet ~w(documents requirements checklist_templates contacts alert_params)
+
+  @doc """
+  Creates a new trip from a decoded export, all or nothing. Returns the trip,
+  or the problems found ("<JSON path>: <message>") with nothing stored.
+  """
+  @spec import_trip(Scope.t(), term()) ::
+          {:ok, Trip.t()} | {:error, :forbidden} | {:error, [String.t()]}
+  def import_trip(%Scope{} = scope, export) do
+    with :ok <- require_owner(scope),
+         {:ok, %{"trip" => data}} <- TripContract.validate(export),
+         :ok <- check_stored(data),
+         :ok <- check_day_numbers(data["days"]) do
+      case data |> trip_changeset() |> Repo.insert() do
+        {:ok, trip} -> {:ok, get_trip(scope, trip.id)}
+        {:error, changeset} -> {:error, changeset_problems(changeset)}
+      end
+    end
+  end
+
+  defp check_stored(data) do
+    top = for key <- @not_stored_yet, data[key] not in [nil, [], %{}], do: "#/trip/#{key}"
+
+    days =
+      for {day, i} <- Enum.with_index(data["days"]),
+          key <- ~w(lodging is_border_day),
+          day[key] not in [nil, false],
+          do: "#/trip/days/#{i}/#{key}"
+
+    case top ++ days do
+      [] -> :ok
+      paths -> {:error, Enum.map(paths, &"#{&1}: this server does not store it yet")}
+    end
+  end
+
+  defp check_day_numbers(days) do
+    misnumbered =
+      for {%{"index" => index}, i} <- Enum.with_index(days), index != i + 1 do
+        "#/trip/days/#{i}/index: expected #{i + 1}, days are numbered 1, 2, 3... in order"
+      end
+
+    if misnumbered == [], do: :ok, else: {:error, misnumbered}
+  end
+
+  # One nested changeset, so Repo.insert/1 stores the whole tree in one
+  # transaction and any invalid field leaves nothing behind.
+  defp trip_changeset(data) do
+    %Trip{}
+    |> Trip.changeset(Map.take(data, ~w(name departure_date departure_time time_zone)))
+    |> Ecto.Changeset.cast(data, [:state, :started_at, :finished_at])
+    |> Ecto.Changeset.put_assoc(:days, positioned(data["days"], &day_changeset/1))
+  end
+
+  defp day_changeset(day) do
+    %Day{}
+    |> Day.changeset(day)
+    |> Ecto.Changeset.put_assoc(:legs, positioned(day["legs"], &leg_changeset/1))
+  end
+
+  defp leg_changeset(leg) do
+    %Leg{}
+    |> Leg.changeset(leg)
+    |> Ecto.Changeset.put_assoc(:stops, positioned(leg["stops"], &stop_changeset/1))
+  end
+
+  # JSON numbers may arrive as integers; the schema already checked the range.
+  defp stop_changeset(%{"location" => %{"lat" => lat, "lon" => lon}} = stop),
+    do: Stop.changeset(%Stop{lat: lat / 1, lon: lon / 1}, stop)
+
+  defp positioned(items, to_changeset) do
+    items
+    |> Enum.with_index(1)
+    |> Enum.map(fn {item, position} ->
+      item |> to_changeset.() |> Ecto.Changeset.put_change(:position, position)
+    end)
+  end
+
+  defp changeset_problems(changeset) do
+    changeset
+    |> Ecto.Changeset.traverse_errors(fn {message, opts} ->
+      Enum.reduce(opts, message, fn {key, value}, acc ->
+        String.replace(acc, "%{#{key}}", to_string(value))
+      end)
+    end)
+    |> flatten_errors("#/trip")
+  end
+
+  defp flatten_errors(errors, path) when is_map(errors) do
+    Enum.flat_map(errors, fn {key, value} -> flatten_errors(value, "#{path}/#{key}") end)
+  end
+
+  defp flatten_errors([message | _] = messages, path) when is_binary(message),
+    do: Enum.map(messages, &"#{path}: #{&1}")
+
+  defp flatten_errors(children, path) when is_list(children) do
+    children
+    |> Enum.with_index()
+    |> Enum.flat_map(fn {child, i} -> flatten_errors(child, "#{path}/#{i}") end)
+  end
+
+  defp compact(map), do: map |> Enum.reject(fn {_key, value} -> is_nil(value) end) |> Map.new()
 
   # ── Helpers ────────────────────────────────────────────────────────────
 
