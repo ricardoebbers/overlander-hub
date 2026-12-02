@@ -87,7 +87,10 @@ jobs:
       MIX_ENV: test
     services:
       postgres:
-        image: postgres:16
+        # The runner's client tools are PostgreSQL 18 (ubuntu-latest is 26.04);
+        # the backup test restores with pg_restore, which needs a server of the
+        # same major version.
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
@@ -169,6 +172,8 @@ jobs:
             -e PORT=4000
           )
           docker run --rm --network host "${run_env[@]}" overlander-server:ci /app/bin/migrate
+          # The daily backup's tools (Overlander.Backup) are in the image.
+          docker run --rm overlander-server:ci sh -c 'pg_dump --version && openssl version'
           docker run -d --name server --network host "${run_env[@]}" overlander-server:ci
           for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4000/sign-in && break; sleep 1; done
           # As Fly sees it (localhost is never redirected): its health check on

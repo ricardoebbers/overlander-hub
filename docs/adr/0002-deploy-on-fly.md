@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 ## Status
 
-Accepted; deploys on every green push to `main` since #69 (see Decision). The secrets part is superseded by [ADR 0003](0003-secrets-in-a-password-manager.md), and the Mosquitto app and Tailscale for telemetry by [ADR 0004](0004-hub-uplink-over-websocket.md) (the hub sends readings to the Phoenix app over a WebSocket). Facts about Fly.io were checked against its docs on 2026-12-02 (see below); only video on Fly is still open (#47).
+Accepted; deploys on every green push to `main` since #69 (see Decision). The secrets part is superseded by [ADR 0003](0003-secrets-in-a-password-manager.md), and the Mosquitto app and Tailscale for telemetry by [ADR 0004](0004-hub-uplink-over-websocket.md) (the hub sends readings to the Phoenix app over a WebSocket). Object storage for backups is Tigris through Fly, [ADR 0005](0005-database-backup-to-tigris.md). Facts about Fly.io were checked against its docs on 2026-12-02 (see below); only video on Fly is still open (#47).
 
 ## Context
 
@@ -28,8 +28,8 @@ Run the server components as Fly.io apps in the São Paulo region (`gru`):
 - The Pi and the MacBook reach the private network through Tailscale running in the Mosquitto app (`gru` has no Fly WireGuard gateway).
 - Configuration lives in the repo as one `fly.toml` per app under `infra/fly/`; secrets are Fly secrets, with the source of truth in the owner's password manager ([ADR 0003](0003-secrets-in-a-password-manager.md), which replaced the planned SOPS + age files).
 - Every push to `main` that touches the server and whose CI jobs pass is deployed by the `deploy` job in `.github/workflows/ci.yml`, with a deploy token scoped to the app that only `main` can use (#69). This replaces "deploys only when the owner presses Deploy" (#50), changed by the owner on 2026-12-02 once the app was live. The Fly dashboard's "Deploy on push" stays off: Fly does not document whether it waits for CI. Its Deploy button is still a manual way in. Rollback is redeploying the previous release.
-- OpenTofu keeps only what Fly does not manage: DNS and object storage. Ansible keeps the Pi and the MacBook (#19).
-- Database backups to object storage stay in scope (#30) regardless of what Fly snapshots offer.
+- OpenTofu keeps only what Fly does not manage: DNS and object storage (since ADR 0005 object storage is Tigris, created by `fly storage create`, so only DNS). Ansible keeps the Pi and the MacBook (#19).
+- Database backups to object storage stay in scope (#30) regardless of what Fly snapshots offer (done by ADR 0005).
 
 ## Verified against Fly.io's docs (2026-12-02)
 
