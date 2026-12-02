@@ -12,7 +12,7 @@ Thanks for helping. This is a small personal project, so the process is light.
 
 1. Pick an issue (or open one) and say you're on it.
 2. Branch from `main`: `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`.
-3. Open a PR with `Closes #<issue>` in the description. CI must be green.
+3. Open a PR with `Closes #<issue>` in the description and fill in the template's **Validação** section: screenshots/GIFs for UI changes (the e2e job comments them on the PR), contract tests for backend-only changes. CI must be green.
 4. Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(server): …`, `fix(hub): …`).
 5. A decision that changes the architecture or a contract gets an ADR in `docs/adr/`.
 

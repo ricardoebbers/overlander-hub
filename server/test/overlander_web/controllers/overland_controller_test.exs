@@ -10,7 +10,7 @@ defmodule OverlanderWeb.OverlandControllerTest do
   alias Overlander.Telemetry.Overland
   alias Overlander.Telemetry.Reading
 
-  @fixture Path.expand("../../support/fixtures/overland_batch.json", __DIR__)
+  @fixture Path.expand("../../../../contracts/examples/overland/batch.json", __DIR__)
 
   setup do
     {:ok, raw, token} = IngestTokens.create("Test phone", "test-phone")

@@ -1,0 +1,78 @@
+name: e2e
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write        # publish screenshots/GIFs to the pr-media branch
+  pull-requests: write   # comment them on the PR
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28.5"
+          elixir-version: "1.20.5"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            server/deps
+            server/_build
+          key: e2e-${{ runner.os }}-${{ hashFiles('server/mix.lock') }}
+      - name: Server dependencies
+        working-directory: server
+        run: |
+          mix deps.get
+          mix compile
+          mix assets.setup
+      - name: Playwright
+        working-directory: server/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Run journeys
+        run: server/e2e/run.sh
+      - name: GIFs from videos
+        if: always()
+        run: server/e2e/media.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-${{ github.run_id }}
+          path: |
+            server/e2e/playwright-report
+            server/e2e/test-results
+            server/e2e/artifacts
+            server/e2e/server.log
+          retention-days: 30
+      - name: Publish to the PR
+        # Fork PRs get a read-only token: they keep the artifact only.
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOB_STATUS: ${{ job.status }}
+        run: .github/scripts/publish-pr-media.sh

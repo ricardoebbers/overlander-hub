@@ -1,0 +1,45 @@
+// Invite → passkey → sign out → sign in again, as a reader the owner invited.
+const { test, expect } = require('@playwright/test');
+const { addVirtualAuthenticator, liveReady } = require('../support/passkey');
+const { shot } = require('../support/shots');
+
+test('a reader joins by invite and signs in again with the passkey', async ({ page, browser }, testInfo) => {
+  page.on('dialog', (d) => d.accept());
+
+  await page.goto('/pessoas');
+  await liveReady(page);
+  await page.selectOption('#invite-form select[name="invite[template]"]', 'amigo');
+  await page.fill('#invite-form input[name="invite[name_hint]"]', 'Pessoa Amiga');
+  await page.click('#invite-form button');
+  const link = (await page.textContent('#new-link code')).trim();
+  await shot(page, testInfo, 'pessoas-convite');
+
+  // The reader opens the link on their own device: no owner session there.
+  const { baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor } = testInfo.project.use;
+  const readerContext = await browser.newContext({
+    baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor,
+    recordVideo: { dir: testInfo.outputPath('reader-video'), size: viewport },
+  });
+  const reader = await readerContext.newPage();
+  await addVirtualAuthenticator(readerContext, reader);
+  await reader.goto(link);
+  await liveReady(reader);
+  await expect(reader.locator('input[name="person[name]"]')).toHaveValue('Pessoa Amiga');
+  await shot(reader, testInfo, 'convite');
+  await reader.click('#invite-button');
+  await expect(reader.getByText('Olá, Pessoa Amiga')).toBeVisible();
+
+  // Readers stay out of owner pages.
+  await reader.goto('/viagens');
+  await expect(reader).toHaveURL(/\/$/);
+
+  await reader.goto('/conta');
+  await reader.getByText('Sair').click();
+  await expect(reader).toHaveURL(/\/entrar$/);
+  await liveReady(reader);
+  await shot(reader, testInfo, 'entrar');
+  await reader.click('#login-button');
+  await expect(reader.getByText('Olá, Pessoa Amiga')).toBeVisible();
+
+  await readerContext.close();
+});
