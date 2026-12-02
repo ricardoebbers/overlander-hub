@@ -13,6 +13,7 @@ Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notification
 - Phone feed: `POST /api/overland` takes Overland batches with a revocable ingest token (Bearer header or `?token=`). See `contracts/README.md`.
 - Ingest tokens (SG-04): `/health` lists every token (name, device, created, last used, revoked; never the token or its hash) and the owner revokes one there; revoking refuses the device's next request and closes its open hub socket.
 - Languages: Brazilian Portuguese (default), Spanish and English through Gettext (`priv/gettext`, English msgids). The UI follows the person's choice on `/account`, else the browser's `Accept-Language`. A test fails if a pt_BR or es entry is missing, fuzzy, or has different placeholders.
+- Daily database backup (production): `pg_dump`, encrypted with `openssl cms` for the owner's certificate, uploaded to a Tigris bucket; restore steps in `../infra/README.md` ([ADR 0005](../docs/adr/0005-database-backup-to-tigris.md)). The test restores a dump made by this code into a fresh database, so it needs `pg_dump`, `pg_restore`, `createdb`, `dropdb` (of the local PostgreSQL server's major version) and `openssl` on the PATH.
 - Trip admin (`/trips`, owner only): trips with a departure date, time and IANA time zone; days numbered from the departure, so moving it moves every date (AD-10); legs per day and stops per leg with "lat, lon" coordinates (map picking is #39); reorder with ↑/↓ or drag and drop; "Iniciar viagem" / "Encerrar viagem", and a ticker that starts a planned trip at its departure (AD-11).
 - Accounts (US-01..US-03, SG-01): no passwords. A person joins through a single-use invite link (72 h) and creates a passkey; after that the passkey signs them in. The owner invites with a template (Esposa, Amigo, Personalizado), edits access profiles, suspends or removes people (their sessions end and open screens disconnect at once), and can issue a link that adds a passkey on a new device.
 
@@ -53,6 +54,8 @@ docker run --network host -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX_HOST
 | `PORT` | no (4000) | HTTP port, bound on all IPv6 and IPv4 addresses |
 | `ECTO_IPV6` | on Fly | `true` to reach PostgreSQL by `.internal` names, which resolve to IPv6 only |
 | `POOL_SIZE`, `DNS_CLUSTER_QUERY` | no | Ecto pool size; clustering query |
+| `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` (`auto`) | for backups | the backup bucket, as `fly storage create` sets them (virtual-hosted style: `https://$BUCKET_NAME.<endpoint host>`) |
+| `BACKUP_RECIPIENT_CERT` | for backups | PEM certificate the daily dump is encrypted for; without it and the bucket, the app logs once an hour that backups are off |
 
 `E2E_IMAGE=overlander-server e2e/run.sh` runs the browser journeys against the image instead of `mix phx.server` (Linux host networking; needs `mix` only to recreate the database). CI builds the image on every PR that touches the server (plain `docker build`, no layer cache), never pushes it, and boots it once against PostgreSQL.
 
@@ -74,6 +77,7 @@ mix compile --warnings-as-errors
 | `OverlanderWeb.HubSocket`, `ReadingsChannel` | The hub's uplink: ingest token at connect, one reply per stored reading |
 | `Overlander.Health` | Fresh / stale / never per source |
 | `Overlander.Release` | Migrations from the release, without Mix |
+| `Overlander.Backup` | Daily encrypted `pg_dump` to the Tigris bucket, checked hourly (production only; restore in `../infra/README.md`) |
 | `OverlanderWeb.HealthLive` | Health board; reloads at most once a second while readings arrive; list and revoke ingest tokens |
 | `Overlander.Telemetry.Overland`, `IngestTokens` | Phone feed and its tokens |
 | `Overlander.Trips` | Trips, days, legs, stops, ordering, state |

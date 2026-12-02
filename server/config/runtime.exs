@@ -94,6 +94,26 @@ if config_env() == :prod do
       You can generate one by calling: mix phx.gen.secret
       """
 
+  # Daily database backup (Overlander.Backup, infra/README.md). `fly storage
+  # create` sets the bucket's variables; the owner sets the certificate. Until
+  # all are set, each hourly attempt logs what is missing.
+  bucket = System.get_env("BUCKET_NAME")
+  endpoint = System.get_env("AWS_ENDPOINT_URL_S3")
+
+  config :overlander, Overlander.Backup,
+    # Virtual-hosted style (https://BUCKET.host), the S3 clients' default.
+    bucket_url:
+      bucket && endpoint &&
+        URI.to_string(%{
+          URI.parse(endpoint)
+          | host: bucket <> "." <> URI.parse(endpoint).host,
+            path: nil
+        }),
+    access_key_id: System.get_env("AWS_ACCESS_KEY_ID"),
+    secret_access_key: System.get_env("AWS_SECRET_ACCESS_KEY"),
+    region: System.get_env("AWS_REGION", "auto"),
+    recipient_cert: System.get_env("BACKUP_RECIPIENT_CERT")
+
   config :overlander, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
   config :overlander, OverlanderWeb.Endpoint,

@@ -5,7 +5,7 @@ The server runs on Fly.io ([ADR 0002](../docs/adr/0002-deploy-on-fly.md)); the c
 | Folder | Tool | Covers |
 | --- | --- | --- |
 | `fly/` | Fly.io (one toml per app) | Phoenix server (`server.toml`), later the video relay |
-| `tofu/` | OpenTofu | DNS and object storage (what Fly does not manage) |
+| `tofu/` | OpenTofu | DNS (what Fly does not manage); object storage is Tigris through Fly ([ADR 0005](../docs/adr/0005-database-backup-to-tigris.md)) |
 | `ansible/` | Ansible | One playbook per device role: `pi.yml` (the MacBook's comes with #28) |
 
 Secrets live in the owner's password manager and are copied to Fly secrets or to the device by Ansible; nothing secret is committed, encrypted or not ([ADR 0003](../docs/adr/0003-secrets-in-a-password-manager.md)).
@@ -28,6 +28,8 @@ Non-secret settings (`PHX_HOST`, `PORT`, `ECTO_IPV6`, `POOL_SIZE`) are in `serve
 | --- | --- | --- |
 | `DATABASE_URL` | Attach the Postgres cluster to the app (Postgres → Connect, or `fly mpg attach`); on the Developer plan it is the direct URL | Reset the user's password in the cluster, attach again |
 | `SECRET_KEY_BASE` | `mix phx.gen.secret` (or `openssl rand -base64 48`) | Set a new one; everyone signs in again |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `BUCKET_NAME` | Set by `fly storage create` (see [Database backups](#database-backups)) | A new access key for the bucket in the Tigris console (`fly storage dashboard <bucket>`), then `fly secrets set` both keys |
+| `BACKUP_RECIPIENT_CERT` | The public half of the backup key pair (see [Database backups](#database-backups)); not secret, kept with the private key | A new key pair: dumps made before stay readable only with the old private key, so keep it too |
 
 CI's deploy token is a GitHub secret, not a Fly one, and is not kept in the password manager:
 
@@ -37,7 +39,44 @@ CI's deploy token is a GitHub secret, not a Fly one, and is not kept in the pass
 
 The hub's ingest token is not a Fly secret either: `make pi` creates one on the server for each Pi it provisions (see below), and the server keeps only its hash.
 
-Restoring the app from nothing: create it, link the repository with the settings above, attach the cluster, set `SECRET_KEY_BASE` from the password manager, create a new deploy token for CI (above), press Deploy.
+Restoring the app from nothing: create it, link the repository with the settings above, attach the cluster, set `SECRET_KEY_BASE` from the password manager, create a new deploy token for CI (above), press Deploy. To bring the data back, restore the latest backup into the new cluster (below).
+
+### Database backups
+
+Besides Managed Postgres's own backup (kept one day on the Developer plan), the app makes one encrypted `pg_dump` a day and keeps it in a Tigris bucket ([ADR 0005](../docs/adr/0005-database-backup-to-tigris.md), `Overlander.Backup`). Once an hour it checks whether the bucket has today's (UTC) object, `YYYY-MM-DD.dump.cms`, and makes it if not; a day's object is never overwritten. The dump is encrypted with `openssl cms` for the owner's certificate before it leaves the machine, so only the private key, which never goes to Fly or Tigris, reads it.
+
+**Set up once** (owner, on the laptop):
+
+1. Create the key pair. The private key is the only way to read any backup: store both files in the password manager entry "Overlander backup key", then delete them from the disk.
+
+   ```sh
+   openssl req -x509 -newkey rsa:4096 -nodes -subj /CN=overlander-backup -days 36500 \
+     -keyout backup-key.pem -out backup-cert.pem
+   ```
+
+2. Give the app the certificate (the public half): `fly secrets set BACKUP_RECIPIENT_CERT="$(cat backup-cert.pem)" -a overlander-hub`.
+3. Create the bucket, private: `fly storage create -a overlander-hub -n <bucket name>`. It sets `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3` and `BUCKET_NAME` on the app and restarts it; copy the printed credentials to the password manager.
+4. Check: within a minute of the restart `fly logs -a overlander-hub` shows `database backup YYYY-MM-DD.dump.cms uploaded`. `database backup failed: …` says what is wrong (a missing setting, the bucket refusing, `pg_dump` older than the server: the image has PostgreSQL 17's).
+
+**Restore into a fresh database** (laptop with OpenSSL 3 and the PostgreSQL client tools of the new cluster's major version; on macOS e.g. `brew install openssl@3 postgresql@17`, since the system's LibreSSL may lack `cms`). `server/test/overlander/backup_test.exs` runs steps 2 and 4 against a fresh local database in CI.
+
+1. Download the day's object: `fly storage dashboard <bucket name>` opens the Tigris console, which downloads it (any S3 client with the bucket's keys works too).
+2. Decrypt it with the private key from the password manager (decryption holds the file in memory, about three times its size):
+
+   ```sh
+   openssl cms -decrypt -binary -inform DER -inkey backup-key.pem -in YYYY-MM-DD.dump.cms -out db.dump
+   ```
+
+3. Get an empty database on PostgreSQL 17 or newer (the dumps come from the image's `pg_dump` 17; `pg_restore` cannot restore them into an older server): a new cluster (`fly mpg create`) or a new database in the current one (`fly mpg databases create`). In another terminal, `fly mpg proxy <cluster id>` makes it reachable on `localhost:16380`.
+4. Restore:
+
+   ```sh
+   pg_restore --no-owner --no-privileges --exit-on-error \
+     --dbname "postgresql://USER:PASSWORD@localhost:16380/DATABASE" db.dump
+   ```
+
+5. Point the app at it: `fly mpg attach` for a new cluster, or `fly secrets set DATABASE_URL=…` for a new database; the app restarts on the restored data.
+6. Delete `db.dump`, the downloaded file and `backup-key.pem` from the laptop.
 
 ## The Pi
 
