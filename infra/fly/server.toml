@@ -7,6 +7,9 @@
 
 app = "overlander-hub"
 primary_region = "gru"
+# The release shuts down cleanly on SIGTERM; Fly's default is SIGINT.
+kill_signal = "SIGTERM"
+kill_timeout = "30s"
 
 [build]
   dockerfile = "../../server/Dockerfile"

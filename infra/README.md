@@ -16,7 +16,7 @@ App `overlander-hub` in `gru`, public at `https://overlander-hub.fly.dev`, with 
 
 **App settings in the Fly dashboard** (Settings → GitHub repository): working directory empty (the build needs `contracts/` from the repository root), config path `infra/fly/server.toml`, **Deploy on push off**.
 
-**Deploy:** press Deploy in the app's dashboard. Fly builds `server/Dockerfile`, runs `/app/bin/migrate` as the release command, and switches traffic once `GET /sign-in` answers 200. Keep one machine (`fly scale count 1`): the autostart ticker, and later the MQTT subscription, must not run twice.
+**Deploy:** press Deploy in the app's dashboard. Fly builds `server/Dockerfile`, runs `/app/bin/migrate` as the release command, and switches traffic once `GET /sign-in` answers 200. Keep one machine: the autostart ticker must not run twice, and after #49 two MQTT clients sharing the id `server` would disconnect each other. Fly may create two machines on the first deploy, so check the Machines page afterwards and run `fly scale count 1 -a overlander-hub` if needed.
 
 **Rollback:** redeploy the previous release's image, which `fly releases --image -a overlander-hub` lists: `fly deploy --image <that image> --config infra/fly/server.toml`. Migrations are not rolled back; a release that needs a down migration is fixed forward.
 
