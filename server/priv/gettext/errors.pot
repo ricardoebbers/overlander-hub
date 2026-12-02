@@ -107,3 +107,23 @@ msgstr ""
 
 msgid "must be equal to %{number}"
 msgstr ""
+
+#: lib/overlander/accounts/user.ex:56
+#, elixir-autogen, elixir-format
+msgid "already has an owner"
+msgstr ""
+
+#: lib/overlander/trips/stop.ex:45
+#, elixir-autogen, elixir-format
+msgid "enter coordinates as \"lat, lon\""
+msgstr ""
+
+#: lib/overlander/trips/trip.ex:46
+#, elixir-autogen, elixir-format
+msgid "is not a known IANA time zone"
+msgstr ""
+
+#: lib/overlander/trips/stop.ex:85
+#, elixir-autogen, elixir-format
+msgid "use \"lat, lon\", e.g. -12.5, -45.25"
+msgstr ""

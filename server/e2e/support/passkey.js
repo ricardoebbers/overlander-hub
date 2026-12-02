@@ -15,8 +15,10 @@ async function addVirtualAuthenticator(context, page) {
   return { cdp, authenticatorId };
 }
 
+// The socket being up is not enough: clicks before the LiveView has joined
+// its channel are lost. LiveView marks the joined view with .phx-connected.
 async function liveReady(page) {
-  await page.waitForFunction(() => window.liveSocket && window.liveSocket.isConnected());
+  await page.waitForSelector('[data-phx-main].phx-connected');
 }
 
 module.exports = { addVirtualAuthenticator, liveReady };

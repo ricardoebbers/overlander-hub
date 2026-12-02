@@ -13,7 +13,7 @@ module.exports = async (config) => {
 
   const { baseURL, launchOptions } = config.projects[0].use;
   const browser = await chromium.launch(launchOptions);
-  const context = await browser.newContext({ baseURL });
+  const context = await browser.newContext({ baseURL, locale: 'pt-BR' });
   const page = await context.newPage();
   await addVirtualAuthenticator(context, page);
 

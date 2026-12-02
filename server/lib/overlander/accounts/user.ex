@@ -5,6 +5,8 @@ defmodule Overlander.Accounts.User do
   """
   use Ecto.Schema
 
+  use Gettext, backend: OverlanderWeb.Gettext
+
   import Ecto.Changeset
 
   @type t :: %__MODULE__{}
@@ -25,6 +27,7 @@ defmodule Overlander.Accounts.User do
     field :can_live_video, :boolean, default: false
     field :can_album, :boolean, default: false
     field :can_chat, :boolean, default: false
+    field :locale, :string
 
     has_many :passkeys, Overlander.Accounts.Passkey
 
@@ -48,7 +51,10 @@ defmodule Overlander.Accounts.User do
     |> validate_required([:role, :webauthn_handle])
     |> validate_inclusion(:role, @roles)
     |> validate_profile()
-    |> unique_constraint(:role, name: :users_single_owner, message: "already has an owner")
+    |> unique_constraint(:role,
+      name: :users_single_owner,
+      message: dgettext_noop("errors", "already has an owner")
+    )
   end
 
   @doc "Name change, by the person or the owner."
@@ -59,6 +65,13 @@ defmodule Overlander.Accounts.User do
   @doc "Access profile change, by the owner only."
   def profile_changeset(user, attrs) do
     user |> cast(attrs, @profile_fields) |> validate_profile()
+  end
+
+  @doc "UI language chosen by the person; nil follows the browser."
+  def locale_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:locale], empty_values: [""])
+    |> validate_inclusion(:locale, Overlander.Locales.all())
   end
 
   @doc """

@@ -14,6 +14,7 @@ module.exports = defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL || 'http://localhost:4100',
     storageState: '.auth/owner.json',
+    locale: 'pt-BR', // the default UI language; other languages get their own journeys
     video: 'on',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

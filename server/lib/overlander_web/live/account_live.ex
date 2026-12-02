@@ -12,12 +12,23 @@ defmodule OverlanderWeb.AccountLive do
 
     {:ok,
      socket
-     |> assign(page_title: "Minha conta", challenge: nil, error: nil, label: nil)
+     |> assign(page_title: gettext("My account"), challenge: nil, error: nil, label: nil)
      |> assign(name_form: to_form(%{"name" => user.name}, as: :account))
+     |> assign(locale_form: to_form(%{"locale" => user.locale || ""}, as: :preferences))
      |> load_passkeys()}
   end
 
   @impl true
+  # A full redirect, so the session and the next render pick up the new language.
+  def handle_event("save_locale", %{"preferences" => params}, socket) do
+    scope = socket.assigns.current_scope
+
+    case Accounts.update_locale(scope, scope.user, params) do
+      {:ok, _} -> {:noreply, redirect(socket, to: ~p"/conta")}
+      {:error, _} -> {:noreply, put_flash(socket, :error, gettext("Unknown language."))}
+    end
+  end
+
   def handle_event("save_name", %{"account" => params}, socket) do
     scope = socket.assigns.current_scope
 
@@ -26,10 +37,10 @@ defmodule OverlanderWeb.AccountLive do
         {:noreply,
          socket
          |> assign(current_scope: %{scope | user: user})
-         |> put_flash(:info, "Nome atualizado.")}
+         |> put_flash(:info, gettext("Name updated."))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Nome inválido.")}
+        {:noreply, put_flash(socket, :error, gettext("Invalid name."))}
     end
   end
 
@@ -56,7 +67,7 @@ defmodule OverlanderWeb.AccountLive do
          socket
          |> assign(challenge: nil)
          |> load_passkeys()
-         |> put_flash(:info, "Passkey adicionada.")}
+         |> put_flash(:info, gettext("Passkey added."))}
 
       {:error, reason} ->
         {:noreply, assign(socket, challenge: nil, error: PasskeyMessages.for_reason(reason))}
@@ -71,13 +82,14 @@ defmodule OverlanderWeb.AccountLive do
 
     with %{} = passkey <- Accounts.get_passkey(scope, id),
          {:ok, _} <- Accounts.delete_passkey(scope, passkey) do
-      {:noreply, socket |> load_passkeys() |> put_flash(:info, "Passkey removida.")}
+      {:noreply, socket |> load_passkeys() |> put_flash(:info, gettext("Passkey removed."))}
     else
       {:error, :last_passkey} ->
-        {:noreply, put_flash(socket, :error, "Esta é sua única passkey. Adicione outra antes.")}
+        {:noreply,
+         put_flash(socket, :error, gettext("This is your only passkey. Add another one first."))}
 
       _ ->
-        {:noreply, put_flash(socket, :error, "Não foi possível remover.")}
+        {:noreply, put_flash(socket, :error, gettext("Could not remove it."))}
     end
   end
 
@@ -90,10 +102,28 @@ defmodule OverlanderWeb.AccountLive do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div id="account" phx-hook="Passkey" class="space-y-8">
         <section>
-          <h1 class="text-2xl font-semibold mb-3">Minha conta</h1>
+          <h1 class="text-2xl font-semibold mb-3">{gettext("My account")}</h1>
           <.form for={@name_form} id="name-form" phx-submit="save_name" class="flex items-end gap-2">
-            <div class="flex-1"><.input field={@name_form[:name]} label="Nome" required /></div>
-            <button class="btn">Salvar</button>
+            <div class="flex-1">
+              <.input field={@name_form[:name]} label={gettext("Name")} required />
+            </div>
+            <button class="btn">{gettext("Save")}</button>
+          </.form>
+          <.form
+            for={@locale_form}
+            id="locale-form"
+            phx-submit="save_locale"
+            class="flex items-end gap-2 mt-3"
+          >
+            <div class="flex-1">
+              <.input
+                field={@locale_form[:locale]}
+                type="select"
+                label={gettext("Language")}
+                options={[{gettext("Same as the browser"), ""} | OverlanderWeb.Locale.choices()]}
+              />
+            </div>
+            <button class="btn">{gettext("Save")}</button>
           </.form>
         </section>
 
@@ -104,16 +134,19 @@ defmodule OverlanderWeb.AccountLive do
               <span class="flex-1">{pk.label}</span>
               <span class="text-xs text-zinc-500">
                 {if pk.last_used_at,
-                  do: "usada em #{Calendar.strftime(pk.last_used_at, "%d/%m/%Y")}",
-                  else: "nunca usada"}
+                  do:
+                    gettext("used on %{date}",
+                      date: Calendar.strftime(pk.last_used_at, gettext("%d/%m/%Y"))
+                    ),
+                  else: gettext("never used")}
               </span>
               <button
                 phx-click="remove_passkey"
                 phx-value-id={pk.id}
-                data-confirm="Remover esta passkey?"
+                data-confirm={gettext("Remove this passkey?")}
                 class="btn btn-ghost btn-sm"
               >
-                Remover
+                {gettext("Remove")}
               </button>
             </li>
           </ul>
@@ -128,16 +161,16 @@ defmodule OverlanderWeb.AccountLive do
               <.input
                 name="passkey[label]"
                 value=""
-                label="Nome do aparelho"
+                label={gettext("Device name")}
                 placeholder="MacBook…"
               />
             </div>
-            <button class="btn">Adicionar passkey neste aparelho</button>
+            <button class="btn">{gettext("Add a passkey on this device")}</button>
           </.form>
           <p :if={@error} id="account-error" class="text-sm text-red-600 mt-2">{@error}</p>
         </section>
 
-        <.link href={~p"/sessao"} method="delete" class="btn btn-ghost">Sair</.link>
+        <.link href={~p"/sessao"} method="delete" class="btn btn-ghost">{gettext("Sign out")}</.link>
       </div>
     </Layouts.app>
     """

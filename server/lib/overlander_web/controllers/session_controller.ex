@@ -11,7 +11,7 @@ defmodule OverlanderWeb.SessionController do
 
       {:error, _} ->
         conn
-        |> put_flash(:error, "O link de entrada expirou. Tente de novo.")
+        |> put_flash(:error, gettext("The sign-in link expired. Try again."))
         |> redirect(to: ~p"/entrar")
     end
   end

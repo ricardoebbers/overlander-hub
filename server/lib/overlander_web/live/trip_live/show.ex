@@ -21,7 +21,9 @@ defmodule OverlanderWeb.TripLive.Show do
     |> case do
       nil ->
         {:ok,
-         socket |> put_flash(:error, "Viagem não encontrada.") |> push_navigate(to: ~p"/viagens")}
+         socket
+         |> put_flash(:error, gettext("Trip not found."))
+         |> push_navigate(to: ~p"/viagens")}
 
       trip ->
         {:ok,
@@ -57,7 +59,8 @@ defmodule OverlanderWeb.TripLive.Show do
         {:noreply, reload(socket)}
 
       {:error, _} ->
-        {:noreply, socket |> put_flash(:error, "A viagem já mudou de estado.") |> reload()}
+        {:noreply,
+         socket |> put_flash(:error, gettext("The trip already changed state.")) |> reload()}
     end
   end
 
@@ -196,7 +199,7 @@ defmodule OverlanderWeb.TripLive.Show do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <.link navigate={~p"/viagens"} class="text-sm link">← Viagens</.link>
+      <.link navigate={~p"/viagens"} class="text-sm link">← {gettext("Trips")}</.link>
 
       <header id="trip-header" class="space-y-1">
         <div class="flex flex-wrap items-center gap-2">
@@ -205,24 +208,26 @@ defmodule OverlanderWeb.TripLive.Show do
         </div>
         <p class="text-sm text-zinc-500">{Labels.departure(@trip)}</p>
         <div class="flex flex-wrap gap-2">
-          <button :if={!@trip_form} id="edit-trip" phx-click="edit_trip" class="btn btn-sm">Editar viagem</button>
+          <button :if={!@trip_form} id="edit-trip" phx-click="edit_trip" class="btn btn-sm">{gettext(
+            "Edit trip"
+          )}</button>
           <button
             :if={@trip.state == "planned"}
             id="start-trip"
             phx-click="start"
-            data-confirm="Iniciar a viagem agora? Alertas de estrada passam a valer."
+            data-confirm={gettext("Start the trip now? Road alerts become active.")}
             class="btn btn-sm"
           >
-            Iniciar viagem
+            {gettext("Start trip")}
           </button>
           <button
             :if={@trip.state == "in_progress"}
             id="finish-trip"
             phx-click="finish"
-            data-confirm="Encerrar a viagem?"
+            data-confirm={gettext("Finish the trip?")}
             class="btn btn-sm"
           >
-            Encerrar viagem
+            {gettext("Finish trip")}
           </button>
         </div>
       </header>
@@ -234,16 +239,18 @@ defmodule OverlanderWeb.TripLive.Show do
         phx-submit="save_trip"
         class="rounded border p-3 space-y-2"
       >
-        <.input field={@trip_form[:name]} label="Nome" required />
+        <.input field={@trip_form[:name]} label={gettext("Name")} required />
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <.input field={@trip_form[:departure_date]} type="date" label="Data de saída" />
-          <.input field={@trip_form[:departure_time]} type="time" label="Hora de saída" />
-          <.input field={@trip_form[:time_zone]} label="Fuso horário da origem" />
+          <.input field={@trip_form[:departure_date]} type="date" label={gettext("Departure date")} />
+          <.input field={@trip_form[:departure_time]} type="time" label={gettext("Departure time")} />
+          <.input field={@trip_form[:time_zone]} label={gettext("Time zone at the origin")} />
         </div>
-        <p class="text-xs text-zinc-500">Mudar a data de saída recalcula a data de todos os dias.</p>
+        <p class="text-xs text-zinc-500">
+          {gettext("Changing the departure date recalculates the date of every day.")}
+        </p>
         <div class="flex gap-2">
-          <button class="btn btn-primary btn-sm">Salvar</button>
-          <button type="button" phx-click="cancel" class="btn btn-ghost btn-sm">Cancelar</button>
+          <button class="btn btn-primary btn-sm">{gettext("Save")}</button>
+          <button type="button" phx-click="cancel" class="btn btn-ghost btn-sm">{gettext("Cancel")}</button>
         </div>
       </.form>
 
@@ -269,8 +276,8 @@ defmodule OverlanderWeb.TripLive.Show do
             phx-submit="save"
             class="space-y-2"
           >
-            <.input field={@edit_form[:title]} label="Título do dia" />
-            <.input field={@edit_form[:notes]} type="textarea" label="Notas" />
+            <.input field={@edit_form[:title]} label={gettext("Day title")} />
+            <.input field={@edit_form[:notes]} type="textarea" label={gettext("Notes")} />
             <.form_buttons />
           </.form>
           <p :if={day.notes && !editing?(@editing, day)} class="text-sm whitespace-pre-line">
@@ -302,8 +309,8 @@ defmodule OverlanderWeb.TripLive.Show do
                 phx-submit="save"
                 class="space-y-2"
               >
-                <.input field={@edit_form[:name]} label="Nome do trecho" required />
-                <.input field={@edit_form[:notes]} type="textarea" label="Notas" />
+                <.input field={@edit_form[:name]} label={gettext("Leg name")} required />
+                <.input field={@edit_form[:notes]} type="textarea" label={gettext("Notes")} />
                 <.form_buttons />
               </.form>
 
@@ -319,7 +326,9 @@ defmodule OverlanderWeb.TripLive.Show do
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="badge badge-xs">{Labels.kind(stop.kind)}</span>
                     <span class="flex-1">{stop.name}</span>
-                    <a href={Labels.map_url(stop)} target="_blank" rel="noopener" class="link text-xs">mapa</a>
+                    <a href={Labels.map_url(stop)} target="_blank" rel="noopener" class="link text-xs">{gettext(
+                      "map"
+                    )}</a>
                     <.item_actions type="stop" item={stop} count={length(leg.stops)} />
                   </div>
                   <.form
@@ -352,7 +361,7 @@ defmodule OverlanderWeb.TripLive.Show do
                 phx-value-parent={leg.id}
                 class="btn btn-ghost btn-xs ml-3"
               >
-                + Parada
+                + {gettext("Stop")}
               </button>
             </li>
           </ol>
@@ -363,7 +372,7 @@ defmodule OverlanderWeb.TripLive.Show do
             phx-submit="create"
             class="space-y-2"
           >
-            <.input field={@add_form[:name]} label="Nome do trecho" required />
+            <.input field={@add_form[:name]} label={gettext("Leg name")} required />
             <.form_buttons />
           </.form>
           <button
@@ -374,12 +383,12 @@ defmodule OverlanderWeb.TripLive.Show do
             phx-value-parent={day.id}
             class="btn btn-ghost btn-xs"
           >
-            + Trecho
+            + {gettext("Leg")}
           </button>
         </li>
       </ol>
 
-      <button id="add-day" phx-click="add_day" class="btn">+ Dia</button>
+      <button id="add-day" phx-click="add_day" class="btn">+ {gettext("Day")}</button>
     </Layouts.app>
     """
   end
@@ -397,7 +406,7 @@ defmodule OverlanderWeb.TripLive.Show do
         phx-value-id={@item.id}
         phx-value-position={@item.position - 1}
         disabled={@item.position == 1}
-        aria-label="Mover para cima"
+        aria-label={gettext("Move up")}
         class="btn btn-ghost btn-xs"
       >
         ↑
@@ -408,7 +417,7 @@ defmodule OverlanderWeb.TripLive.Show do
         phx-value-id={@item.id}
         phx-value-position={@item.position + 1}
         disabled={@item.position == @count}
-        aria-label="Mover para baixo"
+        aria-label={gettext("Move down")}
         class="btn btn-ghost btn-xs"
       >
         ↓
@@ -419,16 +428,16 @@ defmodule OverlanderWeb.TripLive.Show do
         phx-value-id={@item.id}
         class="btn btn-ghost btn-xs"
       >
-        Editar
+        {gettext("Edit")}
       </button>
       <button
         phx-click="delete"
         phx-value-type={@type}
         phx-value-id={@item.id}
-        data-confirm="Remover? O que estiver dentro também sai."
+        data-confirm={gettext("Remove? Everything inside goes too.")}
         class="btn btn-ghost btn-xs text-red-600"
       >
-        Remover
+        {gettext("Remove")}
       </button>
     </div>
     """
@@ -438,25 +447,30 @@ defmodule OverlanderWeb.TripLive.Show do
 
   defp stop_fields(assigns) do
     ~H"""
-    <.input field={@form[:name]} label="Nome da parada" required />
+    <.input field={@form[:name]} label={gettext("Stop name")} required />
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <.input field={@form[:kind]} type="select" label="Tipo" options={Labels.kind_options()} />
+      <.input
+        field={@form[:kind]}
+        type="select"
+        label={gettext("Type")}
+        options={Labels.kind_options()}
+      />
       <.input
         field={@form[:coordinates]}
-        label="Coordenadas (lat, lon)"
+        label={gettext("Coordinates (lat, lon)")}
         placeholder="-12.5, -45.25"
         required
       />
     </div>
-    <.input field={@form[:notes]} type="textarea" label="Notas" />
+    <.input field={@form[:notes]} type="textarea" label={gettext("Notes")} />
     """
   end
 
   defp form_buttons(assigns) do
     ~H"""
     <div class="flex gap-2">
-      <button class="btn btn-primary btn-xs">Salvar</button>
-      <button type="button" phx-click="cancel" class="btn btn-ghost btn-xs">Cancelar</button>
+      <button class="btn btn-primary btn-xs">{gettext("Save")}</button>
+      <button type="button" phx-click="cancel" class="btn btn-ghost btn-xs">{gettext("Cancel")}</button>
     </div>
     """
   end

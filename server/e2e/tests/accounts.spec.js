@@ -16,9 +16,10 @@ test('a reader joins by invite and signs in again with the passkey', async ({ pa
   await shot(page, testInfo, 'people-invite');
 
   // The reader opens the link on their own device: no owner session there.
-  const { baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor } = testInfo.project.use;
+  const { baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor, locale } = testInfo.project.use;
   const readerContext = await browser.newContext({
-    baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor,
+    baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor, locale,
+    storageState: { cookies: [], origins: [] }, // a separate person: no owner session
     recordVideo: { dir: testInfo.outputPath('reader-video'), size: viewport },
   });
   const reader = await readerContext.newPage();

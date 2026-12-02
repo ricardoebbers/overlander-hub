@@ -52,6 +52,8 @@ defmodule OverlanderWeb do
     quote do
       use Phoenix.LiveView
 
+      on_mount OverlanderWeb.Locale
+
       unquote(html_helpers())
     end
   end

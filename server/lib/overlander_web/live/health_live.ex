@@ -10,17 +10,6 @@ defmodule OverlanderWeb.HealthLive do
 
   @reage_every_ms 5_000
 
-  @source_labels %{
-    "hub" => "Centro do carro",
-    "dashcam" => "Câmeras externas",
-    "im4c" => "Câmera da cabine",
-    "starlink" => "Starlink",
-    "bluetti" => "Bluetti",
-    "obd" => "Carro (OBD)",
-    "imu" => "Sensor de aceleração",
-    "iphone" => "iPhone"
-  }
-
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket) do
@@ -28,7 +17,7 @@ defmodule OverlanderWeb.HealthLive do
       :timer.send_interval(@reage_every_ms, :reage)
     end
 
-    {:ok, socket |> assign(:page_title, "Saúde") |> refresh()}
+    {:ok, socket |> assign(:page_title, gettext("Health")) |> refresh()}
   end
 
   @impl true
@@ -41,7 +30,7 @@ defmodule OverlanderWeb.HealthLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <h1 class="text-xl font-semibold mb-4">Saúde das fontes</h1>
+      <h1 class="text-xl font-semibold mb-4">{gettext("Source health")}</h1>
       <ul id="health-tiles" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <li
           :for={tile <- @tiles}
@@ -69,14 +58,25 @@ defmodule OverlanderWeb.HealthLive do
     """
   end
 
-  defp label(source), do: Map.get(@source_labels, source, source)
+  defp label("hub"), do: gettext("Car hub")
+  defp label("dashcam"), do: gettext("Outside cameras")
+  defp label("im4c"), do: gettext("Cabin camera")
+  defp label("obd"), do: gettext("Car (OBD)")
+  defp label("imu"), do: gettext("Motion sensor")
+  defp label("starlink"), do: gettext("Starlink")
+  defp label("bluetti"), do: gettext("Power station")
+  defp label("iphone"), do: gettext("Phone")
+  defp label(source), do: source
 
   @doc false
-  def age_text(%Health.Tile{status: :never}), do: "sem dados"
-  def age_text(%Health.Tile{age_seconds: secs}) when secs < 60, do: "visto há #{secs} s"
+  def age_text(%Health.Tile{status: :never}), do: gettext("no data")
+
+  def age_text(%Health.Tile{age_seconds: secs}) when secs < 60,
+    do: gettext("seen %{n} s ago", n: secs)
 
   def age_text(%Health.Tile{age_seconds: secs}) when secs < 3600,
-    do: "visto há #{div(secs, 60)} min"
+    do: gettext("seen %{n} min ago", n: div(secs, 60))
 
-  def age_text(%Health.Tile{age_seconds: secs}), do: "visto há #{div(secs, 3600)} h"
+  def age_text(%Health.Tile{age_seconds: secs}),
+    do: gettext("seen %{n} h ago", n: div(secs, 3600))
 end

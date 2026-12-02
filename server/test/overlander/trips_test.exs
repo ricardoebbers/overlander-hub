@@ -32,7 +32,7 @@ defmodule Overlander.TripsTest do
 
     test "rejects unknown time zones and blank names", %{scope: scope} do
       assert {:error, cs} = Trips.create_trip(scope, %{name: " ", time_zone: "Mars/Olympus"})
-      assert %{name: [_], time_zone: ["não é um fuso IANA conhecido"]} = errors_on(cs)
+      assert %{name: [_], time_zone: ["is not a known IANA time zone"]} = errors_on(cs)
     end
 
     test "starts planned, without a departure date", %{scope: scope} do
