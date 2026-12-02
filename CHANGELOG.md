@@ -17,6 +17,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- The server will run on Fly.io instead of a self-managed VPS ([ADR 0002](docs/adr/0002-deploy-on-fly.md)).
+
 - URL paths are in English: `/sign-in`, `/invite/:token`, `/account`, `/health`, `/people`, `/trips`, `/session`.
 
 - The top navigation wraps on narrow screens instead of forcing phones to zoom out.
