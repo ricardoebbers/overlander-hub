@@ -118,6 +118,7 @@ msgstr ""
 msgid "enter coordinates as \"lat, lon\""
 msgstr ""
 
+#: lib/overlander/notifications/settings.ex:36
 #: lib/overlander/trips/trip.ex:46
 #, elixir-autogen, elixir-format
 msgid "is not a known IANA time zone"
@@ -136,4 +137,14 @@ msgstr ""
 #: lib/overlander/alerts/rule.ex:67
 #, elixir-autogen, elixir-format
 msgid "must be lower than the warning threshold"
+msgstr ""
+
+#: lib/overlander/notifications/settings.ex:50
+#, elixir-autogen, elixir-format
+msgid "give both times, and different ones"
+msgstr ""
+
+#: lib/overlander/notifications/channel.ex:35
+#, elixir-autogen, elixir-format
+msgid "must be the 30 letters and digits of a Pushover user key"
 msgstr ""

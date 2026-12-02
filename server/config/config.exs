@@ -64,6 +64,22 @@ config :overlander, :webauthn, origin: "http://localhost:4000", rp_id: :auto
 # overrides it at boot; the browser journeys point it at a local fake.
 config :overlander, :nominatim_url, "https://nominatim.openstreetmap.org/search"
 
+# Job queue (ADR 0006): notification deliveries with retries. Pruner drops
+# finished jobs after a minute (the delivery log keeps the history); Lifeline
+# puts back jobs left running by a machine that stopped mid-send.
+config :overlander, Oban,
+  repo: Overlander.Repo,
+  queues: [notifications: 5],
+  pruner: Oban.Pruner,
+  lifeline: [rescue_after: {5, :minutes}]
+
+# Notifications through Pushover (Overlander.Notifications.Pushover).
+# PUSHOVER_APP_TOKEN and PUSHOVER_URL override these at boot; without a token
+# nothing is sent.
+config :overlander, :pushover,
+  url: "https://api.pushover.net/1/messages.json",
+  app_token: nil
+
 # How long each source may stay silent before its health tile turns stale.
 config :overlander, :health_stale_after_seconds, %{
   "hub" => 90,

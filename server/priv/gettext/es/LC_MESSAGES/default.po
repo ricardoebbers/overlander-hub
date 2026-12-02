@@ -939,3 +939,119 @@ msgstr "de nuevo %{ago}"
 #: lib/overlander_web/live/alerts_live.ex:126
 msgid "marked as fine"
 msgstr "marcada como \"Estoy bien\""
+
+#: lib/overlander_web/live/account_live.ex:304
+msgid "Code received on Pushover"
+msgstr "Código recibido en Pushover"
+
+#: lib/overlander_web/live/account_live.ex:109
+msgid "Code sent. It arrives in the Pushover app."
+msgstr "Código enviado. Llega a la app Pushover."
+
+#: lib/overlander_web/live/account_live.ex:310
+msgid "Confirm"
+msgstr "Confirmar"
+
+#: lib/overlander_web/live/account_live.ex:264
+msgid "Confirmed, key ending in %{end}"
+msgstr "Confirmado, clave que termina en %{end}"
+
+#: lib/overlander_web/live/account_live.ex:323
+msgid "Critical alerts"
+msgstr "Alertas críticas"
+
+#: lib/overlander_web/live/account_live.ex:340
+msgid "Critical alerts arrive during quiet hours too; warnings wait until they end."
+msgstr "Las alertas críticas llegan también en el horario de silencio; las de atención esperan a que termine."
+
+#: lib/overlander_web/live/alerts_live.ex:249
+msgid "Failed"
+msgstr "Falló"
+
+#: lib/overlander_web/live/alerts_live.ex:224
+msgid "No notifications yet."
+msgstr "Ninguna notificación todavía."
+
+#: lib/overlander_web/live/alerts_live.ex:250
+msgid "Not sent"
+msgstr "No enviada"
+
+#: lib/overlander_web/live/account_live.ex:149
+msgid "Notification preferences saved."
+msgstr "Preferencias de notificación guardadas."
+
+#: lib/overlander_web/live/account_live.ex:253
+msgid "Notifications"
+msgstr "Notificaciones"
+
+#: lib/overlander_web/live/alerts_live.ex:222
+msgid "Notifications sent"
+msgstr "Notificaciones enviadas"
+
+#: lib/overlander_web/live/account_live.ex:127
+msgid "Pushover confirmed."
+msgstr "Pushover confirmado."
+
+#: lib/overlander_web/live/account_live.ex:255
+msgid "Pushover is not set up on this server yet."
+msgstr "Pushover todavía no está configurado en este servidor."
+
+#: lib/overlander_web/live/account_live.ex:119
+msgid "Pushover is unreachable. Try again."
+msgstr "No se pudo contactar con Pushover. Inténtalo de nuevo."
+
+#: lib/overlander_web/live/account_live.ex:116
+msgid "Pushover refused it: %{reason}"
+msgstr "Pushover lo rechazó: %{reason}"
+
+#: lib/overlander_web/live/account_live.ex:140
+msgid "Pushover removed."
+msgstr "Pushover eliminado."
+
+#: lib/overlander_web/live/account_live.ex:285
+msgid "Pushover user key"
+msgstr "Clave de usuario de Pushover"
+
+#: lib/overlander_web/live/alerts_live.ex:251
+msgid "Queued"
+msgstr "En cola"
+
+#: lib/overlander_web/live/account_live.ex:334
+msgid "Quiet hours from"
+msgstr "Silencio desde las"
+
+#: lib/overlander_web/live/account_live.ex:290
+msgid "Send code"
+msgstr "Enviar código"
+
+#: lib/overlander_web/live/alerts_live.ex:248
+msgid "Sent"
+msgstr "Enviada"
+
+#: lib/overlander_web/live/account_live.ex:269
+msgid "Stop notifications on Pushover?"
+msgstr "¿Dejar de recibir notificaciones en Pushover?"
+
+#: lib/overlander_web/live/account_live.ex:134
+msgid "This code no longer works. Send a new one."
+msgstr "Este código ya no sirve. Envía uno nuevo."
+
+#: lib/overlander_web/live/account_live.ex:337
+msgid "Time zone"
+msgstr "Zona horaria"
+
+#: lib/overlander_web/live/account_live.ex:328
+msgid "Warnings"
+msgstr "Alertas de atención"
+
+#: lib/overlander_web/live/account_live.ex:130
+msgid "Wrong code."
+msgstr "Código incorrecto."
+
+#: lib/overlander/notifications.ex:64
+msgid "Your confirmation code: %{code}"
+msgstr "Tu código de confirmación: %{code}"
+
+#: lib/overlander_web/live/account_live.ex:336
+msgid "until"
+msgstr "hasta"

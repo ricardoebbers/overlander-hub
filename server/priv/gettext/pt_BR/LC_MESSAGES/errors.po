@@ -124,3 +124,11 @@ msgstr "deve ser maior que o limite de atenção"
 #: lib/overlander/alerts/rule.ex:67
 msgid "must be lower than the warning threshold"
 msgstr "deve ser menor que o limite de atenção"
+
+#: lib/overlander/notifications/settings.ex:50
+msgid "give both times, and different ones"
+msgstr "informe os dois horários, diferentes entre si"
+
+#: lib/overlander/notifications/channel.ex:35
+msgid "must be the 30 letters and digits of a Pushover user key"
+msgstr "deve ter as 30 letras e números de uma chave de usuário do Pushover"

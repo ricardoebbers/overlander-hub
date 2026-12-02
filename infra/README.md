@@ -30,6 +30,7 @@ Non-secret settings (`PHX_HOST`, `PORT`, `ECTO_IPV6`, `POOL_SIZE`) are in `serve
 | `SECRET_KEY_BASE` | `mix phx.gen.secret` (or `openssl rand -base64 48`) | Set a new one; everyone signs in again |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `BUCKET_NAME` | Set by `fly storage create` (see [Database backups](#database-backups)) | A new access key for the bucket in the Tigris console (`fly storage dashboard <bucket>`), then `fly secrets set` both keys |
 | `BACKUP_RECIPIENT_CERT` | The public half of the backup key pair (see [Database backups](#database-backups)); not secret, kept with the private key | A new key pair: dumps made before stay readable only with the old private key, so keep it too |
+| `PUSHOVER_APP_TOKEN` | Create an application at pushover.net (Your Applications → Create an Application/API Token) and copy its API token. Each person then gives their own user key on `/account` and confirms it with the code it receives | Regenerate the token on the application's page at pushover.net and set the new one; people's confirmed keys stay valid. Without it the app sends no notifications and `/account` says Pushover is not set up |
 
 CI's deploy token is a GitHub secret, not a Fly one, and is not kept in the password manager:
 

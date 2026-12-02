@@ -1,9 +1,15 @@
 defmodule OverlanderWeb.AccountLive do
-  @moduledoc "Own account: name and passkeys (US-01, AD-09)."
+  @moduledoc """
+  Own account: name, language and passkeys (US-01, AD-09). The owner also
+  sets up notifications here (#25): a Pushover key confirmed by a code, which
+  alerts to get, and quiet hours.
+  """
   use OverlanderWeb, :live_view
 
   alias Overlander.Accounts
-  alias Overlander.Accounts.WebAuthn
+  alias Overlander.Accounts.{Scope, WebAuthn}
+  alias Overlander.Notifications
+  alias Overlander.Notifications.{Channel, Pushover}
   alias OverlanderWeb.PasskeyMessages
 
   @impl true
@@ -15,7 +21,8 @@ defmodule OverlanderWeb.AccountLive do
      |> assign(page_title: gettext("My account"), challenge: nil, error: nil, label: nil)
      |> assign(name_form: to_form(%{"name" => user.name}, as: :account))
      |> assign(locale_form: to_form(%{"locale" => user.locale || ""}, as: :preferences))
-     |> load_passkeys()}
+     |> load_passkeys()
+     |> load_notifications()}
   end
 
   @impl true
@@ -90,6 +97,84 @@ defmodule OverlanderWeb.AccountLive do
 
       _ ->
         {:noreply, put_flash(socket, :error, gettext("Could not remove it."))}
+    end
+  end
+
+  # The section is not shown to readers; its events are refused too, so a
+  # reader cannot make the server send Pushover messages.
+  def handle_event(event, _params, %{assigns: %{notifications?: false}} = socket)
+      when event in ~w(send_code confirm_code remove_channel save_notifications),
+      do: {:noreply, socket}
+
+  def handle_event("send_code", %{"channel" => params}, socket) do
+    case Notifications.send_code(socket.assigns.current_scope, params) do
+      {:ok, _channel} ->
+        {:noreply,
+         socket
+         |> load_notifications()
+         |> put_flash(:info, gettext("Code sent. It arrives in the Pushover app."))}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply, assign(socket, channel_form: to_form(changeset))}
+
+      {:error, {:rejected, reason}} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("Pushover refused it: %{reason}", reason: reason))}
+
+      {:error, _unavailable} ->
+        {:noreply, put_flash(socket, :error, gettext("Pushover is unreachable. Try again."))}
+    end
+  end
+
+  def handle_event("confirm_code", %{"confirm" => %{"code" => code}}, socket) do
+    case Notifications.confirm(socket.assigns.current_scope, code) do
+      {:ok, _channel} ->
+        {:noreply,
+         socket |> load_notifications() |> put_flash(:info, gettext("Pushover confirmed."))}
+
+      {:error, :wrong_code} ->
+        {:noreply, put_flash(socket, :error, gettext("Wrong code."))}
+
+      {:error, _expired_or_too_many} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("This code no longer works. Send a new one."))}
+    end
+  end
+
+  def handle_event("remove_channel", _params, socket) do
+    :ok = Notifications.delete_channel(socket.assigns.current_scope)
+    {:noreply, socket |> load_notifications() |> put_flash(:info, gettext("Pushover removed."))}
+  end
+
+  def handle_event("save_notifications", %{"settings" => params}, socket) do
+    case Notifications.update_settings(socket.assigns.current_scope, params) do
+      {:ok, _settings} ->
+        {:noreply,
+         socket
+         |> load_notifications()
+         |> put_flash(:info, gettext("Notification preferences saved."))}
+
+      {:error, changeset} ->
+        {:noreply, assign(socket, settings_form: to_form(changeset))}
+    end
+  end
+
+  # Alerts, the only notifications so far, are the owner's (readers: #94).
+  defp load_notifications(socket) do
+    scope = socket.assigns.current_scope
+
+    if Scope.owner?(scope) do
+      channel = Notifications.get_channel(scope)
+
+      assign(socket,
+        notifications?: true,
+        pushover?: Pushover.configured?(),
+        channel: channel,
+        channel_form: to_form(Notifications.change_channel(channel || %Channel{})),
+        settings_form: to_form(Notifications.change_settings(Notifications.get_settings(scope)))
+      )
+    else
+      assign(socket, notifications?: false)
     end
   end
 
@@ -168,6 +253,100 @@ defmodule OverlanderWeb.AccountLive do
             <button class="btn">{gettext("Add a passkey on this device")}</button>
           </.form>
           <p :if={@error} id="account-error" class="text-sm text-red-600 mt-2">{@error}</p>
+        </section>
+
+        <section :if={@notifications?} id="notifications" class="space-y-3">
+          <h2 class="text-lg font-semibold">{gettext("Notifications")}</h2>
+          <p :if={!@pushover?} id="pushover-off" class="text-sm text-zinc-500">
+            {gettext("Pushover is not set up on this server yet.")}
+          </p>
+          <div
+            :if={@pushover? && @channel && @channel.confirmed_at}
+            id="pushover-confirmed"
+            class="flex items-center gap-2"
+          >
+            <span class="badge badge-success">Pushover</span>
+            <span class="flex-1 text-sm">
+              {gettext("Confirmed, key ending in %{end}", end: String.slice(@channel.address, -4, 4))}
+            </span>
+            <button
+              id="remove-channel"
+              phx-click="remove_channel"
+              data-confirm={gettext("Stop notifications on Pushover?")}
+              class="btn btn-ghost btn-sm"
+            >
+              {gettext("Remove")}
+            </button>
+          </div>
+          <div :if={@pushover? && !(@channel && @channel.confirmed_at)} class="space-y-2">
+            <.form
+              for={@channel_form}
+              id="channel-form"
+              phx-submit="send_code"
+              class="flex items-end gap-2"
+            >
+              <div class="flex-1">
+                <.input
+                  field={@channel_form[:address]}
+                  label={gettext("Pushover user key")}
+                  autocomplete="off"
+                  required
+                />
+              </div>
+              <button class="btn">{gettext("Send code")}</button>
+            </.form>
+            <.form
+              :if={@channel && @channel.code_hash}
+              for={%{}}
+              as={:confirm}
+              id="confirm-form"
+              phx-submit="confirm_code"
+              class="flex items-end gap-2"
+            >
+              <div class="flex-1">
+                <.input
+                  name="confirm[code]"
+                  value=""
+                  label={gettext("Code received on Pushover")}
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  required
+                />
+              </div>
+              <button class="btn btn-primary">{gettext("Confirm")}</button>
+            </.form>
+          </div>
+
+          <.form
+            for={@settings_form}
+            id="notification-settings-form"
+            phx-submit="save_notifications"
+            class="space-y-2"
+          >
+            <.input
+              field={@settings_form[:alert_critical]}
+              type="checkbox"
+              label={gettext("Critical alerts")}
+            />
+            <.input
+              field={@settings_form[:alert_warning]}
+              type="checkbox"
+              label={gettext("Warnings")}
+            />
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <.input
+                field={@settings_form[:quiet_from]}
+                type="time"
+                label={gettext("Quiet hours from")}
+              />
+              <.input field={@settings_form[:quiet_until]} type="time" label={gettext("until")} />
+              <.input field={@settings_form[:time_zone]} label={gettext("Time zone")} required />
+            </div>
+            <p class="text-sm text-zinc-500">
+              {gettext("Critical alerts arrive during quiet hours too; warnings wait until they end.")}
+            </p>
+            <button class="btn">{gettext("Save")}</button>
+          </.form>
         </section>
 
         <.link href={~p"/session"} method="delete" class="btn btn-ghost">{gettext("Sign out")}</.link>
