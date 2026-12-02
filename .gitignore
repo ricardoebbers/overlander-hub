@@ -6,6 +6,10 @@ data/
 # Secrets are never committed, encrypted or not (ADR 0003)
 .env
 .env.*
+*.key
+*.pem
+*.agekey
+infra/ansible/**/*secret*
 
 # Elixir
 _build/

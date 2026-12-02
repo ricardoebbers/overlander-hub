@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 ## Status
 
-Accepted. Facts about Fly.io were checked against its docs on 2026-12-02 (see below); only video on Fly is still open (#47).
+Accepted; the secrets part is superseded by [ADR 0003](0003-secrets-in-a-password-manager.md). Facts about Fly.io were checked against its docs on 2026-12-02 (see below); only video on Fly is still open (#47).
 
 ## Context
 

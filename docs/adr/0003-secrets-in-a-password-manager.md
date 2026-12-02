@@ -28,10 +28,11 @@ Passkeys and ingest tokens are not in this list: the server stores only public k
 ## Decision
 
 - **Source of truth: the owner's password manager.** One entry per secret above, with where it is used. Its vault must be available offline on the MacBook and the phone, since a device may need rebuilding on the road.
-- **Fly secrets** hold what the apps read at runtime (`fly secrets set`); Fly keeps them encrypted and never shows them back.
+- **Fly secrets** hold what the apps read at runtime (`fly secrets set`). `fly secrets list` shows only digests, but anyone with deploy or SSH access to an app can read its secrets inside the machine, so Fly access is granted as carefully as the password manager.
 - **GitHub Actions** holds only the deploy token (and later the storage and DNS credentials), as secrets of a `production` environment that requires the owner's approval.
-- **The car's devices** get their secrets from Ansible, run from the MacBook: it asks for them at provisioning time (or reads them from environment variables the owner fills from the password manager) and writes only that device's secrets to a root-owned `0600` file its service loads. A Tailscale auth key is used once and not kept on disk.
-- **Nothing secret is committed**, encrypted or not. `.env` files stay ignored, and gitleaks has no exception for encrypted files.
+- **The car's devices** get their secrets from Ansible, run from the MacBook: it asks for them at provisioning time (or reads them from environment variables the owner fills from the password manager) and writes only that device's secrets to a root-owned `0600` file its service loads. On the Pi and the MacBook a Tailscale auth key is used once and not kept on disk.
+- **The Mosquitto app on Fly** keeps Tailscale's node state on its volume, so a machine restart reconnects without a key; its auth key is a tagged one held as a Fly secret only for the first start or a lost volume.
+- **Nothing secret is committed**, encrypted or not. `.env*`, key files and Ansible files named `*secret*` are git-ignored, and gitleaks has no exception for encrypted files.
 
 ## Consequences
 
