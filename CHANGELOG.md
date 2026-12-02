@@ -36,3 +36,4 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ### Fixed
 
 - Browser tabs end in "· Overlander" instead of the generator's "· Phoenix Framework".
+- The health board reloads at most once a second while readings arrive, instead of once per reading (a 1000-point phone batch meant 1000 database reads per open page); the last reading of a burst still shows.

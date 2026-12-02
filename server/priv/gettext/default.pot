@@ -78,7 +78,7 @@ msgstr ""
 msgid "Border"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:63
+#: lib/overlander_web/live/health_live.ex:90
 #, elixir-autogen, elixir-format
 msgid "Cabin camera"
 msgstr ""
@@ -96,12 +96,12 @@ msgstr ""
 msgid "Cancelled or no answer. Try again."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:64
+#: lib/overlander_web/live/health_live.ex:91
 #, elixir-autogen, elixir-format
 msgid "Car (OBD)"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:61
+#: lib/overlander_web/live/health_live.ex:88
 #, elixir-autogen, elixir-format
 msgid "Car hub"
 msgstr ""
@@ -259,7 +259,7 @@ msgid "Fuel"
 msgstr ""
 
 #: lib/overlander_web/components/layouts.ex:46
-#: lib/overlander_web/live/health_live.ex:20
+#: lib/overlander_web/live/health_live.ex:24
 #, elixir-autogen, elixir-format
 msgid "Health"
 msgstr ""
@@ -336,7 +336,7 @@ msgstr ""
 msgid "Lodging"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:65
+#: lib/overlander_web/live/health_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Motion sensor"
 msgstr ""
@@ -416,7 +416,7 @@ msgstr ""
 msgid "Open invites"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:62
+#: lib/overlander_web/live/health_live.ex:89
 #, elixir-autogen, elixir-format
 msgid "Outside cameras"
 msgstr ""
@@ -531,7 +531,7 @@ msgstr ""
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:33
+#: lib/overlander_web/live/health_live.ex:60
 #: lib/overlander_web/live/home_live.ex:20
 #, elixir-autogen, elixir-format
 msgid "Source health"
@@ -752,22 +752,22 @@ msgstr ""
 msgid "never used"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:72
+#: lib/overlander_web/live/health_live.ex:99
 #, elixir-autogen, elixir-format
 msgid "no data"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:81
+#: lib/overlander_web/live/health_live.ex:108
 #, elixir-autogen, elixir-format
 msgid "seen %{n} h ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:78
+#: lib/overlander_web/live/health_live.ex:105
 #, elixir-autogen, elixir-format
 msgid "seen %{n} min ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:75
+#: lib/overlander_web/live/health_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "seen %{n} s ago"
 msgstr ""
@@ -844,17 +844,17 @@ msgstr ""
 msgid "Unknown language."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:68
+#: lib/overlander_web/live/health_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "Phone"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:67
+#: lib/overlander_web/live/health_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "Power station"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:66
+#: lib/overlander_web/live/health_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "Starlink"
 msgstr ""

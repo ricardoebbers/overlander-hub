@@ -1,7 +1,8 @@
 defmodule OverlanderWeb.HealthLive do
   @moduledoc """
   Health board: one tile per source with its main value and the age of its
-  last reading. Updates on every new reading and re-ages tiles every few seconds.
+  last reading. Updates at most once a second while readings arrive and
+  re-ages tiles every few seconds.
   """
   use OverlanderWeb, :live_view
 
@@ -9,6 +10,7 @@ defmodule OverlanderWeb.HealthLive do
   alias Overlander.Telemetry
 
   @reage_every_ms 5_000
+  @refresh_window_ms 1_000
 
   @impl true
   def mount(_params, _session, socket) do
@@ -17,12 +19,37 @@ defmodule OverlanderWeb.HealthLive do
       :timer.send_interval(@reage_every_ms, :reage)
     end
 
-    {:ok, socket |> assign(:page_title, gettext("Health")) |> refresh()}
+    {:ok,
+     socket
+     |> assign(:page_title, gettext("Health"))
+     |> assign(:refresh_window, :closed)
+     |> refresh()}
   end
 
+  # A burst of readings (a phone batch can hold 1000) reloads the board once
+  # right away and once at the end of each second the burst lasts, so the
+  # last reading still shows. :refresh_window is :closed (next reading
+  # reloads now), :open (reloaded less than a second ago) or :missed (a
+  # reading arrived since).
   @impl true
-  def handle_info({:reading, _reading}, socket), do: {:noreply, refresh(socket)}
+  def handle_info({:reading, _reading}, %{assigns: %{refresh_window: :closed}} = socket),
+    do: {:noreply, refresh_and_open_window(socket)}
+
+  def handle_info({:reading, _reading}, socket),
+    do: {:noreply, assign(socket, :refresh_window, :missed)}
+
+  def handle_info(:refresh_window_over, %{assigns: %{refresh_window: :missed}} = socket),
+    do: {:noreply, refresh_and_open_window(socket)}
+
+  def handle_info(:refresh_window_over, socket),
+    do: {:noreply, assign(socket, :refresh_window, :closed)}
+
   def handle_info(:reage, socket), do: {:noreply, refresh(socket)}
+
+  defp refresh_and_open_window(socket) do
+    Process.send_after(self(), :refresh_window_over, @refresh_window_ms)
+    socket |> assign(:refresh_window, :open) |> refresh()
+  end
 
   defp refresh(socket), do: assign(socket, :tiles, Health.snapshot())
 
