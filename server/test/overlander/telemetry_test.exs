@@ -38,6 +38,16 @@ defmodule Overlander.TelemetryTest do
       assert {:ok, :inserted, _} = Telemetry.ingest_mqtt(topic_for(other), JSON.encode!(other))
     end
 
+    test "a reinstalled device (new stream) restarting at seq 0 is not a duplicate" do
+      before = envelope(%{"seq" => 0})
+      reinstalled = envelope(%{"seq" => 0, "stream" => "ffff0000ffff0000"})
+
+      assert {:ok, :inserted, _} = Telemetry.ingest_mqtt(topic_for(before), JSON.encode!(before))
+
+      assert {:ok, :inserted, _} =
+               Telemetry.ingest_mqtt(topic_for(reinstalled), JSON.encode!(reinstalled))
+    end
+
     test "rejects a topic that disagrees with the envelope" do
       env = envelope()
 

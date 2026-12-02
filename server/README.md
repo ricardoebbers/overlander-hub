@@ -8,7 +8,7 @@ Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notification
 
 - MQTT ingest: subscribes to `overlander/v1/+/+` with QoS 1 and a persistent session, so the broker keeps messages while the server is down.
 - Every envelope is checked against `../contracts/message.schema.json`. The topic must match the envelope's `device` and `source`.
-- Duplicates are dropped by `(device, seq)` (TR-03).
+- Duplicates are dropped by `(device, stream, seq)` (TR-03); `stream` changes when a device is reinstalled.
 - `/health` (dev only for now) shows one tile per source with its main value and age. A stale source turns grey and hides its last value (PL-01).
 
 ## Run locally

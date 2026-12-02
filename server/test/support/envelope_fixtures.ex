@@ -8,6 +8,7 @@ defmodule Overlander.EnvelopeFixtures do
         "v" => 1,
         "source" => "obd",
         "device" => "test-hub",
+        "stream" => "0123abcd4567ef89",
         "ts" => "2026-01-01T12:00:00.000000Z",
         "seq" => System.unique_integer([:positive]),
         "type" => "obd.speed",

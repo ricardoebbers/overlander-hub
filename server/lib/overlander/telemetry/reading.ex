@@ -8,6 +8,7 @@ defmodule Overlander.Telemetry.Reading do
 
   schema "readings" do
     field :device, :string
+    field :stream, :string
     field :seq, :integer
     field :source, :string
     field :type, :string
@@ -18,7 +19,7 @@ defmodule Overlander.Telemetry.Reading do
     timestamps(type: :utc_datetime_usec, inserted_at: :received_at, updated_at: false)
   end
 
-  @required ~w(device seq source type ts data contract_version)a
+  @required ~w(device stream seq source type ts data contract_version)a
 
   @doc false
   def changeset(reading, attrs) do

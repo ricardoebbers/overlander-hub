@@ -5,7 +5,7 @@
   "description": "Single versioned envelope for every reading (CD-04, FD-06). The hub and the server both validate against it.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["v", "source", "device", "ts", "seq", "type", "data"],
+  "required": ["v", "source", "device", "stream", "ts", "seq", "type", "data"],
   "properties": {
     "v": {
       "description": "Contract version for this envelope.",
@@ -20,6 +20,11 @@
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]{1,31}$"
     },
+    "stream": {
+      "description": "Random id created with the device's local database. A fresh install or a spare card starts a new stream, so its seq restarting at 0 never collides with older data.",
+      "type": "string",
+      "pattern": "^[a-z0-9]{8,32}$"
+    },
     "ts": {
       "description": "Reading time in UTC, RFC 3339 with a trailing Z.",
       "type": "string",
@@ -27,7 +32,7 @@
       "pattern": "Z$"
     },
     "seq": {
-      "description": "Per-device monotonic counter; the server drops duplicates by (device, seq) (TR-03).",
+      "description": "Monotonic counter within a (device, stream); the server drops duplicates by (device, stream, seq) (TR-03).",
       "type": "integer",
       "minimum": 0
     },

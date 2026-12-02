@@ -17,6 +17,8 @@ Both the hub and the server validate against these files. A change here needs a 
 
 `<device>` and `<source>` in the topic must match the envelope's `device` and `source`; the server rejects a message where they differ.
 
-The hub removes a message from its offline queue only after the broker's PUBACK. Messages leave the queue in `seq` order. The server drops duplicates by `(device, seq)`.
+The hub removes a message from its offline queue only after the broker's PUBACK. Messages leave the queue in `seq` order. The server drops duplicates by `(device, stream, seq)`.
+
+`stream` is a random id the hub creates together with its local database. Reinstalling a device or swapping in the spare card starts a new stream with `seq` back at 0; keying on `(device, seq)` alone would make the server silently discard that new data as duplicates.
 
 Heartbeat: every 30 s the hub sends `source = "hub"`, `type = "heartbeat"`, `data = {"active_collector": true, "queue_depth": <int>}`.

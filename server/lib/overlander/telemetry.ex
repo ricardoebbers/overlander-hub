@@ -6,6 +6,8 @@ defmodule Overlander.Telemetry do
 
   import Ecto.Query
 
+  require Logger
+
   alias Overlander.Contracts.Message
   alias Overlander.Repo
   alias Overlander.Telemetry.Reading
@@ -41,7 +43,7 @@ defmodule Overlander.Telemetry do
 
   @doc """
   Validates an already-decoded envelope against the contract and stores it.
-  A repeated `(device, seq)` is accepted and reported as `:duplicate`.
+  A repeated `(device, stream, seq)` is accepted and reported as `:duplicate`.
   """
   @spec ingest(map()) :: ingest_result()
   def ingest(envelope) do
@@ -82,6 +84,7 @@ defmodule Overlander.Telemetry do
   defp to_attrs(envelope, ts) do
     %{
       device: envelope["device"],
+      stream: envelope["stream"],
       seq: envelope["seq"],
       source: envelope["source"],
       type: envelope["type"],
@@ -94,8 +97,9 @@ defmodule Overlander.Telemetry do
   defp insert_once(attrs) do
     changeset = Reading.changeset(%Reading{}, attrs)
 
-    case Repo.insert(changeset, on_conflict: :nothing, conflict_target: [:device, :seq]) do
+    case Repo.insert(changeset, on_conflict: :nothing, conflict_target: [:device, :stream, :seq]) do
       {:ok, %Reading{id: nil}} ->
+        Logger.debug("telemetry duplicate #{attrs.device}/#{attrs.stream}/#{attrs.seq}")
         {:ok, :duplicate, nil}
 
       {:ok, reading} ->

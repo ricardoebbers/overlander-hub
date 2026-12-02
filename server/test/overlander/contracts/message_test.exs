@@ -9,7 +9,7 @@ defmodule Overlander.Contracts.MessageTest do
     assert {:ok, _} = Message.validate(envelope())
   end
 
-  for field <- ~w(v source device ts seq type data) do
+  for field <- ~w(v source device stream ts seq type data) do
     test "rejects an envelope without #{field}" do
       assert {:error, %{}} = Message.validate(Map.delete(envelope(), unquote(field)))
     end
