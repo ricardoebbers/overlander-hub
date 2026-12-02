@@ -4,6 +4,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+if ! command -v ffmpeg >/dev/null; then
+  echo "ffmpeg not found: skipping GIFs (screenshots and videos are unaffected)"
+  exit 0
+fi
+
 mkdir -p artifacts/gifs
 shopt -s nullglob
 for video in test-results/*/video.webm test-results/*/*-video/*.webm; do

@@ -16,6 +16,7 @@ concurrency:
 jobs:
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16
@@ -45,13 +46,25 @@ jobs:
           mix deps.get
           mix compile
           mix assets.setup
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('server/e2e/package-lock.json') }}
+      # No --with-deps: the runner image already has Chrome's system libraries,
+      # and the apt mirrors are sometimes slow enough to stall the job for minutes.
       - name: Playwright
         working-directory: server/e2e
+        timeout-minutes: 5
         run: |
           npm ci
-          npx playwright install --with-deps chromium
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          npx playwright install chromium
+      # GIFs are a nice-to-have: screenshots and full videos do not need ffmpeg.
+      - name: ffmpeg for GIFs
+        continue-on-error: true
+        timeout-minutes: 3
+        run: sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Run journeys
+        timeout-minutes: 6
         run: server/e2e/run.sh
       - name: GIFs from videos
         if: always()
