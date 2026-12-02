@@ -1,6 +1,6 @@
 defmodule Hub.UplinkBenchTest do
   @moduledoc """
-  Uplink throughput with a 50 ms PUBACK delay (about a Starlink round trip)
+  Uplink throughput with a 50 ms ack delay (about a Starlink round trip)
   on the Memory publisher. Excluded by default: `mix test --only bench`.
   """
   use Hub.PipelineCase, async: false
@@ -50,7 +50,7 @@ defmodule Hub.UplinkBenchTest do
   end
 
   test "a window of 32 drains far faster than one at a time" do
-    IO.puts("\nPUBACK delay #{@ack_delay_ms} ms (Memory publisher)")
+    IO.puts("\nack delay #{@ack_delay_ms} ms (Memory publisher)")
     one = drain_rate(100, 1)
     many = drain_rate(3_000, 32)
     IO.puts("speed-up: #{Float.round(many / one, 1)}x")

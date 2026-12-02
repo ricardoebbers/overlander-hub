@@ -27,8 +27,8 @@ defmodule Hub.Config do
     [
       device: device,
       data_dir: env |> Keyword.get(:data_dir, "data") |> Path.expand(),
-      publisher: Keyword.get(env, :publisher, Hub.Publisher.Mqtt),
-      publisher_opts: env |> Keyword.get(:mqtt, []) |> Keyword.put(:device, device),
+      publisher: Keyword.get(env, :publisher, Hub.Publisher.Channel),
+      publisher_opts: Keyword.get(env, :server, []),
       heartbeat_interval_ms: Keyword.get(env, :heartbeat_interval_ms, 30_000),
       uplink: Keyword.get(env, :uplink, []),
       sources: sources(env)

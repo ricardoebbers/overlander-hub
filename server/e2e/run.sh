@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the browser journeys against a throwaway server: own database, own port,
-# no MQTT. Extra arguments go to `playwright test` (e.g. --project desktop).
+# no hub. Extra arguments go to `playwright test` (e.g. --project desktop).
 #
 # With E2E_IMAGE set (e.g. E2E_IMAGE=overlander-server), the server is that
 # production image instead of `mix phx.server`: migrations run through the
@@ -12,7 +12,7 @@ e2e_dir="$(cd "$(dirname "$0")" && pwd)"
 server_dir="$(dirname "$e2e_dir")"
 
 export MIX_ENV=dev LANG="${LANG:-C.UTF-8}" LC_ALL="${LC_ALL:-C.UTF-8}"
-export DB_NAME="${E2E_DB_NAME:-overlander_e2e}" PORT="${E2E_PORT:-4100}" MQTT_INGEST=false
+export DB_NAME="${E2E_DB_NAME:-overlander_e2e}" PORT="${E2E_PORT:-4100}"
 if [[ "$DB_NAME" == "overlander_dev" ]]; then
   echo "refusing to run e2e against the dev database" >&2
   exit 1
@@ -40,7 +40,6 @@ else
     -e "SECRET_KEY_BASE=$(head -c 48 /dev/urandom | base64 | tr -d '\n')"
     -e "PUBLIC_URL=http://localhost:$PORT"
     -e "PORT=$PORT"
-    -e "MQTT_INGEST=false"
   )
   # shortcut: host networking reaches localhost PostgreSQL on Linux only, revisit if the image must run e2e on macOS (#54)
   docker run --rm --network host "${run_env[@]}" "$image" /app/bin/migrate >/dev/null

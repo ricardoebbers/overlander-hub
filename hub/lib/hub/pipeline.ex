@@ -6,7 +6,7 @@ defmodule Hub.Pipeline do
       Hub.Store                 SQLite: seq counters + outbox
       Hub.Source.Supervisor     one Hub.Source.Runner per source (one_for_one)
       Hub.Heartbeat
-      <publisher children>      e.g. the Tortoise311 connection
+      <publisher children>      e.g. the Slipstream client
       Hub.Uplink                queue -> publisher
 
   If the store restarts, everything after it restarts too. A publisher
@@ -23,7 +23,7 @@ defmodule Hub.Pipeline do
   def init(opts) do
     device = Keyword.fetch!(opts, :device)
     publisher = Keyword.fetch!(opts, :publisher)
-    publisher_opts = Keyword.get(opts, :publisher_opts, []) |> Keyword.put(:device, device)
+    publisher_opts = Keyword.get(opts, :publisher_opts, [])
 
     children =
       [

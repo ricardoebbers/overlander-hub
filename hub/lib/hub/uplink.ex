@@ -1,28 +1,28 @@
 defmodule Hub.Uplink do
   @moduledoc """
   Drains `Hub.Queue` to the configured `Hub.Publisher`, lowest seq first,
-  with up to `:max_inflight` messages awaiting their PUBACK at once.
+  with up to `:max_inflight` messages awaiting the server's ack at once.
 
   ## The window
 
-  Messages go out with `publish_async/3`, in seq order, until
-  `:max_inflight` of them are unacknowledged; each PUBACK frees a slot.
+  Messages go out with `publish_async/2`, in seq order, until
+  `:max_inflight` of them are unacknowledged; each ack frees a slot.
   The publisher answers each one with `{{tag, id}, ref, result}`.
 
   Invariant: **only the contiguous acked prefix of the window leaves the
-  outbox.** A PUBACK for a message whose predecessor is still unacked is
+  outbox.** An ack for a message whose predecessor is still unacked is
   remembered, but that message stays in the outbox (and in the window)
   until everything before it is acked. So the outbox always holds a seq
   suffix of what was sent: whatever happens next (a failure, a crash, a
   power cut), the uplink resumes from the lowest unacked seq and re-sends
   in seq order without leaving a gap, and nothing is ever deleted ahead of
-  a message the broker has not confirmed. The price is that a message
+  a message the server has not confirmed. The price is that a message
   acked out of order may be re-sent after a failure (at most
-  `:max_inflight` duplicates per failure); MQTT acks in order on one
-  connection, so in practice this almost never happens.
+  `:max_inflight` duplicates per failure); the server acks in order on one
+  WebSocket, so in practice this almost never happens.
 
-  On any failure (`publish_async/3` returns an error, a reply is
-  `{:error, _}`, or a PUBACK does not arrive within `:ack_timeout_ms`)
+  On any failure (`publish_async/2` returns an error, a reply is
+  `{:error, _}`, or an ack does not arrive within `:ack_timeout_ms`)
   the uplink acks the confirmed prefix, forgets the rest of the window
   (late replies for it are ignored), waits an exponential backoff
   (`:backoff_min_ms` doubling up to `:backoff_max_ms`) and re-sends from
@@ -31,7 +31,7 @@ defmodule Hub.Uplink do
   when the outbox has been emptied. When nothing is queued it checks
   again every `:idle_ms`.
 
-  PUBACKs that arrive together are acked in one SQLite transaction.
+  Acks that arrive together are deleted in one SQLite transaction.
 
   `max_inflight: 1` is the old one-at-a-time behaviour. Delivery is
   at-least-once: anything sent but not acked may arrive again, with the
@@ -42,7 +42,7 @@ defmodule Hub.Uplink do
 
   require Logger
 
-  alias Hub.{Health, Message, Queue}
+  alias Hub.{Health, Queue}
 
   @defaults [
     max_inflight: 32,
@@ -98,7 +98,7 @@ defmodule Hub.Uplink do
         window: :queue.new(),
         # outstanding replies: ref => {seq, timeout timer}
         pending: %{},
-        # seqs PUBACKed but still behind an unacked one
+        # seqs acked but still behind an unacked one
         acked: MapSet.new(),
         # acked prefix popped from the window, not yet deleted (newest first)
         to_ack: [],
@@ -204,16 +204,12 @@ defmodule Hub.Uplink do
   end
 
   defp publish(envelope, state) do
-    state.publisher.publish_async(
-      Message.topic(envelope),
-      Message.encode!(envelope),
-      state.publisher_opts
-    )
+    state.publisher.publish_async(envelope, state.publisher_opts)
   catch
     kind, reason -> {:error, {kind, reason}}
   end
 
-  # Records a PUBACK and moves the contiguous acked prefix of the window
+  # Records an ack and moves the contiguous acked prefix of the window
   # to `to_ack`.
   defp mark_acked(state, seq), do: pop_prefix(%{state | acked: MapSet.put(state.acked, seq)})
 
@@ -231,7 +227,7 @@ defmodule Hub.Uplink do
     end
   end
 
-  # Deleting is deferred to a :flush message so that every PUBACK already in
+  # Deleting is deferred to a :flush message so that every ack already in
   # the mailbox is handled first and they share one transaction.
   defp schedule_flush(%{to_ack: []} = state), do: state
   defp schedule_flush(%{flush_scheduled?: true} = state), do: state

@@ -60,14 +60,6 @@ config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 # Passkeys (WebAuthn). The origin must be exactly the URL people open.
 config :overlander, :webauthn, origin: "http://localhost:4000", rp_id: :auto
 
-# MQTT broker the server subscribes to for hub telemetry (contracts/README.md).
-config :overlander, :mqtt_ingest, false
-
-config :overlander, :mqtt,
-  host: ~c"localhost",
-  port: 1883,
-  client_id: "server-dev"
-
 # How long each source may stay silent before its health tile turns stale.
 config :overlander, :health_stale_after_seconds, %{
   "hub" => 90,

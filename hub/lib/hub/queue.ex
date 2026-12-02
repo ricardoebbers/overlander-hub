@@ -2,7 +2,7 @@ defmodule Hub.Queue do
   @moduledoc """
   Durable outbox in SQLite (`Hub.Store`). Every envelope goes in here first;
   `Hub.Uplink` takes them out in seq order and acks each one only after the
-  broker confirmed it. Nothing is lost on restart: a row is deleted only by
+  server confirmed it. Nothing is lost on restart: a row is deleted only by
   `ack/1`.
 
   `push/1` is the normal entry point: it allocates the next seq for the

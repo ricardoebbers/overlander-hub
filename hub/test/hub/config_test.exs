@@ -6,8 +6,7 @@ defmodule Hub.ConfigTest do
   test "defaults" do
     opts = Config.from_env([])
     assert opts[:device] == "dev-hub"
-    assert opts[:publisher] == Hub.Publisher.Mqtt
-    assert opts[:publisher_opts][:device] == "dev-hub"
+    assert opts[:publisher] == Hub.Publisher.Channel
     assert opts[:heartbeat_interval_ms] == 30_000
     assert Path.type(opts[:data_dir]) == :absolute
   end

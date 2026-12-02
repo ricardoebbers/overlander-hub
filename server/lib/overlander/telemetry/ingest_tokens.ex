@@ -54,10 +54,23 @@ defmodule Overlander.Telemetry.IngestTokens do
 
   def verify(_raw), do: :error
 
-  @doc "Revokes a token. Revoking it again keeps the first revocation time."
+  @doc """
+  Revokes a token and closes the hub sockets open with it. Revoking it again
+  keeps the first revocation time.
+  """
   @spec revoke(IngestToken.t()) :: {:ok, IngestToken.t()} | {:error, Ecto.Changeset.t()}
   def revoke(%IngestToken{revoked_at: nil} = token) do
-    token |> Ecto.Changeset.change(revoked_at: DateTime.utc_now()) |> Repo.update()
+    with {:ok, token} <-
+           token |> Ecto.Changeset.change(revoked_at: DateTime.utc_now()) |> Repo.update() do
+      # A socket checks its token once, at connect; this ends the open ones.
+      Phoenix.PubSub.broadcast(
+        Overlander.PubSub,
+        socket_id(token.id),
+        %Phoenix.Socket.Broadcast{topic: socket_id(token.id), event: "disconnect", payload: %{}}
+      )
+
+      {:ok, token}
+    end
   end
 
   def revoke(%IngestToken{} = token), do: {:ok, token}
@@ -67,6 +80,10 @@ defmodule Overlander.Telemetry.IngestTokens do
   def list do
     IngestToken |> order_by(desc: :inserted_at, desc: :id) |> Repo.all()
   end
+
+  @doc "Id of the hub sockets opened with the token `id` (`OverlanderWeb.HubSocket`)."
+  @spec socket_id(integer()) :: String.t()
+  def socket_id(id), do: "ingest_token:#{id}"
 
   defp touch(token) do
     token |> Ecto.Changeset.change(last_used_at: DateTime.utc_now()) |> Repo.update!()

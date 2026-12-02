@@ -87,11 +87,6 @@ defmodule Hub.Message do
 
   def format_ts(ts) when is_binary(ts), do: ts
 
-  @doc "MQTT topic for an envelope: `overlander/v1/<device>/<source>`."
-  @spec topic(t()) :: String.t()
-  def topic(%{"device" => device, "source" => source}),
-    do: "overlander/v#{@version}/#{device}/#{source}"
-
   @doc "JSON payload for an envelope."
   @spec encode!(t()) :: String.t()
   def encode!(envelope), do: Jason.encode!(envelope)

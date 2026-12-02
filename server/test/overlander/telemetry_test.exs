@@ -6,13 +6,13 @@ defmodule Overlander.TelemetryTest do
   alias Overlander.Telemetry
   alias Overlander.Telemetry.Reading
 
-  describe "ingest_mqtt/2" do
+  describe "ingest_for/2" do
     test "stores a valid message and broadcasts it" do
       Telemetry.subscribe()
       env = envelope()
 
       assert {:ok, :inserted, %Reading{} = reading} =
-               Telemetry.ingest_mqtt(topic_for(env), JSON.encode!(env))
+               Telemetry.ingest_for(env["device"], env)
 
       assert reading.device == env["device"]
       assert reading.seq == env["seq"]
@@ -23,10 +23,9 @@ defmodule Overlander.TelemetryTest do
 
     test "accepts a repeated (device, seq) once and reports the rest as duplicates" do
       env = envelope()
-      payload = JSON.encode!(env)
 
-      assert {:ok, :inserted, _} = Telemetry.ingest_mqtt(topic_for(env), payload)
-      assert {:ok, :duplicate, nil} = Telemetry.ingest_mqtt(topic_for(env), payload)
+      assert {:ok, :inserted, _} = Telemetry.ingest_for(env["device"], env)
+      assert {:ok, :duplicate, nil} = Telemetry.ingest_for(env["device"], env)
       assert Repo.aggregate(Reading, :count) == 1
     end
 
@@ -34,43 +33,37 @@ defmodule Overlander.TelemetryTest do
       env = envelope(%{"seq" => 7})
       other = envelope(%{"seq" => 7, "device" => "other-hub"})
 
-      assert {:ok, :inserted, _} = Telemetry.ingest_mqtt(topic_for(env), JSON.encode!(env))
-      assert {:ok, :inserted, _} = Telemetry.ingest_mqtt(topic_for(other), JSON.encode!(other))
+      assert {:ok, :inserted, _} = Telemetry.ingest_for(env["device"], env)
+      assert {:ok, :inserted, _} = Telemetry.ingest_for(other["device"], other)
     end
 
     test "a reinstalled device (new stream) restarting at seq 0 is not a duplicate" do
       before = envelope(%{"seq" => 0})
       reinstalled = envelope(%{"seq" => 0, "stream" => "ffff0000ffff0000"})
 
-      assert {:ok, :inserted, _} = Telemetry.ingest_mqtt(topic_for(before), JSON.encode!(before))
+      assert {:ok, :inserted, _} = Telemetry.ingest_for(before["device"], before)
 
       assert {:ok, :inserted, _} =
-               Telemetry.ingest_mqtt(topic_for(reinstalled), JSON.encode!(reinstalled))
+               Telemetry.ingest_for(reinstalled["device"], reinstalled)
     end
 
-    test "rejects a topic that disagrees with the envelope" do
+    test "refuses an envelope that names another device" do
       env = envelope()
 
-      assert {:error, {:topic_mismatch, _}} =
-               Telemetry.ingest_mqtt("overlander/v1/someone-else/obd", JSON.encode!(env))
+      assert {:error, {:not_from_device, "someone-else"}} =
+               Telemetry.ingest_for("someone-else", env)
+
+      assert {:error, {:not_from_device, "someone-else"}} =
+               Telemetry.ingest_for("someone-else", [env])
 
       assert Repo.aggregate(Reading, :count) == 0
-    end
-
-    test "rejects topics outside overlander/v1" do
-      assert {:error, {:bad_topic, "elsewhere/v1/a/b"}} =
-               Telemetry.ingest_mqtt("elsewhere/v1/a/b", "{}")
-    end
-
-    test "rejects payloads that are not JSON" do
-      assert {:error, :invalid_json} = Telemetry.ingest_mqtt("overlander/v1/test-hub/obd", "nope")
     end
 
     test "rejects envelopes that break the contract" do
       env = envelope(%{"v" => 2})
 
       assert {:error, {:invalid_envelope, _}} =
-               Telemetry.ingest_mqtt(topic_for(env), JSON.encode!(env))
+               Telemetry.ingest_for(env["device"], env)
     end
   end
 

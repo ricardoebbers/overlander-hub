@@ -18,10 +18,6 @@ defmodule Overlander.EnvelopeFixtures do
     )
   end
 
-  @doc "Topic the hub would publish this envelope on."
-  def topic_for(%{"device" => device, "source" => source}),
-    do: "overlander/v1/#{device}/#{source}"
-
   @doc "ISO 8601 UTC timestamp `seconds_ago` before now."
   def ts_ago(seconds_ago) do
     DateTime.utc_now() |> DateTime.add(-seconds_ago, :second) |> DateTime.to_iso8601()

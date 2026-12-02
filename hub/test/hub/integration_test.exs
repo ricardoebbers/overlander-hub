@@ -27,12 +27,8 @@ defmodule Hub.IntegrationTest do
     eventually(fn -> Queue.depth() == 0 end)
   end
 
-  defp assert_valid(messages) do
-    for {topic, payload} <- messages do
-      env = Jason.decode!(payload)
-      assert {:ok, _} = Message.validate(env)
-      assert topic == "overlander/v1/#{env["device"]}/#{env["source"]}"
-    end
+  defp assert_valid(envelopes) do
+    for env <- envelopes, do: assert({:ok, _} = Message.validate(env))
   end
 
   test "readings from every source arrive valid, in seq order, without duplicates", %{
@@ -40,10 +36,10 @@ defmodule Hub.IntegrationTest do
   } do
     start_pipeline(dir, sources: @sources, heartbeat_interval_ms: 50)
 
-    eventually(fn -> length(Memory.messages()) >= 60 end)
+    eventually(fn -> length(Memory.envelopes()) >= 60 end)
     stop_sources_and_drain()
 
-    assert_valid(Memory.messages())
+    assert_valid(Memory.envelopes())
     envelopes = Memory.envelopes()
     assert_contiguous_in_order(envelopes)
 
@@ -54,17 +50,17 @@ defmodule Hub.IntegrationTest do
     assert ts == Enum.sort(ts), "ts goes backwards while seq goes up"
   end
 
-  test "a broker outage loses nothing and keeps the order", %{tmp_dir: dir} do
+  test "a server outage loses nothing and keeps the order", %{tmp_dir: dir} do
     start_pipeline(dir, sources: @sources)
-    eventually(fn -> length(Memory.messages()) >= 10 end)
+    eventually(fn -> length(Memory.envelopes()) >= 10 end)
 
     capture_log(fn ->
       Memory.set_down(true)
-      sent_before = length(Memory.messages())
+      sent_before = length(Memory.envelopes())
       eventually(fn -> Queue.depth() >= 40 end)
-      # Nothing went out while the broker was down.
-      assert length(Memory.messages()) == sent_before
-      assert %{status: :error, last_error: :broker_down} = Health.get("uplink")
+      # Nothing went out while the server was down.
+      assert length(Memory.envelopes()) == sent_before
+      assert %{status: :error, last_error: :server_down} = Health.get("uplink")
 
       Memory.set_down(false)
       eventually(fn -> Queue.depth() < 5 end)
@@ -96,8 +92,8 @@ defmodule Hub.IntegrationTest do
     start_pipeline(dir, sources: [{Hub.Replay, speed: 1_000.0, interval_ms: 10}])
     {:ok, events} = Hub.Replay.load(Hub.Replay.sample_path())
 
-    eventually(fn -> length(Memory.messages()) >= length(events) + 1 end)
-    assert_valid(Memory.messages())
+    eventually(fn -> length(Memory.envelopes()) >= length(events) + 1 end)
+    assert_valid(Memory.envelopes())
 
     replayed = Enum.reject(Memory.envelopes(), &(&1["source"] == "hub"))
     assert Enum.map(replayed, & &1["data"]) == Enum.map(events, & &1.data)

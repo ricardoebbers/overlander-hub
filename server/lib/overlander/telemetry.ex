@@ -14,7 +14,6 @@ defmodule Overlander.Telemetry do
 
   @pubsub Overlander.PubSub
   @topic "telemetry:readings"
-  @topic_prefix ["overlander", "v1"]
 
   @type ingest_result :: {:ok, :inserted | :duplicate, Reading.t() | nil} | {:error, term()}
 
@@ -25,21 +24,16 @@ defmodule Overlander.Telemetry do
   def subscribe, do: Phoenix.PubSub.subscribe(@pubsub, @topic)
 
   @doc """
-  Handles one MQTT message. The topic must be `overlander/v1/<device>/<source>`
-  and agree with the envelope inside the payload.
+  Stores an envelope sent by `device` (the device of the sender's ingest
+  token). An envelope that names another device is refused.
   """
-  @spec ingest_mqtt(String.t() | [String.t()], binary()) :: ingest_result()
-  def ingest_mqtt(topic, payload) when is_binary(topic),
-    do: ingest_mqtt(String.split(topic, "/"), payload)
-
-  def ingest_mqtt(@topic_prefix ++ [device, source], payload) when is_binary(payload) do
-    with {:ok, envelope} <- decode(payload),
-         :ok <- topic_matches(envelope, device, source) do
-      ingest(envelope)
+  @spec ingest_for(String.t(), term()) :: ingest_result()
+  def ingest_for(device, envelope) do
+    case envelope do
+      %{"device" => ^device} -> ingest(envelope)
+      _other -> {:error, {:not_from_device, device}}
     end
   end
-
-  def ingest_mqtt(levels, _payload), do: {:error, {:bad_topic, Enum.join(levels, "/")}}
 
   @doc """
   Validates an already-decoded envelope against the contract and stores it.
@@ -68,18 +62,6 @@ defmodule Overlander.Telemetry do
     |> Repo.all()
     |> Map.new(&{&1.source, &1})
   end
-
-  defp decode(payload) do
-    case JSON.decode(payload) do
-      {:ok, envelope} -> {:ok, envelope}
-      {:error, _} -> {:error, :invalid_json}
-    end
-  end
-
-  defp topic_matches(%{"device" => device, "source" => source}, device, source), do: :ok
-
-  defp topic_matches(_envelope, device, source),
-    do: {:error, {:topic_mismatch, device: device, source: source}}
 
   defp to_attrs(envelope, ts) do
     %{

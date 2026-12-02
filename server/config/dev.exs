@@ -74,9 +74,6 @@ config :phoenix_live_view,
   # Enable helpful, but potentially expensive runtime checks
   enable_expensive_runtime_checks: true
 
-# Subscribe to the local Mosquitto in development (MQTT_INGEST=false to skip, e.g. e2e).
-config :overlander, :mqtt_ingest, System.get_env("MQTT_INGEST", "true") == "true"
-
 # Passkeys are bound to the exact origin, so follow PORT.
 config :overlander, :webauthn,
   origin: "http://localhost:#{System.get_env("PORT", "4000")}",

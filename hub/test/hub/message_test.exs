@@ -80,10 +80,6 @@ defmodule Hub.MessageTest do
     assert Message.format_ts(dt) == "2026-01-01T00:00:00.000Z"
   end
 
-  test "topic follows the contract" do
-    assert Message.topic(@valid) == "overlander/v1/pi4-a/obd"
-  end
-
   test "sources come from the schema" do
     assert "hub" in Message.sources()
     assert "starlink" in Message.sources()

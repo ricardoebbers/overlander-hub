@@ -9,19 +9,23 @@ Both the hub and the server validate against these files. A change here needs a 
 
 `examples/message/valid/*.json` must be accepted and `examples/message/invalid/*.json` rejected by **both** the hub (`hub/test/hub/contract_examples_test.exs`) and the server (`server/test/overlander/contracts/examples_test.exs`); CI also checks the valid ones with `check-jsonschema`. `examples/overland/batch.json` is a phone feed batch the server's controller tests replay. A backend change that touches a contract adds examples here instead of screenshots.
 
-## MQTT transport (v1)
+## Hub uplink (v1)
+
+The hub sends readings over a WebSocket to the server, as pushes on a Phoenix channel ([ADR 0004](../docs/adr/0004-hub-uplink-over-websocket.md)).
 
 | Item | Value |
 | --- | --- |
-| Topic | `overlander/v1/<device>/<source>` |
-| Payload | One `message.schema.json` envelope, UTF-8 JSON, no batching |
-| QoS | 1 |
-| Retain | false |
-| Client id (hub) | `hub-<device>` |
+| URL | `wss://<server host>/hub/websocket?vsn=2.0.0` (Phoenix channels protocol v2, JSON) |
+| Authentication | the device's ingest token in `Sec-WebSocket-Protocol: phoenix, base64url.bearer.phx.<base64 of the token, no padding>`; refused with 403 if unknown or revoked |
+| Channel | `readings` |
+| Event | `reading`, payload: one `message.schema.json` envelope, no batching |
+| Reply `ok` | stored, or already stored: the hub may delete it |
+| Reply `error` with `rejected` | refused for good (breaks the contract, or its `device` is not the token's): the hub deletes it too, and logs it |
+| No reply, or any other reply | not stored: the hub sends it again |
 
-`<device>` and `<source>` in the topic must match the envelope's `device` and `source`; the server rejects a message where they differ.
+The envelope's `device` must be the ingest token's device. Frames are limited to 64 KB.
 
-The hub removes a message from its offline queue only after the broker's PUBACK. Messages leave the queue in `seq` order. The server drops duplicates by `(device, stream, seq)`.
+The hub removes a reading from its offline queue only after the reply. Readings leave the queue in `seq` order on one connection. The server drops duplicates by `(device, stream, seq)`.
 
 `stream` is a random id the hub creates together with its local database. Reinstalling a device or swapping in the spare card starts a new stream with `seq` back at 0; keying on `(device, seq)` alone would make the server silently discard that new data as duplicates.
 
@@ -29,7 +33,7 @@ Heartbeat: every 30 s the hub sends `source = "hub"`, `type = "heartbeat"`, `dat
 
 ## Phone feed
 
-The phone runs Overland (iOS), which posts batches of GeoJSON points to `POST /api/overland` over HTTPS, not MQTT. It authenticates with a revocable per-device ingest token (`mix overlander.ingest_token.create NAME DEVICE`), sent as `Authorization: Bearer <token>` or `?token=<token>`. The server turns each point into one envelope with `source = "iphone"`, `type = "iphone.location"` and `device` taken from the token.
+The phone runs Overland (iOS), which posts batches of GeoJSON points to `POST /api/overland` over HTTPS. It authenticates with a revocable per-device ingest token (`mix overlander.ingest_token.create NAME DEVICE`), sent as `Authorization: Bearer <token>` or `?token=<token>`. The server turns each point into one envelope with `source = "iphone"`, `type = "iphone.location"` and `device` taken from the token.
 
 Overland has no counter, and it resends the whole batch until it gets `{"result":"ok"}`. So for this feed:
 

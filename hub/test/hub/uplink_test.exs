@@ -27,7 +27,7 @@ defmodule Hub.UplinkTest do
           publisher: Memory,
           publisher_opts: [],
           max_inflight: 8,
-          # Longer than any test holds a PUBACK back; the lost-PUBACK test
+          # Longer than any test holds an ack back; the lost-ack test
           # sets its own.
           ack_timeout_ms: 60_000,
           idle_ms: 20,
@@ -58,7 +58,7 @@ defmodule Hub.UplinkTest do
     seqs |> Enum.frequencies() |> Enum.filter(fn {_, n} -> n > 1 end) |> Enum.map(&elem(&1, 0))
   end
 
-  test "max_inflight: 1 sends one at a time, waiting for each PUBACK" do
+  test "max_inflight: 1 sends one at a time, waiting for each ack" do
     push(5)
     Memory.hold_acks(true)
     start_uplink(max_inflight: 1)
@@ -96,7 +96,7 @@ defmodule Hub.UplinkTest do
     assert %{status: :ok, readings: 50} = Health.get("uplink")
   end
 
-  test "out-of-order PUBACKs never remove anything ahead of an unacked message" do
+  test "out-of-order acks never remove anything ahead of an unacked message" do
     push(20)
     Memory.hold_acks(true)
     start_uplink(max_inflight: 8)
@@ -132,7 +132,7 @@ defmodule Hub.UplinkTest do
     assert delivered() == Enum.to_list(0..19)
   end
 
-  test "a lost PUBACK times out and the unacked window is re-sent in order" do
+  test "a lost ack times out and the unacked window is re-sent in order" do
     push(30)
     Memory.lose_ack(5)
 
@@ -161,7 +161,7 @@ defmodule Hub.UplinkTest do
     eventually(fn -> Memory.held() == [1, 2, 3, 4] end)
 
     capture_log(fn ->
-      # Down fails the outstanding PUBACKs 1..4 with {:error, :broker_down}.
+      # Down fails the outstanding acks 1..4 with {:error, :server_down}.
       Memory.set_down(true)
       eventually(fn -> match?(%{status: :error}, Health.get("uplink")) end)
       Memory.hold_acks(false)
@@ -174,7 +174,7 @@ defmodule Hub.UplinkTest do
     assert_complete_without_gaps(seqs, 10)
   end
 
-  test "a broker outage mid-window loses nothing; only unacked messages repeat" do
+  test "a server outage mid-window loses nothing; only unacked messages repeat" do
     push(60)
     Memory.set_ack_delay(30)
     start_uplink(max_inflight: 8)
@@ -188,11 +188,11 @@ defmodule Hub.UplinkTest do
       sent_before = length(delivered())
 
       eventually(fn ->
-        match?(%{status: :error, last_error: :broker_down}, Health.get("uplink"))
+        match?(%{status: :error, last_error: :server_down}, Health.get("uplink"))
       end)
 
       Process.sleep(100)
-      assert length(delivered()) == sent_before, "sent while the broker was down"
+      assert length(delivered()) == sent_before, "sent while the server was down"
 
       Memory.set_down(false)
       eventually(fn -> Queue.depth() == 0 end)

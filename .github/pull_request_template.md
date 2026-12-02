@@ -29,7 +29,7 @@ Docs-only or nothing new: a single "- Nothing added: <why>". -->
 
 ### Contract (backend only, nothing changes on screen)
 
-- [ ] Contract affected: <!-- MQTT envelope, phone feed, trip export… -->
+- [ ] Contract affected: <!-- message envelope, hub uplink, phone feed, trip export… -->
 - [ ] Examples in `contracts/examples/` added or updated (valid and invalid).
 - [ ] Hub and server pass the same corpus (`contract_examples_test.exs`, `examples_test.exs`).
 
