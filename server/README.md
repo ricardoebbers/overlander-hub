@@ -41,7 +41,7 @@ docker run --rm --network host -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX
 docker run --network host -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX_HOST=... overlander-server
 ```
 
-`/app/bin/migrate` is the release command (`Overlander.Release.migrate/0`); `/app/bin/server` starts the endpoint. Fly's health check needs no endpoint of its own: `GET /sign-in` with the header `X-Forwarded-Proto: https` answers 200 without a session or the database (without the header, every path redirects to https).
+`/app/bin/migrate` is the release command (`Overlander.Release.migrate/0`); `/app/bin/server` starts the endpoint; `/app/bin/ingest_token DEVICE`, run inside the live app, gives a hub device a new ingest token, revokes that device's other tokens and prints only the token (`Overlander.Release.replace_ingest_token/1`, used by `make pi`). Fly's health check needs no endpoint of its own: `GET /sign-in` with the header `X-Forwarded-Proto: https` answers 200 without a session or the database (without the header, every path redirects to https).
 
 | Variable | Required | Meaning |
 | --- | --- | --- |

@@ -82,6 +82,33 @@ defmodule Overlander.Telemetry.IngestTokensTest do
     end
   end
 
+  describe "replace/2" do
+    test "creates a token for the device and revokes only that device's other tokens" do
+      {:ok, old_raw, _old} = IngestTokens.create("Old card", "pi4-a")
+      {:ok, older_raw, older} = IngestTokens.create("Older card", "pi4-a")
+      {:ok, older} = IngestTokens.revoke(older)
+      {:ok, phone_raw, _phone} = IngestTokens.create("Phone", "iphone")
+
+      assert {:ok, raw, %IngestToken{device: "pi4-a", name: "New card"}} =
+               IngestTokens.replace("New card", "pi4-a")
+
+      assert {:ok, _} = IngestTokens.verify(raw)
+      assert :error = IngestTokens.verify(old_raw)
+      assert :error = IngestTokens.verify(older_raw)
+      assert {:ok, _} = IngestTokens.verify(phone_raw)
+      # The earlier revocation is kept, not overwritten.
+      assert Repo.get!(IngestToken, older.id).revoked_at == older.revoked_at
+    end
+
+    test "revokes nothing when the new token is invalid" do
+      {:ok, old_raw, _old} = IngestTokens.create("Old card", "pi4-a")
+
+      assert {:error, changeset} = IngestTokens.replace(" ", "pi4-a")
+      assert %{name: [_]} = errors_on(changeset)
+      assert {:ok, _} = IngestTokens.verify(old_raw)
+    end
+  end
+
   describe "list/0" do
     test "lists every token, revoked ones included" do
       {:ok, _raw, a} = IngestTokens.create("A", "iphone")

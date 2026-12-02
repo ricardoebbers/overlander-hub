@@ -1,0 +1,176 @@
+---
+# Turns a freshly flashed Raspberry Pi OS Lite (64-bit) into a running hub:
+# installs the hub release CI built, runs it under systemd with the hardware
+# watchdog on, and gives the device its own ingest token from the server.
+#
+#   make pi HOST=pi4-a.local                    # latest hub release
+#   make pi HOST=pi4-a.local VERSION=hub-v0.1.0 # a given one (rollback)
+#
+# Runs from the owner's laptop, which needs ansible-core, SSH access to the Pi
+# (the key set in Raspberry Pi Imager) and `fly` logged in. See infra/README.md.
+- name: Provision a Raspberry Pi as the car's hub
+  hosts: all
+  become: true
+  vars:
+    # Envelope `device`: the host name without the domain, e.g. pi4-a.
+    hub_device: "{{ inventory_hostname_short }}"
+    hub_server_url: wss://overlander-hub.fly.dev/hub/websocket
+    fly_app: overlander-hub
+    # A GitHub release tag (hub-vX.Y.Z), or latest.
+    hub_version: latest
+    hub_release_url: >-
+      https://github.com/ricardoebbers/overlander-hub/releases/{{
+      'latest/download' if hub_version == 'latest' else 'download/' ~ hub_version
+      }}/hub-aarch64.tar.gz
+    # Where the outbox lives; the storage (SD card or USB SSD) is decided in #22.
+    hub_data_dir: /var/lib/hub
+
+  tasks:
+    - name: Check the device id against the contract
+      ansible.builtin.assert:
+        that: hub_device is match('^[a-z0-9][a-z0-9_-]{1,31}$')
+        fail_msg: >-
+          "{{ hub_device }}" is not a valid device id (lowercase letters, digits, _ or -,
+          2 to 32 characters). Rename the Pi or pass -e hub_device=<id>.
+
+    - name: Install what the release needs at runtime
+      ansible.builtin.apt:
+        name: [libstdc++6, openssl, libncurses6, ca-certificates]
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: Create the hub user
+      ansible.builtin.user:
+        name: hub
+        system: true
+        create_home: false
+        home: "{{ hub_data_dir }}"
+        shell: /usr/sbin/nologin
+
+    - name: Create the data directory
+      ansible.builtin.file:
+        path: "{{ hub_data_dir }}"
+        state: directory
+        owner: hub
+        group: hub
+        mode: "0750"
+
+    - name: Create the configuration directory
+      ansible.builtin.file:
+        path: /etc/hub
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download the hub release
+      ansible.builtin.get_url:
+        url: "{{ hub_release_url }}"
+        dest: /var/cache/hub.tar.gz
+        force: true
+        mode: "0644"
+
+    - name: Create /opt/hub
+      ansible.builtin.file:
+        path: /opt/hub
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    # Overwrites what changed; files of an older version that the new one
+    # does not ship stay, unused (its boot script names its own versions).
+    - name: Unpack the release in /opt/hub
+      ansible.builtin.unarchive:
+        src: /var/cache/hub.tar.gz
+        dest: /opt/hub
+        remote_src: true
+      notify: Restart the hub
+
+    - name: Look for the device's ingest token
+      ansible.builtin.stat:
+        path: /etc/hub/token.env
+      register: hub_token_file
+
+    # Only a Pi without a token (fresh install, new card) gets one; the server
+    # revokes the device's other tokens when it creates it.
+    - name: Give the device a new ingest token
+      when: not hub_token_file.stat.exists
+      notify: Restart the hub
+      block:
+        - name: Create the token on the server
+          ansible.builtin.command:
+            argv: [fly, ssh, console, --app, "{{ fly_app }}", --command, "/app/bin/ingest_token {{ hub_device }}"]
+          delegate_to: localhost
+          become: false
+          register: hub_minted
+          changed_when: true
+          no_log: true
+
+        - name: Check what the server printed
+          ansible.builtin.assert:
+            that: (hub_minted.stdout | trim).splitlines() | last is match('^[A-Za-z0-9_-]{43}$')
+            fail_msg: "The server did not print a token; run the command by hand to see why (infra/README.md)."
+          no_log: true
+
+        - name: Store the token for the hub service only
+          ansible.builtin.copy:
+            content: "HUB_INGEST_TOKEN={{ (hub_minted.stdout | trim).splitlines() | last }}\n"
+            dest: /etc/hub/token.env
+            owner: root
+            group: root
+            mode: "0600"
+          no_log: true
+
+    - name: Write the hub's settings
+      ansible.builtin.template:
+        src: templates/hub.env.j2
+        dest: /etc/hub/hub.env
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart the hub
+
+    - name: Install the hub service
+      ansible.builtin.template:
+        src: templates/hub.service.j2
+        dest: /etc/systemd/system/hub.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart the hub
+
+    - name: Create the systemd drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Turn on the hardware watchdog
+      ansible.builtin.copy:
+        src: files/watchdog.conf
+        dest: /etc/systemd/system.conf.d/watchdog.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload systemd's own settings
+
+    - name: Start the hub now and on every boot
+      ansible.builtin.systemd_service:
+        name: hub
+        enabled: true
+        state: started
+        daemon_reload: true
+
+  handlers:
+    - name: Restart the hub
+      ansible.builtin.systemd_service:
+        name: hub
+        state: restarted
+        daemon_reload: true
+
+    - name: Reload systemd's own settings
+      ansible.builtin.systemd_service:
+        daemon_reexec: true

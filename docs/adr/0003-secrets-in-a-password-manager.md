@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 ## Status
 
-Accepted. Replaces the "source of truth encrypted in the repo (SOPS + age)" part of [ADR 0002](0002-deploy-on-fly.md); the rest of 0002 stands. The MQTT and Mosquitto entries were replaced by the hub's ingest token when [ADR 0004](0004-hub-uplink-over-websocket.md) dropped MQTT.
+Accepted. Replaces the "source of truth encrypted in the repo (SOPS + age)" part of [ADR 0002](0002-deploy-on-fly.md); the rest of 0002 stands. The MQTT and Mosquitto entries were replaced by the hub's ingest token when [ADR 0004](0004-hub-uplink-over-websocket.md) dropped MQTT. Since #19 the hub's ingest token is created by Pi provisioning and kept only on the Pi, not in the password manager (see Decision).
 
 ## Context
 
@@ -18,7 +18,7 @@ What the project actually holds is small and almost all of it can be regenerated
 | --- | --- | --- |
 | `SECRET_KEY_BASE` | Phoenix | generate a new one; everyone signs in again |
 | `DATABASE_URL` | Phoenix | given again by Fly Managed Postgres |
-| Ingest token per hub device | hub (`HUB_INGEST_TOKEN`); the server keeps only its hash | create a new one, revoke the old ([ADR 0004](0004-hub-uplink-over-websocket.md)) |
+| Ingest token per hub device | hub (`HUB_INGEST_TOKEN`); the server keeps only its hash | `make pi` creates a new one and revokes the old ([ADR 0004](0004-hub-uplink-over-websocket.md), `infra/README.md`) |
 | Tailscale auth key | Pi, MacBook, if remote access still needs it (telemetry no longer does, ADR 0004) | create a new one in the Tailscale admin |
 | Object storage and DNS credentials (#30, OpenTofu) | backups, DNS | create new ones at the provider |
 
@@ -29,7 +29,7 @@ Passkeys and ingest tokens are not in this list: the server stores only public k
 - **Source of truth: the owner's password manager.** One entry per secret above, with where it is used. Its vault must be available offline on the MacBook and the phone, since a device may need rebuilding on the road.
 - **Fly secrets** hold what the apps read at runtime (`fly secrets set`). `fly secrets list` shows only digests, but anyone with deploy or SSH access to an app can read its secrets inside the machine, so Fly access is granted as carefully as the password manager.
 - **GitHub Actions** holds no deploy token: deploys start from the Fly dashboard (#50). Credentials a later workflow needs (storage, DNS) go in a `production` environment that requires the owner's approval.
-- **The car's devices** get their secrets from Ansible, run from the MacBook: it asks for them at provisioning time (or reads them from environment variables the owner fills from the password manager) and writes only that device's secrets to a root-owned `0600` file its service loads. On the Pi and the MacBook a Tailscale auth key is used once and not kept on disk.
+- **The car's devices** get their secrets from Ansible, run from the MacBook: it asks for them at provisioning time (or reads them from environment variables the owner fills from the password manager) and writes only that device's secrets to a root-owned `0600` file its service loads. On the Pi and the MacBook a Tailscale auth key is used once and not kept on disk. The hub's ingest token is the exception: provisioning creates a new one on the server (which revokes the device's old ones) and writes it straight to the Pi, so it is never copied by hand or kept anywhere else; a lost one is replaced, not restored.
 - **Nothing secret is committed**, encrypted or not. `.env*`, key files and Ansible files named `*secret*` are git-ignored, and gitleaks has no exception for encrypted files.
 
 ## Consequences

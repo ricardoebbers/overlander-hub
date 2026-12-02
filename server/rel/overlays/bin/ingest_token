@@ -1,0 +1,21 @@
+#!/bin/sh
+# Gives a hub device a new ingest token, revokes the device's other tokens and
+# prints the raw token alone on one line (Overlander.Release.replace_ingest_token/1).
+# Pi provisioning runs it through `fly ssh console`; see infra/README.md.
+set -eu
+
+# The contract's device pattern, ^[a-z0-9][a-z0-9_-]{1,31}$, on the whole
+# argument: nothing else may reach the Elixir expression below.
+device="${1:-}"
+case "$device" in
+  # Letters spelled out: a range like a-z depends on the locale.
+  *[!abcdefghijklmnopqrstuvwxyz0123456789_-]* | [_-]* | ? | "") valid=no ;;
+  *) valid=yes ;;
+esac
+if [ "$valid" = no ] || [ "${#device}" -gt 32 ]; then
+  echo "usage: ingest_token DEVICE (the hub's device id, e.g. pi4-a)" >&2
+  exit 2
+fi
+
+cd -P -- "$(dirname -- "$0")"
+exec ./overlander rpc "Overlander.Release.replace_ingest_token(\"$device\")"
