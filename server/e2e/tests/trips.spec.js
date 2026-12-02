@@ -50,7 +50,7 @@ test('builds a trip and reorders by drag and drop @desktop-only', async ({ page 
     await page.locator(`#add-stop-${leg}`).getByText('Salvar').click();
     await expect(page.locator(`#stops-${leg}`)).toContainText(name);
   }
-  await shot(page, testInfo, 'viagem-montada');
+  await shot(page, testInfo, 'trip-built');
 
   const days = page.locator('#days > li');
   await days.nth(2).dragTo(days.nth(0), { targetPosition: { x: 40, y: 10 } });
@@ -62,7 +62,7 @@ test('builds a trip and reorders by drag and drop @desktop-only', async ({ page 
   await stops.nth(1).dragTo(stops.nth(0), { targetPosition: { x: 20, y: 5 } });
   await expect(stops.first()).toContainText('Ponto Y');
   expect(await dayOrder(page)).toEqual(['Dia 1 · dom 10/05 · C', 'Dia 2 · seg 11/05 · A', 'Dia 3 · ter 12/05 · B']);
-  await shot(page, testInfo, 'viagem-reordenada');
+  await shot(page, testInfo, 'trip-reordered');
 });
 
 test('fits the phone and reorders with the arrows @phone-only', async ({ page }, testInfo) => {
@@ -76,5 +76,5 @@ test('fits the phone and reorders with the arrows @phone-only', async ({ page },
   const second = await page.locator('#days > li').nth(1).getAttribute('data-id');
   await page.locator(`#actions-day-${second} button[aria-label="Mover para cima"]`).click();
   await expect(page.locator('#days > li h2').first()).toContainText('B');
-  await shot(page, testInfo, 'viagem-celular');
+  await shot(page, testInfo, 'trip-phone');
 });

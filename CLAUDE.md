@@ -44,7 +44,7 @@ Read the task and every piece of code it touches first: callers, tests, fixtures
 1. The change answers one issue; the PR says `Closes #N`.
 2. Tests for the acceptance criteria exist and were seen failing before the fix when it is a bug.
 3. All checks in the table pass; no new warnings.
-4. The PR has a filled-in "Validação" section (see `.github/pull_request_template.md`):
+4. The PR has a filled-in "Validation" section (see `.github/pull_request_template.md`):
    - **UI changes:** a Playwright journey in `server/e2e/tests/` covers it (desktop and/or phone) and the PR links the screenshots/GIFs from the CI comment. Run locally with `server/e2e/run.sh`.
    - **Backend-only changes:** contract tests. Add or update examples in `contracts/examples/` (valid and invalid); hub and server run the same corpus.
 5. `/code-review` (or an independent reviewer) ran on the diff and its findings were fixed or answered.
@@ -61,7 +61,7 @@ Report what was run and what was not. Never claim a check that did not run.
 ## Conventions
 
 - Branch per issue (`feat/…`, `fix/…`, `docs/…`), Conventional Commits, PR into `main`. Do not push to `main`.
-- Code, comments, commit messages and repo docs in English. UI text in Brazilian Portuguese.
+- Code, comments, commit messages, repo docs, issues and PR titles/descriptions in English. UI text in Brazilian Portuguese.
 - Requirement ids in issues and comments (`AD-01`, `TR-03`) refer to the private technical plan; the issue text has what you need.
 - Sources are read-only: no command that changes the car, the power station or the cameras (FD-01).
 - One supervised process per source in the hub; every source has a fake for tests (CD-05).

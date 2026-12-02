@@ -1,4 +1,4 @@
-// Named screenshots for the PR's "Validação" section: artifacts/shots/<project>-<name>.png
+// Named screenshots for the PR's "Validation" section: artifacts/shots/<project>-<name>.png
 const path = require('path');
 
 async function shot(page, testInfo, name) {

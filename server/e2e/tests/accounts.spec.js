@@ -12,7 +12,7 @@ test('a reader joins by invite and signs in again with the passkey', async ({ pa
   await page.fill('#invite-form input[name="invite[name_hint]"]', 'Pessoa Amiga');
   await page.click('#invite-form button');
   const link = (await page.textContent('#new-link code')).trim();
-  await shot(page, testInfo, 'pessoas-convite');
+  await shot(page, testInfo, 'people-invite');
 
   // The reader opens the link on their own device: no owner session there.
   const { baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor } = testInfo.project.use;
@@ -25,7 +25,7 @@ test('a reader joins by invite and signs in again with the passkey', async ({ pa
   await reader.goto(link);
   await liveReady(reader);
   await expect(reader.locator('input[name="person[name]"]')).toHaveValue('Pessoa Amiga');
-  await shot(reader, testInfo, 'convite');
+  await shot(reader, testInfo, 'invite');
   await reader.click('#invite-button');
   await expect(reader.getByText('Olá, Pessoa Amiga')).toBeVisible();
 
@@ -37,7 +37,7 @@ test('a reader joins by invite and signs in again with the passkey', async ({ pa
   await reader.getByText('Sair').click();
   await expect(reader).toHaveURL(/\/entrar$/);
   await liveReady(reader);
-  await shot(reader, testInfo, 'entrar');
+  await shot(reader, testInfo, 'sign-in');
   await reader.click('#login-button');
   await expect(reader.getByText('Olá, Pessoa Amiga')).toBeVisible();
 

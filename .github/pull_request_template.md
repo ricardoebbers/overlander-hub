@@ -1,31 +1,31 @@
 Closes #
 
-## O que muda
+## What changes
 
-<!-- Uma ou duas frases: o que a pessoa usuária ou o sistema passa a fazer. -->
+<!-- One or two sentences: what the user or the system can do now. -->
 
-## Validação
+## Validation
 
-<!-- Obrigatória. Escolha o que se aplica e apague o resto. -->
+<!-- Mandatory. Keep what applies, delete the rest. -->
 
-### Visual (muda algo na tela)
+### Visual (something changes on screen)
 
-- [ ] Jornada coberta em `server/e2e/tests/` (desktop e/ou celular).
-- [ ] O comentário "Validação visual (e2e)" do CI mostra os screenshots e GIFs desta mudança; links abaixo para os que importam:
+- [ ] Journey covered in `server/e2e/tests/` (desktop and/or phone).
+- [ ] The CI comment "Visual validation (e2e)" shows the screenshots and GIFs for this change; link the ones that matter below:
 
-<!-- Ex.: ![viagem reordenada](https://raw.githubusercontent.com/.../desktop-viagem-reordenada.png) -->
+<!-- e.g. ![trip reordered](https://raw.githubusercontent.com/.../desktop-trip-reordered.png) -->
 
-### Contrato (só backend, nada muda na tela)
+### Contract (backend only, nothing changes on screen)
 
-- [ ] Contrato afetado: <!-- envelope MQTT, feed do telefone, export da viagem… -->
-- [ ] Exemplos em `contracts/examples/` adicionados ou atualizados (válidos e inválidos).
-- [ ] Hub e servidor passam no mesmo corpus (`contract_examples_test.exs`, `examples_test.exs`).
+- [ ] Contract affected: <!-- MQTT envelope, phone feed, trip export… -->
+- [ ] Examples in `contracts/examples/` added or updated (valid and invalid).
+- [ ] Hub and server pass the same corpus (`contract_examples_test.exs`, `examples_test.exs`).
 
-## Verificações
+## Checks
 
-- [ ] `mix format --check-formatted`, `mix compile --warnings-as-errors`, `mix credo --strict`, `mix test` no(s) app(s) alterado(s)
-- [ ] Nenhum dado real da viagem (rota, lugares, datas, nomes, placa, fotos) em código, testes, screenshots ou texto
+- [ ] `mix format --check-formatted`, `mix compile --warnings-as-errors`, `mix credo --strict`, `mix test` in the app(s) changed
+- [ ] No real trip data (route, places, dates, names, plate, photos) in code, tests, screenshots or text
 
-## O que ficou de fora ou não foi verificado
+## Left out or not verified
 
-<!-- Atalhos conscientes (com issue), riscos, o que não deu para testar. -->
+<!-- Deliberate shortcuts (with an issue), risks, what could not be tested. -->

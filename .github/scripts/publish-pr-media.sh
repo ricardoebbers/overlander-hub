@@ -40,7 +40,7 @@ status_line="✅ journeys passed"
 
 {
   echo "$marker"
-  echo "## Validação visual (e2e) — \`$short\`"
+  echo "## Visual validation (e2e) — \`$short\`"
   echo
   echo "$status_line · [run, videos and traces]($RUN_URL)"
   echo
