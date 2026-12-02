@@ -29,8 +29,9 @@ jobs:
         run: |
           pip install --quiet check-jsonschema
           check-jsonschema --check-metaschema contracts/*.schema.json
+          check-jsonschema --schemafile contracts/message.schema.json contracts/examples/message/valid/*.json
       - name: shellcheck
-        run: shellcheck scripts/*.sh .claude/hooks/*.sh
+        run: shellcheck scripts/*.sh .claude/hooks/*.sh .github/scripts/*.sh server/e2e/*.sh
 
   server:
     runs-on: ubuntu-latest

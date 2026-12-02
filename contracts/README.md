@@ -5,6 +5,10 @@
 
 Both the hub and the server validate against these files. A change here needs a contract test on both sides.
 
+## Examples (contract tests)
+
+`examples/message/valid/*.json` must be accepted and `examples/message/invalid/*.json` rejected by **both** the hub (`hub/test/hub/contract_examples_test.exs`) and the server (`server/test/overlander/contracts/examples_test.exs`); CI also checks the valid ones with `check-jsonschema`. `examples/overland/batch.json` is a phone feed batch the server's controller tests replay. A backend change that touches a contract adds examples here instead of screenshots.
+
 ## MQTT transport (v1)
 
 | Item | Value |

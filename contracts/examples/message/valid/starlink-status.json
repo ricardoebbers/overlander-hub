@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "device": "pi4-a",
+  "stream": "0123abcd4567ef89",
+  "ts": "2026-01-02T03:04:05.678Z",
+  "seq": 42,
+  "source": "starlink",
+  "type": "starlink.status",
+  "data": {
+    "online": true,
+    "latency_ms": 48.5,
+    "obstruction_pct": 0.4,
+    "gps": {
+      "lat": -30.5,
+      "lon": -20.25
+    }
+  }
+}

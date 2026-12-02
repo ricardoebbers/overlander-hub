@@ -5,7 +5,8 @@ config :overlander, Overlander.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
-  database: "overlander_dev",
+  # e2e runs use their own database (DB_NAME) so they never wipe dev data.
+  database: System.get_env("DB_NAME", "overlander_dev"),
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10
@@ -73,5 +74,10 @@ config :phoenix_live_view,
   # Enable helpful, but potentially expensive runtime checks
   enable_expensive_runtime_checks: true
 
-# Subscribe to the local Mosquitto in development.
-config :overlander, :mqtt_ingest, true
+# Subscribe to the local Mosquitto in development (MQTT_INGEST=false to skip, e.g. e2e).
+config :overlander, :mqtt_ingest, System.get_env("MQTT_INGEST", "true") == "true"
+
+# Passkeys are bound to the exact origin, so follow PORT.
+config :overlander, :webauthn,
+  origin: "http://localhost:#{System.get_env("PORT", "4000")}",
+  rp_id: :auto

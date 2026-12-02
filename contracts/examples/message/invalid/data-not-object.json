@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "device": "pi4-a",
+  "stream": "0123abcd4567ef89",
+  "ts": "2026-01-02T03:04:05.678Z",
+  "seq": 42,
+  "source": "obd",
+  "type": "obd.snapshot",
+  "data": [
+    1,
+    2
+  ]
+}

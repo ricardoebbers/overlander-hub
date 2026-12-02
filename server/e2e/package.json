@@ -1,0 +1,15 @@
+{
+  "name": "overlander-e2e",
+  "private": true,
+  "description": "Browser journeys for the Overlander server: screenshots and video for PR validation.",
+  "scripts": {
+    "test": "playwright test",
+    "flipbooks": "node support/flipbook.js"
+  },
+  "engines": {
+    "node": ">=22.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

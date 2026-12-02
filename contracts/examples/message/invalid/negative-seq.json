@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "device": "pi4-a",
+  "stream": "0123abcd4567ef89",
+  "ts": "2026-01-02T03:04:05.678Z",
+  "seq": -1,
+  "source": "obd",
+  "type": "obd.snapshot",
+  "data": {
+    "speed_kmh": 87,
+    "hv_battery_pct": 61.2,
+    "rpm": 1850,
+    "fuel_pct": 74.5,
+    "voltage_v": 13.9
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "device": "iphone-1",
+  "stream": "0123abcd4567ef89",
+  "ts": "2026-01-02T03:04:05.678Z",
+  "seq": 1767323045678,
+  "source": "iphone",
+  "type": "iphone.location",
+  "data": {
+    "lat": -30.5,
+    "lon": -20.25,
+    "speed_kmh": 72.4,
+    "battery_pct": 64,
+    "battery_state": "unplugged",
+    "motion": [
+      "driving"
+    ]
+  }
+}
