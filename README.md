@@ -4,7 +4,9 @@ Live telemetry, alerts and a daily checklist for a long road trip by car.
 
 A small computer in the car reads the vehicle (OBD), the cabin camera, the Starlink dish, the portable power station and a motion sensor. It forwards everything to a server, which works out whether things look normal, warns the people who signed up, and serves a dashboard for both the driver and anyone following along.
 
-> Status: early scaffolding. Nothing here runs yet.
+> Status: early development. Working today: the in-car hub with simulated sources, an offline queue and MQTT uplink; the server's telemetry ingest, health board, passkey accounts and phone location feed. Real hardware drivers, the trip admin, alerts and the reader dashboard are next.
+
+[![ci](https://github.com/ricardoebbers/overlander-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/ricardoebbers/overlander-hub/actions/workflows/ci.yml)
 
 ## Layout
 
@@ -37,6 +39,8 @@ A small computer in the car reads the vehicle (OBD), the cabin camera, the Starl
 - The whole system must run from recorded data, with no hardware attached.
 
 ## Development
+
+Requirements: Elixir 1.20 / Erlang OTP 28, PostgreSQL, Mosquitto on `localhost:1883`, Python 3.12 for the hooks. See [`hub/README.md`](hub/README.md) and [`server/README.md`](server/README.md) to run each side; the hub's fake sources feed the server's `/saude` page end to end with no hardware.
 
 Set up the hooks once:
 
