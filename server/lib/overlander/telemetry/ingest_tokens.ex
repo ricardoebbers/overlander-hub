@@ -75,6 +75,25 @@ defmodule Overlander.Telemetry.IngestTokens do
 
   def revoke(%IngestToken{} = token), do: {:ok, token}
 
+  @doc """
+  Creates a token for `device` as `create/2` does, then revokes every other
+  live token of that device. Used when a device is (re)provisioned: the token
+  on the card it replaces must stop working. Nothing is revoked if the new
+  token cannot be created.
+  """
+  @spec replace(String.t(), String.t()) ::
+          {:ok, String.t(), IngestToken.t()} | {:error, Ecto.Changeset.t()}
+  def replace(name, device) do
+    with {:ok, raw, token} <- create(name, device) do
+      IngestToken
+      |> where([t], t.device == ^device and is_nil(t.revoked_at) and t.id != ^token.id)
+      |> Repo.all()
+      |> Enum.each(&({:ok, _} = revoke(&1)))
+
+      {:ok, raw, token}
+    end
+  end
+
   @doc "Every token, newest first, revoked ones included."
   @spec list() :: [IngestToken.t()]
   def list do

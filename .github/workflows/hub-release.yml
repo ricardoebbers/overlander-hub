@@ -1,0 +1,65 @@
+name: hub-release
+
+# Builds the hub's release for the Pi (arm64, hub/Dockerfile). On a hub-v*
+# tag it publishes it as a GitHub release, which `make pi` installs
+# (infra/ansible/pi.yml). On a pull request that touches the hub it only
+# builds and checks it, so a release that cannot be built or does not start
+# on the Pi's Debian shows up before a tag.
+on:
+  push:
+    tags: ["hub-v*"]
+  pull_request:
+    paths:
+      - "hub/**"
+      - "contracts/message.schema.json"
+      - ".github/workflows/hub-release.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: build
+        run: docker build -f hub/Dockerfile --output type=local,dest=out .
+      # Raspberry Pi OS is Debian (same release as hub/Dockerfile); install
+      # only the packages pi.yml installs and open SQLite through the NIF.
+      - name: starts on Debian arm64
+        run: |
+          docker run --rm -v "$PWD/out:/out:ro" docker.io/debian:trixie-20261123-slim sh -ec '
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends libstdc++6 openssl libncurses6 ca-certificates > /dev/null
+            mkdir /opt/hub && tar xzf /out/hub.tar.gz -C /opt/hub
+            LANG=C.UTF-8 /opt/hub/bin/hub eval "{:ok, _} = Exqlite.Sqlite3.open(\":memory:\"); IO.puts(:release_ok)"
+          ' | tee smoke.log
+          grep -qx release_ok smoke.log
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/hub-v')
+        with:
+          name: hub-aarch64
+          path: out/hub.tar.gz
+          retention-days: 1
+
+  # Only the tag's job gets write access, and it runs no code from the build.
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/hub-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hub-aarch64
+      - name: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mv hub.tar.gz hub-aarch64.tar.gz
+          gh release create "$TAG" hub-aarch64.tar.gz --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+            --notes "The hub for the Pi (arm64). Install with make pi HOST=<name> VERSION=$TAG (infra/README.md)."

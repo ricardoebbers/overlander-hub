@@ -54,12 +54,16 @@ jobs:
           pip install --quiet check-jsonschema
           check-jsonschema --check-metaschema contracts/*.schema.json
           check-jsonschema --schemafile contracts/message.schema.json contracts/examples/message/valid/*.json
+      - name: pi playbook
+        run: |
+          pip install --quiet ansible-core
+          ansible-playbook -i 'pi4-a.local,' --syntax-check infra/ansible/pi.yml
       - name: changed-areas rules
         run: .github/scripts/changed-areas.test.sh
       - name: PR description rules
         run: .github/scripts/check-pr-body.test.sh
       - name: shellcheck
-        run: shellcheck scripts/*.sh .claude/hooks/*.sh .github/scripts/*.sh server/e2e/*.sh
+        run: shellcheck scripts/*.sh .claude/hooks/*.sh .github/scripts/*.sh server/e2e/*.sh server/rel/overlays/bin/*
 
   server:
     needs: changes

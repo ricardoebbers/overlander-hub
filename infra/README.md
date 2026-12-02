@@ -6,7 +6,7 @@ The server runs on Fly.io ([ADR 0002](../docs/adr/0002-deploy-on-fly.md)); the c
 | --- | --- | --- |
 | `fly/` | Fly.io (one toml per app) | Phoenix server (`server.toml`), later the video relay |
 | `tofu/` | OpenTofu | DNS and object storage (what Fly does not manage) |
-| `ansible/` | Ansible | One playbook per device role: pi, mac |
+| `ansible/` | Ansible | One playbook per device role: `pi.yml` (the MacBook's comes with #28) |
 
 Secrets live in the owner's password manager and are copied to Fly secrets or to the device by Ansible; nothing secret is committed, encrypted or not ([ADR 0003](../docs/adr/0003-secrets-in-a-password-manager.md)).
 
@@ -29,6 +29,36 @@ Non-secret settings (`PHX_HOST`, `PORT`, `ECTO_IPV6`, `POOL_SIZE`) are in `serve
 | `DATABASE_URL` | Attach the Postgres cluster to the app (Postgres → Connect, or `fly mpg attach`); on the Developer plan it is the direct URL | Reset the user's password in the cluster, attach again |
 | `SECRET_KEY_BASE` | `mix phx.gen.secret` (or `openssl rand -base64 48`) | Set a new one; everyone signs in again |
 
-The hub's ingest token is not a Fly secret: the server keeps only its hash, and the raw token goes to the Pi as `HUB_INGEST_TOKEN` (Ansible, from the password manager). Create one for a device in a remote shell on the app (`fly ssh console -a overlander-hub`, then `/app/bin/overlander remote`): `Overlander.Telemetry.IngestTokens.create("Pi", "<device>")` returns `{:ok, raw, token}`, and `raw` is shown only that once; rotate by creating a new one, updating the Pi, then `IngestTokens.revoke/1` on the old one (which also closes its open socket). The hub connects to `wss://overlander-hub.fly.dev/hub/websocket` (`HUB_SERVER_URL`).
+The hub's ingest token is not a Fly secret either: `make pi` creates one on the server for each Pi it provisions (see below), and the server keeps only its hash.
 
 Restoring the app from nothing: create it, link the repository with the settings above, attach the cluster, set `SECRET_KEY_BASE` from the password manager, press Deploy.
+
+## The Pi
+
+`make pi HOST=<name>` turns a Pi with a fresh Raspberry Pi OS Lite (64-bit) into the car's hub ([`ansible/pi.yml`](ansible/pi.yml)). Run it from the laptop again whenever the hub or its settings change; a run with nothing to change changes nothing.
+
+**Once on the laptop:** `ansible-core` (`pipx install ansible-core` or `brew install ansible`), and `fly auth login` with access to the app.
+
+**Flash the card** with Raspberry Pi Imager: Raspberry Pi OS Lite (64-bit), the current one (Debian 13 "trixie"), not Legacy (the playbook checks); in its settings, the host name is the hub's device id (e.g. `pi4-a`: lowercase letters, digits, `-`, `_`, as in the contract), a user with your SSH public key, password login off, and a network it shares with the laptop, which reaches it as `<host name>.local`. Then:
+
+```sh
+make pi HOST=pi4-a.local                     # the latest hub release
+make pi HOST=pi4-a.local VERSION=hub-v0.1.0  # a given release (rollback)
+```
+
+A run without `VERSION` installs the latest release, so after a rollback keep passing `VERSION` until a fixed release is tagged. `HOST` may also be an IP address or an SSH alias; the device id is always the host name set in Imager.
+
+What it does:
+
+- Installs the hub release that CI built for arm64 (`hub-aarch64.tar.gz` from the repository's GitHub releases) in `/opt/hub`, under a `hub` system user, with the outbox in `/var/lib/hub` (the `hub_data_dir` variable until the storage is chosen, #22).
+- If the Pi has no ingest token yet (`/etc/hub/token.env`), creates one on the server (`fly ssh console … /app/bin/ingest_token <device>`), which also revokes every other token of that device, such as the one on the card this one replaces. The token is written to that root-only file and never printed. To rotate it, delete the file and run `make pi` again.
+- Writes the settings to `/etc/hub/hub.env` (device id, `wss://overlander-hub.fly.dev/hub/websocket`, data directory) and runs the hub as the `hub` systemd service: started on boot without waiting for the network, restarted 5 s after it stops for any reason.
+- Turns on the hardware watchdog: systemd feeds it, and a Pi that hangs for 15 s reboots.
+- The release runs without Erlang distribution, so nothing listens on the car's network; `bin/hub remote` does not work. Logs: `journalctl -u hub`.
+
+Override a setting for one run with `-e`, e.g. `ansible-playbook -i 'pi4-a.local,' infra/ansible/pi.yml -e hub_device=pi4-b`.
+
+**Publishing a hub release:** push a tag `hub-vX.Y.Z` on `main`. The `hub-release` workflow builds `hub/Dockerfile` on an arm64 runner, checks that the release starts on Debian with only the packages `pi.yml` installs, and attaches `hub-aarch64.tar.gz` to a GitHub release of that name. Pull requests that touch the hub run the same build and check, without publishing.
+
+**Reinstall from zero:** flash a card as above, forget the old card's SSH host key (`ssh-keygen -R pi4-a.local`), and run `make pi`. The new card starts a new `stream` with `seq` back at 0, which the server keeps apart from the old card's readings; readings still in the old card's outbox are lost unless that card is read.
+

@@ -1,0 +1,11 @@
+# Build context is the repository root (the hub compiles the shared contract),
+# so send only what hub/Dockerfile copies. Docker picks this file up because it
+# sits next to the Dockerfile.
+*
+!contracts/message.schema.json
+!hub/mix.exs
+!hub/mix.lock
+!hub/config/
+!hub/priv/replay/
+!hub/lib/
+!hub/rel/

@@ -39,9 +39,17 @@ If the build machine cannot reach GitHub, build the SQLite NIF from source: `EXQ
 | `HUB_DEVICE_ID` | `dev-hub` | envelope `device`; must be the ingest token's device |
 | `HUB_DATA_DIR` | `data` (relative to the working directory, git-ignored) | SQLite file `hub.db` |
 | `HUB_SERVER_URL` | `ws://localhost:4000/hub/websocket` | `wss://<host>/hub/websocket` in production; the certificate is checked against the system's CA store |
-| `HUB_INGEST_TOKEN` | unset (required) | the device's ingest token; from the environment only, never committed |
+| `HUB_INGEST_TOKEN` | unset (required) | the device's ingest token; from the environment only, never committed (on the Pi, `/etc/hub/token.env`, written by `make pi`) |
 | `HUB_REPLAY` | unset | `sample` or a JSONL path; replaces the configured sources |
 | `HUB_MAX_INFLIGHT` | `32` | uplink window: messages awaiting the server's ack at once (`1` = one at a time) |
+
+## Release (the Pi)
+
+```sh
+docker build -f hub/Dockerfile --output type=local,dest=out .   # from the repository root; out/hub.tar.gz
+```
+
+`mix release` (prod) also packs the release as a tarball; `hub/Dockerfile` builds it in Debian with the server's Elixir and OTP, so it runs on Raspberry Pi OS with its bundled ERTS. CI builds it for arm64 and publishes it on `hub-v*` tags; `make pi` installs it ([`infra/README.md`](../infra/README.md#the-pi)). The release starts with `RELEASE_DISTRIBUTION=none` (`rel/env.sh.eex`): the cookie is the same in every published build, so no Erlang node listens on the car's network, and `bin/hub remote` is not available.
 
 ## Test
 
