@@ -10,6 +10,7 @@ defmodule OverlanderWeb.HealthzControllerTest do
   test "ignores the browser pipeline: no session cookie, no locale redirect", %{conn: conn} do
     conn = get(conn, ~p"/healthz")
 
+    assert conn.status == 200
     refute Map.has_key?(conn.resp_cookies, "_overlander_key")
   end
 end

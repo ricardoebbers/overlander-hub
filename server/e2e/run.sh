@@ -42,6 +42,7 @@ else
     -e "PORT=$PORT"
     -e "MQTT_INGEST=false"
   )
+  # shortcut: host networking reaches localhost PostgreSQL on Linux only, revisit if the image must run e2e on macOS (#54)
   docker run --rm --network host "${run_env[@]}" "$image" /app/bin/migrate >/dev/null
   docker run -d --name "$container" --network host "${run_env[@]}" "$image" >/dev/null
   trap 'docker logs "$container" >"$e2e_dir/server.log" 2>&1 || true; docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
@@ -52,7 +53,7 @@ for _ in $(seq 1 120); do
   sleep 1
 done
 if ! curl -sf -o /dev/null "http://localhost:$PORT/sign-in"; then
-  [[ -n "$image" ]] && docker logs "$container" >"$e2e_dir/server.log" 2>&1
+  if [[ -n "$image" ]]; then docker logs "$container" >"$e2e_dir/server.log" 2>&1 || true; fi
   tail -n 40 "$e2e_dir/server.log" >&2
   exit 1
 fi

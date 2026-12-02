@@ -50,6 +50,10 @@ if config_env() == :prod do
         "https://" <> (System.get_env("PHX_HOST") || raise("PHX_HOST is missing"))
     )
 
+  if public_url.scheme not in ~w(http https) or public_url.host in [nil, ""] do
+    raise "PUBLIC_URL must look like https://host[:port], got: #{URI.to_string(public_url)}"
+  end
+
   # Passkeys are bound to the exact origin.
   config :overlander, :webauthn,
     origin:

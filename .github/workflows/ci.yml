@@ -163,8 +163,9 @@ jobs:
           docker run --rm --network host "${run_env[@]}" overlander-server:ci /app/bin/migrate
           docker run -d --name server --network host "${run_env[@]}" overlander-server:ci
           for _ in $(seq 1 60); do curl -sf http://localhost:4000/healthz && break; sleep 1; done
-          curl -sf http://localhost:4000/healthz
-          # Anything but the probe goes to https, as behind Fly's proxy.
+          # With the public host (localhost is never redirected): the probe answers
+          # over plain HTTP, anything else goes to https, as behind Fly's proxy.
+          test "$(curl -s -H 'Host: overlander.example.org' http://localhost:4000/healthz)" = ok
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: overlander.example.org' http://localhost:4000/sign-in)" = 301
       - name: server log
         if: always()
