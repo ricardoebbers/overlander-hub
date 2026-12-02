@@ -239,31 +239,30 @@ defmodule OverlanderWeb.HealthLive do
 
   # Things a person checks; never a command to the car, the power station or
   # the cameras (FD-01).
-  @doc false
-  def action_text(%Health.Tile{reason: :hub_silent}), do: gettext("Check the car hub first.")
+  defp action_text(%Health.Tile{reason: :hub_silent}), do: gettext("Check the car hub first.")
 
-  def action_text(%Health.Tile{source: "hub"}),
+  defp action_text(%Health.Tile{source: "hub"}),
     do: gettext("Check the hub's power and the car's internet connection.")
 
-  def action_text(%Health.Tile{source: "iphone"}),
+  defp action_text(%Health.Tile{source: "iphone"}),
     do: gettext("Open Overland on the phone and check that it is tracking and has signal.")
 
-  def action_text(%Health.Tile{source: "obd"}),
+  defp action_text(%Health.Tile{source: "obd"}),
     do: gettext("Check that the OBD adapter is plugged in and the ignition is on.")
 
-  def action_text(%Health.Tile{source: "imu"}),
+  defp action_text(%Health.Tile{source: "imu"}),
     do: gettext("Check the motion sensor's cable to the hub.")
 
-  def action_text(%Health.Tile{source: "starlink"}),
+  defp action_text(%Health.Tile{source: "starlink"}),
     do: gettext("Check that Starlink has power and a clear view of the sky.")
 
-  def action_text(%Health.Tile{source: "bluetti"}),
+  defp action_text(%Health.Tile{source: "bluetti"}),
     do: gettext("Check that the power station is on and close to the hub.")
 
-  def action_text(%Health.Tile{source: source}) when source in ["dashcam", "im4c"],
+  defp action_text(%Health.Tile{source: source}) when source in ["dashcam", "im4c"],
     do: gettext("Check that the camera has power and is connected to the hub.")
 
-  def action_text(%Health.Tile{}), do: gettext("Check its power and connection.")
+  defp action_text(%Health.Tile{}), do: gettext("Check its power and connection.")
 
   @doc false
   def age_text(%Health.Tile{status: :never}), do: gettext("no data")

@@ -611,19 +611,19 @@ msgstr "mapa"
 msgid "never used"
 msgstr "nunca usada"
 
-#: lib/overlander_web/live/health_live.ex:269
+#: lib/overlander_web/live/health_live.ex:268
 msgid "no data"
 msgstr "sin datos"
 
-#: lib/overlander_web/live/health_live.ex:278
+#: lib/overlander_web/live/health_live.ex:277
 msgid "seen %{n} h ago"
 msgstr "visto hace %{n} h"
 
-#: lib/overlander_web/live/health_live.ex:275
+#: lib/overlander_web/live/health_live.ex:274
 msgid "seen %{n} min ago"
 msgstr "visto hace %{n} min"
 
-#: lib/overlander_web/live/health_live.ex:272
+#: lib/overlander_web/live/health_live.ex:271
 msgid "seen %{n} s ago"
 msgstr "visto hace %{n} s"
 
@@ -734,35 +734,35 @@ msgstr "En el hotel"
 msgid "Attention: late sources"
 msgstr "Atención: fuentes atrasadas"
 
-#: lib/overlander_web/live/health_live.ex:266
+#: lib/overlander_web/live/health_live.ex:265
 msgid "Check its power and connection."
 msgstr "Revisa la energía y la conexión."
 
-#: lib/overlander_web/live/health_live.ex:258
+#: lib/overlander_web/live/health_live.ex:257
 msgid "Check that Starlink has power and a clear view of the sky."
 msgstr "Revisa que Starlink tenga energía y vista despejada del cielo."
 
-#: lib/overlander_web/live/health_live.ex:252
+#: lib/overlander_web/live/health_live.ex:251
 msgid "Check that the OBD adapter is plugged in and the ignition is on."
 msgstr "Revisa que el adaptador OBD esté conectado y el encendido activado."
 
-#: lib/overlander_web/live/health_live.ex:264
+#: lib/overlander_web/live/health_live.ex:263
 msgid "Check that the camera has power and is connected to the hub."
 msgstr "Revisa que la cámara tenga energía y esté conectada al centro."
 
-#: lib/overlander_web/live/health_live.ex:261
+#: lib/overlander_web/live/health_live.ex:260
 msgid "Check that the power station is on and close to the hub."
 msgstr "Revisa que la estación de energía esté encendida y cerca del centro."
 
-#: lib/overlander_web/live/health_live.ex:243
+#: lib/overlander_web/live/health_live.ex:242
 msgid "Check the car hub first."
 msgstr "Revisa primero el centro del coche."
 
-#: lib/overlander_web/live/health_live.ex:246
+#: lib/overlander_web/live/health_live.ex:245
 msgid "Check the hub's power and the car's internet connection."
 msgstr "Revisa la energía del centro y la conexión a internet del coche."
 
-#: lib/overlander_web/live/health_live.ex:255
+#: lib/overlander_web/live/health_live.ex:254
 msgid "Check the motion sensor's cable to the hub."
 msgstr "Revisa el cable del sensor de aceleración al centro."
 
@@ -802,7 +802,7 @@ msgstr "Apagado en el hotel"
 msgid "Off while parked"
 msgstr "Apagado con el coche estacionado"
 
-#: lib/overlander_web/live/health_live.ex:249
+#: lib/overlander_web/live/health_live.ex:248
 msgid "Open Overland on the phone and check that it is tracking and has signal."
 msgstr "Abre Overland en el teléfono y revisa que esté rastreando y tenga señal."
 
