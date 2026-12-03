@@ -6,7 +6,10 @@ defmodule OverlanderWeb.TripLive.Show do
   border day requires (with what the trip's documents lack for it, per
   traveller once the trip lists them), and the trip's contacts, travellers and
   documents. On a trip in progress the contacts of a chosen type come nearest
-  first (`Trips.nearest_help/3`). Order changes
+  first (`Trips.nearest_help/3`). Each leg and each driving day shows its road
+  distance and driving time, a day flagged when they do not fit its driving
+  hours, and the trip its totals (`Trips.road_figures/1`); they follow the
+  roads `RouteLeg` finds without a reload (once no form is open). Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
   desktop (the `Sortable` hook). Stop and lodging forms come with a map (the
   leg's or the day's route on it, along the road once it is known) and an
@@ -25,6 +28,7 @@ defmodule OverlanderWeb.TripLive.Show do
     Leg,
     Lodging,
     Requirement,
+    RouteLeg,
     Stop,
     Traveller
   }
@@ -45,8 +49,14 @@ defmodule OverlanderWeb.TripLive.Show do
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     case Integer.parse(id) do
-      {trip_id, ""} -> Trips.get_trip(socket.assigns.current_scope, trip_id)
-      _ -> nil
+      {trip_id, ""} ->
+        # Before reading the trip, so a road stored in between is not missed.
+        # Nothing comes through for someone who may not see it: they leave.
+        if connected?(socket), do: RouteLeg.subscribe(trip_id)
+        Trips.get_trip(socket.assigns.current_scope, trip_id)
+
+      _ ->
+        nil
     end
     |> case do
       nil ->
@@ -63,6 +73,18 @@ defmodule OverlanderWeb.TripLive.Show do
          |> assign(trip_form: nil, editing: nil, edit_form: nil, adding: nil, add_form: nil)}
     end
   end
+
+  # A leg's road (and its figures) arrived. An open form is left alone, so
+  # nothing typed in it is lost and its map stays the one drawn; closing it
+  # reloads.
+  @impl true
+  def handle_info(
+        {:routed, _leg_id},
+        %{assigns: %{editing: nil, adding: nil, trip_form: nil}} = socket
+      ),
+      do: {:noreply, reload(socket)}
+
+  def handle_info({:routed, _leg_id}, socket), do: {:noreply, socket}
 
   # ── Trip ───────────────────────────────────────────────────────────────
 
@@ -198,7 +220,9 @@ defmodule OverlanderWeb.TripLive.Show do
   def handle_event("cancel", _, socket),
     do:
       {:noreply,
-       assign(socket, editing: nil, edit_form: nil, adding: nil, add_form: nil, trip_form: nil)}
+       socket
+       |> assign(editing: nil, edit_form: nil, adding: nil, add_form: nil, trip_form: nil)
+       |> reload()}
 
   def handle_event("delete", %{"type" => type, "id" => id}, socket) do
     with_item(socket, type, id, fn item ->
@@ -306,6 +330,7 @@ defmodule OverlanderWeb.TripLive.Show do
       contact_rows: if(help, do: help.contacts, else: Enum.map(trip.contacts, &{&1, nil})),
       page_title: trip.name,
       overlaps: Trips.overlapping_stays(trip),
+      road: Trips.road_figures(trip),
       gaps: Trips.uncovered_requirements(trip),
       daylight: Map.new(trip.days, &{&1.id, Daylight.day(trip, &1)}),
       # Suggestions for both kind fields, so a requirement and a document
@@ -346,6 +371,9 @@ defmodule OverlanderWeb.TripLive.Show do
           <span id="trip-state" data-state={@trip.state} class="badge">{Labels.state(@trip.state)}</span>
         </div>
         <p class="text-sm text-zinc-500">{Labels.departure(@trip)}</p>
+        <p :if={@trip.days != []} id="trip-totals" class="text-sm">
+          {Labels.totals(@trip, @road)}
+        </p>
         <div class="flex flex-wrap gap-2">
           <button :if={!@trip_form} id="edit-trip" phx-click="edit_trip" class="btn btn-sm">{gettext(
             "Edit trip"
@@ -485,6 +513,17 @@ defmodule OverlanderWeb.TripLive.Show do
             day={day}
             daylight={@daylight[day.id]}
           />
+          <p :if={@road.days[day.id]} id={"day-road-#{day.id}"} class="text-sm">
+            {Labels.day_drive(@road.days[day.id])}
+          </p>
+          <p
+            :if={@road.days[day.id] && @road.days[day.id].short}
+            id={"day-short-#{day.id}"}
+            role="alert"
+            class="text-sm text-red-600"
+          >
+            {Labels.shortfall(@road.days[day.id])}
+          </p>
           <p :if={day.notes && !editing?(@editing, day)} class="text-sm whitespace-pre-line">
             {day.notes}
           </p>
@@ -654,6 +693,9 @@ defmodule OverlanderWeb.TripLive.Show do
                 <span class="font-medium flex-1">{leg.name}</span>
                 <.item_actions type="leg" item={leg} count={length(day.legs)} />
               </div>
+              <p :if={Leg.drive(leg)} id={"leg-road-#{leg.id}"} class="pl-3 text-xs">
+                {Labels.leg_drive(Leg.drive(leg))}
+              </p>
               <.directions leg={leg} />
               <.form
                 :if={editing?(@editing, leg)}

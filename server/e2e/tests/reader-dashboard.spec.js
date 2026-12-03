@@ -42,7 +42,8 @@ test.beforeAll(async () => {
   fakeOsrm = http.createServer((req, res) => {
     res.setHeader('content-type', 'application/json');
     const coordinates = ROAD.map(([lat, lon]) => [lon, lat]);
-    res.end(JSON.stringify({ code: 'Ok', routes: [{ geometry: { type: 'LineString', coordinates } }] }));
+    const route = { geometry: { type: 'LineString', coordinates }, distance: 98765.4, duration: 5400.0 };
+    res.end(JSON.stringify({ code: 'Ok', routes: [route] }));
   });
   await new Promise((resolve) => fakeOsrm.listen(Number(url.port), '127.0.0.1', resolve));
 });

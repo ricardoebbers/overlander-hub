@@ -74,24 +74,44 @@ defmodule Overlander.Trips.Day do
   end
 
   defp ends_after_start?(day, trip) do
+    # An unknown zone is refused on its own field.
+    case driving_seconds(day, trip) do
+      nil -> true
+      seconds -> seconds > 0
+    end
+  end
+
+  @doc """
+  How long the day's driving hours last, in seconds: from `drive_start` (blank:
+  the start of the day) to `drive_end` (blank: its end). In one zone that is
+  wall-clock time; on a day that crosses zones, the time between the instants
+  on the day's date. Nil for an unknown zone.
+  """
+  @spec driving_seconds(t(), Trip.t()) :: integer() | nil
+  def driving_seconds(%__MODULE__{} = day, %Trip{} = trip) do
     case zones(day, trip) do
       {zone, zone} ->
-        Time.compare(day.drive_end, day.drive_start) == :gt
+        clock_seconds(day.drive_end, 86_400) - clock_seconds(day.drive_start, 0)
 
       {from, to} ->
         # shortcut: an undecided departure compares the zones' offsets of today, so a
         # DST change by the trip's date can move the limit by an hour; revisit with #135
         date = (day.position && Trip.day_date(trip, day.position)) || Date.utc_today()
 
-        with %DateTime{} = start <- Trip.instant(date, day.drive_start, from),
-             %DateTime{} = finish <- Trip.instant(date, day.drive_end, to) do
-          DateTime.compare(finish, start) == :gt
-        else
-          # An unknown zone is refused on its own field.
-          nil -> true
+        finish =
+          if day.drive_end,
+            do: Trip.instant(date, day.drive_end, to),
+            else: Trip.instant(Date.add(date, 1), ~T[00:00:00], to)
+
+        with %DateTime{} = start <- Trip.instant(date, day.drive_start || ~T[00:00:00], from),
+             %DateTime{} <- finish do
+          DateTime.diff(finish, start)
         end
     end
   end
+
+  defp clock_seconds(nil, blank), do: blank
+  defp clock_seconds(time, _blank), do: Time.diff(time, ~T[00:00:00])
 
   @doc "The zones the day starts and ends in: `{start, end}`, the same one unless it crosses."
   @spec zones(t(), Trip.t()) :: {String.t(), String.t()}

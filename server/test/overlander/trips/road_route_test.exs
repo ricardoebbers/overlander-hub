@@ -9,12 +9,13 @@ defmodule Overlander.Trips.RoadRouteTest do
   @stops [%{lat: -30.5, lon: -20.25}, %{lat: -31.123456789, lon: -21.0}]
   @line [[-30.5, -20.25], [-30.8, -20.6], [-31.12346, -21.0]]
 
-  test "returns the road as [lat, lon] points and identifies the app" do
+  test "returns the road as [lat, lon] points with its distance and time, and identifies the app" do
     FakeOsrm.start!(fn _ ->
       FakeOsrm.route([[-30.5, -20.25], [-30.8, -20.6], [-31.123456, -21]])
     end)
 
-    assert RoadRoute.route(@stops) == {:ok, @line}
+    # FakeOsrm.route/1 answers 1000.0 m and 60.0 s, from the same reply.
+    assert RoadRoute.route(@stops) == {:ok, %{line: @line, metres: 1000, seconds: 60}}
 
     assert_received {:osrm_request, "-20.25,-30.5;-21.0,-31.123457", query, user_agent, _at}
     assert query == %{"overview" => "simplified", "geometries" => "geojson"}
@@ -42,7 +43,7 @@ defmodule Overlander.Trips.RoadRouteTest do
     assert RoadRoute.route(@stops) == {:error, :unavailable}
   end
 
-  test "refuses a reply that is not a line of 2 to 2,000 valid points" do
+  test "refuses a reply that is not a line of 2 to 2,000 valid points with its figures" do
     too_long = for i <- 1..2_001, do: [-30 - i / 10_000, -20.0]
     {200, body} = FakeOsrm.route(@line)
 
@@ -59,15 +60,33 @@ defmodule Overlander.Trips.RoadRouteTest do
       {200, ~s({"code":"Ok","routes":[]})},
       {200, ~s({"code":"NoRoute"})},
       {200, "[]"},
-      {200, too_big}
+      {200, too_big},
+      {200, ~s({"code":"Ok","routes":[{"geometry":{"coordinates":[[1,2],[3,4]]}}]})},
+      figures(~s("distance":-1.0), ~s("duration":60.0)),
+      figures(~s("distance":1000.0), ~s("duration":"60")),
+      figures(~s("distance":1.0e9), ~s("duration":60.0)),
+      figures(~s("distance":1000.0), ~s("duration":null))
     ]
 
     # Checked without a request each: requests are a second apart.
     for {200, body} <- bad, do: assert(RoadRoute.parse(body) == {:error, :unavailable})
 
     {200, longest} = FakeOsrm.route(Enum.take(too_long, 2_000))
-    assert {:ok, line} = RoadRoute.parse(longest)
+    assert {:ok, %{line: line}} = RoadRoute.parse(longest)
     assert length(line) == 2_000
+
+    # Whole metres and seconds.
+    {200, body} = figures(~s("distance":1234.6), ~s("duration":59.4))
+    assert {:ok, %{metres: 1235, seconds: 59}} = RoadRoute.parse(body)
+  end
+
+  defp figures(distance, duration) do
+    {200, body} = FakeOsrm.route(@line)
+
+    {200,
+     body
+     |> String.replace(~r/"distance":[^,}]+/, distance)
+     |> String.replace(~r/"duration":[^,}]+/, duration)}
   end
 
   test "sends at most one request per second" do
