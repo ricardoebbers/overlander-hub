@@ -77,6 +77,19 @@ defmodule OverlanderWeb.TripLive.AddStopsTest do
     refute has_element?(view, "##{form}-added")
     assert has_element?(view, "##{form}", "use \"lat, lon\"")
 
+    # The error follows the field until it is fixed.
+    view
+    |> form("##{form}", stop: %{name: "Longe", coordinates: "longe ainda"})
+    |> render_change()
+
+    assert has_element?(view, "##{form}", "use \"lat, lon\"")
+
+    view
+    |> form("##{form}", stop: %{name: "Longe", coordinates: "-31.5, -21.5"})
+    |> render_change()
+
+    refute has_element?(view, "##{form}", "use \"lat, lon\"")
+
     view |> element("##{form} button", "Fechar") |> render_click()
     refute has_element?(view, "##{form}")
   end
@@ -201,5 +214,21 @@ defmodule OverlanderWeb.TripLive.AddStopsTest do
 
     # Anything but numbers is ignored.
     view |> element("##{picker}-map") |> render_hook("name_at", %{lat: "x", lon: nil})
+    assert has_element?(view, "##{picker}-naming")
+
+    # The notice goes with the next search, or the next stop added.
+    view |> form("##{picker}-search", q: "ilha das partes") |> render_submit()
+    render_async(view, 2_000)
+    refute has_element?(view, "##{picker}-naming")
+
+    view |> element("##{picker}-map") |> render_hook("name_at", %{lat: -40, lon: -25})
+    render_async(view, 2_000)
+    assert has_element?(view, "##{picker}-naming")
+
+    view
+    |> form("#add-stop-day-#{day.id}", stop: %{name: "Ilha Teste", coordinates: "-40, -25"})
+    |> render_submit()
+
+    refute has_element?(view, "##{picker}-naming")
   end
 end

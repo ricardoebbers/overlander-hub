@@ -3627,8 +3627,8 @@ msgstr "La propuesta cambió desde que la revisó. Revísela y aplique de nuevo.
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
-msgid "The road service could not be reached: it tries again on its own."
-msgstr "No se pudo contactar con el servicio de rutas: vuelve a intentarlo solo."
+msgid "The road service could not be reached."
+msgstr "No se pudo contactar con el servicio de rutas."
 
 #: lib/overlander_web/controllers/session_controller.ex
 #, elixir-autogen, elixir-format

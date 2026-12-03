@@ -100,8 +100,7 @@ defmodule OverlanderWeb.TripLive.Labels do
         "No road found between these stops: one may be away from any road. Move or remove it and the road is looked up again."
       )
 
-  def leg_drive(:failed),
-    do: gettext("The road service could not be reached: it tries again on its own.")
+  def leg_drive(:failed), do: gettext("The road service could not be reached.")
 
   def leg_drive(:unknown), do: gettext("Looking up the road between these stops…")
 

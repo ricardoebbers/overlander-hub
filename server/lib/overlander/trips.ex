@@ -311,6 +311,8 @@ defmodule Overlander.Trips do
   @spec add_day_stop(Scope.t(), Day.t(), map()) :: {:ok, Stop.t()} | {:error, term()}
   def add_day_stop(%Scope{} = scope, %Day{id: day_id} = day, attrs) do
     Repo.transact(fn ->
+      # Two first stops at once (two tabs) must not each make a leg.
+      from(d in Day, where: d.id == ^day_id, lock: "FOR UPDATE") |> Repo.one()
       last_leg = from(l in Leg, where: l.day_id == ^day_id, order_by: [desc: :position], limit: 1)
 
       with {:ok, leg} <- last_leg_or_new(scope, day, Repo.one(last_leg)),
@@ -334,7 +336,7 @@ defmodule Overlander.Trips do
       from(l in Leg, where: l.id == ^leg_id) |> Repo.update_all(set: [route_failed_key: nil])
 
       # The job waiting for its next attempt runs now; without one, a new one
-      # is queued (and not twice: `RouteLeg` is unique while available).
+      # is queued, unless one is already queued or asking.
       from(j in Oban.Job,
         where:
           j.worker == ^inspect(RouteLeg) and j.state == "retryable" and
@@ -342,7 +344,13 @@ defmodule Overlander.Trips do
       )
       |> Oban.retry_all_jobs()
 
-      route_later(leg_id)
+      %{leg_id: leg_id}
+      |> RouteLeg.new(
+        unique: [keys: [:leg_id], states: [:available, :scheduled, :executing], period: :infinity]
+      )
+      |> Oban.insert()
+
+      :ok
     end
   end
 

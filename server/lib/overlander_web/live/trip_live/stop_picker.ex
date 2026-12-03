@@ -26,6 +26,19 @@ defmodule OverlanderWeb.TripLive.StopPicker do
   def mount(socket),
     do: {:ok, assign(socket, query: "", status: nil, places: [], name_field: nil, naming: nil)}
 
+  # A stop added or removed: a notice about the last point's name is stale.
+  @impl true
+  def update(assigns, socket) do
+    socket =
+      if stop_ids(assigns.legs) != stop_ids(socket.assigns[:legs] || []),
+        do: assign(socket, naming: nil),
+        else: socket
+
+    {:ok, assign(socket, assigns)}
+  end
+
+  defp stop_ids(legs), do: for(leg <- legs, stop <- leg.stops, do: stop.id)
+
   @impl true
   def handle_event("search", params, socket) do
     # PlaceSearch checks the query; anything but text counts as empty.
@@ -33,7 +46,7 @@ defmodule OverlanderWeb.TripLive.StopPicker do
 
     {:noreply,
      socket
-     |> assign(query: query, status: :searching, places: [])
+     |> assign(query: query, status: :searching, places: [], naming: nil)
      |> start_async(:search, fn -> PlaceSearch.search(query) end)}
   end
 

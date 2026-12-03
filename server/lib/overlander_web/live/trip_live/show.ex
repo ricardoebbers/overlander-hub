@@ -400,9 +400,13 @@ defmodule OverlanderWeb.TripLive.Show do
 
   # The stop form keeps what is typed and placed in it through a re-render
   # (a road arriving meanwhile), since it stays open for the next stop.
+  # After a refused submit, its errors follow the fields until they are fixed.
   def handle_event("change_add", %{"stop" => params}, %{assigns: %{adding: {type, _}}} = socket)
-      when type in [:stop, :day_stop],
-      do: {:noreply, assign(socket, add_form: to_form(Trips.change_stop(new_stop(), params)))}
+      when type in [:stop, :day_stop] do
+    changeset = Trips.change_stop(new_stop(), params)
+    action = socket.assigns.add_form.source.action
+    {:noreply, assign(socket, add_form: to_form(changeset, action: action))}
+  end
 
   def handle_event("change_add", _params, socket), do: {:noreply, socket}
 
