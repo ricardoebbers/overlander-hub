@@ -1,25 +1,17 @@
 // Alerts: the owner confirms Pushover on /account, tunes a rule, the phone's
 // feed raises an alert, which reaches Pushover, gets "Estou bem", is raised
 // again when it gets worse, and is resolved. Nothing leaves the machine: the
-// server sends to a fake Pushover on PUSHOVER_URL (run.sh sets it).
+// server sends to a fake Pushover on PUSHOVER_URL (run.sh sets it). The open
+// alert, the rules and the log are also shot by night and as someone with
+// deuteranopia sees them; on the phone the alert's buttons are full-width and
+// every control is finger-sized.
 const http = require('node:http');
-const path = require('path');
-const { execFileSync } = require('child_process');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot } = require('../support/shots');
+const { shot, statusShots } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
-
-const serverDir = path.join(__dirname, '..', '..');
-
-// A phone ingest token, from the same task people use (run.sh exports DB_NAME).
-function phoneToken() {
-  const out = execFileSync('mix', ['overlander.ingest_token.create', 'Celular de teste', 'iphone-e2e'], {
-    cwd: serverDir,
-    encoding: 'utf8',
-  });
-  return out.trim().split('\n').pop().trim();
-}
+const { expectFingerSized } = require('../support/targets');
+const { ingestToken, hubUplink } = require('../support/hub');
 
 // One Overland point in open ocean with the given battery level (0-1), stamped now.
 function sendBattery(request, token, level) {
@@ -68,7 +60,7 @@ async function ruleId(page, name) {
 }
 
 test('raises, answers and resolves an alert @desktop-only', async ({ page, request }, testInfo) => {
-  const token = phoneToken();
+  const token = ingestToken('Celular de teste', 'iphone-e2e');
   const flip = flipbook(page, testInfo, 'phone-battery-alert');
   pushed = [];
 
@@ -100,15 +92,21 @@ test('raises, answers and resolves an alert @desktop-only', async ({ page, reque
   await flip.step('editing-rule');
   await page.locator(`#rule-form-${id}`).getByText('Salvar').click();
   await expect(page.locator(`#rule-${id}`)).toContainText('Abaixo de 20 % (crítico abaixo de 10 %) por 0 s');
+  await shot(page, testInfo, 'alert-rules');
   await flip.step('rule-tuned');
+  await statusShots(page, testInfo, 'alert-rules');
 
   expect((await sendBattery(request, token, 0.15)).ok()).toBeTruthy();
   const alert = page.locator('#open-alerts > li');
   await expect(alert).toHaveAttribute('data-severity', 'warning');
   await expect(alert).toContainText('Bateria do celular baixa');
   await expect(alert).toContainText('15 %');
+  // Severity in an icon and a word as well as a colour.
+  await expect(alert.locator('.hero-clock-mini')).toBeVisible();
+  await expect(alert).toContainText('Atenção');
   await shot(page, testInfo, 'alert-raised');
   await flip.step('alert-raised');
+  await statusShots(page, testInfo, 'alert-raised');
 
   // The owner's phone gets it through Pushover.
   await expect
@@ -120,16 +118,21 @@ test('raises, answers and resolves an alert @desktop-only', async ({ page, reque
   // The page reloads on the answer, so the log shows the notification as sent.
   await expect(page.locator('#deliveries > li').first()).toHaveAttribute('data-status', 'sent');
   await expect(page.locator('#deliveries > li').first()).toContainText('Bateria do celular baixa');
+  await expect(page.locator('#deliveries > li').first().locator('.hero-check-circle-mini')).toBeVisible();
   await shot(page, testInfo, 'notification-sent');
   await flip.step('marked-fine');
+  await statusShots(page, testInfo, 'notification-sent');
 
   // Worse: raised again at once, even after "Estou bem".
   expect((await sendBattery(request, token, 0.05)).ok()).toBeTruthy();
   await expect(alert).toHaveAttribute('data-severity', 'critical');
   await expect(alert).toHaveAttribute('data-acknowledged', 'false');
   await expect(alert).toContainText('5 %');
+  await expect(alert.locator('.hero-x-circle-mini')).toBeVisible();
+  await expect(alert).toContainText('Crítico');
   await shot(page, testInfo, 'alert-worse');
   await flip.step('worse-raised-again');
+  await statusShots(page, testInfo, 'alert-worse');
 
   await alert.getByText('Resolvido').click();
   await expect(page.locator('#no-open-alerts')).toBeVisible();
@@ -153,6 +156,64 @@ test('the rules fit the phone @phone-only', async ({ page }, testInfo) => {
   await expect(page.locator(`#rule-${id}`)).toContainText('Acima de 800 ms (crítico acima de 2000 ms) por 5 min');
   await shot(page, testInfo, 'alert-rules');
   await flip.step('rule-saved');
+  await statusShots(page, testInfo, 'alert-rules');
+});
+
+// An alert on a phone, without Pushover: the log shows whatever the desktop
+// journey left (or nothing when this project runs alone). The power station
+// (through the hub uplink), since the phone battery rule stays quiet for 30
+// minutes after the desktop journey resolved its alert.
+test('an open alert comes first and its buttons fit a finger @phone-only', async ({ page, baseURL }, testInfo) => {
+  const hub = await hubUplink(baseURL, ingestToken('Hub de teste', 'e2e-hub-alerts'), 'e2e-hub-alerts');
+  const powerStation = (soc) => hub.send('bluetti', 'bluetti.status', { soc_pct: soc });
+  const flip = flipbook(page, testInfo, 'power-station-alert-on-phone');
+  await page.goto('/alerts');
+  await liveReady(page);
+  await expect(page.locator('#no-open-alerts')).toBeVisible();
+
+  const id = await ruleId(page, 'Bateria da estação de energia baixa');
+  await page.click(`#edit-rule-${id}`);
+  await page.fill(`#rule-form-${id} input[name="rule[min_duration_s]"]`, '0');
+  await page.locator(`#rule-form-${id}`).getByText('Salvar').click();
+  await expect(page.locator(`#rule-${id}`)).toContainText('por 0 s');
+
+  await powerStation(15);
+  const alert = page.locator('#open-alerts > li');
+  await expect(alert).toHaveAttribute('data-severity', 'warning');
+  await expect(alert.locator('.hero-clock-mini')).toBeVisible();
+  await expect(alert).toContainText('Atenção');
+  // The alert and both its buttons are on the first screen, each button as wide as the card.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  const card = await alert.boundingBox();
+  for (const button of [alert.getByRole('button', { name: 'Estou bem' }), alert.getByRole('button', { name: 'Resolvido' })]) {
+    expect((await button.boundingBox()).width).toBeGreaterThan(card.width - 40);
+  }
+  // Before any full-page shot: Chromium leaves the touch pointer off after taking one.
+  await expectFingerSized(page);
+  await shot(page, testInfo, 'alert-raised');
+  await flip.step('alert-raised');
+  await statusShots(page, testInfo, 'alert-raised');
+
+  await alert.getByText('Estou bem').click();
+  await expect(alert).toHaveAttribute('data-acknowledged', 'true');
+  await expect(page.locator('#deliveries > li, #no-deliveries').first()).toBeVisible();
+  await shot(page, testInfo, 'notification-sent');
+  await flip.step('marked-fine');
+  await statusShots(page, testInfo, 'notification-sent');
+
+  await powerStation(5);
+  await expect(alert).toHaveAttribute('data-severity', 'critical');
+  await expect(alert.locator('.hero-x-circle-mini')).toBeVisible();
+  await expect(alert).toContainText('Crítico');
+  await shot(page, testInfo, 'alert-worse');
+  await flip.step('worse-raised-again');
+  await statusShots(page, testInfo, 'alert-worse');
+
+  await alert.getByText('Resolvido').click();
+  await expect(page.locator('#no-open-alerts')).toBeVisible();
+  await flip.step('resolved');
+  hub.close();
 });
 
 test('notification preferences fit the phone @phone-only', async ({ page }, testInfo) => {
