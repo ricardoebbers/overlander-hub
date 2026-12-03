@@ -87,6 +87,15 @@ defmodule Overlander.Trips.OverpassTest do
   end
 
   test "queries are a second apart" do
+    previous = Application.get_env(:overlander, :request_interval_ms)
+    Application.put_env(:overlander, :request_interval_ms, 1_000)
+
+    on_exit(fn ->
+      if previous,
+        do: Application.put_env(:overlander, :request_interval_ms, previous),
+        else: Application.delete_env(:overlander, :request_interval_ms)
+    end)
+
     FakeOverpass.start!(fn _query -> FakeOverpass.towns([]) end)
     {:ok, _} = Overpass.towns(road(3), 5_000)
     {:ok, _} = Overpass.towns(road(4), 5_000)

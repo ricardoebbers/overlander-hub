@@ -18,7 +18,6 @@ defmodule Overlander.Trips.Overpass do
   use GenServer
 
   @user_agent ~c"overlander-hub (+https://github.com/ricardoebbers/overlander-hub)"
-  @interval_ms 1_000
   # Overpass stops the query after this; the HTTP wait is a little longer.
   @query_timeout_s 50
   @http_timeout_ms 60_000
@@ -120,8 +119,10 @@ defmodule Overlander.Trips.Overpass do
 
   defp wait_for_turn(nil), do: :ok
 
+  # A second between queries, as in PlaceSearch and RoadRoute (tests set none).
   defp wait_for_turn(last_request) do
-    wait = last_request + @interval_ms - System.monotonic_time(:millisecond)
+    interval = Application.get_env(:overlander, :request_interval_ms, 1_000)
+    wait = last_request + interval - System.monotonic_time(:millisecond)
     if wait > 0, do: Process.sleep(wait)
     :ok
   end
