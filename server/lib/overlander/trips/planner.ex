@@ -445,11 +445,13 @@ defmodule Overlander.Trips.Planner do
 
   # The road between the two places in a row the split could not join in a
   # day (no candidate lies between them), less what was asked about already.
-  defp village_stretches({:error, {:no_fit, from, to, _day, _reasons}}, records, searched) do
+  # A night between helps a day that drives too long or arrives too late, not
+  # one with no sunrise to start at.
+  defp village_stretches({:error, {:no_fit, from, to, _day, reasons}}, records, searched) do
     records = List.to_tuple(records)
     {first, _} = elem(records, from.position - 1).cut
     {last, _} = elem(records, to.position - 1).cut
-    unsearched({first, last + 1}, searched)
+    if :no_start in reasons, do: [], else: unsearched({first, last + 1}, searched)
   end
 
   defp village_stretches(_split, _records, _searched), do: []

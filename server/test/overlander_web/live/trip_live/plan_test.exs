@@ -209,8 +209,20 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     render_async(view, 10_000)
     render_async(view, 10_000)
     assert has_element?(view, "#plan-failed", "os povoados onde nenhuma cidade cabe num dia")
-    refute has_element?(view, "#plan-proposal")
     assert_received {:osrm_request, _, _, _, _}
+
+    # The plan that does not fit stays, with its towns to choose from: C
+    # forced as a night fits without the villages.
+    assert has_element?(view, "#split-no-fit")
+    refute has_element?(view, "#plan-save-button")
+    view |> element("#plan-town-103 button[phx-click=force]") |> render_click()
+    refute has_element?(view, "#plan-failed")
+    assert has_element?(view, "#split-day-1", "Porto Teste → Vila Teste C")
+
+    # Back to the rule: the villages are asked for again, and fail again.
+    view |> element("#plan-town-103 button[phx-click=reset]") |> render_click()
+    render_async(view, 10_000)
+    assert has_element?(view, "#plan-failed", "os povoados")
 
     # Tried again: only the villages (and their lodgings) are asked for, not
     # the road or the towns.

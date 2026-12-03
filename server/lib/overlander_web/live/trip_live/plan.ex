@@ -315,25 +315,29 @@ defmodule OverlanderWeb.TripLive.Plan do
         dropped
       )
 
+    map_trip = Planner.map_trip(plan)
+
+    socket =
+      assign(socket,
+        plan: plan,
+        map_trip: map_trip,
+        map_data: TripMap.data(map_trip),
+        map_view: TripMap.view(map_trip, socket.assigns.map_view)
+      )
+
     case plan.village_stretches do
       [] ->
-        map_trip = Planner.map_trip(plan)
-
-        assign(socket,
-          plan: plan,
-          map_trip: map_trip,
-          map_data: TripMap.data(map_trip),
-          map_view: TripMap.view(map_trip, socket.assigns.map_view)
-        )
+        assign(socket, status: :found)
 
       # No split fits and a stretch without candidates was never searched for
       # villages: they are asked for, and the plan proposed again with them.
+      # Should they not come, this plan is shown, its towns still to choose.
       stretches ->
         lv = self()
 
         socket
         |> cancel_async(:villages)
-        |> assign(status: :working, progress: nil, plan: nil)
+        |> assign(status: :working, progress: nil)
         |> start_async(:villages, fn ->
           Planner.find_villages(found, stretches, &send(lv, {:plan_progress, &1}))
         end)
@@ -604,7 +608,7 @@ defmodule OverlanderWeb.TripLive.Plan do
       </div>
 
       <.proposal
-        :if={@plan && @status == :found}
+        :if={@plan && @status in [:found, {:failed, {:overpass, :villages}}]}
         plan={@plan}
         found={@found}
         request={@request}

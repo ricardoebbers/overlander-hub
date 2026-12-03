@@ -10,7 +10,7 @@ defmodule Overlander.Trips.Overpass do
   server-side timeout on each, a User-Agent naming the app, and a cache, so
   planning the same road again never reaches the service (a night's places,
   possibly thousands and asked for by a click, are not kept). Queries stay small:
-  a stretch of at most 150 points of the road (30 for villages), at most 25 towns, or one
+  a stretch of at most 150 points of the road (20 for villages), at most 25 towns, or one
   night's town within 20 km.
 
   Both sides are a trust boundary: only those inputs are asked about, and
@@ -31,9 +31,10 @@ defmodule Overlander.Trips.Overpass do
   @call_timeout_ms 150_000
   @max_body_bytes 5_000_000
   @max_line_points 150
-  # Villages are many more than towns: a shorter stretch (about 150 km of
-  # road) keeps a reply under @max_towns where they are dense.
-  @max_village_points 30
+  # Villages are many more than towns: a shorter stretch (about 100 km of
+  # road, some 1,500 km² within the query's reach) keeps a reply under
+  # @max_towns even where there is a village every 3 km².
+  @max_village_points 20
   @max_batch 25
   @max_towns 500
   @max_count 1_000_000

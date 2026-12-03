@@ -89,8 +89,8 @@ defmodule Overlander.Trips.OverpassTest do
              elem(FakeOverpass.towns([{8, "Aldeia Teste", -30.0, -20.0}], "village"), 1)
            ) == {:ok, []}
 
-    # At most 30 points of road a query.
-    long = for i <- 0..30, do: [-30.0, -20.0 - i / 10]
+    # At most 20 points of road a query.
+    long = for i <- 0..20, do: [-30.0, -20.0 - i / 10]
     assert_raise FunctionClauseError, fn -> Overpass.villages(long, 5_000) end
   end
 
