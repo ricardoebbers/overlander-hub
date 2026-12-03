@@ -6,13 +6,14 @@ defmodule OverlanderWeb.TripLive.Show do
   trip's contacts and documents. Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
   desktop (the `Sortable` hook). Stop and lodging forms come with a map and an
-  address search (`StopPicker`).
+  address search (`StopPicker`). Printing the page gives the itinerary
+  (`Itinerary`) instead.
   """
   use OverlanderWeb, :live_view
 
   alias Overlander.Trips
   alias Overlander.Trips.{Contact, Day, Document, Leg, Lodging, Requirement, Stop}
-  alias OverlanderWeb.TripLive.{Labels, StopPicker}
+  alias OverlanderWeb.TripLive.{Itinerary, Labels, StopPicker}
 
   @types %{
     "day" => :day,
@@ -284,9 +285,9 @@ defmodule OverlanderWeb.TripLive.Show do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <.link navigate={~p"/trips"} class="text-sm link">← {gettext("Trips")}</.link>
+      <.link navigate={~p"/trips"} class="text-sm link print:hidden">← {gettext("Trips")}</.link>
 
-      <header id="trip-header" class="space-y-1">
+      <header id="trip-header" class="space-y-1 print:hidden">
         <div class="flex flex-wrap items-center gap-2">
           <h1 class="text-2xl font-semibold flex-1">{@trip.name}</h1>
           <span id="trip-state" data-state={@trip.state} class="badge">{Labels.state(@trip.state)}</span>
@@ -325,7 +326,7 @@ defmodule OverlanderWeb.TripLive.Show do
         for={@trip_form}
         id="trip-form"
         phx-submit="save_trip"
-        class="rounded border p-3 space-y-2"
+        class="rounded border p-3 space-y-2 print:hidden"
       >
         <.input field={@trip_form[:name]} label={gettext("Name")} required />
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -342,7 +343,7 @@ defmodule OverlanderWeb.TripLive.Show do
         </div>
       </.form>
 
-      <ol id="days" phx-hook="Sortable" data-type="day" class="space-y-3">
+      <ol id="days" phx-hook="Sortable" data-type="day" class="space-y-3 print:hidden">
         <li
           :for={day <- @trip.days}
           id={"day-#{day.id}"}
@@ -678,9 +679,9 @@ defmodule OverlanderWeb.TripLive.Show do
         </li>
       </ol>
 
-      <button id="add-day" phx-click="add_day" class="btn">+ {gettext("Day")}</button>
+      <button id="add-day" phx-click="add_day" class="btn print:hidden">+ {gettext("Day")}</button>
 
-      <section id="contacts" class="space-y-2">
+      <section id="contacts" class="space-y-2 print:hidden">
         <h2 class="text-lg font-semibold">{gettext("Contacts")}</h2>
         <p :if={@trip.contacts == []} class="text-sm text-zinc-500">
           {gettext("No contacts yet: insurer, vet, consulates, garages.")}
@@ -738,7 +739,7 @@ defmodule OverlanderWeb.TripLive.Show do
         </button>
       </section>
 
-      <section id="documents" class="space-y-2">
+      <section id="documents" class="space-y-2 print:hidden">
         <h2 class="text-lg font-semibold">{gettext("Documents")}</h2>
         <p :if={@trip.documents == []} class="text-sm text-zinc-500">
           {gettext("No documents yet: passports, the pet's health papers, the car's papers.")}
@@ -803,6 +804,8 @@ defmodule OverlanderWeb.TripLive.Show do
       <datalist id="document-kinds">
         <option :for={kind <- @document_kinds} value={kind} />
       </datalist>
+
+      <Itinerary.itinerary trip={@trip} />
     </Layouts.app>
     """
   end
