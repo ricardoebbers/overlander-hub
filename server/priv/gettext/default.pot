@@ -132,8 +132,22 @@ msgstr[1] ""
 
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
+msgid "%{count} place added to the trip."
+msgid_plural "%{count} places added to the trip."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
 msgid "%{count} review"
 msgid_plural "%{count} reviews"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} supermarket within 1 km"
+msgid_plural "%{count} supermarkets within 1 km"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -208,6 +222,7 @@ msgstr ""
 msgid "%{kind} (%{whose}) expires on %{date}, before this day"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
 msgid "%{kind}: %{name}"
@@ -224,6 +239,7 @@ msgid "%{kind}: none for %{name}"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
 msgid "%{km} km"
 msgstr ""
@@ -389,6 +405,11 @@ msgstr ""
 msgid "Above %{warning} for %{duration}"
 msgstr ""
 
+#: lib/overlander/trips.ex
+#, elixir-autogen, elixir-format
+msgid "Accepts pets, as tagged on OpenStreetMap"
+msgstr ""
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Access profile of %{name}"
@@ -424,6 +445,11 @@ msgstr ""
 msgid "Add a shared Google Maps link"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "Add a stop to this day to search for stays and look up the help around where it ends."
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
 msgid "Add at least two places: where the trip starts and where it ends."
@@ -437,6 +463,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Add stop"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "Add the ticked places"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/history.ex
@@ -917,6 +948,7 @@ msgid "City"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr ""
@@ -1525,6 +1557,11 @@ msgstr ""
 msgid "For at least (seconds)"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "Found on OpenStreetMap around %{place}. Tick what to add: nothing is saved until you add it."
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgctxt "weekday"
@@ -1641,6 +1678,11 @@ msgstr ""
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "Hello, %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "Help nearby, the nearest of each kind"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/checklist.ex
@@ -1967,6 +2009,16 @@ msgstr ""
 msgid "Longitude"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "Look up on OpenStreetMap"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "Looking up stays and help around %{place} on OpenStreetMap…"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "Looking up the road between these stops…"
@@ -2237,6 +2289,11 @@ msgstr ""
 msgid "No holidays yet."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "No hotels, motels or guesthouses found."
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/border_waits.ex
 #, elixir-autogen, elixir-format
 msgid "No later departure within %{days} days has quieter border days."
@@ -2377,6 +2434,11 @@ msgstr ""
 msgid "No trips yet."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "No vets, hospitals, chargers, pet shops or garages found."
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/checklist.ex
 #, elixir-autogen, elixir-format
 msgid "None"
@@ -2460,6 +2522,16 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/checklist.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing to do yet: documents, insurance, the car, the pet, bookings. A deadline can follow the departure or a trip day."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing was added: %{reason}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing was added: nothing new was ticked."
 msgstr ""
 
 #: lib/overlander_web/live/home_live.ex
@@ -2636,6 +2708,7 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/show.ex
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
 msgid "Open 24 h"
@@ -2699,6 +2772,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
 msgid "OpenStreetMap has no city or town near this road."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "OpenStreetMap's Overpass service did not answer, so nothing was found around %{place}. Try again in a moment."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/plan.ex
@@ -3422,6 +3500,11 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "Search %{site}"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/stop_picker.ex
 #, elixir-autogen, elixir-format
 msgid "Search by Nominatim, data © OpenStreetMap contributors."
@@ -3636,6 +3719,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
 msgid "Stay: %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "Stays"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex
@@ -3901,6 +3989,16 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
 msgid "The road: %{distance} · %{time} driving · %{good}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "The searches open with %{place} and the people and pets on the travellers list; the night's dates once the trip has a departure. Add the stay you pick as a candidate."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "The searches open with %{place}, %{check_in} to %{check_out} and the people and pets on the travellers list. Add the stay you pick as a candidate."
 msgstr ""
 
 #: lib/overlander_web/controllers/session_controller.ex
@@ -4411,6 +4509,11 @@ msgstr ""
 msgid "Your name"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "accepts pets"
+msgstr ""
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "again %{ago}"
@@ -4424,6 +4527,11 @@ msgstr ""
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "album"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "already on the trip"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/plan.ex
