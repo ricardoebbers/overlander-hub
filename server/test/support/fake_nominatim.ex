@@ -3,9 +3,11 @@ defmodule Overlander.FakeNominatim do
   A local stand-in for Nominatim's `/search` and `/reverse`, so tests never
   reach the real service. `start!/1` serves `reply` (a function of the query
   string, or of `{:reverse, lat, lon}` as sent, returning `{status, body}`),
-  points `:nominatim_url` at it until the test ends, and
-  sends `{:nominatim_request, query, user_agent, monotonic_ms}` to the test
-  process for every request. Tests that use it cannot be async.
+  points `:nominatim_url` at it for the calling test and the processes it
+  starts (`Overlander.Config`), and sends
+  `{:nominatim_request, query, user_agent, monotonic_ms}` to the test process
+  for every request. Every test searches its own words: the search cache is
+  shared.
   """
   @behaviour Plug
 
@@ -22,9 +24,7 @@ defmodule Overlander.FakeNominatim do
       )
 
     {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
-    previous = Application.fetch_env!(:overlander, :nominatim_url)
-    Application.put_env(:overlander, :nominatim_url, "http://127.0.0.1:#{port}/search")
-    on_exit(fn -> Application.put_env(:overlander, :nominatim_url, previous) end)
+    Overlander.Config.put(:nominatim_url, "http://127.0.0.1:#{port}/search")
   end
 
   @doc "A Nominatim result as the service returns it (coordinates are strings)."

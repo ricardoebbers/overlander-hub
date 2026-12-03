@@ -157,7 +157,7 @@ defmodule Overlander.Trips.MapsLink do
   # Only the id is sent: the link's query (`?g_st=…`, where it was shared
   # from) does not change where it leads.
   defp request(%URI{path: path}) do
-    url = Application.fetch_env!(:overlander, :maps_short_link_url) <> path
+    url = Overlander.Config.fetch!(:maps_short_link_url) <> path
 
     http_options = [
       timeout: @http_timeout_ms,

@@ -146,7 +146,9 @@ defmodule Overlander.Accounts do
   @doc """
   Uses an invite: creates the person (or picks the existing one for a device
   invite), stores the passkey and burns the link, all or nothing. The invite
-  row is locked so a link cannot be used twice concurrently.
+  row is locked so a link cannot be used twice concurrently. A second owner is
+  refused with `:owner_exists` when the transaction commits (two owner invites
+  redeemed one after the other or at the same time).
   """
   @spec accept_invite(String.t(), map(), WebAuthn.credential(), String.t()) ::
           {:ok, User.t()} | {:error, term()}
@@ -167,6 +169,13 @@ defmodule Overlander.Accounts do
       {:ok, %{user: user}} -> {:ok, user}
       {:error, _step, reason, _} -> {:error, reason}
     end
+  rescue
+    # users_single_owner is checked at commit (#228), after Ecto could map it to
+    # the changeset; Postgrex logs the failed commit and reopens the connection.
+    error in Postgrex.Error ->
+      if match?(%{postgres: %{constraint: "users_single_owner"}}, error),
+        do: {:error, :owner_exists},
+        else: reraise(error, __STACKTRACE__)
   end
 
   defp lock_usable_invite(repo, raw) do

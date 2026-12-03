@@ -109,6 +109,7 @@ mix compile --warnings-as-errors
 | `Overlander.Health` | Fresh / stale / never per source; band level and reason (pure `judge/2`, `band/1`); the expected state; restart requests to the hub (`request_restart/3`, `record_restart_reply/3`, `restart_outcome/2`) |
 | `Overlander.Health.RestartRequest` | A restart the owner asked of the hub: device, tile, target, who, when, the hub's reply |
 | `Overlander.Release` | Migrations from the release, without Mix |
+| `Overlander.Config` | The app's settings as `Application.fetch_env!/2` reads them, except where a test set its own for itself and the processes it starts (`put/2`): the fakes do, so tests that use them run in parallel |
 | `OverlanderWeb.TodayLive` | The owner's "Today": what needs attention, the day's legs, stops and stay, its checklist (measured items live), the days done |
 | `OverlanderWeb.HealthLive` | Health board: status band, problem tiles first and grey sources in one row, expected state, reasons and next steps; a restart button on a yellow or red hub source, its outcome on the tile and the latest requests; documents lacking for border days ahead; reloads at most once a second while readings arrive; the database backup's state; list and revoke ingest tokens |
 | `Overlander.Alerts`, `Alerts.Rule`, `Alerts.Alert` | Alert rules, evaluation of a reading, open alerts, "Estou bem" / "Resolvido" |

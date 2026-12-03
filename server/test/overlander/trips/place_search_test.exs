@@ -1,8 +1,9 @@
 defmodule Overlander.Trips.PlaceSearchTest do
-  # The search process and its config are shared, so these run one at a time.
-  # Every test searches its own words: the cache outlives each test.
-  use ExUnit.Case, async: false
+  # The search process is shared: every test searches its own words, the cache
+  # outlives each test.
+  use ExUnit.Case, async: true
 
+  alias Overlander.Config
   alias Overlander.FakeNominatim
   alias Overlander.Trips.PlaceSearch
 
@@ -49,15 +50,15 @@ defmodule Overlander.Trips.PlaceSearchTest do
   end
 
   test "sends at most one request per second" do
-    Application.put_env(:overlander, :request_interval_ms, 1_000)
-    on_exit(fn -> Application.put_env(:overlander, :request_interval_ms, 0) end)
+    # A second in production; a tenth here proves the same wait.
+    Config.put(:request_interval_ms, 100)
     FakeNominatim.start!(reply([]))
 
     assert {:ok, []} = PlaceSearch.search("primeira busca de teste")
     assert {:ok, []} = PlaceSearch.search("segunda busca de teste")
     assert_received {:nominatim_request, "primeira busca de teste", _, first}
     assert_received {:nominatim_request, "segunda busca de teste", _, second}
-    assert second - first >= 1_000
+    assert second - first >= 100
   end
 
   test "refuses empty, short, long or non-text queries without a request" do

@@ -477,7 +477,7 @@ defmodule Overlander.Notifications do
   # is dropped.
   # A real minute, except in the browser journeys, which set a few seconds
   # (`ESCALATION_MINUTE_MS`, read only in dev) so as not to wait for one.
-  defp escalation_minute_ms, do: Application.get_env(:overlander, :escalation_minute_ms, 60_000)
+  defp escalation_minute_ms, do: Overlander.Config.get(:escalation_minute_ms, 60_000)
 
   defp queue(%Delivery{} = delivery, channel, wait_until, settings, now) do
     delivery = %{delivery | user_id: channel.user_id, channel_id: channel.id}

@@ -1,6 +1,5 @@
 defmodule Overlander.NotificationsTest do
-  # Not async: FakePushover changes the application's Pushover URL.
-  use Overlander.DataCase, async: false
+  use Overlander.DataCase, async: true
   use Oban.Testing, repo: Overlander.Repo
 
   import Overlander.AccountsFixtures
@@ -10,6 +9,7 @@ defmodule Overlander.NotificationsTest do
   alias Overlander.Accounts.Scope
   alias Overlander.Alerts
   alias Overlander.Alerts.{Alert, Rule}
+  alias Overlander.Config
   alias Overlander.FakePushover
   alias Overlander.FakeTelegram
   alias Overlander.Notifications
@@ -140,9 +140,7 @@ defmodule Overlander.NotificationsTest do
     end
 
     test "nothing is sent while the server has no Pushover token", %{scope: scope} do
-      previous = Application.fetch_env!(:overlander, :pushover)
-      Application.put_env(:overlander, :pushover, Keyword.put(previous, :app_token, nil))
-      on_exit(fn -> Application.put_env(:overlander, :pushover, previous) end)
+      Config.put(:pushover, Keyword.put(Config.fetch!(:pushover), :app_token, nil))
 
       assert Notifications.send_code(scope, %{"address" => @key}) == {:error, :not_configured}
     end
@@ -452,9 +450,7 @@ defmodule Overlander.NotificationsTest do
 
       assert Notifications.start_telegram(scope) == {:error, {:rejected, "Unauthorized"}}
 
-      previous = Application.fetch_env!(:overlander, :telegram)
-      Application.put_env(:overlander, :telegram, Keyword.put(previous, :bot_token, nil))
-      on_exit(fn -> Application.put_env(:overlander, :telegram, previous) end)
+      Config.put(:telegram, Keyword.put(Config.fetch!(:telegram), :bot_token, nil))
 
       assert Notifications.start_telegram(scope) == {:error, :not_configured}
 
@@ -801,8 +797,7 @@ defmodule Overlander.NotificationsTest do
     end
 
     test "a shorter escalation minute, as the browser journeys set it, brings the look closer" do
-      Application.put_env(:overlander, :escalation_minute_ms, 2_000)
-      on_exit(fn -> Application.delete_env(:overlander, :escalation_minute_ms) end)
+      Config.put(:escalation_minute_ms, 2_000)
       {_alert, delivery} = raised()
 
       [job] = all_enqueued(worker: Escalate, args: %{delivery_id: delivery.id})

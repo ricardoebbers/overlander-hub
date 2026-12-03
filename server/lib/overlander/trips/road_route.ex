@@ -15,6 +15,8 @@ defmodule Overlander.Trips.RoadRoute do
   """
   use GenServer
 
+  alias Overlander.Config
+
   @user_agent ~c"overlander-hub (+https://github.com/ricardoebbers/overlander-hub)"
   @http_timeout_ms 10_000
   # One caller at a time (the `routes` queue runs one job), each waiting up to
@@ -50,24 +52,31 @@ defmodule Overlander.Trips.RoadRoute do
           {:ok, %{line: [point()], metres: non_neg_integer(), seconds: non_neg_integer()}}
           | {:error, :no_route | :unavailable}
   def route([_, _ | _] = stops),
-    do: GenServer.call(__MODULE__, {:route, path(stops)}, @call_timeout_ms)
+    do: GenServer.call(__MODULE__, {:route, path(stops), service()}, @call_timeout_ms)
+
+  # Read by the caller, where a test may have set its own (Overlander.Config).
+  defp service do
+    %{
+      url: Config.fetch!(:osrm_url),
+      # A second between requests (the public services' policy); tests set none.
+      interval_ms: Config.get(:request_interval_ms, 1_000)
+    }
+  end
 
   @impl true
   def init(:ok), do: {:ok, %{last_request: nil}}
 
   @impl true
-  def handle_call({:route, path}, _from, state) do
-    wait_for_turn(state.last_request)
-    result = request(path)
+  def handle_call({:route, path, service}, _from, state) do
+    wait_for_turn(state.last_request, service.interval_ms)
+    result = request(service.url, path)
     # Counted from the end of this request, as in PlaceSearch.
     {:reply, result, %{state | last_request: System.monotonic_time(:millisecond)}}
   end
 
-  defp wait_for_turn(nil), do: :ok
+  defp wait_for_turn(nil, _interval_ms), do: :ok
 
-  defp wait_for_turn(last_request) do
-    # A second between requests (the public services' policy); tests set none.
-    interval_ms = Application.get_env(:overlander, :request_interval_ms, 1_000)
+  defp wait_for_turn(last_request, interval_ms) do
     wait = last_request + interval_ms - System.monotonic_time(:millisecond)
     if wait > 0, do: Process.sleep(wait)
     :ok
@@ -78,9 +87,9 @@ defmodule Overlander.Trips.RoadRoute do
 
   defp number(value), do: :erlang.float_to_binary(value / 1, [:compact, decimals: 6])
 
-  defp request(path) do
+  defp request(url, path) do
     url =
-      Application.fetch_env!(:overlander, :osrm_url) <>
+      url <>
         "/route/v1/driving/" <> path <> "?overview=simplified&geometries=geojson"
 
     headers = [{~c"user-agent", @user_agent}, {~c"accept", ~c"application/json"}]

@@ -10,11 +10,6 @@ msgid ""
 msgstr ""
 "Language: en\n"
 
-#: lib/overlander/accounts/user.ex
-#, elixir-autogen, elixir-format
-msgid "already has an owner"
-msgstr ""
-
 msgid "are still associated with this entry"
 msgstr ""
 

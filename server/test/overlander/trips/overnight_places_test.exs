@@ -1,9 +1,8 @@
 defmodule Overlander.Trips.OvernightPlacesTest do
   # The trip's overnight places, the road between them and applying a split
-  # into days (#119). Not async: the fake OSRM changes shared config. Made-up
-  # places on a grid in open ocean; the fake drives a degree of longitude in
-  # two hours.
-  use Overlander.DataCase, async: false
+  # into days (#119). Made-up places on a grid in open ocean; the fake drives a
+  # degree of longitude in two hours.
+  use Overlander.DataCase, async: true
   use Oban.Testing, repo: Overlander.Repo
 
   import Overlander.AccountsFixtures

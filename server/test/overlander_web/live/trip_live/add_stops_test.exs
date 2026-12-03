@@ -1,8 +1,7 @@
 defmodule OverlanderWeb.TripLive.AddStopsTest do
   # Building a trip by hand (#205): stops go on a day in one step, the form
   # stays open for the next one, and each leg says what became of its road.
-  # Not async: the fake Nominatim changes shared config.
-  use OverlanderWeb.ConnCase, async: false
+  use OverlanderWeb.ConnCase, async: true
   use Oban.Testing, repo: Overlander.Repo
 
   import Overlander.TripsFixtures
