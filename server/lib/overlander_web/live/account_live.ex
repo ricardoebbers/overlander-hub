@@ -115,6 +115,8 @@ defmodule OverlanderWeb.AccountLive do
         {:noreply,
          socket
          |> load_notifications()
+         # Pushover took the place of a waiting Telegram link; its code is void.
+         |> assign(telegram_link: nil)
          |> put_flash(:info, gettext("Code sent. It arrives in the Pushover app."))}
 
       {:error, %Ecto.Changeset{} = changeset} ->
@@ -333,7 +335,7 @@ defmodule OverlanderWeb.AccountLive do
             </button>
           </div>
           <div
-            :if={@telegram? && @channel && @channel.confirmed_at && @channel.kind == "telegram"}
+            :if={@channel && @channel.confirmed_at && @channel.kind == "telegram"}
             id="telegram-confirmed"
             class="flex items-center gap-2"
           >

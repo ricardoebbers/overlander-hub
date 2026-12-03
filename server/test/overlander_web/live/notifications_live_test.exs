@@ -105,6 +105,39 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     refute has_element?(view, "#telegram")
   end
 
+  test "sending a Pushover code drops a waiting Telegram code from the page", %{conn: conn} do
+    FakeTelegram.start!()
+    FakePushover.start!()
+    {:ok, view, _} = live(conn, ~p"/account")
+
+    view |> element("#start-telegram") |> render_click()
+    assert has_element?(view, "#telegram-code")
+
+    view |> form("#channel-form", channel: %{address: @key}) |> render_submit()
+    refute has_element?(view, "#telegram-code")
+    assert has_element?(view, "#start-telegram")
+  end
+
+  test "a linked Telegram stays removable after the bot token is unset", %{conn: conn} do
+    updates = FakeTelegram.start!()
+    {:ok, view, _} = live(conn, ~p"/account")
+    view |> element("#start-telegram") |> render_click()
+
+    code =
+      view |> element("#telegram-code") |> render() |> LazyHTML.from_fragment() |> LazyHTML.text()
+
+    FakeTelegram.message(updates, 100_200_300, "/start " <> code)
+    view |> element("#check-telegram") |> render_click()
+
+    previous = Application.fetch_env!(:overlander, :telegram)
+    Application.put_env(:overlander, :telegram, Keyword.put(previous, :bot_token, nil))
+
+    {:ok, view, _} = live(conn, ~p"/account")
+    assert has_element?(view, "#telegram-confirmed")
+    view |> element("#remove-telegram") |> render_click()
+    refute has_element?(view, "#telegram-confirmed")
+  end
+
   test "the owner saves preferences and quiet hours", %{conn: conn, owner: owner} do
     {:ok, view, _} = live(conn, ~p"/account")
 
