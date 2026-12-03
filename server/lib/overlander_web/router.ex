@@ -38,6 +38,7 @@ defmodule OverlanderWeb.Router do
     end
 
     live_session :owner, on_mount: [{OverlanderWeb.UserAuth, :require_owner}] do
+      live "/today", TodayLive
       live "/health", HealthLive
       live "/alerts", AlertsLive
       live "/people", PeopleLive

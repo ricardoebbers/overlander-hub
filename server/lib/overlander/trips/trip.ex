@@ -30,7 +30,10 @@ defmodule Overlander.Trips.Trip do
     has_many :contacts, Contact, preload_order: [asc: :id]
     has_many :documents, Document, preload_order: [asc: :id]
     has_many :travellers, Traveller, preload_order: [asc: :id]
-    has_many :checklist_items, ChecklistItem, preload_order: [asc: :id]
+    # The "before departure" list; the daily lists' ticks are read per day (ADR 0017).
+    has_many :checklist_items, ChecklistItem,
+      where: [applies_to: "before_departure"],
+      preload_order: [asc: :id]
 
     timestamps(type: :utc_datetime)
   end
