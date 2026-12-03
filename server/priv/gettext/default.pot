@@ -1475,7 +1475,17 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
+msgid "Remove %{kind}?"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
 msgid "Remove %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{name}?"
 msgstr ""
 
 #: lib/overlander_web/live/people_live.ex

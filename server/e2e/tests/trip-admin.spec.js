@@ -3,7 +3,8 @@
 // On desktop and phone. Map tiles are a plain sea-blue tile served in the browser.
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot } = require('../support/shots');
+const { shot, nightShot } = require('../support/shots');
+const { expectFingerSized } = require('../support/targets');
 const { flipbook } = require('../support/flipbook');
 
 const SEA_TILE = Buffer.from(
@@ -89,5 +90,7 @@ test('border day, lodgings and contacts', async ({ page }, testInfo) => {
 
   const width = await page.evaluate(() => ({ inner: window.innerWidth, scroll: document.documentElement.scrollWidth }));
   expect(width.scroll).toBeLessThanOrEqual(width.inner); // no sideways scroll
+  if (testInfo.project.name === 'phone') await expectFingerSized(page);
   await shot(page, testInfo, 'trip-lodgings-contacts');
+  await nightShot(page, testInfo, 'trip-lodgings-contacts');
 });

@@ -257,7 +257,10 @@ defmodule OverlanderWeb.TripLiveTest do
     view |> form("#edit-day-#{day.id}", day: %{title: "Serra"}) |> render_submit()
     assert has_element?(view, "#day-#{day.id}", "Serra")
 
-    view |> element("#actions-day-#{day.id} button", "Remover") |> render_click()
+    view
+    |> element("#actions-day-#{day.id} button[data-confirm]", "Remover")
+    |> render_click()
+
     refute has_element?(view, "#day-#{day.id}")
   end
 
@@ -789,8 +792,11 @@ defmodule OverlanderWeb.TripLiveTest do
     render_hook(view, "edit", %{"type" => "traveller", "id" => to_string(dois.id)})
     refute has_element?(view, "form[id^=edit-]")
 
+    # Removing asks first, like every other removal on the page.
     view
-    |> element("#traveller-#{dois.id} button[aria-label='Remover Pessoa Dois']")
+    |> element(
+      "#traveller-#{dois.id} button[aria-label='Remover Pessoa Dois'][data-confirm='Remover Pessoa Dois?']"
+    )
     |> render_click()
 
     refute has_element?(view, "#traveller-#{dois.id}")

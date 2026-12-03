@@ -6,6 +6,7 @@ const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
+const { expectFingerSized } = require('../support/targets');
 
 const SEA_TILE = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNYdfk+AASHAl0vf30xAAAAAElFTkSuQmCC',
@@ -82,6 +83,14 @@ test('places a stop by address search, by tapping the map and by typing', async 
   if (phone) {
     const width = await page.evaluate(() => ({ inner: window.innerWidth, scroll: document.documentElement.scrollWidth }));
     expect(width.scroll).toBeLessThanOrEqual(width.inner); // the map fits, no sideways scroll
+    await expectFingerSized(page, picker);
+  }
+  if (!phone) {
+    // On a laptop the map sits beside the form, so both fit on one screen.
+    const map = await page.locator(`${picker}-map`).boundingBox();
+    const form = await page.locator(`#add-stop-${leg}`).boundingBox();
+    expect(form.x).toBeGreaterThanOrEqual(map.x + map.width);
+    expect(form.y).toBeLessThan(map.y + map.height);
   }
   await page.locator(`${picker}-map`).scrollIntoViewIfNeeded();
   await flip.step('form-with-map');

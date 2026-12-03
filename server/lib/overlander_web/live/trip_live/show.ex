@@ -373,6 +373,9 @@ defmodule OverlanderWeb.TripLive.Show do
 
   defp editing?(editing, %{__struct__: schema, id: id}), do: editing == {schema, id}
 
+  # A place's search and map beside its form on a laptop, above it on a phone.
+  defp picker_grid, do: "grid gap-4 lg:grid-cols-2 lg:items-start"
+
   # Items stop being draggable while any form is open, so selecting text in an
   # input never starts dragging the day or leg around it.
 
@@ -381,15 +384,21 @@ defmodule OverlanderWeb.TripLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <.link navigate={~p"/trips"} class="text-sm link print:hidden">← {gettext("Trips")}</.link>
+    <Layouts.app flash={@flash} current_scope={@current_scope} wide>
+      <.link navigate={~p"/trips"} class="link inline-flex min-h-11 items-center text-sm print:hidden">
+        ← {gettext("Trips")}
+      </.link>
 
-      <header id="trip-header" class="space-y-1 print:hidden">
-        <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-2xl font-semibold flex-1">{@trip.name}</h1>
-          <span id="trip-state" data-state={@trip.state} class="badge">{Labels.state(@trip.state)}</span>
-        </div>
-        <p class="text-sm text-zinc-500">{Labels.departure(@trip)}</p>
+      <div id="trip-header" class="space-y-2 print:hidden">
+        <.header>
+          {@trip.name}
+          <:subtitle>{Labels.departure(@trip)}</:subtitle>
+          <:actions>
+            <span id="trip-state" data-state={@trip.state}>
+              <.status level={Labels.state_level(@trip.state)}>{Labels.state(@trip.state)}</.status>
+            </span>
+          </:actions>
+        </.header>
         <p :if={@trip.days != []} id="trip-totals" class="text-sm">
           {Labels.totals(@trip, @road)}
         </p>
@@ -419,14 +428,14 @@ defmodule OverlanderWeb.TripLive.Show do
             {gettext("Finish trip")}
           </button>
         </div>
-      </header>
+      </div>
 
       <.form
         :if={@trip_form}
         for={@trip_form}
         id="trip-form"
         phx-submit="save_trip"
-        class="rounded border p-3 space-y-2 print:hidden"
+        class="max-w-2xl rounded-box border p-3 space-y-2 print:hidden"
       >
         <.input field={@trip_form[:name]} label={gettext("Name")} required />
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -434,7 +443,7 @@ defmodule OverlanderWeb.TripLive.Show do
           <.input field={@trip_form[:departure_time]} type="time" label={gettext("Departure time")} />
           <.input field={@trip_form[:time_zone]} label={gettext("Time zone at the origin")} />
         </div>
-        <p class="text-xs text-zinc-500">
+        <p class="text-xs text-base-content/70">
           {gettext("Changing the departure date recalculates the date of every day.")}
         </p>
         <div class="flex gap-2">
@@ -445,17 +454,19 @@ defmodule OverlanderWeb.TripLive.Show do
 
       <TripMap.trip_map :if={@trip.days != []} trip={@trip} data={@trip_map} selected={@map_day} />
 
-      <ol id="days" phx-hook="Sortable" data-type="day" class="space-y-3 print:hidden">
+      <%!-- Days are told apart by a rule between them, legs and stops by
+        indentation and a side rule: no frame inside a frame. --%>
+      <ol id="days" phx-hook="Sortable" data-type="day" class="divide-y print:hidden">
         <li
           :for={day <- @trip.days}
           id={"day-#{day.id}"}
           data-sortable-item
           data-id={day.id}
           draggable={to_string(@editing == nil and @adding == nil)}
-          class="rounded border p-3 space-y-2"
+          class="py-4 space-y-2"
         >
           <div class="flex flex-wrap items-center gap-2">
-            <h2 class="font-semibold flex-1">
+            <h2 class="text-lg font-semibold flex-1">
               {Labels.day_heading(@trip, day.position)}<span :if={day.title}> · {day.title}</span>
             </h2>
             <span
@@ -481,7 +492,7 @@ defmodule OverlanderWeb.TripLive.Show do
               }
               aria-pressed={to_string(@map_day == day.id)}
               aria-label={gettext("Show day %{n} on the map", n: day.position)}
-              class="btn btn-ghost btn-xs"
+              class="btn btn-ghost btn-sm"
             >
               {gettext("On the map")}
             </button>
@@ -492,7 +503,7 @@ defmodule OverlanderWeb.TripLive.Show do
             for={@edit_form}
             id={"edit-day-#{day.id}"}
             phx-submit="save"
-            class="space-y-2"
+            class="max-w-2xl space-y-2"
           >
             <.input field={@edit_form[:title]} label={gettext("Day title")} />
             <.input
@@ -554,22 +565,24 @@ defmodule OverlanderWeb.TripLive.Show do
             :if={@road.days[day.id] && @road.days[day.id].short}
             id={"day-short-#{day.id}"}
             role="alert"
-            class="text-sm text-error"
           >
-            {Labels.shortfall(@road.days[day.id])}
+            <.status level={:yellow}>{Labels.shortfall(@road.days[day.id])}</.status>
           </p>
-          <p :if={day.notes && !editing?(@editing, day)} class="text-sm whitespace-pre-line">
+          <p
+            :if={day.notes && !editing?(@editing, day)}
+            class="max-w-prose text-sm whitespace-pre-line"
+          >
             {day.notes}
           </p>
 
           <div
             :if={day.is_border_day}
             id={"requirements-#{day.id}"}
-            class="rounded bg-base-200 p-2 text-sm space-y-1"
+            class="rounded-box bg-base-200 p-3 text-sm space-y-2"
           >
             <div class="flex flex-wrap items-center gap-2">
-              <span class="badge badge-xs">{gettext("Required documents")}</span>
-              <span :if={day.requirements == []} class="text-zinc-500">
+              <span class="badge badge-sm">{gettext("Required documents")}</span>
+              <span :if={day.requirements == []} class="text-base-content/70">
                 {gettext("none yet")}
               </span>
               <span
@@ -582,10 +595,11 @@ defmodule OverlanderWeb.TripLive.Show do
                   phx-click="delete"
                   phx-value-type="requirement"
                   phx-value-id={requirement.id}
+                  data-confirm={gettext("Remove %{kind}?", kind: requirement.document_kind)}
                   aria-label={gettext("Remove %{kind}", kind: requirement.document_kind)}
-                  class="btn btn-ghost btn-xs text-red-600"
+                  class="btn btn-ghost btn-sm btn-square text-error"
                 >
-                  ×
+                  <.icon name="hero-trash" class="size-4" />
                 </button>
               </span>
             </div>
@@ -593,16 +607,18 @@ defmodule OverlanderWeb.TripLive.Show do
               :if={@gaps[day.id]}
               id={"requirement-gaps-#{day.id}"}
               role="alert"
-              class="text-red-600"
+              class="space-y-1"
             >
-              <li :for={gap <- @gaps[day.id]}>{Labels.gap(gap)}</li>
+              <li :for={gap <- @gaps[day.id]}>
+                <.status level={:yellow}>{Labels.gap(gap)}</.status>
+              </li>
             </ul>
             <.form
               :if={@adding == {:requirement, day.id}}
               for={@add_form}
               id={"add-requirement-#{day.id}"}
               phx-submit="create"
-              class="space-y-2"
+              class="max-w-2xl space-y-2"
             >
               <.input
                 field={@add_form[:document_kind]}
@@ -618,7 +634,7 @@ defmodule OverlanderWeb.TripLive.Show do
               phx-click="show_add"
               phx-value-type="requirement"
               phx-value-parent={day.id}
-              class="btn btn-ghost btn-xs"
+              class="btn btn-ghost btn-sm"
             >
               + {gettext("Required document")}
             </button>
@@ -627,26 +643,30 @@ defmodule OverlanderWeb.TripLive.Show do
           <div
             :if={day.lodging}
             id={"lodging-#{day.lodging.id}"}
-            class="rounded bg-base-200 p-2 text-sm space-y-1"
+            class="rounded-box bg-base-200 p-3 text-sm space-y-1"
           >
             <div class="flex flex-wrap items-center gap-2">
-              <span class="badge badge-xs">{gettext("Lodging")}</span>
+              <span class="badge badge-sm">{gettext("Lodging")}</span>
               <span class="font-medium flex-1">{day.lodging.name}</span>
               <a
                 href={Labels.map_url(day.lodging)}
                 target="_blank"
                 rel="noopener"
-                class="link text-xs"
+                class="btn btn-ghost btn-sm"
               >{gettext("map")}</a>
               <.item_actions type="lodging" item={day.lodging} movable={false} />
             </div>
             <p>{Labels.stay(@trip, day.position, day.lodging)}</p>
             <p
               :if={day.lodging.address || day.lodging.phone || day.lodging.booking_url}
-              class="flex flex-wrap gap-x-3"
+              class="flex flex-wrap items-center gap-x-3"
             >
               <span :if={day.lodging.address}>{day.lodging.address}</span>
-              <a :if={day.lodging.phone} href={Labels.tel_url(day.lodging.phone)} class="link">
+              <a
+                :if={day.lodging.phone}
+                href={Labels.tel_url(day.lodging.phone)}
+                class="link inline-flex min-h-11 items-center"
+              >
                 {day.lodging.phone}
               </a>
               <a
@@ -654,7 +674,7 @@ defmodule OverlanderWeb.TripLive.Show do
                 href={day.lodging.booking_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="link"
+                class="link inline-flex min-h-11 items-center"
               >
                 {gettext("booking")}
               </a>
@@ -665,55 +685,57 @@ defmodule OverlanderWeb.TripLive.Show do
               :if={Map.has_key?(@overlaps, day.id)}
               id={"lodging-overlap-#{day.id}"}
               role="alert"
-              class="text-red-600"
             >
-              {gettext("Shares a night with the stay that starts on day %{day}. Change one of them.",
-                day: @overlaps[day.id]
-              )}
+              <.status level={:red}>
+                {gettext(
+                  "Shares a night with the stay that starts on day %{day}. Change one of them.",
+                  day: @overlaps[day.id]
+                )}
+              </.status>
             </p>
+            <div :if={editing?(@editing, day.lodging)} class={picker_grid()}>
+              <.live_component
+                module={StopPicker}
+                id={"picker-edit-lodging-#{day.lodging.id}"}
+                form_id={"edit-lodging-#{day.lodging.id}"}
+                field={@edit_form[:coordinates]}
+                legs={day.legs}
+              />
+              <.form
+                for={@edit_form}
+                id={"edit-lodging-#{day.lodging.id}"}
+                phx-submit="save"
+                class="space-y-2"
+              >
+                <.lodging_fields form={@edit_form} />
+                <.form_buttons />
+              </.form>
+            </div>
+          </div>
+          <div :if={@adding == {:lodging, day.id}} class={picker_grid()}>
             <.live_component
-              :if={editing?(@editing, day.lodging)}
               module={StopPicker}
-              id={"picker-edit-lodging-#{day.lodging.id}"}
-              form_id={"edit-lodging-#{day.lodging.id}"}
-              field={@edit_form[:coordinates]}
+              id={"picker-add-lodging-#{day.id}"}
+              form_id={"add-lodging-#{day.id}"}
+              field={@add_form[:coordinates]}
               legs={day.legs}
             />
             <.form
-              :if={editing?(@editing, day.lodging)}
-              for={@edit_form}
-              id={"edit-lodging-#{day.lodging.id}"}
-              phx-submit="save"
+              for={@add_form}
+              id={"add-lodging-#{day.id}"}
+              phx-submit="create"
               class="space-y-2"
             >
-              <.lodging_fields form={@edit_form} />
+              <.lodging_fields form={@add_form} />
               <.form_buttons />
             </.form>
           </div>
-          <.live_component
-            :if={@adding == {:lodging, day.id}}
-            module={StopPicker}
-            id={"picker-add-lodging-#{day.id}"}
-            form_id={"add-lodging-#{day.id}"}
-            field={@add_form[:coordinates]}
-            legs={day.legs}
-          />
-          <.form
-            :if={@adding == {:lodging, day.id}}
-            for={@add_form}
-            id={"add-lodging-#{day.id}"}
-            phx-submit="create"
-            class="space-y-2"
-          >
-            <.lodging_fields form={@add_form} />
-            <.form_buttons />
-          </.form>
 
           <ol
             id={"legs-#{day.id}"}
             phx-hook="Sortable"
             data-type="leg"
-            class="space-y-2 pl-3 border-l"
+            class="space-y-3 border-l-2 ps-4"
           >
             <li
               :for={leg <- day.legs}
@@ -727,7 +749,7 @@ defmodule OverlanderWeb.TripLive.Show do
                 <span class="font-medium flex-1">{leg.name}</span>
                 <.item_actions type="leg" item={leg} count={length(day.legs)} />
               </div>
-              <p :if={Leg.drive(leg)} id={"leg-road-#{leg.id}"} class="pl-3 text-xs">
+              <p :if={Leg.drive(leg)} id={"leg-road-#{leg.id}"} class="text-sm">
                 {Labels.leg_drive(Leg.drive(leg))}
               </p>
               <.directions leg={leg} />
@@ -736,14 +758,19 @@ defmodule OverlanderWeb.TripLive.Show do
                 for={@edit_form}
                 id={"edit-leg-#{leg.id}"}
                 phx-submit="save"
-                class="space-y-2"
+                class="max-w-2xl space-y-2"
               >
                 <.input field={@edit_form[:name]} label={gettext("Leg name")} required />
                 <.input field={@edit_form[:notes]} type="textarea" label={gettext("Notes")} />
                 <.form_buttons />
               </.form>
 
-              <ol id={"stops-#{leg.id}"} phx-hook="Sortable" data-type="stop" class="pl-3 text-sm">
+              <ol
+                id={"stops-#{leg.id}"}
+                phx-hook="Sortable"
+                data-type="stop"
+                class="border-l ps-4 text-sm"
+              >
                 <li
                   :for={stop <- leg.stops}
                   id={"stop-#{stop.id}"}
@@ -753,58 +780,61 @@ defmodule OverlanderWeb.TripLive.Show do
                   class="py-1"
                 >
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="badge badge-xs">{Labels.kind(stop.kind)}</span>
+                    <span class="badge badge-sm">{Labels.kind(stop.kind)}</span>
                     <span class="flex-1">{stop.name}</span>
-                    <a href={Labels.map_url(stop)} target="_blank" rel="noopener" class="link text-xs">{gettext(
-                      "map"
-                    )}</a>
+                    <a
+                      href={Labels.map_url(stop)}
+                      target="_blank"
+                      rel="noopener"
+                      class="btn btn-ghost btn-sm"
+                    >{gettext("map")}</a>
                     <.item_actions type="stop" item={stop} count={length(leg.stops)} />
                   </div>
-                  <.live_component
-                    :if={editing?(@editing, stop)}
-                    module={StopPicker}
-                    id={"picker-edit-#{stop.id}"}
-                    form_id={"edit-stop-#{stop.id}"}
-                    field={@edit_form[:coordinates]}
-                    legs={[leg]}
-                  />
-                  <.form
-                    :if={editing?(@editing, stop)}
-                    for={@edit_form}
-                    id={"edit-stop-#{stop.id}"}
-                    phx-submit="save"
-                    class="space-y-2"
-                  >
-                    <.stop_fields form={@edit_form} />
-                    <.form_buttons />
-                  </.form>
+                  <div :if={editing?(@editing, stop)} class={picker_grid()}>
+                    <.live_component
+                      module={StopPicker}
+                      id={"picker-edit-#{stop.id}"}
+                      form_id={"edit-stop-#{stop.id}"}
+                      field={@edit_form[:coordinates]}
+                      legs={[leg]}
+                    />
+                    <.form
+                      for={@edit_form}
+                      id={"edit-stop-#{stop.id}"}
+                      phx-submit="save"
+                      class="space-y-2"
+                    >
+                      <.stop_fields form={@edit_form} />
+                      <.form_buttons />
+                    </.form>
+                  </div>
                 </li>
               </ol>
-              <.live_component
-                :if={@adding == {:stop, leg.id}}
-                module={StopPicker}
-                id={"picker-add-#{leg.id}"}
-                form_id={"add-stop-#{leg.id}"}
-                field={@add_form[:coordinates]}
-                legs={[leg]}
-              />
-              <.form
-                :if={@adding == {:stop, leg.id}}
-                for={@add_form}
-                id={"add-stop-#{leg.id}"}
-                phx-submit="create"
-                class="pl-3 space-y-2"
-              >
-                <.stop_fields form={@add_form} />
-                <.form_buttons />
-              </.form>
+              <div :if={@adding == {:stop, leg.id}} class={picker_grid()}>
+                <.live_component
+                  module={StopPicker}
+                  id={"picker-add-#{leg.id}"}
+                  form_id={"add-stop-#{leg.id}"}
+                  field={@add_form[:coordinates]}
+                  legs={[leg]}
+                />
+                <.form
+                  for={@add_form}
+                  id={"add-stop-#{leg.id}"}
+                  phx-submit="create"
+                  class="space-y-2"
+                >
+                  <.stop_fields form={@add_form} />
+                  <.form_buttons />
+                </.form>
+              </div>
               <button
                 :if={@adding != {:stop, leg.id}}
                 id={"show-add-stop-#{leg.id}"}
                 phx-click="show_add"
                 phx-value-type="stop"
                 phx-value-parent={leg.id}
-                class="btn btn-ghost btn-xs ml-3"
+                class="btn btn-ghost btn-sm"
               >
                 + {gettext("Stop")}
               </button>
@@ -815,31 +845,33 @@ defmodule OverlanderWeb.TripLive.Show do
             for={@add_form}
             id={"add-leg-#{day.id}"}
             phx-submit="create"
-            class="space-y-2"
+            class="max-w-2xl space-y-2"
           >
             <.input field={@add_form[:name]} label={gettext("Leg name")} required />
             <.form_buttons />
           </.form>
-          <button
-            :if={@adding != {:leg, day.id}}
-            id={"show-add-leg-#{day.id}"}
-            phx-click="show_add"
-            phx-value-type="leg"
-            phx-value-parent={day.id}
-            class="btn btn-ghost btn-xs"
-          >
-            + {gettext("Leg")}
-          </button>
-          <button
-            :if={!day.lodging && @adding != {:lodging, day.id}}
-            id={"show-add-lodging-#{day.id}"}
-            phx-click="show_add"
-            phx-value-type="lodging"
-            phx-value-parent={day.id}
-            class="btn btn-ghost btn-xs"
-          >
-            + {gettext("Lodging")}
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button
+              :if={@adding != {:leg, day.id}}
+              id={"show-add-leg-#{day.id}"}
+              phx-click="show_add"
+              phx-value-type="leg"
+              phx-value-parent={day.id}
+              class="btn btn-ghost btn-sm"
+            >
+              + {gettext("Leg")}
+            </button>
+            <button
+              :if={!day.lodging && @adding != {:lodging, day.id}}
+              id={"show-add-lodging-#{day.id}"}
+              phx-click="show_add"
+              phx-value-type="lodging"
+              phx-value-parent={day.id}
+              class="btn btn-ghost btn-sm"
+            >
+              + {gettext("Lodging")}
+            </button>
+          </div>
         </li>
       </ol>
 
@@ -847,10 +879,14 @@ defmodule OverlanderWeb.TripLive.Show do
 
       <section id="contacts" class="space-y-2 print:hidden">
         <h2 class="text-lg font-semibold">{gettext("Contacts")}</h2>
-        <p :if={@trip.contacts == []} class="text-sm text-zinc-500">
+        <p :if={@trip.contacts == []} class="text-sm text-base-content/70">
           {gettext("No contacts yet: insurer, vet, consulates, garages.")}
         </p>
-        <div :if={@help} id="nearest-help" class="rounded bg-base-200 p-2 text-sm space-y-1">
+        <div
+          :if={@help}
+          id="nearest-help"
+          class="max-w-2xl rounded-box bg-base-200 p-3 text-sm space-y-1"
+        >
           <.form for={@help_form} id="help-form" phx-change="help_category">
             <.input
               field={@help_form[:category]}
@@ -864,14 +900,14 @@ defmodule OverlanderWeb.TripLive.Show do
             {gettext("No contacts of this type.")}
           </p>
         </div>
-        <ul id="contact-list" class="space-y-2">
+        <ul id="contact-list" class="divide-y">
           <li
             :for={{contact, km} <- @contact_rows}
             id={"contact-#{contact.id}"}
-            class="rounded border p-2 text-sm space-y-1"
+            class="py-2 text-sm space-y-1"
           >
             <div class="flex flex-wrap items-center gap-2">
-              <span class="badge badge-xs">{Labels.category(contact.category)}</span>
+              <span class="badge badge-sm">{Labels.category(contact.category)}</span>
               <span class="font-medium flex-1">{contact.name}</span>
               <span :if={km} id={"contact-distance-#{contact.id}"} class="font-medium">
                 {Labels.distance(km)}
@@ -879,59 +915,61 @@ defmodule OverlanderWeb.TripLive.Show do
               <span
                 :if={contact.open_24h}
                 id={"contact-24h-#{contact.id}"}
-                class="badge badge-success badge-xs"
+                class="badge badge-success badge-sm"
               >
                 {gettext("Open 24 h")}
               </span>
               <.item_actions type="contact" item={contact} movable={false} />
             </div>
-            <p :if={contact.phone || contact.city || contact.country} class="flex flex-wrap gap-x-3">
-              <a :if={contact.phone} href={Labels.tel_url(contact.phone)} class="link">
+            <p
+              :if={contact.phone || contact.city || contact.country}
+              class="flex flex-wrap items-center gap-x-3"
+            >
+              <a
+                :if={contact.phone}
+                href={Labels.tel_url(contact.phone)}
+                class="link inline-flex min-h-11 items-center"
+              >
                 {contact.phone}
               </a>
               <span :if={contact.city || contact.country}>
                 {Enum.join(Enum.reject([contact.city, contact.country], &is_nil/1), ", ")}
               </span>
             </p>
-            <p :if={contact.notes} class="whitespace-pre-line">{contact.notes}</p>
-            <.live_component
-              :if={editing?(@editing, contact)}
-              module={StopPicker}
-              id={"picker-edit-contact-#{contact.id}"}
-              form_id={"edit-contact-#{contact.id}"}
-              field={@edit_form[:coordinates]}
-              legs={[]}
-            />
-            <.form
-              :if={editing?(@editing, contact)}
-              for={@edit_form}
-              id={"edit-contact-#{contact.id}"}
-              phx-submit="save"
-              class="space-y-2"
-            >
-              <.contact_fields form={@edit_form} />
-              <.form_buttons />
-            </.form>
+            <p :if={contact.notes} class="max-w-prose whitespace-pre-line">{contact.notes}</p>
+            <div :if={editing?(@editing, contact)} class={picker_grid()}>
+              <.live_component
+                module={StopPicker}
+                id={"picker-edit-contact-#{contact.id}"}
+                form_id={"edit-contact-#{contact.id}"}
+                field={@edit_form[:coordinates]}
+                legs={[]}
+              />
+              <.form
+                for={@edit_form}
+                id={"edit-contact-#{contact.id}"}
+                phx-submit="save"
+                class="space-y-2"
+              >
+                <.contact_fields form={@edit_form} />
+                <.form_buttons />
+              </.form>
+            </div>
           </li>
         </ul>
-        <.live_component
-          :if={match?({:contact, _}, @adding)}
-          module={StopPicker}
-          id="picker-add-contact"
-          form_id="add-contact"
-          field={@add_form[:coordinates]}
-          legs={[]}
-        />
-        <.form
-          :if={match?({:contact, _}, @adding)}
-          for={@add_form}
-          id="add-contact"
-          phx-submit="create"
-          class="space-y-2"
-        >
-          <.contact_fields form={@add_form} />
-          <.form_buttons />
-        </.form>
+        <div :if={match?({:contact, _}, @adding)} class={picker_grid()}>
+          <.live_component
+            module={StopPicker}
+            id="picker-add-contact"
+            form_id="add-contact"
+            field={@add_form[:coordinates]}
+            legs={[]}
+          />
+          <.form for={@add_form} id="add-contact" phx-submit="create" class="space-y-2">
+            <.contact_fields form={@add_form} />
+            <.form_buttons />
+          </.form>
+        </div>
         <button
           :if={!match?({:contact, _}, @adding)}
           id="show-add-contact"
@@ -945,27 +983,29 @@ defmodule OverlanderWeb.TripLive.Show do
 
       <section id="travellers" class="space-y-2 print:hidden">
         <h2 class="text-lg font-semibold">{gettext("Travellers")}</h2>
-        <p :if={@trip.travellers == []} class="text-sm text-zinc-500">
+        <p :if={@trip.travellers == []} class="max-w-prose text-sm text-base-content/70">
           {gettext(
             "No one listed yet, so any document of a kind meets a border day. List the people, the pet and the car to see who lacks one."
           )}
         </p>
-        <ul id="traveller-list" class="flex flex-wrap gap-2 text-sm">
+        <ul id="traveller-list" class="divide-y text-sm">
           <li
             :for={traveller <- @trip.travellers}
             id={"traveller-#{traveller.id}"}
-            class="inline-flex items-center gap-1 rounded border pl-2"
+            class="flex items-center gap-2 py-2"
           >
-            <span class="badge badge-xs">{Labels.document_owner(traveller.type)}</span>
-            {traveller.name}
+            <span class="badge badge-sm">{Labels.document_owner(traveller.type)}</span>
+            <span class="flex-1 font-medium">{traveller.name}</span>
             <button
               phx-click="delete"
               phx-value-type="traveller"
               phx-value-id={traveller.id}
+              data-confirm={gettext("Remove %{name}?", name: traveller.name)}
               aria-label={gettext("Remove %{name}", name: traveller.name)}
-              class="btn btn-ghost btn-xs text-red-600"
+              class="btn btn-ghost btn-sm text-error"
             >
-              ×
+              <.icon name="hero-trash" class="size-4" />
+              {gettext("Remove")}
             </button>
           </li>
         </ul>
@@ -974,7 +1014,7 @@ defmodule OverlanderWeb.TripLive.Show do
           for={@add_form}
           id="add-traveller"
           phx-submit="create"
-          class="space-y-2"
+          class="max-w-2xl space-y-2"
         >
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <.input
@@ -1000,17 +1040,17 @@ defmodule OverlanderWeb.TripLive.Show do
 
       <section id="documents" class="space-y-2 print:hidden">
         <h2 class="text-lg font-semibold">{gettext("Documents")}</h2>
-        <p :if={@trip.documents == []} class="text-sm text-zinc-500">
+        <p :if={@trip.documents == []} class="text-sm text-base-content/70">
           {gettext("No documents yet: passports, the pet's health papers, the car's papers.")}
         </p>
-        <ul id="document-list" class="space-y-2">
+        <ul id="document-list" class="divide-y">
           <li
             :for={document <- @trip.documents}
             id={"document-#{document.id}"}
-            class="rounded border p-2 text-sm space-y-1"
+            class="py-2 text-sm space-y-1"
           >
             <div class="flex flex-wrap items-center gap-2">
-              <span class="badge badge-xs">{Labels.document_owner(document.owner)}</span>
+              <span class="badge badge-sm">{Labels.document_owner(document.owner)}</span>
               <span class="font-medium flex-1">
                 {document.kind}<span :if={document.owner_name}> · {document.owner_name}</span>
               </span>
@@ -1032,7 +1072,7 @@ defmodule OverlanderWeb.TripLive.Show do
               for={@edit_form}
               id={"edit-document-#{document.id}"}
               phx-submit="save"
-              class="space-y-2"
+              class="max-w-2xl space-y-2"
             >
               <.document_fields form={@edit_form} />
               <.form_buttons />
@@ -1044,7 +1084,7 @@ defmodule OverlanderWeb.TripLive.Show do
           for={@add_form}
           id="add-document"
           phx-submit="create"
-          class="space-y-2"
+          class="max-w-2xl space-y-2"
         >
           <.document_fields form={@add_form} />
           <.form_buttons />
@@ -1077,14 +1117,14 @@ defmodule OverlanderWeb.TripLive.Show do
     assigns = assign(assigns, :urls, Labels.directions_urls(assigns.leg.stops))
 
     ~H"""
-    <div :if={@urls != []} id={"directions-#{@leg.id}"} class="pl-3 text-xs">
+    <div :if={@urls != []} id={"directions-#{@leg.id}"} class="text-sm">
       <a
         :if={length(@urls) == 1}
         href={hd(@urls)}
         target="_blank"
         rel="noopener"
         aria-label={gettext("Open in Google Maps: %{leg}", leg: @leg.name)}
-        class="link inline-block py-1"
+        class="link inline-flex min-h-11 items-center"
       >
         {gettext("Open in Google Maps")}
       </a>
@@ -1106,7 +1146,7 @@ defmodule OverlanderWeb.TripLive.Show do
               count: length(@urls)
             )
           }
-          class="link inline-block py-1"
+          class="link inline-flex min-h-11 items-center"
         >
           {gettext("Part %{part} of %{count}", part: part, count: length(@urls))}
         </a>
@@ -1124,7 +1164,7 @@ defmodule OverlanderWeb.TripLive.Show do
 
   defp daylight(%{daylight: reason} = assigns) when is_atom(reason) do
     ~H"""
-    <p id={@id} class="text-sm text-zinc-500">{Labels.no_daylight(@daylight)}</p>
+    <p id={@id} class="text-sm text-base-content/70">{Labels.no_daylight(@daylight)}</p>
     """
   end
 
@@ -1132,16 +1172,18 @@ defmodule OverlanderWeb.TripLive.Show do
     ~H"""
     <div id={@id} class="text-sm space-y-1">
       <p :for={sun <- @daylight.stops}>{Labels.sun_times(@trip, @day, sun)}</p>
-      <p :if={@daylight.dark == :no_hours} class="text-zinc-500">{Labels.no_daylight(:no_hours)}</p>
+      <p :if={@daylight.dark == :no_hours} class="text-base-content/70">
+        {Labels.no_daylight(:no_hours)}
+      </p>
       <p
         :if={@daylight.dark != :no_hours && Labels.dark(@daylight.dark)}
         id={"#{@id}-dark"}
         role="alert"
       >
-        <span class="badge badge-warning badge-sm mr-1">{gettext("Driving in the dark")}</span>
+        <.status level={:yellow} class="mr-1">{gettext("Driving in the dark")}</.status>
         {Labels.dark(@daylight.dark)}
       </p>
-      <p class="text-xs text-zinc-500">
+      <p class="text-xs text-base-content/70">
         {gettext(
           "Dawn and dusk are civil twilight. Worked out from the date and position, accurate to a minute or two."
         )}
@@ -1157,7 +1199,9 @@ defmodule OverlanderWeb.TripLive.Show do
 
   defp item_actions(assigns) do
     ~H"""
-    <div class="flex gap-1" id={"actions-#{@type}-#{@item.id}"}>
+    <%!-- On a phone the actions take their own line and Remove its far end,
+      apart from editing; on wider screens a gap keeps it apart. --%>
+    <div class="flex items-center gap-1 max-sm:w-full" id={"actions-#{@type}-#{@item.id}"}>
       <button
         :if={@movable}
         phx-click="move"
@@ -1166,7 +1210,7 @@ defmodule OverlanderWeb.TripLive.Show do
         phx-value-position={@item.position - 1}
         disabled={@item.position == 1}
         aria-label={gettext("Move up")}
-        class="btn btn-ghost btn-xs"
+        class="btn btn-ghost btn-sm btn-square"
       >
         ↑
       </button>
@@ -1178,7 +1222,7 @@ defmodule OverlanderWeb.TripLive.Show do
         phx-value-position={@item.position + 1}
         disabled={@item.position == @count}
         aria-label={gettext("Move down")}
-        class="btn btn-ghost btn-xs"
+        class="btn btn-ghost btn-sm btn-square"
       >
         ↓
       </button>
@@ -1186,7 +1230,7 @@ defmodule OverlanderWeb.TripLive.Show do
         phx-click="edit"
         phx-value-type={@type}
         phx-value-id={@item.id}
-        class="btn btn-ghost btn-xs"
+        class="btn btn-ghost btn-sm"
       >
         {gettext("Edit")}
       </button>
@@ -1195,8 +1239,9 @@ defmodule OverlanderWeb.TripLive.Show do
         phx-value-type={@type}
         phx-value-id={@item.id}
         data-confirm={gettext("Remove? Everything inside goes too.")}
-        class="btn btn-ghost btn-xs text-red-600"
+        class="btn btn-ghost btn-sm text-error ms-auto sm:ms-6"
       >
+        <.icon name="hero-trash" class="size-4" />
         {gettext("Remove")}
       </button>
     </div>
@@ -1314,8 +1359,8 @@ defmodule OverlanderWeb.TripLive.Show do
   defp form_buttons(assigns) do
     ~H"""
     <div class="flex gap-2">
-      <button class="btn btn-primary btn-xs">{gettext("Save")}</button>
-      <button type="button" phx-click="cancel" class="btn btn-ghost btn-xs">{gettext("Cancel")}</button>
+      <button class="btn btn-primary btn-sm">{gettext("Save")}</button>
+      <button type="button" phx-click="cancel" class="btn btn-ghost btn-sm">{gettext("Cancel")}</button>
     </div>
     """
   end

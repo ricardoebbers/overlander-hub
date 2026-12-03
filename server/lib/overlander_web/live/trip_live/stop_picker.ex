@@ -79,13 +79,13 @@ defmodule OverlanderWeb.TripLive.StopPicker do
                 detail: %{lat: place.lat, lon: place.lon}
               )
             }
-            class="link text-left"
+            class="link min-h-11 text-left"
           >
             {place.name}
           </button>
         </li>
       </ul>
-      <p :if={@places != []} class="text-xs text-zinc-500">
+      <p :if={@places != []} class="text-xs text-base-content/70">
         {gettext("Search by Nominatim, data © OpenStreetMap contributors.")}
       </p>
       <div
@@ -97,10 +97,10 @@ defmodule OverlanderWeb.TripLive.StopPicker do
         data-route={route_data(@legs)}
         role="region"
         aria-label={map_hint()}
-        class="h-64 rounded border isolate"
+        class="h-64 lg:h-96 rounded-box border isolate [&_.leaflet-bar_a]:size-11! [&_.leaflet-bar_a]:leading-11!"
       >
       </div>
-      <p class="text-xs text-zinc-500">{map_hint()}</p>
+      <p class="text-xs text-base-content/70">{map_hint()}</p>
     </div>
     """
   end

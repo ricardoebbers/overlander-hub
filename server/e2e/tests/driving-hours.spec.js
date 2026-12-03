@@ -4,7 +4,7 @@
 // no hours. On desktop and phone.
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot } = require('../support/shots');
+const { shot, nightShot } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 
 test('the owner sets a day\'s driving hours', async ({ page }, testInfo) => {
@@ -49,6 +49,7 @@ test('the owner sets a day\'s driving hours', async ({ page }, testInfo) => {
   await expect(page.locator(`#driving-${road}`)).toHaveText('Na estrada 08:00–17:30');
   await flip.step('hours-saved');
   await shot(page, testInfo, 'driving-hours');
+  await nightShot(page, testInfo, 'driving-hours');
 
   // A rest day has no driving: its form offers no hours.
   await page.locator(`#actions-day-${rest}`).getByText('Editar').click();

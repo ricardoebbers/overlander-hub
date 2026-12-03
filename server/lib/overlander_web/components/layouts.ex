@@ -33,6 +33,10 @@ defmodule OverlanderWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :wide, :boolean,
+    default: false,
+    doc: "whether the page may use a laptop's width (the trip editor) instead of one column"
+
   slot :inner_block, required: true
 
   def app(assigns) do
@@ -116,7 +120,7 @@ defmodule OverlanderWeb.Layouts do
       "px-4 py-8 sm:px-6 lg:px-8",
       @dock? && "max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]"
     ]}>
-      <div class="mx-auto max-w-2xl space-y-4">
+      <div class={["mx-auto space-y-4", if(@wide, do: "max-w-6xl", else: "max-w-2xl")]}>
         {render_slot(@inner_block)}
       </div>
     </main>

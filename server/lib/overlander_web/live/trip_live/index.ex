@@ -120,16 +120,19 @@ defmodule OverlanderWeb.TripLive.Index do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <h1 class="text-2xl font-semibold">{gettext("Trips")}</h1>
+      <.header>{gettext("Trips")}</.header>
 
       <ul id="trips" class="divide-y">
         <li :for={trip <- @trips} id={"trip-#{trip.id}"} class="py-2 flex items-center gap-2">
-          <.link navigate={~p"/trips/#{trip.id}"} class="flex-1 font-medium link">{trip.name}</.link>
-          <span class="text-xs text-zinc-500">{Labels.departure(trip)}</span>
-          <span class="badge badge-sm">{Labels.state(trip.state)}</span>
+          <.link
+            navigate={~p"/trips/#{trip.id}"}
+            class="link inline-flex min-h-11 flex-1 items-center font-medium"
+          >{trip.name}</.link>
+          <span class="text-xs text-base-content/70">{Labels.departure(trip)}</span>
+          <.status level={Labels.state_level(trip.state)}>{Labels.state(trip.state)}</.status>
         </li>
       </ul>
-      <p :if={@trips == []} class="text-zinc-500">{gettext("No trips yet.")}</p>
+      <p :if={@trips == []} class="text-base-content/70">{gettext("No trips yet.")}</p>
 
       <section class="rounded border p-3 space-y-2">
         <h2 class="font-semibold">{gettext("New trip")}</h2>
@@ -140,7 +143,7 @@ defmodule OverlanderWeb.TripLive.Index do
             <.input field={@form[:departure_time]} type="time" label={gettext("Departure time")} />
             <.input field={@form[:time_zone]} label={gettext("Time zone at the origin")} />
           </div>
-          <p class="text-xs text-zinc-500">
+          <p class="text-xs text-base-content/70">
             {gettext(
               "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
             )}
@@ -151,7 +154,7 @@ defmodule OverlanderWeb.TripLive.Index do
 
       <section id="import-trip" class="rounded border p-3 space-y-2">
         <h2 class="font-semibold">{gettext("Import a trip")}</h2>
-        <p class="text-xs text-zinc-500">
+        <p class="text-xs text-base-content/70">
           {gettext(
             "A JSON file exported from a trip page, or its text pasted below, becomes a new trip. If anything in it is wrong, nothing is imported."
           )}
@@ -168,9 +171,7 @@ defmodule OverlanderWeb.TripLive.Index do
             aria-label={gettext("Trip file (JSON)")}
             class="file-input file-input-sm w-full"
           />
-          <p :for={message <- upload_messages(@uploads.trip_file)} class="text-sm text-red-600">
-            {message}
-          </p>
+          <.error :for={message <- upload_messages(@uploads.trip_file)}>{message}</.error>
           <button
             :for={entry <- @uploads.trip_file.entries}
             type="button"
@@ -201,7 +202,7 @@ defmodule OverlanderWeb.TripLive.Index do
           :if={@import_problems != []}
           id="import-problems"
           role="alert"
-          class="text-sm text-red-600"
+          class="text-sm text-error"
         >
           <p class="font-medium">{gettext("The trip was not imported. Nothing was changed.")}</p>
           <ul class="list-disc pl-5 break-all">
