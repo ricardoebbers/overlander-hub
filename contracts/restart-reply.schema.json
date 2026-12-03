@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ricardoebbers/overlander-hub/contracts/restart-reply.schema.json",
+  "title": "Restart reply",
+  "description": "The hub's answer to a restart request (`restart.schema.json`, ADR 0023), sent as a `restart_reply` push on the `readings` channel.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "id", "result"],
+  "properties": {
+    "v": {
+      "description": "Contract version for this reply.",
+      "const": 1
+    },
+    "id": {
+      "description": "The id of the request this answers.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "result": {
+      "description": "`ok`: the process was stopped and its supervisor starts it again. `unknown_source`: the hub supervises no process by that name, so nothing was done. `refused`: the request breaks the contract (or comes from a newer one), so nothing was done.",
+      "enum": ["ok", "unknown_source", "refused"]
+    }
+  }
+}

@@ -312,6 +312,11 @@ msgstr ""
 msgid "A border day starts as a short wait. A Friday, Sunday or Monday, or the day before or after a public holiday in either country, makes it medium. A public holiday in either country, or a long weekend around one (three days off or more in a row), makes it long. School holidays in either country raise it one step."
 msgstr ""
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "A critical alert nobody answers on the alerts page goes to your next channel after these minutes; 0: never."
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
 msgid "A day's whole route takes the worst state among the roads listed for the day; a road has no line of its own."
@@ -335,6 +340,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
 msgid "A proposal needs the road between each two places. Still missing:"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "A restart of this was asked less than a minute ago."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/trip_map.ex
@@ -589,6 +599,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "Calendar checked on"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Came back after the restart"
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex
@@ -1301,11 +1316,6 @@ msgstr ""
 msgid "Export (JSON)"
 msgstr ""
 
-#: lib/overlander_web/live/alerts_live.ex
-#, elixir-autogen, elixir-format
-msgid "Failed"
-msgstr ""
-
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "Favourite"
@@ -1442,6 +1452,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "Garage"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Gave up"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/maps_link_form.ex
@@ -1773,6 +1788,11 @@ msgstr ""
 msgid "Longitude"
 msgstr ""
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Make first"
+msgstr ""
+
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "Map of the day's route and the last known position"
@@ -1800,7 +1820,22 @@ msgstr ""
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
+msgid "Messages go to the first channel."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Messages go to the first channel. A critical alert also goes to the next one when the first does not deliver it, or when it is not answered on the alerts page in the time set below."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
 msgid "Messages wait until quiet hours end."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Minutes to the next channel"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex
@@ -1999,6 +2034,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
 msgid "No favourites yet: mark the candidates you prefer with the star."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "No fresh reading within a minute of the restart"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/border_waits.ex
@@ -2348,6 +2388,11 @@ msgstr ""
 msgid "Only Google Maps links are accepted: maps.app.goo.gl/… from Share, or google.com/maps/…"
 msgstr ""
 
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Only a late or stopped source of the car hub can be restarted."
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "Only a removal can be undone."
@@ -2366,6 +2411,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "Only the owner can do this."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Only the owner can restart a part of the car hub."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/history.ex
@@ -2772,6 +2822,11 @@ msgstr ""
 msgid "Reading…"
 msgstr ""
 
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Refused"
+msgstr ""
+
 #: lib/overlander_web/live/account_live.ex
 #: lib/overlander_web/live/people_live.ex
 #: lib/overlander_web/live/trip_live/border_waits.ex
@@ -2893,6 +2948,26 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "Rest"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Restart asked; waiting for the car hub"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Restart on the car hub"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Restart requests"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Restarted; waiting for fresh readings"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/checklist.ex
@@ -3077,6 +3152,16 @@ msgstr ""
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "Sent"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Sent on: not answered in time"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Sent on: the channel before did not deliver it"
 msgstr ""
 
 #: lib/overlander_web/components/layouts.ex
@@ -3381,7 +3466,27 @@ msgstr ""
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
+msgid "The car hub did not answer within a minute"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "The car hub is not connected, so it cannot be asked. Try again once it is."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
 msgid "The car hub is not sending"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "The car hub refused the request; nothing was restarted"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "The car hub runs nothing by this name; nothing was restarted"
 msgstr ""
 
 #: lib/overlander_web/live/health_live.ex
@@ -3899,6 +4004,11 @@ msgstr ""
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "album"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "asked %{when} UTC by %{who}"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/border_waits.ex

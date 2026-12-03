@@ -13,6 +13,8 @@ defmodule Overlander.Application do
         Overlander.Repo,
         {DNSCluster, query: Application.get_env(:overlander, :dns_cluster_query) || :ignore},
         {Phoenix.PubSub, name: Overlander.PubSub},
+        # The car hubs' open channels by device, for restart requests (ADR 0023).
+        {Registry, keys: :duplicate, name: Overlander.HubChannels},
         {Oban, Application.fetch_env!(:overlander, Oban)},
         Overlander.Trips.PlaceSearch,
         Overlander.Trips.RoadRoute

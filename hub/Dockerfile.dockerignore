@@ -3,6 +3,8 @@
 # sits next to the Dockerfile.
 *
 !contracts/message.schema.json
+!contracts/restart.schema.json
+!contracts/restart-reply.schema.json
 !hub/mix.exs
 !hub/mix.lock
 !hub/config/

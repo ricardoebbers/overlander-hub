@@ -17,9 +17,16 @@ async function hubUplink(baseURL, token, device) {
   const ws = new WebSocket(url, ['phoenix', `base64url.bearer.phx.${Buffer.from(token).toString('base64url')}`]);
   const waiting = new Map();
   let ref = 0;
+  // Restart requests from the server (ADR 0023), answered by `answerRestarts`.
+  const restarts = [];
+  let answer = null;
   ws.addEventListener('message', (e) => {
     const [, msgRef, , event, payload] = JSON.parse(e.data);
     if (event === 'phx_reply' && waiting.has(msgRef)) waiting.get(msgRef)(payload);
+    if (event === 'restart') {
+      restarts.push(payload);
+      if (answer) push('restart_reply', { v: 1, id: payload.id, result: answer(payload) });
+    }
   });
   await new Promise((resolve, reject) => {
     ws.addEventListener('open', resolve);
@@ -53,6 +60,12 @@ async function hubUplink(baseURL, token, device) {
   return {
     send,
     heartbeatAgo: (secondsAgo) => send('hub', 'heartbeat', { active_collector: true, queue_depth: 0 }, secondsAgo),
+    // Requests received so far, and how to answer the next ones: a function of the
+    // request returning "ok", "unknown_source" or "refused" (none: no answer).
+    restarts,
+    answerRestarts: (fn) => {
+      answer = fn;
+    },
     close: () => ws.close(),
   };
 }

@@ -53,9 +53,9 @@ test('links Telegram with a code sent to the bot, and removes it', async ({ page
 
   await page.goto('/account');
   await liveReady(page);
-  // One channel per person: a Pushover key confirmed by another journey goes first.
-  if (await page.locator('#pushover-confirmed').isVisible()) {
-    await page.click('#remove-channel');
+  // A chat linked by the alerts journey goes first; a Pushover key it confirmed stays (#88).
+  if (await page.locator('#telegram-confirmed').isVisible()) {
+    await page.click('#remove-telegram');
     await expect(page.locator('#start-telegram')).toBeVisible();
   }
   const section = page.locator('#notifications');

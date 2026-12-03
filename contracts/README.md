@@ -1,13 +1,14 @@
 # contracts
 
 - `message.schema.json`: the envelope every reading travels in. Version 1.
+- `restart.schema.json` and `restart-reply.schema.json`: the server asks the hub to restart one of its own processes, and the hub's answer ([ADR 0023](../docs/adr/0023-restart-a-hub-process-from-the-health-board.md)). Version 1.
 - `trip.schema.json`: full-trip import/export, version 0.10.0 ([ADR 0024](../docs/adr/0024-border-waits-from-a-holiday-calendar.md)); the server writes 0.10.0 and still reads 0.9.0, which has no holiday calendar or border day countries, 0.8.0, which has no pet shop contacts either, and 0.7.0, 0.6.0, 0.5.0, 0.4.0 and 0.3.0, which have no roads either (and the 30-day limit), 0.6.0 and older no before-departure list either (0.5.0 no contact places either, 0.4.0 no travellers either, 0.3.0 no day time zones either) and mean the same. Draft, will change while the admin screens get built. Only the server reads it.
 
 Both the hub and the server validate against `message.schema.json`; a change there needs a contract test on both sides.
 
 ## Examples (contract tests)
 
-`examples/message/valid/*.json` must be accepted and `examples/message/invalid/*.json` rejected by **both** the hub (`hub/test/hub/contract_examples_test.exs`) and the server (`server/test/overlander/contracts/examples_test.exs`); CI also checks the valid ones with `check-jsonschema`. `examples/trip/valid/*.json` must pass the schema and import, `examples/trip/invalid/*.json` must be refused with nothing stored (`server/test/overlander/contracts/trip_examples_test.exs`). `examples/overland/batch.json` is a phone feed batch the server's controller tests replay. A backend change that touches a contract adds examples here instead of screenshots.
+`examples/message/valid/*.json` must be accepted and `examples/message/invalid/*.json` rejected by **both** the hub (`hub/test/hub/contract_examples_test.exs`) and the server (`server/test/overlander/contracts/examples_test.exs`); CI also checks the valid ones with `check-jsonschema`. The same goes for `examples/restart/` against `restart.schema.json` and `examples/restart-reply/` against `restart-reply.schema.json` (`hub/test/hub/restart_test.exs`, `server/test/overlander/contracts/restart_examples_test.exs`). `examples/trip/valid/*.json` must pass the schema and import, `examples/trip/invalid/*.json` must be refused with nothing stored (`server/test/overlander/contracts/trip_examples_test.exs`). `examples/overland/batch.json` is a phone feed batch the server's controller tests replay. A backend change that touches a contract adds examples here instead of screenshots.
 
 ## Trip export
 
@@ -34,6 +35,21 @@ The hub removes a reading from its offline queue only after the reply. Readings 
 `stream` is a random id the hub creates together with its local database. Reinstalling a device or swapping in the spare card starts a new stream with `seq` back at 0; keying on `(device, seq)` alone would make the server silently discard that new data as duplicates.
 
 Heartbeat: every 30 s the hub sends `source = "hub"`, `type = "heartbeat"`, `data = {"active_collector": true, "queue_depth": <int>}`.
+
+### Server to hub: restart
+
+The one message the server sends the hub ([ADR 0023](../docs/adr/0023-restart-a-hub-process-from-the-health-board.md)), on the same channel, only to the socket of the device it is for:
+
+| Item | Value |
+| --- | --- |
+| Event (server → hub) | `restart`, payload `restart.schema.json`: `v` (1), `id` (lowercase UUID), `target` (a source's name as the hub supervises it, or `uplink`) |
+| Event (hub → server) | `restart_reply`, payload `restart-reply.schema.json`: `v` (1), the request's `id`, `result` |
+| `result` `ok` | the hub had its supervisor stop that process of its own and start it again |
+| `result` `unknown_source` | the hub supervises nothing by that name: nothing done |
+| `result` `refused` | the request breaks the contract or comes from a newer one: nothing done |
+| Server's reply to `restart_reply` | `ok` when stored; `error` with `rejected` when it breaks the contract or answers no open request of the device; the hub ignores both |
+
+A restart never reaches the device behind a source (FD-01): the hub only restarts its own process, which opens the device for reading again as at boot. A request without a usable `id` gets no reply. The server sends at most one request per device and target a minute, only from the owner, only for a yellow or red tile and only while the hub is connected.
 
 ## Phone feed
 

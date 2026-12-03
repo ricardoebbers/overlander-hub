@@ -3,9 +3,9 @@
 // reader, like the owner, sees the newest point exactly, the trip at once and
 // the stops by name (#153). Both, and the owner's trip editor, draw the leg
 // along the road (#145) that a fake OSRM on OSRM_URL (run.sh sets it)
-// returns. On desktop and phone. The band says by icon and word whether
-// anything is wrong; the page is shot by night and with deuteranopia, and on
-// the phone every control is finger-sized.
+// returns. On desktop and phone. The phone's card is fresh (the band's
+// colours are health-band.spec.js's, see below); the page is shot by night
+// and with deuteranopia, and on the phone every control is finger-sized.
 // Everything is made up (open ocean); map tiles get a plain sea-blue tile in
 // the browser.
 const http = require('node:http');
@@ -216,11 +216,11 @@ test('a reader sees the dashboard live and exact, as the owner does', async ({
   // Against the layout width: a wider page makes the phone zoom out, which grows innerWidth.
   const overflow = await reader.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  // The phone is fresh, the other cards never reported: nothing is wrong.
-  const band = reader.locator('#dashboard-band');
-  await expect(band).toHaveAttribute('data-level', 'green');
-  await expect(band.locator('.hero-check-circle-mini')).toBeVisible();
-  await expect(band).toContainText('Nada errado com carro, internet, energia ou celular');
+  // The phone this journey fed is fresh. The other cards belong to journeys
+  // sharing this database (alerts, health band, hub restart), whose readings
+  // age on their own clock, so the band's overall colour is theirs to say;
+  // health-band.spec.js covers the band's colours.
+  await expect(reader.locator('#card-iphone')).toHaveAttribute('data-level', 'green');
   // The map's zoom buttons and marker included.
   if (testInfo.project.name === 'phone') await expectFingerSized(reader);
   await shot(reader, testInfo, 'reader-dashboard');

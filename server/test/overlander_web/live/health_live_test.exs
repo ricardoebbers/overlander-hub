@@ -7,8 +7,15 @@ defmodule OverlanderWeb.HealthLiveTest do
   import Overlander.TripsFixtures
   import Phoenix.LiveViewTest
 
+  # Its connect, push and assert_reply clash with ConnTest's, Plug.Conn's
+  # and LiveViewTest's, so those are called by their full name.
+  require Phoenix.ChannelTest
+  import Phoenix.ChannelTest, only: [subscribe_and_join: 3, assert_push: 2, refute_push: 2]
+
   alias Overlander.Accounts.Scope
+  alias Overlander.Health.RestartRequest
   alias Overlander.Health.Tile
+  alias Overlander.Repo
   alias Overlander.Telemetry
   alias Overlander.Telemetry.IngestTokens
   alias Overlander.Trips
@@ -185,6 +192,144 @@ defmodule OverlanderWeb.HealthLiveTest do
       :persistent_term.put(Overlander.Backup, %{status | latest: Date.add(today, -2)})
       send(view.pid, :reage)
       assert has_element?(view, ~s(#backup[data-level="red"]), "nenhum há mais de um dia")
+    end
+  end
+
+  describe "restart on the car hub (ADR 0023)" do
+    # A fake hub: the real socket and channel, driven by Phoenix.ChannelTest.
+    # Pushes to the hub arrive in this test process.
+    defp connect_hub(device \\ "test-hub") do
+      {:ok, raw, _token} = IngestTokens.create("Hub de teste", device)
+
+      {:ok, socket} =
+        Phoenix.ChannelTest.connect(OverlanderWeb.HubSocket, %{},
+          connect_info: %{auth_token: raw}
+        )
+
+      {:ok, _reply, socket} = subscribe_and_join(socket, "readings", %{})
+      socket
+    end
+
+    defp hub_reply(hub, id, result) do
+      ref =
+        Phoenix.ChannelTest.push(hub, "restart_reply", %{"v" => 1, "id" => id, "result" => result})
+
+      Phoenix.ChannelTest.assert_reply(ref, :ok)
+    end
+
+    test "a red hub source has the button; green, grey and the phone do not", %{conn: conn} do
+      {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"ts" => ts_ago(600)}))
+      {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"source" => "imu", "ts" => ts_ago(1)}))
+
+      {:ok, :inserted, _} =
+        Telemetry.ingest(
+          envelope(%{"source" => "iphone", "type" => "iphone.location", "ts" => ts_ago(3600)})
+        )
+
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      assert has_element?(view, ~s(#tile-obd[data-level="red"] #restart-obd), "Reiniciar")
+      assert has_element?(view, ~s(#tile-iphone[data-level="red"]))
+      refute has_element?(view, "#restart-iphone")
+      refute has_element?(view, "#restart-imu")
+      refute has_element?(view, "#restart-bluetti")
+      refute has_element?(view, "#restart-requests")
+    end
+
+    test "the hub is asked, replies ok, and the tile says when the source came back", %{
+      conn: conn
+    } do
+      hub = connect_hub()
+      {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"ts" => ts_ago(600)}))
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      view |> element("#restart-obd") |> render_click()
+
+      assert_push "restart", %{"v" => 1, "id" => id, "target" => "obd"}
+      assert has_element?(view, ~s(#restart-status-obd[data-outcome="asked"]), "Reinício pedido")
+      assert has_element?(view, ~s(#restart-request-#{id}[data-outcome="asked"]), "Dono")
+
+      hub_reply(hub, id, "ok")
+      assert has_element?(view, ~s(#restart-status-obd[data-outcome="restarted"]))
+
+      {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"ts" => ts_ago(0)}))
+      assert has_element?(view, ~s(#tile-obd[data-level="green"]))
+      assert has_element?(view, ~s(#restart-status-obd[data-outcome="back"]), "Voltou")
+      assert has_element?(view, ~s(#restart-request-#{id}[data-outcome="back"]))
+      # Green: no button any more.
+      refute has_element?(view, "#restart-obd")
+    end
+
+    test "the hub's tile restarts the uplink, and the reply says when it runs no such source",
+         %{conn: conn} do
+      hub = connect_hub()
+
+      {:ok, :inserted, _} =
+        Telemetry.ingest(
+          envelope(%{"source" => "hub", "type" => "heartbeat", "ts" => ts_ago(3600)})
+        )
+
+      {:ok, view, _html} = live(conn, ~p"/health")
+      view |> element("#restart-hub") |> render_click()
+
+      assert_push "restart", %{"id" => id, "target" => "uplink"}
+      hub_reply(hub, id, "unknown_source")
+
+      assert has_element?(
+               view,
+               ~s(#restart-status-hub[data-outcome="unknown_source"]),
+               "nada foi reiniciado"
+             )
+    end
+
+    test "a double click is one request", %{conn: conn} do
+      _hub = connect_hub()
+      {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"ts" => ts_ago(600)}))
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      view |> element("#restart-obd") |> render_click()
+      html = view |> element("#restart-obd") |> render_click()
+
+      assert_push "restart", %{"target" => "obd"}
+      refute_push "restart", _
+      assert html =~ "há menos de um minuto"
+      assert Repo.aggregate(RestartRequest, :count) == 1
+    end
+
+    test "without a connected hub it says so and sends nothing", %{conn: conn} do
+      {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"ts" => ts_ago(600)}))
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      html = view |> element("#restart-obd") |> render_click()
+
+      assert html =~ "não está conectado"
+      refute has_element?(view, "#restart-status-obd")
+      refute has_element?(view, "#restart-requests")
+    end
+
+    test "a request with no fresh reading within the minute says so", %{conn: conn, owner: owner} do
+      {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"ts" => ts_ago(600)}))
+
+      Repo.insert!(%RestartRequest{
+        id: Ecto.UUID.generate(),
+        device: "test-hub",
+        source: "obd",
+        target: "obd",
+        user_id: owner.id,
+        result: "ok",
+        inserted_at: DateTime.add(DateTime.utc_now(), -90)
+      })
+
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      assert has_element?(
+               view,
+               ~s(#restart-status-obd[data-outcome="not_back"]),
+               "Nenhuma leitura nova"
+             )
+
+      # A minute has passed, so it can be asked again.
+      assert has_element?(view, "#restart-obd")
     end
   end
 

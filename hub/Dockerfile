@@ -38,7 +38,7 @@ RUN mix deps.get --only $MIX_ENV
 COPY hub/config config
 RUN mix deps.compile
 
-COPY contracts/message.schema.json /src/contracts/
+COPY contracts/message.schema.json contracts/restart.schema.json contracts/restart-reply.schema.json /src/contracts/
 COPY hub/priv/replay priv/replay
 COPY hub/lib lib
 COPY hub/rel rel
