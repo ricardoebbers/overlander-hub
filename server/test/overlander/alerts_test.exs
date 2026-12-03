@@ -261,5 +261,21 @@ defmodule Overlander.AlertsTest do
       low_obd(@t0)
       assert raised_keys() == ["fuel_low"]
     end
+
+    test "parked on a driving day before its driving starts", %{scope: scope} do
+      trip =
+        trip_fixture(scope, %{
+          departure_date: DateTime.to_date(@t0),
+          time_zone: "America/Sao_Paulo"
+        })
+
+      # @t0 is 09:00 in the trip's time zone (UTC-3).
+      {:ok, day} = Trips.add_day(scope, trip, %{drive_start: "10:00", drive_end: "18:00"})
+      {:ok, _} = Trips.add_leg(scope, day, %{name: "Trecho"})
+      {:ok, _} = Trips.start_trip(scope, trip)
+
+      low_obd(@t0)
+      assert raised_keys() == ["car_battery_low"]
+    end
   end
 end
