@@ -15,12 +15,23 @@ defmodule Overlander.Health do
   A car source that is yellow or red while the car hub is silent too gets the
   reason `:hub_silent`, so the board points at the hub first. `judge/2` and
   `band/1` are pure, so alerts can reuse them.
+
+  The owner can ask the car hub to restart its own process behind a yellow or
+  red tile (`request_restart/3`, ADR 0023): the source's reader, or for the hub
+  tile the uplink its heartbeat travels through. The request goes as a
+  `{:restart, request}` message to the hub's channel processes, which join
+  `Overlander.HubChannels` under their device (`register_hub_channel/1`);
+  the hub's reply comes back through `record_restart_reply/3`. Each request is
+  kept with who asked and the reply, and `restart_outcome/2` says whether the
+  source came back within a minute by the same freshness as the tiles.
   """
 
   import Ecto.Query
 
   alias Overlander.Accounts.Scope
   alias Overlander.Contracts.Message
+  alias Overlander.Contracts.Restart
+  alias Overlander.Health.RestartRequest
   alias Overlander.Repo
   alias Overlander.Telemetry
   alias Overlander.Telemetry.Reading
@@ -62,6 +73,12 @@ defmodule Overlander.Health do
     "hotel" => ["hub", "obd", "imu", "dashcam", "im4c", "starlink", "bluetti"]
   }
   @expected_states ["driving", "parked", "hotel"]
+
+  # A restart is asked at most once a minute per hub process, and a source
+  # that sends a fresh reading within that minute came back.
+  @restart_window_seconds 60
+  @restarts_topic "health:restarts"
+  @hub_channels Overlander.HubChannels
 
   # First key found wins; it is the one number a person glances at.
   @headline_keys %{
@@ -187,4 +204,184 @@ defmodule Overlander.Health do
 
   defp format_number(value) when is_integer(value), do: Integer.to_string(value)
   defp format_number(value) when is_float(value), do: :erlang.float_to_binary(value, decimals: 1)
+
+  # Restarting a hub process (ADR 0023) ------------------------------------
+
+  @doc """
+  The hub process behind a tile: the source's runner, or the uplink for the
+  hub's own tile (its heartbeat travels through it). `nil` for a source that
+  does not come through the hub.
+  """
+  @spec restart_target(String.t()) :: String.t() | nil
+  def restart_target("hub"), do: "uplink"
+
+  def restart_target(source) do
+    if source in tile_sources() and source not in @not_via_hub, do: source
+  end
+
+  @doc "Whether a tile gets a restart button: a hub source that is yellow or red."
+  @spec restartable?(Tile.t()) :: boolean()
+  def restartable?(%Tile{level: level, reading: reading, source: source}),
+    do: level in [:yellow, :red] and reading != nil and restart_target(source) != nil
+
+  @doc "Called by a hub's channel process when it joins, so requests can reach it."
+  @spec register_hub_channel(String.t()) :: :ok
+  def register_hub_channel(device) do
+    {:ok, _owner} = Registry.register(@hub_channels, device, nil)
+    :ok
+  end
+
+  @doc "Subscribes the caller to `:restarts_changed`, sent when a request is made or answered."
+  def subscribe_restarts, do: Phoenix.PubSub.subscribe(Overlander.PubSub, @restarts_topic)
+
+  @doc """
+  The owner asks the car hub to restart the process behind `source`'s tile.
+  Only a yellow or red hub source can be restarted, at most once a minute,
+  and only while its hub is connected; the request is stored before it is
+  sent.
+  """
+  @spec request_restart(Scope.t(), String.t(), DateTime.t()) ::
+          {:ok, RestartRequest.t()}
+          | {:error, :forbidden | :not_restartable | :too_soon | :not_connected}
+  def request_restart(%Scope{} = scope, source, now \\ DateTime.utc_now()) do
+    with :ok <- owner(scope),
+         {:ok, tile} <- restartable_tile(source, now),
+         device = tile.reading.device,
+         target = restart_target(source),
+         :ok <- not_asked_since(device, target, DateTime.add(now, -@restart_window_seconds)),
+         {:ok, channels} <- hub_channels(device) do
+      id = Ecto.UUID.generate()
+      {:ok, payload} = Restart.request(id, target)
+
+      request =
+        Repo.insert!(%RestartRequest{
+          id: id,
+          device: device,
+          source: source,
+          target: target,
+          user_id: scope.user.id,
+          inserted_at: now
+        })
+
+      for {pid, _value} <- channels, do: send(pid, {:restart, payload})
+      broadcast_restarts()
+      {:ok, request}
+    end
+  end
+
+  defp owner(scope), do: if(Scope.owner?(scope), do: :ok, else: {:error, :forbidden})
+
+  defp restartable_tile(source, now) do
+    case Enum.find(snapshot(expected_state(), now), &(&1.source == source)) do
+      %Tile{} = tile -> if restartable?(tile), do: {:ok, tile}, else: {:error, :not_restartable}
+      nil -> {:error, :not_restartable}
+    end
+  end
+
+  # shortcut: check then insert, so two tabs clicking in the same instant can
+  # both send; a repeated restart is harmless, revisit if a restart ever costs something
+  defp not_asked_since(device, target, since) do
+    asked? =
+      Repo.exists?(
+        from r in RestartRequest,
+          where: r.device == ^device and r.target == ^target and r.inserted_at > ^since
+      )
+
+    if asked?, do: {:error, :too_soon}, else: :ok
+  end
+
+  defp hub_channels(device) do
+    case Registry.lookup(@hub_channels, device) do
+      [] -> {:error, :not_connected}
+      channels -> {:ok, channels}
+    end
+  end
+
+  @doc """
+  Stores the hub's reply to a request it was sent. The reply must keep to
+  `contracts/restart-reply.schema.json` and answer a request for `device`
+  (the sender's) that has no reply yet.
+  """
+  @spec record_restart_reply(String.t(), term(), DateTime.t()) ::
+          :ok | {:error, :unknown_request | {:invalid_reply, map()}}
+  def record_restart_reply(device, reply, now \\ DateTime.utc_now()) do
+    with :ok <- valid_reply(reply),
+         {1, _} <-
+           Repo.update_all(
+             from(r in RestartRequest,
+               where: r.id == ^reply["id"] and r.device == ^device and is_nil(r.result)
+             ),
+             set: [result: reply["result"], replied_at: now]
+           ) do
+      broadcast_restarts()
+      :ok
+    else
+      {0, _} -> {:error, :unknown_request}
+      {:error, _} = error -> error
+    end
+  end
+
+  defp valid_reply(reply) do
+    case Restart.validate_reply(reply) do
+      :ok -> :ok
+      {:error, details} -> {:error, {:invalid_reply, details}}
+    end
+  end
+
+  defp broadcast_restarts,
+    do: Phoenix.PubSub.broadcast(Overlander.PubSub, @restarts_topic, :restarts_changed)
+
+  @typedoc """
+  `:asked` (no reply yet), `:no_answer` (none within the minute), `:restarted`
+  (waiting for a fresh reading), `:back` (one came within the minute),
+  `:not_back` (none did), `:unknown_source` or `:refused` (the hub did nothing).
+  """
+  @type restart_outcome ::
+          :asked | :no_answer | :restarted | :back | :not_back | :unknown_source | :refused
+
+  @doc "The latest restart requests, newest first, with who asked and each one's outcome."
+  @spec restart_requests(pos_integer(), DateTime.t()) :: [
+          {RestartRequest.t(), restart_outcome()}
+        ]
+  def restart_requests(limit \\ 5, now \\ DateTime.utc_now()) do
+    from(r in RestartRequest, order_by: [desc: r.inserted_at], limit: ^limit, preload: :user)
+    |> Repo.all()
+    |> Enum.map(&{&1, restart_outcome(&1, now)})
+  end
+
+  @doc """
+  Where a request stands at `now`. A source came back when a reading taken
+  after the request reached the server within the minute and was fresh then,
+  by the tiles' own limit.
+  """
+  @spec restart_outcome(RestartRequest.t(), DateTime.t()) :: restart_outcome()
+  def restart_outcome(%RestartRequest{} = request, now) do
+    deadline = DateTime.add(request.inserted_at, @restart_window_seconds)
+    over? = DateTime.after?(now, deadline)
+
+    case request.result do
+      nil -> if over?, do: :no_answer, else: :asked
+      "unknown_source" -> :unknown_source
+      "refused" -> :refused
+      "ok" -> if came_back?(request, deadline), do: :back, else: ok_outcome(over?)
+    end
+  end
+
+  defp ok_outcome(true = _over?), do: :not_back
+  defp ok_outcome(false), do: :restarted
+
+  defp came_back?(request, deadline) do
+    from(r in Reading,
+      where:
+        r.device == ^request.device and r.source == ^request.source and
+          r.ts >= ^request.inserted_at and r.received_at <= ^deadline,
+      order_by: [desc: r.ts],
+      limit: 1
+    )
+    |> Repo.one()
+    |> case do
+      nil -> false
+      reading -> tile(request.source, reading, reading.received_at).status == :fresh
+    end
+  end
 end

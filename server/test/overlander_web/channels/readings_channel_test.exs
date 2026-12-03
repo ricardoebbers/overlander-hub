@@ -9,6 +9,12 @@ defmodule OverlanderWeb.ReadingsChannelTest do
   import ExUnit.CaptureLog
   import Phoenix.ChannelTest
 
+  import Overlander.AccountsFixtures, only: [owner_fixture: 0]
+  import Overlander.EnvelopeFixtures, only: [envelope: 1, ts_ago: 1]
+
+  alias Overlander.Accounts.Scope
+  alias Overlander.Health
+  alias Overlander.Telemetry
   alias Overlander.Telemetry.IngestTokens
   alias Overlander.Telemetry.Reading
   alias OverlanderWeb.HubSocket
@@ -114,6 +120,60 @@ defmodule OverlanderWeb.ReadingsChannelTest do
       end
 
       assert Repo.aggregate(Reading, :count) == 1
+    end
+  end
+
+  describe "restart (ADR 0023)" do
+    setup %{raw: raw} do
+      {:ok, socket} = connect(HubSocket, %{}, connect_info: %{auth_token: raw})
+      {:ok, _reply, socket} = subscribe_and_join(socket, "readings", %{})
+
+      {:ok, :inserted, _} =
+        Telemetry.ingest(envelope(%{"device" => @device, "ts" => ts_ago(600)}))
+
+      {owner, _auth} = owner_fixture()
+      %{socket: socket, scope: Scope.for_user(owner)}
+    end
+
+    test "a request reaches the hub's socket as a restart push, and its reply is stored", ctx do
+      {:ok, request} = Health.request_restart(ctx.scope, "obd")
+
+      assert_push "restart", %{"v" => 1, "id" => id, "target" => "obd"}
+      assert id == request.id
+
+      ref = push(ctx.socket, "restart_reply", %{"v" => 1, "id" => id, "result" => "ok"})
+      assert_reply ref, :ok
+      assert Repo.reload!(request).result == "ok"
+    end
+
+    test "only the hub of the source's device gets it", ctx do
+      {:ok, other_raw, _} = IngestTokens.create("Outro hub", "other-hub")
+      {:ok, other} = connect(HubSocket, %{}, connect_info: %{auth_token: other_raw})
+      {:ok, _reply, _other} = subscribe_and_join(other, "readings", %{})
+
+      {:ok, _request} = Health.request_restart(ctx.scope, "obd")
+
+      # Both sockets push to this test process; one restart push means one hub.
+      assert_push "restart", %{"target" => "obd"}
+      refute_push "restart", _
+    end
+
+    test "a reply outside the contract, or for no open request of this device, is rejected",
+         ctx do
+      {:ok, request} = Health.request_restart(ctx.scope, "obd")
+
+      capture_log(fn ->
+        for bad <- [
+              %{"v" => 1, "id" => request.id, "result" => "rebooted"},
+              %{"v" => 1, "id" => Ecto.UUID.generate(), "result" => "ok"},
+              %{"id" => request.id}
+            ] do
+          ref = push(ctx.socket, "restart_reply", bad)
+          assert_reply ref, :error, %{rejected: _}
+        end
+      end)
+
+      assert Repo.reload!(request).result == nil
     end
   end
 

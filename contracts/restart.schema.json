@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ricardoebbers/overlander-hub/contracts/restart.schema.json",
+  "title": "Restart request",
+  "description": "The server asks the hub to restart one of its own processes: a source's reader, or the uplink that drains the outbox (ADR 0023). Sent as a `restart` push on the `readings` channel, only to the socket of the hub's own ingest token. Nothing in it reaches the device behind a source (FD-01).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "id", "target"],
+  "properties": {
+    "v": {
+      "description": "Contract version for this request.",
+      "const": 1
+    },
+    "id": {
+      "description": "The request's id (a lowercase UUID); the hub's reply carries it back.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "target": {
+      "description": "Name of the hub process to restart: a source's name as the hub supervises it (e.g. obd, starlink), or `uplink`.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+    }
+  }
+}

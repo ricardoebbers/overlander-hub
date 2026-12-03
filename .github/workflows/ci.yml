@@ -65,6 +65,8 @@ jobs:
           pip install --quiet check-jsonschema
           check-jsonschema --check-metaschema contracts/*.schema.json
           check-jsonschema --schemafile contracts/message.schema.json contracts/examples/message/valid/*.json
+          check-jsonschema --schemafile contracts/restart.schema.json contracts/examples/restart/valid/*.json
+          check-jsonschema --schemafile contracts/restart-reply.schema.json contracts/examples/restart-reply/valid/*.json
       - name: pi playbook
         run: |
           pip install --quiet ansible-core
