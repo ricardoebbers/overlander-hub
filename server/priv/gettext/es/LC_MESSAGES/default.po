@@ -805,6 +805,7 @@ msgid "Choose a .json file."
 msgstr "Elige un archivo .json."
 
 #: lib/overlander_web/live/trip_live/checklist.ex
+#: lib/overlander_web/live/trip_live/share.ex
 #, elixir-autogen, elixir-format
 msgid "Choose a day"
 msgstr "Elige un día"

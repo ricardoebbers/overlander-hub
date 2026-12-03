@@ -130,14 +130,28 @@ defmodule OverlanderWeb.TripLive.ShareTest do
     assert conn |> get(handoff) |> redirected_to() == ~p"/"
   end
 
-  test "a path is remembered across sign-in only while it fits in the session cookie",
-       %{conn: conn} do
-    # 2,500 bytes, the most that is kept: the cookie still fits in 4 kB.
-    longest = share_path(String.duplicate("a", 2_500 - byte_size(share_path(""))))
-    kept = get(conn, longest)
-    assert get_session(kept, :user_return_to) == longest
+  test "every link the page takes is remembered across sign-in, in a cookie under 4 kB",
+       %{conn: conn, owner: owner} do
+    # The longest link the page takes: 2,400 bytes once URL-encoded, "!" being 3.
+    prefix = "https://www.google.com/maps/dir/"
+
+    longest =
+      prefix <> String.duplicate("!", div(2_400 - byte_size(URI.encode_www_form(prefix)), 3))
+
+    assert byte_size(URI.encode_www_form(longest)) in 2_398..2_400
+
+    kept = get(conn, share_path(longest))
+    assert get_session(kept, :user_return_to) == share_path(longest)
     assert byte_size(kept.resp_cookies["_overlander_key"].value) < 4_096
 
+    {:ok, view, _} = live(log_in(build_conn(), owner), share_path(longest))
+    refute has_element?(view, "#share-error")
+
+    # One more "!" and the page refuses it, as the sign-in would not keep it.
+    {:ok, view, _} = live(log_in(build_conn(), owner), share_path(longest <> "!!"))
+    assert has_element?(view, "#share-error")
+
+    # Longer is not remembered, and the cookie stays as it was.
     conn = get(conn, share_path(@short <> String.duplicate("a", 3_000)))
     assert redirected_to(conn) == ~p"/sign-in"
     assert get_session(conn, :user_return_to) == nil
@@ -151,7 +165,7 @@ defmodule OverlanderWeb.TripLive.ShareTest do
     render_async(view, 1_000)
     assert has_element?(view, "#share-link-error", "Só links do Google Maps")
 
-    {:ok, view, _} = live(conn, share_path(@short <> String.duplicate("a", 2_000)))
+    {:ok, view, _} = live(conn, share_path(@short <> String.duplicate("a", 2_400)))
     assert has_element?(view, "#share-error", "Este link compartilhado")
     assert has_element?(view, ~s(#share-link-link[value=""]))
 
@@ -159,6 +173,27 @@ defmodule OverlanderWeb.TripLive.ShareTest do
     assert has_element?(view, "#share-error")
 
     refute_received {:short_link_request, _, _}
+  end
+
+  test "a day removed meanwhile is not swapped for another: the owner chooses again",
+       %{conn: conn, owner: owner, scope: scope, second: second, day: day} do
+    {:ok, view, _} = live(log_in(conn, owner), share_path(@short))
+    render_async(view, 5_000)
+    view |> form("#share-pick", pick: %{trip_id: second.id}) |> render_change()
+    view |> form("#share-pick", pick: %{trip_id: second.id, day_id: day.id}) |> render_change()
+
+    {:ok, _} = Trips.delete_item(scope, day)
+    view |> form("#share-link-preview") |> render_submit()
+
+    assert has_element?(view, "#flash-error", "Escolha o dia da viagem")
+    assert has_element?(view, "#share-link-preview")
+    refute has_element?(view, "#share-pick select[name='pick[day_id]'] option[selected]")
+    assert legs(scope, second) == []
+
+    # Nothing chosen: saving asks again and saves nothing.
+    view |> form("#share-link-preview") |> render_submit()
+    assert has_element?(view, "#share-link-preview")
+    assert legs(scope, second) == []
   end
 
   test "without a trip there is nowhere to save to, and nothing is read",

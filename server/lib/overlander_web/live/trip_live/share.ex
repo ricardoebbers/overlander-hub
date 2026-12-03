@@ -10,37 +10,39 @@ defmodule OverlanderWeb.TripLive.Share do
   The owner picks the trip (the one "Today" is about first) and the day; the
   link's stops are read, checked and saved as a leg on that day by
   `MapsLinkForm`, as from the trip editor (#104), and the owner lands on the
-  trip. The link is a trust boundary: text of at most 2,000 bytes, then
-  `Overlander.Trips.MapsLink`'s own checks; it is read only once this page is
-  connected for the owner.
+  trip. The link is a trust boundary: text of at most 2,400 bytes once
+  URL-encoded, then `Overlander.Trips.MapsLink`'s own checks; it is read only
+  once this page is connected for the owner.
   """
   use OverlanderWeb, :live_view
 
   alias Overlander.Trips
   alias OverlanderWeb.TripLive.{Labels, MapsLinkForm}
 
-  # Longer than a Maps link from a share sheet; what the session cookie keeps
-  # across the sign-in (`UserAuth.store_return_to/2`) once URL-encoded.
-  @max_url_bytes 2_000
+  # Measured URL-encoded, the most a Shortcut can make of it, so that every
+  # link taken here also fits what `UserAuth.store_return_to/2` keeps across
+  # the sign-in (2,500 bytes with "/trips/share?url="). A share sheet's Maps
+  # link is far shorter.
+  @max_encoded_url_bytes 2_400
 
   @impl true
   def mount(params, _session, socket) do
     scope = socket.assigns.current_scope
     trips = Trips.list_trips(scope)
-    current = Trips.current_trip(scope)
-
-    trip =
-      cond do
-        current -> current
-        trips != [] -> Trips.get_trip(scope, hd(trips).id)
-        true -> nil
-      end
+    trip = default_trip(scope, trips)
 
     {link, refused} =
       case params["url"] do
-        nil -> {"", false}
-        url when is_binary(url) and byte_size(url) <= @max_url_bytes -> {url, false}
-        _too_long_or_not_text -> {"", true}
+        nil ->
+          {"", false}
+
+        url when is_binary(url) ->
+          if byte_size(URI.encode_www_form(url)) <= @max_encoded_url_bytes,
+            do: {url, false},
+            else: {"", true}
+
+        _not_text ->
+          {"", true}
       end
 
     {:ok,
@@ -52,15 +54,17 @@ defmodule OverlanderWeb.TripLive.Share do
   @impl true
   def handle_event("pick", %{"pick" => picked}, %{assigns: %{trip: %{} = trip}} = socket)
       when is_map(picked) do
-    # Only a trip on the list, and the days of the trip picked.
-    trip =
-      case Enum.find(socket.assigns.trips, &(to_string(&1.id) == picked["trip_id"])) do
-        %{id: id} when id != trip.id -> Trips.get_trip(socket.assigns.current_scope, id) || trip
-        _ -> trip
-      end
+    # Only a trip on the list, and a day of the trip picked: its first when
+    # the trip changes.
+    case Enum.find(socket.assigns.trips, &(to_string(&1.id) == picked["trip_id"])) do
+      %{id: id} when id != trip.id ->
+        other = Trips.get_trip(socket.assigns.current_scope, id)
+        {:noreply, pick(socket, other, other && List.first(other.days))}
 
-    day = Enum.find(trip.days, &(to_string(&1.id) == picked["day_id"])) || List.first(trip.days)
-    {:noreply, pick(socket, trip, day)}
+      _same ->
+        day = Enum.find(trip.days, &(to_string(&1.id) == picked["day_id"]))
+        {:noreply, pick(socket, trip, day)}
+    end
   end
 
   def handle_event("pick", _params, socket), do: {:noreply, socket}
@@ -76,14 +80,28 @@ defmodule OverlanderWeb.TripLive.Share do
      |> push_navigate(to: ~p"/trips/#{socket.assigns.trip.id}")}
   end
 
-  # The day was removed meanwhile, or none was chosen: the stops stay on show.
+  # None was chosen, or the day (or its trip) was removed meanwhile: the
+  # stops stay on show, the owner's choice where it is still there.
   def handle_info({MapsLinkForm, :gone}, socket) do
-    trip = Trips.get_trip(socket.assigns.current_scope, socket.assigns.trip.id)
+    %{current_scope: scope, trip: trip, day: day} = socket.assigns
+    trips = Trips.list_trips(scope)
+    trip = Trips.get_trip(scope, trip.id) || default_trip(scope, trips)
+    day = day && trip && Enum.find(trip.days, &(&1.id == day.id))
 
     {:noreply,
      socket
      |> put_flash(:error, gettext("Choose a day of the trip to save the leg to."))
-     |> then(&if(trip, do: pick(&1, trip, List.first(trip.days)), else: &1))}
+     |> assign(trips: trips)
+     |> pick(trip, day)}
+  end
+
+  # The trip "Today" is about, else the newest.
+  defp default_trip(scope, trips) do
+    cond do
+      trip = Trips.current_trip(scope) -> trip
+      trips != [] -> Trips.get_trip(scope, hd(trips).id)
+      true -> nil
+    end
   end
 
   defp pick(socket, trip, day) do
@@ -131,6 +149,7 @@ defmodule OverlanderWeb.TripLive.Share do
               field={@pick_form[:day_id]}
               type="select"
               label={gettext("Day")}
+              prompt={gettext("Choose a day")}
               options={Enum.map(@trip.days, &{day_label(@trip, &1), &1.id})}
             />
           </.form>
