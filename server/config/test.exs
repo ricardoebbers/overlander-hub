@@ -46,6 +46,10 @@ config :overlander, :alert_evaluator, false
 config :overlander, :nominatim_url, "http://127.0.0.1:9/search"
 config :overlander, :osrm_url, "http://127.0.0.1:9"
 
+# The fakes need no second between requests, as Nominatim and OSRM do; the
+# tests of that limit set it back.
+config :overlander, :request_interval_ms, 0
+
 # Google Maps short links likewise (Overlander.FakeShortLink).
 config :overlander, :maps_short_link_url, "http://127.0.0.1:9"
 

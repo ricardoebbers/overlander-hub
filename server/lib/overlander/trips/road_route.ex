@@ -16,7 +16,6 @@ defmodule Overlander.Trips.RoadRoute do
   use GenServer
 
   @user_agent ~c"overlander-hub (+https://github.com/ricardoebbers/overlander-hub)"
-  @interval_ms 1_000
   @http_timeout_ms 10_000
   # One caller at a time (the `routes` queue runs one job), each waiting up to
   # the interval plus the HTTP timeout.
@@ -67,7 +66,9 @@ defmodule Overlander.Trips.RoadRoute do
   defp wait_for_turn(nil), do: :ok
 
   defp wait_for_turn(last_request) do
-    wait = last_request + @interval_ms - System.monotonic_time(:millisecond)
+    # A second between requests (the public services' policy); tests set none.
+    interval_ms = Application.get_env(:overlander, :request_interval_ms, 1_000)
+    wait = last_request + interval_ms - System.monotonic_time(:millisecond)
     if wait > 0, do: Process.sleep(wait)
     :ok
   end
