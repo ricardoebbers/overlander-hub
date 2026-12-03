@@ -2,10 +2,10 @@ defmodule Overlander.FakeOsrm do
   @moduledoc """
   A local stand-in for OSRM's `/route/v1/driving/<coordinates>`, so tests
   never reach the real service. `start!/1` serves `reply` (a function of the
-  coordinates text returning `{status, body}`), points `:osrm_url` at it until
-  the test ends, and sends `{:osrm_request, coordinates, query, user_agent,
-  monotonic_ms}` to the test process for every request. Tests that use it
-  cannot be async.
+  coordinates text returning `{status, body}`), points `:osrm_url` at it for
+  the calling test and the processes it starts (`Overlander.Config`), and
+  sends `{:osrm_request, coordinates, query, user_agent, monotonic_ms}` to the
+  test process for every request.
   """
   @behaviour Plug
 
@@ -22,9 +22,7 @@ defmodule Overlander.FakeOsrm do
       )
 
     {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
-    previous = Application.fetch_env!(:overlander, :osrm_url)
-    Application.put_env(:overlander, :osrm_url, "http://127.0.0.1:#{port}")
-    on_exit(fn -> Application.put_env(:overlander, :osrm_url, previous) end)
+    Overlander.Config.put(:osrm_url, "http://127.0.0.1:#{port}")
   end
 
   @doc "A 200 reply whose route follows `points` ([lat, lon] pairs), as OSRM sends it."

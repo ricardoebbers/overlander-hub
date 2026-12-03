@@ -2,9 +2,10 @@ defmodule Overlander.FakeOverpass do
   @moduledoc """
   A local stand-in for the Overpass API's `/api/interpreter`, so tests never
   reach the real service. `start!/1` serves `reply` (a function of the query
-  text returning `{status, body}`), points `:overpass_url` at it until the
-  test ends, and sends `{:overpass_request, query, user_agent, monotonic_ms}`
-  to the test process for every request. Tests that use it cannot be async.
+  text returning `{status, body}`), points `:overpass_url` at it for the
+  calling test and the processes it starts (`Overlander.Config`), and sends
+  `{:overpass_request, query, user_agent, monotonic_ms}` to the test process
+  for every request. Its answers are cached apart from any other fake's.
   """
   @behaviour Plug
 
@@ -21,16 +22,7 @@ defmodule Overlander.FakeOverpass do
       )
 
     {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
-    previous = Application.fetch_env!(:overlander, :overpass_url)
-    Application.put_env(:overlander, :overpass_url, "http://127.0.0.1:#{port}/api/interpreter")
-    on_exit(fn -> Application.put_env(:overlander, :overpass_url, previous) end)
-    empty_cache()
-  end
-
-  # Answers cached by an earlier test would hide this test's fake.
-  defp empty_cache do
-    :ok = Supervisor.terminate_child(Overlander.Supervisor, Overlander.Trips.Overpass)
-    {:ok, _pid} = Supervisor.restart_child(Overlander.Supervisor, Overlander.Trips.Overpass)
+    Overlander.Config.put(:overpass_url, "http://127.0.0.1:#{port}/api/interpreter")
   end
 
   @doc "A 200 reply with these towns ({id, name, lat, lon}), as Overpass sends `out;`."

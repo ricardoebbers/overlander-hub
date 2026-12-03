@@ -1,7 +1,7 @@
 defmodule Overlander.Trips.MapsLinkTest do
-  # The fakes change shared config, so these run one at a time. Every link
-  # here is made up, its places named "Teste" and out at sea.
-  use ExUnit.Case, async: false
+  # Every link here is made up, its places named "Teste" and out at sea. The
+  # search cache is shared: these search their own words.
+  use ExUnit.Case, async: true
 
   alias Overlander.{FakeNominatim, FakeShortLink}
   alias Overlander.Trips.MapsLink

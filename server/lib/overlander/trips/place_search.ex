@@ -15,6 +15,7 @@ defmodule Overlander.Trips.PlaceSearch do
   """
   use GenServer
 
+  alias Overlander.Config
   alias Overlander.Trips.Stop
 
   @user_agent ~c"overlander-hub (+https://github.com/ricardoebbers/overlander-hub)"
@@ -35,7 +36,7 @@ defmodule Overlander.Trips.PlaceSearch do
     with true <- is_binary(query) and String.valid?(query),
          query = query |> String.split() |> Enum.join(" "),
          true <- String.length(query) in 3..200 do
-      GenServer.call(__MODULE__, {:search, query}, @call_timeout_ms)
+      GenServer.call(__MODULE__, {:search, query, service()}, @call_timeout_ms)
     else
       false -> {:error, :invalid_query}
     end
@@ -51,30 +52,46 @@ defmodule Overlander.Trips.PlaceSearch do
       when is_float(lat) and is_float(lon) and lat >= -90 and lat <= 90 and lon >= -180 and
              lon <= 180 do
     # To about a metre: a marker dragged a hair asks nothing new.
-    GenServer.call(__MODULE__, {:reverse, coordinate(lat), coordinate(lon)}, @call_timeout_ms)
+    GenServer.call(
+      __MODULE__,
+      {:reverse, coordinate(lat), coordinate(lon), service()},
+      @call_timeout_ms
+    )
   end
 
   def reverse(_lat, _lon), do: {:error, :invalid_point}
 
   defp coordinate(value), do: :erlang.float_to_binary(value, [:compact, decimals: 5])
 
+  # Read by the caller, where a test may have set its own (Overlander.Config).
+  defp service do
+    %{
+      url: Config.fetch!(:nominatim_url),
+      # A second between requests (the public services' policy); tests set none.
+      interval_ms: Config.get(:request_interval_ms, 1_000)
+    }
+  end
+
   @impl true
   def init(:ok), do: {:ok, %{last_request: nil, cache: %{}}}
 
   @impl true
-  def handle_call({:search, query}, _from, state),
-    do: cached(state, String.downcase(query), fn -> request(query) end)
+  def handle_call({:search, query, service}, _from, state),
+    do: cached(state, String.downcase(query), service, fn -> request(service.url, query) end)
 
-  def handle_call({:reverse, lat, lon} = key, _from, state),
-    do: cached(state, key, fn -> request_reverse(lat, lon) end)
+  def handle_call({:reverse, lat, lon, service}, _from, state),
+    do:
+      cached(state, {:reverse, lat, lon}, service, fn ->
+        request_reverse(service.url, lat, lon)
+      end)
 
-  defp cached(state, key, request) do
+  defp cached(state, key, service, request) do
     case Map.fetch(state.cache, key) do
       {:ok, result} ->
         {:reply, result, state}
 
       :error ->
-        wait_for_turn(state.last_request)
+        wait_for_turn(state.last_request, service.interval_ms)
         result = request.()
         # Counted from the end of this request: a slow connect cannot bring the
         # next one to Nominatim less than a second after this one arrived.
@@ -91,11 +108,9 @@ defmodule Overlander.Trips.PlaceSearch do
     end
   end
 
-  defp wait_for_turn(nil), do: :ok
+  defp wait_for_turn(nil, _interval_ms), do: :ok
 
-  defp wait_for_turn(last_request) do
-    # A second between requests (the public services' policy); tests set none.
-    interval_ms = Application.get_env(:overlander, :request_interval_ms, 1_000)
+  defp wait_for_turn(last_request, interval_ms) do
     wait = last_request + interval_ms - System.monotonic_time(:millisecond)
     if wait > 0, do: Process.sleep(wait)
     :ok
@@ -106,18 +121,18 @@ defmodule Overlander.Trips.PlaceSearch do
   defp cache_put(cache, key, answer) when map_size(cache) >= @max_cached, do: %{key => answer}
   defp cache_put(cache, key, answer), do: Map.put(cache, key, answer)
 
-  defp request(query) do
+  defp request(url, query) do
     url =
-      Application.fetch_env!(:overlander, :nominatim_url) <>
+      url <>
         "?" <> URI.encode_query(q: query, format: "jsonv2", limit: @max_places)
 
     with {:ok, body} <- get(url), do: parse(body)
   end
 
   # `/reverse` beside the configured `/search`.
-  defp request_reverse(lat, lon) do
+  defp request_reverse(url, lat, lon) do
     url =
-      Application.fetch_env!(:overlander, :nominatim_url)
+      url
       |> URI.merge("reverse?" <> URI.encode_query(lat: lat, lon: lon, format: "jsonv2"))
       |> URI.to_string()
 

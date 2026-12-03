@@ -3,9 +3,9 @@ defmodule Overlander.FakeShortLink do
   A local stand-in for Google Maps' short-link host (`maps.app.goo.gl`), so
   tests never reach Google. `start!/1` serves `reply` (a function of the
   request path returning `{status, headers, body}`), points
-  `:maps_short_link_url` at it until the test ends, and sends
-  `{:short_link_request, path, user_agent}` to the test process for every
-  request. Tests that use it cannot be async.
+  `:maps_short_link_url` at it for the calling test and the processes it
+  starts (`Overlander.Config`), and sends `{:short_link_request, path,
+  user_agent}` to the test process for every request.
   """
   @behaviour Plug
 
@@ -22,9 +22,7 @@ defmodule Overlander.FakeShortLink do
       )
 
     {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
-    previous = Application.fetch_env!(:overlander, :maps_short_link_url)
-    Application.put_env(:overlander, :maps_short_link_url, "http://127.0.0.1:#{port}")
-    on_exit(fn -> Application.put_env(:overlander, :maps_short_link_url, previous) end)
+    Overlander.Config.put(:maps_short_link_url, "http://127.0.0.1:#{port}")
   end
 
   @doc "A redirect to `location`, as the short-link host answers."

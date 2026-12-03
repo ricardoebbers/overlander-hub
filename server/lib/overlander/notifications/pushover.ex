@@ -81,5 +81,5 @@ defmodule Overlander.Notifications.Pushover do
     {:error, {:rejected, reason}}
   end
 
-  defp config, do: Application.fetch_env!(:overlander, :pushover)
+  defp config, do: Overlander.Config.fetch!(:pushover)
 end

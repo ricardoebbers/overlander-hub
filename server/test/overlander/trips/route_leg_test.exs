@@ -1,6 +1,5 @@
 defmodule Overlander.Trips.RouteLegTest do
-  # Not async: the fake OSRM changes shared config.
-  use Overlander.DataCase, async: false
+  use Overlander.DataCase, async: true
   use Oban.Testing, repo: Overlander.Repo
 
   import Overlander.AccountsFixtures
