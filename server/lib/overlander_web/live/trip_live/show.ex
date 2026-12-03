@@ -9,14 +9,19 @@ defmodule OverlanderWeb.TripLive.Show do
   first (`Trips.nearest_help/3`). Each leg and each driving day shows its road
   distance and driving time, a day flagged when they do not fit its driving
   hours, and the trip its totals (`Trips.road_figures/1`); they follow the
-  roads `RouteLeg` finds without a reload (once no form is open). Order changes
+  roads `RouteLeg` finds without a reload (once no form but a stop's is open),
+  and a leg says while its road is being looked up, and when it was not found
+  or the road service could not be reached, with a way to ask again (#205). A
+  day takes stops before it has a leg (`Trips.add_day_stop/3`), and the stop
+  form stays open for the next stop. Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
   desktop (the `Sortable` hook). Above the days, the whole trip on one map
   (`TripMap`); a day picked on it, by its card's button or in the map's list
   is zoomed to, as is a part of the trip between border days, and the owner
   turns layers of stored places on and colours the route (#123). Stop
   and lodging forms come with a map (the leg's or the day's route on it, along
-  the road once it is known) and an address search (`StopPicker`). A day's
+  the road once it is known) and an address search (`StopPicker`), which also
+  fill in a new stop's name from the place. A day's
   leg can also come from a Google Maps share link (`MapsLinkForm`). Each day
   lists the roads it uses (#122), its worst state as a status and each road
   whose information is older than the trip's limit marked "check again"; the
@@ -99,19 +104,22 @@ defmodule OverlanderWeb.TripLive.Show do
          |> assign(map_view: nil, map_colour: "day", map_layers: [])
          |> assign_trip(trip)
          |> assign(trip_form: nil, editing: nil, edit_form: nil, adding: nil, add_form: nil)
+         |> assign(stop_added: nil)
          |> assign(checklist_editing: nil, checklist_form: nil, hide_done: false)
          |> next_checklist_day()}
     end
   end
 
-  # A leg's road (and its figures) arrived. An open form is left alone, so
-  # nothing typed in it is lost and its map stays the one drawn; closing it
-  # reloads.
+  # A leg's road (and its figures) arrived, or could not be asked for. An open
+  # form is left alone, so nothing typed in it is lost and its map stays the
+  # one drawn; closing it reloads. A new stop's form keeps what is typed in it
+  # (`change_add`) and its map redraws, so the road shows while it stays open.
   @impl true
   def handle_info(
         {:routed, _leg_id},
-        %{assigns: %{editing: nil, adding: nil, trip_form: nil}} = socket
-      ),
+        %{assigns: %{editing: nil, adding: adding, trip_form: nil}} = socket
+      )
+      when adding == nil or elem(adding, 0) in [:stop, :day_stop],
       do: {:noreply, reload(socket)}
 
   # A stretch between overnight places (#119) shows only in `SplitPlanner`,
@@ -337,10 +345,12 @@ defmodule OverlanderWeb.TripLive.Show do
       {:noreply,
        assign(socket, adding: {:maps_link, to_int(day_id)}, add_form: nil, editing: nil)}
 
-  def handle_event("show_add", %{"type" => "stop", "parent" => leg_id}, socket) do
-    form = to_form(Trips.change_stop(%Stop{kind: "rest"}))
-    {:noreply, assign(socket, adding: {:stop, to_int(leg_id)}, add_form: form, editing: nil)}
-  end
+  def handle_event("show_add", %{"type" => "stop", "parent" => leg_id}, socket),
+    do: {:noreply, open_add_stop(socket, {:stop, to_int(leg_id)})}
+
+  # A day without legs takes stops too: the first one brings a leg (#205).
+  def handle_event("show_add", %{"type" => "day_stop", "parent" => day_id}, socket),
+    do: {:noreply, open_add_stop(socket, {:day_stop, to_int(day_id)})}
 
   def handle_event("show_add", %{"type" => "lodging", "parent" => day_id}, socket) do
     form = to_form(Trips.change_lodging(%Lodging{}))
@@ -388,11 +398,31 @@ defmodule OverlanderWeb.TripLive.Show do
       when adding == nil or elem(adding, 0) == :maps_link,
       do: {:noreply, socket}
 
+  # The stop form keeps what is typed and placed in it through a re-render
+  # (a road arriving meanwhile), since it stays open for the next stop.
+  def handle_event("change_add", %{"stop" => params}, %{assigns: %{adding: {type, _}}} = socket)
+      when type in [:stop, :day_stop],
+      do: {:noreply, assign(socket, add_form: to_form(Trips.change_stop(new_stop(), params)))}
+
+  def handle_event("change_add", _params, socket), do: {:noreply, socket}
+
   def handle_event("create", params, socket) do
     case add_child(socket.assigns, params) do
-      {:ok, _} -> {:noreply, socket |> assign(adding: nil, add_form: nil) |> reload()}
-      {:error, %Ecto.Changeset{} = cs} -> {:noreply, assign(socket, add_form: to_form(cs))}
-      {:error, _} -> {:noreply, socket |> assign(adding: nil) |> reload()}
+      # Open for the next one, emptied.
+      {:ok, %Stop{name: name}} ->
+        {:noreply,
+         socket
+         |> assign(add_form: to_form(Trips.change_stop(new_stop())), stop_added: name)
+         |> reload()}
+
+      {:ok, _} ->
+        {:noreply, socket |> assign(adding: nil, add_form: nil) |> reload()}
+
+      {:error, %Ecto.Changeset{} = cs} ->
+        {:noreply, assign(socket, add_form: to_form(cs), stop_added: nil)}
+
+      {:error, _} ->
+        {:noreply, socket |> assign(adding: nil) |> reload()}
     end
   end
 
@@ -442,6 +472,14 @@ defmodule OverlanderWeb.TripLive.Show do
     end)
   end
 
+  # After the road service could not be reached: ask again now (#205).
+  def handle_event("retry_route", %{"id" => id}, socket) do
+    with_item(socket, "leg", id, fn leg ->
+      :ok = Trips.retry_route(socket.assigns.current_scope, leg)
+      {:noreply, reload(socket)}
+    end)
+  end
+
   # Lodgings and contacts have no position.
   def handle_event("move", %{"type" => type}, socket) when type not in ~w(day leg stop road),
     do: {:noreply, socket}
@@ -464,6 +502,13 @@ defmodule OverlanderWeb.TripLive.Show do
     case Trips.get_item(trip, :leg, leg_id) do
       nil -> {:error, :not_found}
       leg -> Trips.add_stop(scope, leg, params["stop"] || %{})
+    end
+  end
+
+  defp add_child(%{current_scope: scope, trip: trip, adding: {:day_stop, day_id}}, params) do
+    case Trips.get_item(trip, :day, day_id) do
+      nil -> {:error, :not_found}
+      day -> Trips.add_day_stop(scope, day, params["stop"] || %{})
     end
   end
 
@@ -496,6 +541,13 @@ defmodule OverlanderWeb.TripLive.Show do
 
   defp add_child(%{current_scope: scope, trip: trip, adding: {:document, _}}, params),
     do: Trips.add_document(scope, trip, params["document"] || %{})
+
+  defp open_add_stop(socket, adding) do
+    form = to_form(Trips.change_stop(new_stop()))
+    assign(socket, adding: adding, add_form: form, editing: nil, stop_added: nil)
+  end
+
+  defp new_stop, do: %Stop{kind: "rest"}
 
   defp open_checklist(socket, %ChecklistItem{} = item) do
     assign(socket,
@@ -1065,9 +1117,7 @@ defmodule OverlanderWeb.TripLive.Show do
                 <span class="font-medium flex-1">{leg.name}</span>
                 <.item_actions type="leg" item={leg} count={length(day.legs)} />
               </div>
-              <p :if={Leg.drive(leg)} id={"leg-road-#{leg.id}"} class="text-sm">
-                {Labels.leg_drive(Leg.drive(leg))}
-              </p>
+              <.leg_road leg={leg} />
               <.directions leg={leg} />
               <.form
                 :if={editing?(@editing, leg)}
@@ -1126,24 +1176,14 @@ defmodule OverlanderWeb.TripLive.Show do
                   </div>
                 </li>
               </ol>
-              <div :if={@adding == {:stop, leg.id}} class={picker_grid()}>
-                <.live_component
-                  module={StopPicker}
-                  id={"picker-add-#{leg.id}"}
-                  form_id={"add-stop-#{leg.id}"}
-                  field={@add_form[:coordinates]}
-                  legs={[leg]}
-                />
-                <.form
-                  for={@add_form}
-                  id={"add-stop-#{leg.id}"}
-                  phx-submit="create"
-                  class="space-y-2"
-                >
-                  <.stop_fields form={@add_form} />
-                  <.form_buttons />
-                </.form>
-              </div>
+              <.add_stop
+                :if={@adding == {:stop, leg.id}}
+                id={"add-stop-#{leg.id}"}
+                picker={"picker-add-#{leg.id}"}
+                form={@add_form}
+                legs={[leg]}
+                added={@stop_added}
+              />
               <button
                 :if={@adding != {:stop, leg.id}}
                 id={"show-add-stop-#{leg.id}"}
@@ -1156,6 +1196,14 @@ defmodule OverlanderWeb.TripLive.Show do
               </button>
             </li>
           </ol>
+          <.add_stop
+            :if={@adding == {:day_stop, day.id}}
+            id={"add-stop-day-#{day.id}"}
+            picker={"picker-add-day-#{day.id}"}
+            form={@add_form}
+            legs={day.legs}
+            added={@stop_added}
+          />
           <.form
             :if={@adding == {:leg, day.id}}
             for={@add_form}
@@ -1248,6 +1296,17 @@ defmodule OverlanderWeb.TripLive.Show do
             current_scope={@current_scope}
           />
           <div class="flex flex-wrap gap-2">
+            <%!-- A day's first stop brings its leg; later ones go on a leg's own button. --%>
+            <button
+              :if={day.legs == [] && @adding != {:day_stop, day.id}}
+              id={"show-add-day-stop-#{day.id}"}
+              phx-click="show_add"
+              phx-value-type="day_stop"
+              phx-value-parent={day.id}
+              class="btn btn-sm"
+            >
+              + {gettext("Stop")}
+            </button>
             <button
               :if={@adding != {:leg, day.id}}
               id={"show-add-leg-#{day.id}"}
@@ -1688,6 +1747,78 @@ defmodule OverlanderWeb.TripLive.Show do
         <.icon name="hero-trash" class="size-4" />
         {gettext("Remove")}
       </button>
+    </div>
+    """
+  end
+
+  # A leg's road: being looked up, found, not found or not asked (with a way to
+  # ask again), or what it lacks to have one. A live region, so a screen
+  # reader hears the road arrive.
+  attr :leg, :map, required: true
+
+  defp leg_road(assigns) do
+    assigns = assign(assigns, drive: Leg.drive(assigns.leg))
+
+    ~H"""
+    <div :if={@drive || @leg.stops != []} class="flex flex-wrap items-center gap-2 text-sm">
+      <p id={"leg-road-#{@leg.id}"} role="status" class="flex items-center gap-2">
+        <%= case @drive do %>
+          <% nil -> %>
+            <span class="text-base-content/70">{gettext("Add one more stop to find the road.")}</span>
+          <% :unknown -> %>
+            <span class="loading loading-spinner loading-xs" aria-hidden="true"></span>
+            <span>{Labels.leg_drive(:unknown)}</span>
+          <% drive -> %>
+            <.status level={Labels.leg_drive_level(drive)}>{Labels.leg_drive(drive)}</.status>
+        <% end %>
+      </p>
+      <button
+        :if={@drive == :failed}
+        id={"retry-route-#{@leg.id}"}
+        phx-click="retry_route"
+        phx-value-id={@leg.id}
+        aria-describedby={"leg-road-#{@leg.id}"}
+        class="btn btn-sm"
+      >
+        {gettext("Try again now")}
+      </button>
+    </div>
+    """
+  end
+
+  # A new stop's search, map and form, open until the owner closes it: after
+  # each stop it empties for the next one and says what was added.
+  attr :id, :string, required: true
+  attr :picker, :string, required: true
+  attr :form, :map, required: true
+  attr :legs, :list, required: true
+  attr :added, :string, default: nil
+
+  defp add_stop(assigns) do
+    ~H"""
+    <div class={picker_grid()}>
+      <.live_component
+        module={StopPicker}
+        id={@picker}
+        form_id={@id}
+        field={@form[:coordinates]}
+        name_field={@form[:name]}
+        legs={@legs}
+      />
+      <.form for={@form} id={@id} phx-change="change_add" phx-submit="create" class="space-y-2">
+        <p :if={@added} id={"#{@id}-added"} role="status">
+          <.status level={:green}>
+            {gettext("%{name} added. Pick the next stop, or close.", name: @added)}
+          </.status>
+        </p>
+        <.stop_fields form={@form} />
+        <div class="flex gap-2">
+          <button class="btn btn-primary btn-sm">{gettext("Add stop")}</button>
+          <button type="button" phx-click="cancel" class="btn btn-ghost btn-sm">
+            {gettext("Close")}
+          </button>
+        </div>
+      </.form>
     </div>
     """
   end

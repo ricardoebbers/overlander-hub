@@ -1,8 +1,9 @@
 defmodule Overlander.FakeNominatim do
   @moduledoc """
-  A local stand-in for Nominatim's `/search`, so tests never reach the real
-  service. `start!/1` serves `reply` (a function of the query string returning
-  `{status, body}`), points `:nominatim_url` at it until the test ends, and
+  A local stand-in for Nominatim's `/search` and `/reverse`, so tests never
+  reach the real service. `start!/1` serves `reply` (a function of the query
+  string, or of `{:reverse, lat, lon}` as sent, returning `{status, body}`),
+  points `:nominatim_url` at it until the test ends, and
   sends `{:nominatim_request, query, user_agent, monotonic_ms}` to the test
   process for every request. Tests that use it cannot be async.
   """
@@ -36,7 +37,12 @@ defmodule Overlander.FakeNominatim do
   @impl true
   def call(conn, {test, reply}) do
     conn = Plug.Conn.fetch_query_params(conn)
-    query = conn.query_params["q"]
+
+    query =
+      if conn.path_info == ["reverse"],
+        do: {:reverse, conn.query_params["lat"], conn.query_params["lon"]},
+        else: conn.query_params["q"]
+
     [user_agent] = Plug.Conn.get_req_header(conn, "user-agent")
     send(test, {:nominatim_request, query, user_agent, System.monotonic_time(:millisecond)})
     {status, body} = reply.(query)
