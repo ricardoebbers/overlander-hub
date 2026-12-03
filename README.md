@@ -43,7 +43,7 @@ A small computer in the car reads the vehicle (OBD), the cabin camera, the Starl
 
 Requirements: Elixir 1.20 / Erlang OTP 28, PostgreSQL, Python 3.12 for the hooks. See [`hub/README.md`](hub/README.md) and [`server/README.md`](server/README.md) to run each side; the hub's fake sources feed the server's `/health` page end to end with no hardware.
 
-Every PR shows how it was validated: browser journeys with before × after screenshots and step-by-step flipbooks for UI changes (`server/e2e`), shared contract examples for backend changes (`contracts/examples`). See [CONTRIBUTING.md](CONTRIBUTING.md#validation-every-pr-shows-how-it-was-checked).
+Every PR shows how it was validated: browser journeys for UI changes (`server/e2e`), shared contract examples for backend changes (`contracts/examples`). See [CONTRIBUTING.md](CONTRIBUTING.md#validation-every-pr-shows-how-it-was-checked).
 
 Set up the hooks once:
 
