@@ -15,8 +15,9 @@ defmodule OverlanderWeb.TripLive.Show do
   (`TripMap`); a day picked on it or by its card's button is zoomed to. Stop
   and lodging forms come with a map (the leg's or the day's route on it, along
   the road once it is known) and an address search (`StopPicker`). A day's
-  leg can also come from a Google Maps share link (`MapsLinkForm`). The
-  trip's "before departure" list (`Checklist`, #116) comes after the days.
+  leg can also come from a Google Maps share link (`MapsLinkForm`). After the
+  days, the places compared for each day's stay (`StayCandidates`, #120), then
+  the trip's "before departure" list (`Checklist`, #116).
   Printing the page gives the itinerary (`Itinerary`) instead.
   """
   use OverlanderWeb, :live_view
@@ -38,7 +39,15 @@ defmodule OverlanderWeb.TripLive.Show do
     Trip
   }
 
-  alias OverlanderWeb.TripLive.{Checklist, Itinerary, Labels, MapsLinkForm, StopPicker, TripMap}
+  alias OverlanderWeb.TripLive.{
+    Checklist,
+    Itinerary,
+    Labels,
+    MapsLinkForm,
+    StayCandidates,
+    StopPicker,
+    TripMap
+  }
 
   @types %{
     "day" => :day,
@@ -112,6 +121,19 @@ defmodule OverlanderWeb.TripLive.Show do
     do:
       {:noreply,
        socket |> assign(checklist: Trips.checklist(socket.assigns.trip)) |> next_checklist_day()}
+
+  # A candidate stay changed or was picked (#120): the day's stay may have too,
+  # so a stay form left open would write over it and is closed.
+  def handle_info({StayCandidates, :changed}, socket) do
+    socket =
+      case socket.assigns do
+        %{editing: {Lodging, _}} -> assign(socket, editing: nil, edit_form: nil)
+        %{adding: {:lodging, _}} -> assign(socket, adding: nil, add_form: nil)
+        _other -> socket
+      end
+
+    {:noreply, reload(socket)}
+  end
 
   # ── Trip ───────────────────────────────────────────────────────────────
 
@@ -1046,6 +1068,13 @@ defmodule OverlanderWeb.TripLive.Show do
       </ol>
 
       <button id="add-day" phx-click="add_day" class="btn print:hidden">+ {gettext("Day")}</button>
+
+      <.live_component
+        module={StayCandidates}
+        id="stay-candidates"
+        trip={@trip}
+        scope={@current_scope}
+      />
 
       <Checklist.section
         trip={@trip}

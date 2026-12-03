@@ -397,18 +397,65 @@ defmodule OverlanderWeb.TripLive.Labels do
     stops
     |> Enum.chunk_every(@directions_stops, @directions_stops - 1)
     |> Enum.reject(&match?([_], &1))
-    |> Enum.map(&directions_url/1)
+    |> Enum.map(&directions_url(&1, "driving"))
   end
 
-  defp directions_url(stops) do
+  @doc "Google Maps walking directions from a stay candidate to a supermarket near it (#120)."
+  def walking_url(from, to), do: directions_url([from, to], "walking")
+
+  defp directions_url(stops, mode) do
     [origin | rest] = Enum.map(stops, &"#{coordinate(&1.lat)},#{coordinate(&1.lon)}")
     {waypoints, [destination]} = Enum.split(rest, -1)
 
     query =
       [api: 1, origin: origin, destination: destination] ++
         if(waypoints == [], do: [], else: [waypoints: Enum.join(waypoints, "|")]) ++
-        [travelmode: "driving"]
+        [travelmode: mode]
 
     "https://www.google.com/maps/dir/?" <> URI.encode_query(query)
+  end
+
+  # Booking sites whose listing links take the stay's dates, and their names
+  # for them (#120), as the sites' own listing links use them. Never fetched:
+  # the dates only go into the link, and a site that ignores them still opens
+  # the listing.
+  defp booking_sites do
+    [
+      {~r/(^|\.)booking\.com$/, ~r//, {"checkin", "checkout"}},
+      {~r/^(www\.)?airbnb\.(com|[a-z]{2}|com\.[a-z]{2}|co\.[a-z]{2})$/, ~r{^/rooms/},
+       {"check_in", "check_out"}}
+    ]
+  end
+
+  @doc """
+  A stay's link with its check-in date and the check-out `nights` days later
+  filled in, when it is a listing on a known booking site (Booking.com,
+  Airbnb) and the date is known; otherwise the link as it is. Returns
+  `{url, dated?}`.
+  """
+  @spec booking_url(String.t(), Date.t() | nil, pos_integer()) :: {String.t(), boolean()}
+  def booking_url(url, nil, _nights), do: {url, false}
+
+  def booking_url(url, %Date{} = check_in, nights) do
+    uri = URI.parse(url)
+    host = String.downcase(uri.host || "")
+
+    case Enum.find(booking_sites(), fn {hosts, paths, _} ->
+           Regex.match?(hosts, host) and Regex.match?(paths, uri.path || "")
+         end) do
+      {_hosts, _paths, {from, to}} ->
+        dates = [{from, check_in}, {to, Date.add(check_in, nights)}]
+        # Other parameters stay as they were; earlier dates give way.
+        kept =
+          for pair <- String.split(uri.query || "", "&", trim: true),
+              not String.starts_with?(pair, [from <> "=", to <> "="]),
+              do: pair
+
+        query = Enum.join(kept ++ for({key, date} <- dates, do: "#{key}=#{date}"), "&")
+        {URI.to_string(%{uri | query: query}), true}
+
+      nil ->
+        {url, false}
+    end
   end
 end

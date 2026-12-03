@@ -142,4 +142,60 @@ defmodule OverlanderWeb.TripLive.LabelsTest do
       assert Labels.dark({0, 2}) == "2 minutos de manejo después del anochecer"
     end
   end
+
+  describe "booking_url/3 (#120)" do
+    # Made-up listings; the dates only go into the link, which is never fetched.
+    @check_in ~D[2030-05-12]
+
+    test "a Booking.com link takes checkin and checkout, keeping its other parameters" do
+      assert Labels.booking_url(
+               "https://www.booking.com/hotel/xx/pousada-teste.html?lang=pt-br&checkin=2029-01-01",
+               @check_in,
+               2
+             ) ==
+               {"https://www.booking.com/hotel/xx/pousada-teste.html?lang=pt-br&checkin=2030-05-12&checkout=2030-05-14",
+                true}
+
+      assert {"https://booking.com/hotel/xx/teste.html?checkin=2030-05-12&checkout=2030-05-13",
+              true} = Labels.booking_url("https://booking.com/hotel/xx/teste.html", @check_in, 1)
+    end
+
+    test "an Airbnb listing takes check_in and check_out, on any of its country sites" do
+      for host <- ~w(www.airbnb.com airbnb.com www.airbnb.com.br www.airbnb.es www.airbnb.co.uk) do
+        assert Labels.booking_url("https://#{host}/rooms/12345#photos", @check_in, 3) ==
+                 {"https://#{host}/rooms/12345?check_in=2030-05-12&check_out=2030-05-15#photos",
+                  true}
+      end
+
+      # Only a listing: a search page names its dates otherwise.
+      assert Labels.booking_url("https://www.airbnb.com/s/teste", @check_in, 1) ==
+               {"https://www.airbnb.com/s/teste", false}
+    end
+
+    test "any other site, a look-alike host or an undecided date keeps the plain link" do
+      for url <- [
+            "https://example.com/pousada-teste?checkin=x",
+            "https://booking.com.example.com/hotel/x.html",
+            "https://notbooking.com/hotel/x.html",
+            "https://airbnb.example.com/rooms/1"
+          ] do
+        assert Labels.booking_url(url, @check_in, 1) == {url, false}
+      end
+
+      url = "https://www.booking.com/hotel/xx/teste.html"
+      assert Labels.booking_url(url, nil, 1) == {url, false}
+    end
+  end
+
+  test "walking directions from a stay to a supermarket" do
+    url = Labels.walking_url(%{lat: -30.5, lon: -20.25}, %{lat: -30.501, lon: -20.249})
+    assert "https://www.google.com/maps/dir/?" <> query = url
+
+    assert URI.decode_query(query) == %{
+             "api" => "1",
+             "origin" => "-30.5,-20.25",
+             "destination" => "-30.501,-20.249",
+             "travelmode" => "walking"
+           }
+  end
 end
