@@ -215,11 +215,6 @@ msgstr "Llegada"
 msgid "At the hotel"
 msgstr "En el hotel"
 
-#: lib/overlander_web/components/layouts.ex
-#, elixir-autogen, elixir-format
-msgid "Attempting to reconnect"
-msgstr "Intentando reconectar"
-
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Attention: late sources"
@@ -1035,6 +1030,11 @@ msgstr "Noches"
 msgid "No check for driving in the dark: this day has no driving hours."
 msgstr "Sin control de manejo a oscuras: este día no tiene horario de manejo."
 
+#: lib/overlander_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "No connection. Reconnecting…"
+msgstr "Sin conexión. Reconectando…"
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "No contacts of this type."
@@ -1592,6 +1592,11 @@ msgstr "Enviar código"
 msgid "Sent"
 msgstr "Enviada"
 
+#: lib/overlander_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Server error. Reconnecting…"
+msgstr "Error del servidor. Reconectando…"
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Shares a night with the stay that starts on day %{day}. Change one of them."
@@ -1622,11 +1627,6 @@ msgstr "Entrar con passkey"
 #, elixir-autogen, elixir-format
 msgid "Sign out"
 msgstr "Salir"
-
-#: lib/overlander_web/components/layouts.ex
-#, elixir-autogen, elixir-format
-msgid "Something went wrong!"
-msgstr "¡Algo salió mal!"
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
@@ -2000,11 +2000,6 @@ msgstr "Atención en (%{unit})"
 #, elixir-autogen, elixir-format
 msgid "Warnings"
 msgstr "Alertas de atención"
-
-#: lib/overlander_web/components/layouts.ex
-#, elixir-autogen, elixir-format
-msgid "We can't find the internet"
-msgstr "No encontramos internet"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
