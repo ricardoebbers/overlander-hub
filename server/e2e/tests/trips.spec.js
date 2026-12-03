@@ -85,7 +85,7 @@ test('exports a trip and imports it back; a wrong file changes nothing @desktop-
   const file = testInfo.outputPath('viagem.json');
   await download.saveAs(file);
   const exported = JSON.parse(fs.readFileSync(file, 'utf8'));
-  expect(exported.schema_version).toBe('0.3.0');
+  expect(exported.schema_version).toBe('0.4.0');
   expect(exported.trip.days.map((d) => d.title)).toEqual(['A', 'B']);
 
   await page.goto('/trips');
@@ -145,4 +145,62 @@ test('fits the phone and reorders with the arrows @phone-only', async ({ page },
   await expect(page.locator('#days > li h2').first()).toContainText('B');
   await shot(page, testInfo, 'trip-phone');
   await flip.step('moved-up');
+});
+
+test('opens a leg in Google Maps, in parts when it has many stops', async ({ page }, testInfo) => {
+  // Google is never reached: the popup gets a stand-in page, and only its URL is checked.
+  await page.context().route('https://www.google.com/**', (route) => route.fulfill({ body: 'Google Maps' }));
+
+  const flip = flipbook(page, testInfo, 'leg-in-google-maps');
+  await newTrip(page, `Viagem com rota (${testInfo.project.name})`);
+  const [day] = await addTitledDays(page, ['A']);
+  await page.click(`#show-add-leg-${day}`);
+  await page.fill(`#add-leg-${day} input[name="leg[name]"]`, 'Trecho longo');
+  await page.locator(`#add-leg-${day}`).getByText('Salvar').click();
+  const leg = await page.locator(`#legs-${day} > li`).first().getAttribute('data-id');
+  const directions = page.locator(`#directions-${leg}`);
+
+  const addStop = async (n) => {
+    await page.click(`#show-add-stop-${leg}`);
+    await page.fill(`#add-stop-${leg} input[name="stop[name]"]`, `Ponto ${n}`);
+    await page.fill(`#add-stop-${leg} input[name="stop[coordinates]"]`, `-31, -2${n}`);
+    await page.locator(`#add-stop-${leg}`).getByText('Salvar').click();
+    await expect(page.locator(`#stops-${leg}`)).toContainText(`Ponto ${n}`);
+  };
+
+  await addStop(1);
+  await expect(directions).toHaveCount(0);
+  await flip.step('one-stop-no-link');
+
+  await addStop(2);
+  const whole = page.getByRole('link', { name: 'Abrir no Google Maps: Trecho longo', exact: true });
+  await expect(whole).toHaveAttribute('target', '_blank');
+  await expect(whole).toHaveAttribute('rel', 'noopener');
+  const [popup] = await Promise.all([page.waitForEvent('popup'), whole.click()]);
+  expect(popup.url()).toBe(
+    'https://www.google.com/maps/dir/?api=1&origin=-31.0%2C-21.0&destination=-31.0%2C-22.0&travelmode=driving',
+  );
+  await popup.close();
+  await shot(page, testInfo, 'leg-google-maps-link');
+  await flip.step('two-stops-one-link');
+
+  for (const n of [3, 4, 5, 6]) await addStop(n);
+  await expect(directions).toContainText('O Google Maps aceita até 5 paradas por link no celular; abra em partes:');
+  await expect(directions.getByRole('link')).toHaveCount(2);
+  const first = page.getByRole('link', { name: 'Abrir no Google Maps: Trecho longo, parte 1 de 2' });
+  const second = page.getByRole('link', { name: 'Abrir no Google Maps: Trecho longo, parte 2 de 2' });
+  await expect(first).toHaveText('Parte 1 de 2');
+  await expect(first).toHaveAttribute(
+    'href',
+    'https://www.google.com/maps/dir/?api=1&origin=-31.0%2C-21.0&destination=-31.0%2C-25.0' +
+      '&waypoints=-31.0%2C-22.0%7C-31.0%2C-23.0%7C-31.0%2C-24.0&travelmode=driving',
+  );
+  // The second part starts where the first ends: no stop is skipped.
+  await expect(second).toHaveAttribute(
+    'href',
+    'https://www.google.com/maps/dir/?api=1&origin=-31.0%2C-25.0&destination=-31.0%2C-26.0&travelmode=driving',
+  );
+  await directions.scrollIntoViewIfNeeded();
+  await shot(page, testInfo, 'leg-google-maps-parts');
+  await flip.step('six-stops-in-parts');
 });

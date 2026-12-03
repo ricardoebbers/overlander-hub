@@ -169,6 +169,11 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
+msgid "Blank time zone: the trip's. Fill in where the day ends only when it crosses into another time zone: driving ends and check-in are in that one."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
 msgid "Booking link"
 msgstr ""
 
@@ -177,6 +182,7 @@ msgstr ""
 msgid "Border"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Border day"
@@ -354,6 +360,7 @@ msgstr ""
 msgid "Contact"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Contacts"
@@ -417,6 +424,11 @@ msgstr ""
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "Critical at (%{unit})"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Crosses time zones: %{from} → %{to}"
 msgstr ""
 
 #: lib/overlander_web/live/people_live.ex
@@ -506,6 +518,7 @@ msgstr ""
 msgid "Document kind"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Documents"
@@ -623,6 +636,11 @@ msgstr ""
 msgid "Garage"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Google Maps takes up to %{count} stops per link on a phone; open it in parts:"
+msgstr ""
+
 #: lib/overlander_web/components/layouts.ex
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
@@ -700,6 +718,11 @@ msgstr ""
 msgid "Invite"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
+#, elixir-autogen, elixir-format
+msgid "Itinerary as of %{when} (%{zone})"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Kind"
@@ -770,6 +793,7 @@ msgstr ""
 msgid "Location"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/labels.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -995,6 +1019,21 @@ msgstr ""
 msgid "Open alerts"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open in Google Maps"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open in Google Maps: %{leg}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open in Google Maps: %{leg}, part %{part} of %{count}"
+msgstr ""
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Open invites"
@@ -1026,9 +1065,15 @@ msgstr ""
 msgid "Parked"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Parking"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Part %{part} of %{count}"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex
@@ -1062,6 +1107,7 @@ msgstr ""
 msgid "Pet"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Pets"
@@ -1411,6 +1457,7 @@ msgstr ""
 msgid "Telegram removed."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Telephone"
@@ -1543,6 +1590,7 @@ msgid "Thu"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex
+#: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Time zone"
 msgstr ""
@@ -1551,6 +1599,16 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Time zone at the origin"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Time zone where the day ends"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Time zone: %{zone}"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/index.ex
@@ -1773,6 +1831,7 @@ msgstr ""
 msgid "not used yet"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "paper copy: %{place}"
@@ -1813,6 +1872,7 @@ msgstr ""
 msgid "used on %{date}"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "valid until %{date}"

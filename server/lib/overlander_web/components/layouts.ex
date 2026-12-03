@@ -35,7 +35,7 @@ defmodule OverlanderWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar flex-wrap gap-y-1 px-4 sm:px-6 lg:px-8 border-b">
+    <header class="navbar print:hidden flex-wrap gap-y-1 px-4 sm:px-6 lg:px-8 border-b">
       <div class="flex-1">
         <.link navigate={~p"/"} class="font-semibold">Overlander</.link>
       </div>
@@ -89,7 +89,7 @@ defmodule OverlanderWeb.Layouts do
 
   def flash_group(assigns) do
     ~H"""
-    <div id={@id} aria-live="polite">
+    <div id={@id} aria-live="polite" class="print:hidden">
       <.flash kind={:info} flash={@flash} />
       <.flash kind={:error} flash={@flash} />
 
