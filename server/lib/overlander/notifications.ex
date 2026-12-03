@@ -133,8 +133,9 @@ defmodule Overlander.Notifications do
 
   @doc """
   Confirms the person's channel with the code sent to it. A code works for 15
-  minutes and #{@max_code_attempts} tries; after that, or with no code sent,
-  the answer is `:expired`.
+  minutes and #{@max_code_attempts} tries; after that, with no code sent, or
+  when another key's code replaced it while it was checked, the answer is
+  `:expired`.
   """
   @spec confirm(Scope.t(), String.t()) :: {:ok, Channel.t()} | {:error, :expired | :wrong_code}
   def confirm(%Scope{user: %User{id: user_id}}, code) when is_binary(code) do
@@ -156,9 +157,7 @@ defmodule Overlander.Notifications do
             {:error, :expired}
 
           Plug.Crypto.secure_compare(hash(String.trim(code)), channel.code_hash) ->
-            channel
-            |> Ecto.Changeset.change(confirmed_at: now, code_hash: nil, code_attempts: 0)
-            |> Repo.update()
+            confirm_compared(channel, now)
 
           true ->
             {:error, :wrong_code}
@@ -166,6 +165,25 @@ defmodule Overlander.Notifications do
 
       {0, []} ->
         {:error, :expired}
+    end
+  end
+
+  # Only while the row still holds the key and code just compared: a "Send
+  # code" for another key in between (another tab, #196) must not be
+  # confirmed by the old key's code. Lost that way, the code is void.
+  defp confirm_compared(%Channel{} = channel, now) do
+    from(c in Channel,
+      where:
+        c.id == ^channel.id and c.address == ^channel.address and
+          c.code_hash == ^channel.code_hash,
+      select: c
+    )
+    |> Repo.update_all(
+      set: [confirmed_at: now, code_hash: nil, code_attempts: 0, updated_at: now]
+    )
+    |> case do
+      {1, [confirmed]} -> {:ok, confirmed}
+      {0, []} -> {:error, :expired}
     end
   end
 
