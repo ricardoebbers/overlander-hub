@@ -6,7 +6,7 @@ defmodule Overlander.TripsTest do
 
   alias Overlander.Accounts.Scope
   alias Overlander.Trips
-  alias Overlander.Trips.{Day, Stop, Trip}
+  alias Overlander.Trips.{Contact, Day, Lodging, Stop, Trip}
 
   setup do
     {owner, _} = owner_fixture()
@@ -169,6 +169,159 @@ defmodule Overlander.TripsTest do
     end
   end
 
+  describe "border days, lodgings and contacts (AD-01, AD-08)" do
+    setup %{scope: scope} do
+      trip = trip_fixture(scope, %{departure_date: ~D[2026-05-10]})
+      for t <- ~w(A B C D), do: {:ok, _} = Trips.add_day(scope, trip, %{title: t})
+      %{trip: trip, days: days(scope, trip)}
+    end
+
+    test "a day is marked as a border day", %{scope: scope, days: [a | _]} do
+      refute a.is_border_day
+
+      assert {:ok, %Day{is_border_day: true}} =
+               Trips.update_item(scope, a, %{is_border_day: "true"})
+    end
+
+    test "a stay checks in on its day and out nights later", %{
+      scope: scope,
+      trip: trip,
+      days: [a | _]
+    } do
+      assert {:ok, lodging} =
+               Trips.add_lodging(scope, a, lodging_attrs(%{nights: "2", check_in: "14:00"}))
+
+      assert %Lodging{nights: 2, check_in: ~T[14:00:00], lat: -30.5} = lodging
+      assert [%Day{lodging: %Lodging{name: "Pousada Teste"}} | _] = days(scope, trip)
+
+      assert {:ok, %Lodging{name: "Outra", lat: -30.5}} =
+               Trips.update_item(scope, lodging, %{name: "Outra"})
+
+      assert {:ok, _} = Trips.delete_item(scope, lodging)
+      assert [%Day{lodging: nil} | _] = days(scope, trip)
+    end
+
+    test "clearing a stay's link, phone or name on edit is a form error, not a crash", %{
+      scope: scope,
+      days: [a | _]
+    } do
+      {:ok, lodging} =
+        Trips.add_lodging(
+          scope,
+          a,
+          lodging_attrs(%{booking_url: "https://reservas.example", phone: "+00 11 2222"})
+        )
+
+      assert {:ok, %Lodging{booking_url: nil, phone: nil}} =
+               Trips.update_item(scope, lodging, %{booking_url: "", phone: " "})
+
+      assert {:error, cs} = Trips.update_item(scope, lodging, %{name: ""})
+      assert %{name: [_]} = errors_on(cs)
+    end
+
+    test "check-out comes at least one night after check-in", %{scope: scope, days: [a | _]} do
+      for nights <- ["0", "-1", "366", "dois"] do
+        assert {:error, cs} = Trips.add_lodging(scope, a, lodging_attrs(%{nights: nights}))
+        assert %{nights: [_]} = errors_on(cs), "accepted #{inspect(nights)}"
+      end
+    end
+
+    test "two stays never share a night", %{scope: scope, days: [a, b, c, d]} do
+      {:ok, _} = Trips.add_lodging(scope, a, lodging_attrs(%{nights: 2}))
+
+      assert {:error, cs} = Trips.add_lodging(scope, b, lodging_attrs())
+      assert %{nights: ["overlaps the stay that starts on day 1"]} = errors_on(cs)
+
+      # Checking in on the day the other stay checks out is fine.
+      assert {:ok, at_c} = Trips.add_lodging(scope, c, lodging_attrs(%{nights: 1}))
+      {:ok, _} = Trips.add_lodging(scope, d, lodging_attrs())
+
+      # Stretching the stay on day 3 over day 4 is refused too.
+      assert {:error, cs} = Trips.update_item(scope, at_c, %{nights: 2})
+      assert %{nights: ["overlaps the stay that starts on day 4"]} = errors_on(cs)
+    end
+
+    test "moving days can create an overlap; the trip shows it", %{
+      scope: scope,
+      trip: trip,
+      days: [a, b, c, _]
+    } do
+      {:ok, _} = Trips.add_lodging(scope, a, lodging_attrs(%{nights: 2}))
+      {:ok, _} = Trips.add_lodging(scope, c, lodging_attrs())
+      assert Trips.overlapping_stays(Trips.get_trip(scope, trip.id)) == %{}
+
+      # C moves to day 2, inside A's two nights.
+      :ok = Trips.move_item(scope, b, 4)
+      assert Trips.overlapping_stays(Trips.get_trip(scope, trip.id)) == %{c.id => 1}
+    end
+
+    test "booking links are web addresses; phones are digits", %{scope: scope, days: [a | _]} do
+      for url <- ["javascript:alert(1)", "reserva teste", "https://", "ftp://example.com/x"] do
+        assert {:error, cs} = Trips.add_lodging(scope, a, lodging_attrs(%{booking_url: url}))
+        assert %{booking_url: [_]} = errors_on(cs), "accepted #{inspect(url)}"
+      end
+
+      assert {:error, cs} = Trips.add_lodging(scope, a, lodging_attrs(%{phone: "ligar depois"}))
+      assert %{phone: [_]} = errors_on(cs)
+
+      assert {:error, cs} = Trips.add_lodging(scope, a, lodging_attrs(%{coordinates: ""}))
+      assert %{lat: [_]} = errors_on(cs)
+
+      assert {:ok, %Lodging{booking_url: "https://reservas.example.com/x"}} =
+               Trips.add_lodging(
+                 scope,
+                 a,
+                 lodging_attrs(%{
+                   booking_url: " https://reservas.example.com/x ",
+                   phone: "+00 (00) 0000-0000"
+                 })
+               )
+    end
+
+    test "contacts are added, edited and removed", %{scope: scope, trip: trip} do
+      assert {:ok, contact} =
+               Trips.add_contact(scope, trip, %{
+                 name: "Pessoa Teste",
+                 category: "vet",
+                 phone: "+00 0000"
+               })
+
+      assert {:ok, %Contact{city: "Cidade Teste"}} =
+               Trips.update_item(scope, contact, %{city: "Cidade Teste"})
+
+      assert {:error, cs} = Trips.add_contact(scope, trip, %{name: " ", category: "dentist"})
+      assert %{name: [_], category: [_]} = errors_on(cs)
+
+      assert [%Contact{name: "Pessoa Teste"}] = Trips.get_trip(scope, trip.id).contacts
+      assert {:error, cs} = Trips.update_item(scope, contact, %{name: "", phone: ""})
+      assert %{name: [_]} = errors_on(cs)
+      assert {:ok, _} = Trips.delete_item(scope, contact)
+      assert Trips.get_trip(scope, trip.id).contacts == []
+    end
+
+    test "only the owner changes them; another trip's are not found", %{
+      scope: scope,
+      owner: owner,
+      trip: trip,
+      days: [a | _]
+    } do
+      {:ok, lodging} = Trips.add_lodging(scope, a, lodging_attrs())
+      {:ok, contact} = Trips.add_contact(scope, trip, %{name: "Pessoa Teste", category: "other"})
+      {reader, _} = reader_fixture(owner)
+      rscope = Scope.for_user(reader)
+
+      assert {:error, :forbidden} = Trips.add_lodging(rscope, a, lodging_attrs())
+      assert {:error, :forbidden} = Trips.add_contact(rscope, trip, %{})
+      assert {:error, :forbidden} = Trips.update_item(rscope, lodging, %{name: "x"})
+      assert {:error, :forbidden} = Trips.delete_item(rscope, contact)
+
+      other = trip_fixture(scope, %{name: "Outra"})
+      assert Trips.get_item(other, :lodging, lodging.id) == nil
+      assert Trips.get_item(other, :contact, contact.id) == nil
+      assert %Lodging{} = Trips.get_item(trip, :lodging, lodging.id)
+    end
+  end
+
   describe "coordinates" do
     test "parses the formats map apps copy" do
       assert Stop.parse_coordinates("-12.5, -45.25") == {:ok, {-12.5, -45.25}}
@@ -226,7 +379,19 @@ defmodule Overlander.TripsTest do
         })
 
       {:ok, day1} = Trips.add_day(scope, trip, %{title: "A", notes: "Nota"})
-      {:ok, _day2} = Trips.add_day(scope, trip)
+      {:ok, day2} = Trips.add_day(scope, trip, %{is_border_day: true})
+      {:ok, _} = Trips.add_lodging(scope, day1, lodging_attrs(%{check_out: "11:00"}))
+
+      {:ok, _} =
+        Trips.add_lodging(
+          scope,
+          day2,
+          lodging_attrs(%{name: "Hotel Teste", nights: 3, booking_url: "https://example.com/r"})
+        )
+
+      {:ok, _} =
+        Trips.add_contact(scope, trip, %{name: "Pessoa Teste", category: "vet", phone: "+00 0000"})
+
       {:ok, leg} = Trips.add_leg(scope, day1, %{name: "Trecho"})
       {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{name: "X", notes: "Obs"}))
       {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{name: "Y", coordinates: "-31, -21"}))
@@ -247,6 +412,14 @@ defmodule Overlander.TripsTest do
 
       assert [%{title: "A", legs: [%{stops: [%{name: "X", lat: -30.5}, %{name: "Y"}]}]}, _] =
                imported.days
+
+      assert [
+               %{lodging: %{check_out: ~T[11:00:00]}},
+               %{is_border_day: true, lodging: %{nights: 3}}
+             ] =
+               imported.days
+
+      assert [%{name: "Pessoa Teste", category: "vet"}] = imported.contacts
 
       assert imported.state == "in_progress"
     end
@@ -286,28 +459,38 @@ defmodule Overlander.TripsTest do
     test "refuses sections this server does not store yet, accepts them empty", %{scope: scope} do
       trip = built_trip(scope)
 
-      with_contacts =
+      with_documents =
+        export_of(trip, &Map.put(&1, "documents", [%{"owner" => "car", "kind" => "seguro"}]))
+
+      assert {:error, ["#/trip/documents: this server does not store it yet"]} =
+               Trips.import_trip(scope, with_documents)
+
+      empty = export_of(trip, &Map.merge(&1, %{"documents" => [], "alert_params" => %{}}))
+      assert {:ok, _} = Trips.import_trip(scope, empty)
+    end
+
+    test "refuses stays that share a night, and links that are not web addresses", %{scope: scope} do
+      trip = built_trip(scope)
+
+      overlapping =
+        export_of(trip, &put_in(&1, ["days", Access.at(0), "lodging", "nights"], 2))
+
+      assert {:error, ["#/trip/days/1/lodging/nights: overlaps the stay that starts on day 1"]} =
+               Trips.import_trip(scope, overlapping)
+
+      bad_link =
         export_of(
           trip,
-          &Map.put(&1, "contacts", [%{"name" => "Pessoa Teste", "category" => "vet"}])
+          &put_in(&1, ["days", Access.at(1), "lodging", "booking_url"], "javascript:alert(1)")
         )
 
-      with_lodging =
-        export_of(trip, fn data ->
-          put_in(data, ["days", Access.at(1), "lodging"], %{
-            "name" => "Pousada teste",
-            "location" => %{"lat" => -30.5, "lon" => -20.25}
-          })
-        end)
+      assert {:error,
+              [
+                "#/trip/days/1/lodging/booking_url: must be a link starting with https:// or http://"
+              ]} =
+               Trips.import_trip(scope, bad_link)
 
-      assert {:error, ["#/trip/contacts: this server does not store it yet"]} =
-               Trips.import_trip(scope, with_contacts)
-
-      assert {:error, ["#/trip/days/1/lodging: this server does not store it yet"]} =
-               Trips.import_trip(scope, with_lodging)
-
-      empty = export_of(trip, &Map.merge(&1, %{"contacts" => [], "alert_params" => %{}}))
-      assert {:ok, _} = Trips.import_trip(scope, empty)
+      assert length(Trips.list_trips(scope)) == 1
     end
 
     test "refuses days that are not numbered 1, 2, 3... in order", %{scope: scope} do

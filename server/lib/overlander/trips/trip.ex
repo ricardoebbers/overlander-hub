@@ -10,7 +10,7 @@ defmodule Overlander.Trips.Trip do
 
   import Ecto.Changeset
 
-  alias Overlander.Trips.Day
+  alias Overlander.Trips.{Contact, Day}
 
   @type t :: %__MODULE__{}
 
@@ -26,6 +26,7 @@ defmodule Overlander.Trips.Trip do
     field :finished_at, :utc_datetime
 
     has_many :days, Day, preload_order: [asc: :position]
+    has_many :contacts, Contact, preload_order: [asc: :id]
 
     timestamps(type: :utc_datetime)
   end

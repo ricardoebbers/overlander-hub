@@ -132,3 +132,15 @@ msgstr "informe os dois horários, diferentes entre si"
 #: lib/overlander/notifications/channel.ex:35
 msgid "must be the 30 letters and digits of a Pushover user key"
 msgstr "deve ter as 30 letras e números de uma chave de usuário do Pushover"
+
+#: lib/overlander/trips/lodging.ex:75
+msgid "must be a link starting with https:// or http://"
+msgstr "deve ser um link começando com https:// ou http://"
+
+#: lib/overlander/trips.ex:337
+msgid "overlaps the stay that starts on day %{day}"
+msgstr "divide noites com a hospedagem que começa no dia %{day}"
+
+#: lib/overlander/trips/contact.ex:49
+msgid "use digits, spaces and + ( ) - . only"
+msgstr "use só dígitos, espaços e + ( ) - ."
