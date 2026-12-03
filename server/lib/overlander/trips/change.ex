@@ -7,8 +7,9 @@ defmodule Overlander.Trips.Change do
 
     * `diff`: for an edit or a move, `field => [before, after]` of the fields
       that changed, as JSON values; for an applied day split, `%{"days" => n}`;
-    * `snapshot`: for a removal, the item as it was with what it held
-      (`dump/1` of each), which undoing puts back. `undone_at` says it was.
+    * `snapshot`: for a removal, or a leg a day split replaced
+      (`"replaced"`, #188), the item as it was with what it held (`dump/1`
+      of each), which undoing puts back. `undone_at` says it was.
 
   Written by `Overlander.Trips` in the same transaction as the change.
   """
