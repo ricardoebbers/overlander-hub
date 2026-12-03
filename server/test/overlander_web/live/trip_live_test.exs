@@ -491,7 +491,9 @@ defmodule OverlanderWeb.TripLiveTest do
                   "nights" => 2,
                   "check_in" => "14:00",
                   "address" => "Rua Inventada, 1",
-                  "phone" => "+00 (00) 0000-0000"
+                  "phone" => "+00 (00) 0000-0000",
+                  "pet_policy" => "Cão pequeno aceito",
+                  "parking" => "Pátio fechado"
                 }
               },
               %{"index" => 2, "legs" => []},
@@ -538,6 +540,8 @@ defmodule OverlanderWeb.TripLiveTest do
       assert has_element?(view, day, "check-in a partir das 14:00")
       assert has_element?(view, day, "Rua Inventada, 1")
       assert has_element?(view, day, "+00 (00) 0000-0000")
+      assert has_element?(view, day, "Pets: Cão pequeno aceito")
+      assert has_element?(view, day, "Estacionamento: Pátio fechado")
       assert has_element?(view, day, "Sair cedo.")
       refute has_element?(view, day, "Dia de fronteira")
 

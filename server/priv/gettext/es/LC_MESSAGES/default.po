@@ -1010,6 +1010,7 @@ msgstr "Dueño"
 msgid "Parked"
 msgstr "Estacionado"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Parking"
@@ -1046,6 +1047,7 @@ msgstr "Persona"
 msgid "Pet"
 msgstr "Mascota"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Pets"

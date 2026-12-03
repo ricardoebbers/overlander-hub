@@ -43,6 +43,8 @@ defmodule OverlanderWeb.TripLive.Itinerary do
           <p>{Labels.stay(@trip, day.position, day.lodging)}</p>
           <p :if={day.lodging.address}>{day.lodging.address}</p>
           <p :if={day.lodging.phone}>{gettext("Telephone")}: {day.lodging.phone}</p>
+          <p :if={day.lodging.pet_policy}>{gettext("Pets")}: {day.lodging.pet_policy}</p>
+          <p :if={day.lodging.parking}>{gettext("Parking")}: {day.lodging.parking}</p>
         </div>
         <p :if={day.notes} class="whitespace-pre-line">{day.notes}</p>
       </section>
