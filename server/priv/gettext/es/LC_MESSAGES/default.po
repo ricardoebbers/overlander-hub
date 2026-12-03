@@ -465,6 +465,13 @@ msgstr "Aplicar al plan"
 
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
+msgid "Applying moves the driving hours of %{count} day to the sun."
+msgid_plural "Applying moves the driving hours of %{count} days to the sun."
+msgstr[0] "Aplicar pasa el horario de conducción de %{count} día al sol."
+msgstr[1] "Aplicar pasa el horario de conducción de %{count} días al sol."
+
+#: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
 msgid "Applying writes the legs, stops and driving hours of %{count} day."
 msgid_plural "Applying writes the legs, stops and driving hours of %{count} days."
 msgstr[0] "Aplicar escribe los tramos, paradas y horario de manejo de %{count} día."
@@ -1008,6 +1015,13 @@ msgstr "El alba y el anochecer son el crepúsculo civil. Calculado a partir de l
 msgid "Day"
 msgstr "Día"
 
+#: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
+msgid "Day %{days} has the proposal's legs, but its driving hours are not the sun times of its date: they are kept unless you refresh them."
+msgid_plural "Days %{days} have the proposal's legs, but their driving hours are not the sun times of their dates: they are kept unless you refresh them."
+msgstr[0] "El día %{days} tiene los tramos de la propuesta, pero su horario de conducción no es el del sol de su fecha: se mantiene salvo que lo actualices."
+msgstr[1] "Los días %{days} tienen los tramos de la propuesta, pero su horario de conducción no es el del sol de sus fechas: se mantiene salvo que lo actualices."
+
 #: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/history.ex
@@ -1538,6 +1552,11 @@ msgstr "Inicio"
 #, elixir-autogen, elixir-format
 msgid "Hospital"
 msgstr "Hospital"
+
+#: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
+msgid "Hours no longer match the sun"
+msgstr "El horario ya no sigue al sol"
 
 #: lib/overlander_web/live/trip_live/border_waits.ex
 #, elixir-autogen, elixir-format
@@ -2821,6 +2840,11 @@ msgstr "Leyendo el enlace y buscando sus lugares…"
 #, elixir-autogen, elixir-format
 msgid "Reading…"
 msgstr "Leyendo…"
+
+#: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
+msgid "Refresh their hours from the sun"
+msgstr "Actualizar el horario según el sol"
 
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format

@@ -147,6 +147,49 @@ defmodule OverlanderWeb.TripLive.SplitPlannerTest do
     refute has_element?(view, "#split-place-#{a.id}")
   end
 
+  test "a day whose hours followed the sun says so after the departure moves, and is refreshed (#184)",
+       %{conn: conn, scope: scope, trip: trip} do
+    for {name, lon} <- [{"Lugar A", -20.0}, {"Lugar B", -21.0}] do
+      {:ok, _} =
+        Trips.add_overnight_place(scope, trip, %{name: name, coordinates: "-30.0, #{lon}"})
+    end
+
+    assert :ok = perform_job(RouteLeg, %{trip_id: trip.id})
+    {:ok, _} = Trips.update_split_limits(scope, trip, %{start: "dawn"})
+    trip = Trips.get_trip(scope, trip.id)
+    {:ok, days} = Trips.day_split(trip)
+    assert {:ok, 1} = Trips.apply_day_split(scope, trip, days, false, false)
+    [before] = Trips.get_trip(scope, trip.id).days
+
+    {:ok, _} = Trips.update_trip(scope, trip, %{departure_date: "2030-05-20"})
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    assert has_element?(view, "#split-action-1", "Horário não segue mais o sol")
+
+    # Kept unless the owner chooses to refresh it.
+    view |> element("#split-review") |> render_click()
+    assert has_element?(view, "#split-sun", "O dia 1 tem os trechos da proposta")
+    assert has_element?(view, "#split-apply[disabled]")
+
+    view |> element("#split-sun") |> render_change(%{"refresh_sun" => "true"})
+
+    assert view
+           |> element("#split-review-summary")
+           |> render()
+           |> LazyHTML.from_fragment()
+           |> LazyHTML.text()
+           |> String.split()
+           |> Enum.join(" ") ==
+             "Aplicar passa o horário de direção de 1 dia para o sol. " <>
+               "Títulos, notas, fusos horários, hospedagens, candidatas e documentos exigidos ficam como estão."
+
+    view |> element("#split-apply") |> render_click()
+
+    [after_move] = Trips.get_trip(scope, trip.id).days
+    assert after_move.drive_start != before.drive_start
+    assert Enum.map(after_move.legs, & &1.id) == Enum.map(before.legs, & &1.id)
+    assert has_element?(view, "#split-same")
+  end
+
   test "a split that changed since the review is not applied", %{
     conn: conn,
     scope: scope,

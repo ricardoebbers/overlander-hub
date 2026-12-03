@@ -234,7 +234,7 @@ defmodule Overlander.Trips.OvernightPlacesTest do
 
       days = split(scope, trip)
       assert Enum.map(days, &{&1.position, &1.action}) == [{1, :fill}, {4, :new}, {5, :new}]
-      assert {:ok, 3} = Trips.apply_day_split(scope, trip, days, false)
+      assert {:ok, 3} = Trips.apply_day_split(scope, trip, days, false, false)
 
       # One history line for the whole split (ADR 0021).
       assert [%{item_type: "day_split", action: "applied", diff: %{"days" => 3}} | _] =
@@ -258,7 +258,7 @@ defmodule Overlander.Trips.OvernightPlacesTest do
     end
   end
 
-  describe "apply_day_split/4" do
+  describe "apply_day_split/5" do
     setup %{scope: scope, trip: trip} do
       fake_roads()
       add_places(scope, trip, [-20.0, -21.0, -22.0, -23.0])
@@ -272,7 +272,7 @@ defmodule Overlander.Trips.OvernightPlacesTest do
          %{scope: scope, trip: trip} do
       days = split(scope, trip)
       Repo.delete_all(Oban.Job)
-      assert {:ok, 2} = Trips.apply_day_split(scope, trip, days, false)
+      assert {:ok, 2} = Trips.apply_day_split(scope, trip, days, false, false)
 
       [one, two] = reload(scope, trip).days
       assert Enum.map(one.legs, & &1.name) == ["Lugar 0 → Lugar 1", "Lugar 1 → Lugar 2"]
@@ -299,7 +299,7 @@ defmodule Overlander.Trips.OvernightPlacesTest do
 
       # Applied as proposed, the days are the same: nothing more to write.
       assert Enum.map(split(scope, trip), & &1.action) == [:same, :same]
-      assert {:ok, 0} = Trips.apply_day_split(scope, trip, split(scope, trip), false)
+      assert {:ok, 0} = Trips.apply_day_split(scope, trip, split(scope, trip), false, false)
     end
 
     test "keeps the days the owner shaped unless they choose to replace them",
@@ -310,29 +310,76 @@ defmodule Overlander.Trips.OvernightPlacesTest do
 
       days = split(scope, trip)
       assert Enum.map(days, & &1.action) == [:shaped, :new]
-      assert {:ok, 1} = Trips.apply_day_split(scope, trip, days, false)
+      assert {:ok, 1} = Trips.apply_day_split(scope, trip, days, false, false)
       [kept, added] = reload(scope, trip).days
       assert {kept.drive_start, kept.legs} == {~T[07:00:00], []}
       assert [_] = added.legs
 
       days = split(scope, trip)
       assert Enum.map(days, & &1.action) == [:shaped, :same]
-      assert {:ok, 1} = Trips.apply_day_split(scope, trip, days, true)
+      assert {:ok, 1} = Trips.apply_day_split(scope, trip, days, true, false)
       [replaced, _] = reload(scope, trip).days
       assert length(replaced.legs) == 2
       # What a split never writes stays.
       assert {replaced.title, replaced.lodging.name} == {"Dia teste", "Pousada Teste"}
     end
 
+    test "after the departure moves, offers to refresh the hours of the days on the sun, keeping their legs (#184)",
+         %{scope: scope, trip: trip} do
+      assert {:ok, 2} = Trips.apply_day_split(scope, trip, split(scope, trip), false, false)
+      [one, two] = reload(scope, trip).days
+      {:ok, _} = Trips.update_item(scope, hd(one.legs), %{notes: "Nota teste"})
+      # Day 2's start moved by hand: not told from a moved date, so offered too.
+      {:ok, _} = Trips.update_item(scope, two, %{drive_start: "05:00"})
+
+      {:ok, _} = Trips.update_trip(scope, trip, %{departure_date: "2030-05-20"})
+      days = split(scope, trip)
+      assert Enum.map(days, & &1.action) == [:sun, :sun]
+
+      # Kept unless the owner chooses to refresh them.
+      assert {:ok, 0} = Trips.apply_day_split(scope, trip, days, true, false)
+
+      assert Enum.map(reload(scope, trip).days, & &1.drive_start) == [
+               one.drive_start,
+               ~T[05:00:00]
+             ]
+
+      # Refreshed: the hours follow the sun of the new date and last as long;
+      # the legs, and their notes, stay as they were.
+      assert {:ok, 2} = Trips.apply_day_split(scope, trip, days, false, true)
+      [moved, _] = reload(scope, trip).days
+      %{sun: {sunrise, _}} = Daylight.sun(~D[2030-05-20], -30.0, -20.0)
+      assert moved.drive_start == sunrise |> DateTime.to_time() |> Time.truncate(:second)
+      assert moved.drive_start != one.drive_start
+
+      assert Time.diff(moved.drive_end, moved.drive_start) ==
+               Time.diff(one.drive_end, one.drive_start)
+
+      assert Enum.map(moved.legs, & &1.id) == Enum.map(one.legs, & &1.id)
+      assert hd(moved.legs).notes == "Nota teste"
+      assert Enum.map(split(scope, trip), & &1.action) == [:same, :same]
+    end
+
+    test "the split's legs with another end, or under a fixed start time, are shaped by hand",
+         %{scope: scope, trip: trip} do
+      assert {:ok, 2} = Trips.apply_day_split(scope, trip, split(scope, trip), false, false)
+      # A longer break moves only the end: not the sun.
+      limits(scope, trip, %{max_drive_minutes: 240, start: "sunrise", break_minutes: 90})
+      assert Enum.map(split(scope, trip), & &1.action) == [:shaped, :shaped]
+
+      limits(scope, trip, %{max_drive_minutes: 240, start: "time", start_time: "06:00"})
+      assert Enum.map(split(scope, trip), & &1.action) == [:shaped, :shaped]
+    end
+
     test "refuses, writing nothing, when the split changed since the owner saw it",
          %{scope: scope, owner: owner, trip: trip} do
       days = split(scope, trip)
       limits(scope, trip, %{max_drive_minutes: 480})
-      assert {:error, :changed} = Trips.apply_day_split(scope, trip, days, false)
+      assert {:error, :changed} = Trips.apply_day_split(scope, trip, days, false, false)
       assert reload(scope, trip).days == []
 
       assert {:error, :forbidden} =
-               Trips.apply_day_split(reader_scope(owner), trip, days, false)
+               Trips.apply_day_split(reader_scope(owner), trip, days, false, false)
 
       assert Repo.aggregate(Day, :count) == 0
     end

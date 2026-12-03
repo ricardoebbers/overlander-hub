@@ -3,7 +3,9 @@
 // (run.sh sets it), the editor proposes the fewest days within the limits,
 // says which stretch does not fit when none does, and applies the proposal
 // only after a review that keeps a day shaped by hand unless the owner
-// replaces it. On desktop and phone. Made-up places on a grid in open ocean;
+// replaces it. When the departure then moves, the days whose hours followed
+// sunrise say so, and applying again moves only their hours when the owner
+// chooses to refresh them (#184). On desktop and phone. Made-up places on a grid in open ocean;
 // the fake drives a degree of longitude in two hours. Map tiles are a plain
 // sea-blue tile served in the browser.
 const http = require('node:http');
@@ -180,4 +182,42 @@ test('the owner lists overnight places, sets limits, reviews the proposed days a
   await page.locator(`#day-${first}`).scrollIntoViewIfNeeded();
   await flip.step('applied');
   await shot(page, testInfo, 'day-split-applied');
+
+  // The departure moves two months (#184): the days whose hours followed
+  // sunrise say they no longer match it, and applying can move only their hours.
+  const hoursBefore = await page.locator(`#driving-${first}`).textContent();
+  await page.click('#edit-trip');
+  await page.fill('#trip-form input[name="trip[departure_date]"]', '2030-05-20');
+  await page.locator('#trip-form').getByText('Salvar').click();
+  await expect(page.locator('#trip-form')).toHaveCount(0);
+  await expect(page.locator('#split-action-1')).toHaveText('Horário não segue mais o sol');
+  await expect(page.locator('#split-action-2')).toHaveText('Horário não segue mais o sol');
+  await expect(page.locator(`#driving-${first}`)).toHaveText(hoursBefore);
+  await page.locator('#split-proposal').scrollIntoViewIfNeeded();
+  await flip.step('departure-moved');
+
+  // Kept unless the owner chooses to refresh them.
+  await page.click('#split-review');
+  await expect(page.locator('#split-sun p')).toHaveText(
+    'Os dias 1, 2 têm os trechos da proposta, mas o horário de direção não é o do sol das suas datas: ele fica como está, a menos que você o atualize.',
+  );
+  await expect(page.locator('#split-apply')).toBeDisabled();
+  await page.locator('#split-review-panel').scrollIntoViewIfNeeded();
+  await flip.step('review-sun');
+  await page.locator('#split-sun label').click();
+  await expect(page.locator('#split-review-summary')).toHaveText(
+    /^\s*Aplicar passa o horário de direção de 2 dias para o sol\.\s+Títulos, notas/,
+  );
+  await expect(page.locator('#split-apply')).toBeEnabled();
+  await flip.step('review-sun-refresh');
+  if (phone) await expectFingerSized(page, '#day-split');
+  await shot(page, testInfo, 'day-split-review-sun');
+
+  await page.click('#split-apply');
+  await expect(page.locator('#flash-info')).toContainText('2 dias planejados a partir da proposta.');
+  await expect(page.locator('#split-same')).toHaveText('Os dias já seguem esta proposta.');
+  await expect(page.locator(`#driving-${first}`)).not.toHaveText(hoursBefore);
+  await expect(page.locator(`#legs-${first} > li`)).toHaveCount(2);
+  await page.locator(`#day-${first}`).scrollIntoViewIfNeeded();
+  await flip.step('sun-refreshed');
 });

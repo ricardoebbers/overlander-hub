@@ -9,8 +9,9 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
   breaks).
 
   Nothing changes until the owner reviews what applying does to each day
-  (added, filled, already like this, or shaped by hand and kept unless they
-  choose to replace it) and confirms; `Trips.apply_day_split/4` then writes
+  (added, filled, already like this, hours that no longer match the sun and
+  are kept unless they choose to refresh them (#184), or shaped by hand and
+  kept unless they choose to replace it) and confirms; `Trips.apply_day_split/5` then writes
   it in one transaction, refusing a split that changed since it was shown.
 
   A component, like `StayCandidates`, so its forms and the review stay apart
@@ -33,6 +34,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
        limits_form: nil,
        reviewing: nil,
        replace: false,
+       refresh_sun: false,
        note: nil
      )}
   end
@@ -146,28 +148,35 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
 
   # What is reviewed is the split shown now: applying refuses any other.
   def handle_event("review", _, %{assigns: %{split: {:ok, days}}} = socket),
-    do: {:noreply, assign(socket, reviewing: days, replace: false, note: nil)}
+    do: {:noreply, assign(socket, reviewing: days, replace: false, refresh_sun: false, note: nil)}
 
   def handle_event("review", _, socket), do: {:noreply, socket}
 
   def handle_event("replace", params, socket),
     do: {:noreply, assign(socket, replace: params["replace"] == "true")}
 
+  def handle_event("refresh_sun", params, socket),
+    do: {:noreply, assign(socket, refresh_sun: params["refresh_sun"] == "true")}
+
   def handle_event("cancel_review", _, socket),
-    do: {:noreply, assign(socket, reviewing: nil, replace: false)}
+    do: {:noreply, assign(socket, reviewing: nil, replace: false, refresh_sun: false)}
 
   def handle_event("apply", _, %{assigns: %{reviewing: nil}} = socket), do: {:noreply, socket}
 
   def handle_event("apply", _, socket) do
-    %{scope: scope, trip: trip, reviewing: days, replace: replace?} = socket.assigns
+    %{scope: scope, trip: trip, reviewing: days, replace: replace?, refresh_sun: refresh?} =
+      socket.assigns
 
-    case Trips.apply_day_split(scope, trip, days, replace?) do
+    case Trips.apply_day_split(scope, trip, days, replace?, refresh?) do
       {:ok, written} ->
         send(self(), {__MODULE__, :applied, written})
-        {:noreply, assign(socket, reviewing: nil, replace: false, note: nil)}
+        {:noreply, assign(socket, reviewing: nil, replace: false, refresh_sun: false, note: nil)}
 
       {:error, :changed} ->
-        {:noreply, socket |> assign(reviewing: nil, replace: false, note: :changed) |> changed()}
+        {:noreply,
+         socket
+         |> assign(reviewing: nil, replace: false, refresh_sun: false, note: :changed)
+         |> changed()}
 
       {:error, %Ecto.Changeset{} = cs} ->
         {:noreply, assign(socket, note: {:refused, reasons(cs)})}
@@ -366,7 +375,13 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
           <.status level={:green}>{gettext("The days already follow this proposal.")}</.status>
         </p>
       <% end %>
-      <.review :if={@reviewing} days={@reviewing} replace={@replace} myself={@myself} />
+      <.review
+        :if={@reviewing}
+        days={@reviewing}
+        replace={@replace}
+        refresh_sun={@refresh_sun}
+        myself={@myself}
+      />
     </section>
     """
   end
@@ -547,10 +562,12 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
 
   attr :days, :list, required: true
   attr :replace, :boolean, required: true
+  attr :refresh_sun, :boolean, required: true
   attr :myself, :any, required: true
 
   defp review(assigns) do
     shaped = for day <- assigns.days, day.action == :shaped, do: day.position
+    sun = for day <- assigns.days, day.action == :sun, do: day.position
 
     written =
       Enum.count(
@@ -562,7 +579,10 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
       assign(assigns,
         shaped: Enum.join(shaped, ", "),
         shaped_count: length(shaped),
-        written: written
+        sun: Enum.join(sun, ", "),
+        sun_count: length(sun),
+        written: written,
+        refreshed: if(assigns.refresh_sun, do: length(sun), else: 0)
       )
 
     ~H"""
@@ -573,15 +593,42 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
       class="max-w-2xl space-y-2 rounded-box bg-base-200 p-3 text-sm"
     >
       <p id="split-review-summary">
-        {ngettext(
-          "Applying writes the legs, stops and driving hours of %{count} day.",
-          "Applying writes the legs, stops and driving hours of %{count} days.",
-          @written
-        )}
+        <%!-- Only hours to refresh: say that, not "0 days". --%>
+        <span :if={@written > 0 or @refreshed == 0}>
+          {ngettext(
+            "Applying writes the legs, stops and driving hours of %{count} day.",
+            "Applying writes the legs, stops and driving hours of %{count} days.",
+            @written
+          )}
+        </span>
+        <span :if={@refreshed > 0}>
+          {ngettext(
+            "Applying moves the driving hours of %{count} day to the sun.",
+            "Applying moves the driving hours of %{count} days to the sun.",
+            @refreshed
+          )}
+        </span>
         {gettext(
           "Titles, notes, time zones, stays, candidates and required documents stay as they are."
         )}
       </p>
+      <form :if={@sun != ""} id="split-sun" phx-change="refresh_sun" phx-target={@myself}>
+        <p>
+          {ngettext(
+            "Day %{days} has the proposal's legs, but its driving hours are not the sun times of its date: they are kept unless you refresh them.",
+            "Days %{days} have the proposal's legs, but their driving hours are not the sun times of their dates: they are kept unless you refresh them.",
+            @sun_count,
+            days: @sun
+          )}
+        </p>
+        <.input
+          id="split-refresh-sun"
+          name="refresh_sun"
+          type="checkbox"
+          value={@refresh_sun}
+          label={gettext("Refresh their hours from the sun")}
+        />
+      </form>
       <form :if={@shaped != ""} id="split-replace" phx-change="replace" phx-target={@myself}>
         <p>
           {ngettext(
@@ -604,7 +651,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
           id="split-apply"
           phx-click="apply"
           phx-target={@myself}
-          disabled={@written == 0}
+          disabled={@written + @refreshed == 0}
           class="btn btn-primary btn-sm"
         >
           {gettext("Apply to the plan")}
@@ -661,6 +708,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
   defp action(:new), do: gettext("New day")
   defp action(:fill), do: gettext("Fills an empty day")
   defp action(:same), do: gettext("Already planned like this")
+  defp action(:sun), do: gettext("Hours no longer match the sun")
   defp action(:shaped), do: gettext("You shaped this day")
 
   # "4 h 00 min driving · 400 km · on the road 06:12–11:12 · 7 h 20 min of
