@@ -40,9 +40,11 @@ config :overlander, :trip_autostart, false
 # Alert rules are evaluated by the tests themselves.
 config :overlander, :alert_evaluator, false
 
-# Searches never leave the machine: tests that search start a fake Nominatim
-# (Overlander.FakeNominatim) and point this at it; anything else is refused.
+# Searches and routes never leave the machine: tests that need them start a
+# fake (Overlander.FakeNominatim, Overlander.FakeOsrm) and point these at it;
+# anything else is refused.
 config :overlander, :nominatim_url, "http://127.0.0.1:9/search"
+config :overlander, :osrm_url, "http://127.0.0.1:9"
 
 # Jobs are only inserted; tests run them with Oban.Testing.
 config :overlander, Oban, testing: :manual

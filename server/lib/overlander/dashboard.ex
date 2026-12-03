@@ -14,7 +14,9 @@ defmodule Overlander.Dashboard do
       that moment are not read at all, and the route is that moment's day.
     * Precision: `city` gets the position and the route's stops snapped to
       the centre of a 0.1° grid cell (about 11 km), and the stops without
-      their names.
+      their names. Each leg's line follows the road as OSRM found it
+      (#145), unsnapped, for everyone: it is the plan, not a position.
+      Until the road is known, the line joins the (snapped) stops.
 
   The owner always sees exact and live. The result carries no reading, stop
   or day struct, only what the screen shows.
@@ -24,7 +26,7 @@ defmodule Overlander.Dashboard do
   alias Overlander.Health
   alias Overlander.Telemetry
   alias Overlander.Trips
-  alias Overlander.Trips.{Day, Trip}
+  alias Overlander.Trips.{Day, Leg, Trip}
 
   # Health sources behind the cards: car, internet, power, phone.
   @card_sources ["obd", "starlink", "bluetti", "iphone"]
@@ -42,7 +44,7 @@ defmodule Overlander.Dashboard do
           trip_name: String.t() | nil,
           day: %{position: pos_integer(), date: Date.t(), title: String.t() | nil} | nil,
           mode: :road | :parked,
-          legs: [%{name: String.t(), stops: [map()]}],
+          legs: [%{name: String.t(), stops: [map()], line: [[float()]]}],
           position: map() | nil,
           cards: [Health.Tile.t()]
         }
@@ -105,7 +107,8 @@ defmodule Overlander.Dashboard do
   end
 
   defp leg(leg, precision) do
-    %{name: leg.name, stops: Enum.map(leg.stops, &stop(&1, precision))}
+    stops = Enum.map(leg.stops, &stop(&1, precision))
+    %{name: leg.name, stops: stops, line: Leg.road(leg) || Enum.map(stops, &[&1.lat, &1.lon])}
   end
 
   defp stop(stop, "exact"), do: %{name: stop.name, lat: stop.lat, lon: stop.lon}

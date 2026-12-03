@@ -19,6 +19,8 @@ export NOMINATIM_URL="http://127.0.0.1:$((PORT + 1000))/search"
 export PUSHOVER_URL="http://127.0.0.1:$((PORT + 1001))/1/messages.json" PUSHOVER_APP_TOKEN=e2e-fake-token
 # And Telegram to a fake Bot API that the Telegram journey starts on the one after.
 export TELEGRAM_URL="http://127.0.0.1:$((PORT + 1002))" TELEGRAM_BOT_TOKEN=e2e-fake-token
+# And the road between stops to a fake OSRM that the dashboard journey starts on the next.
+export OSRM_URL="http://127.0.0.1:$((PORT + 1003))"
 if [[ "$DB_NAME" == "overlander_dev" ]]; then
   echo "refusing to run e2e against the dev database" >&2
   exit 1
@@ -53,6 +55,7 @@ else
     -e "PUSHOVER_APP_TOKEN=$PUSHOVER_APP_TOKEN"
     -e "TELEGRAM_URL=$TELEGRAM_URL"
     -e "TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN"
+    -e "OSRM_URL=$OSRM_URL"
   )
   # shortcut: host networking reaches localhost PostgreSQL on Linux only, revisit if the image must run e2e on macOS (#54)
   docker run --rm --network host "${run_env[@]}" "$image" /app/bin/migrate >/dev/null

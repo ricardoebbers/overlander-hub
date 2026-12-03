@@ -10,6 +10,7 @@ defmodule Overlander.DashboardTest do
   alias Overlander.Dashboard
   alias Overlander.Telemetry
   alias Overlander.Trips
+  alias Overlander.Trips.{Leg, RoadRoute}
 
   # Made-up positions in open ocean, each in its own city-level cell.
   @yesterday {-32.3456, -22.4567}
@@ -92,6 +93,27 @@ defmodule Overlander.DashboardTest do
     assert [%{name: "Trecho de hoje", stops: [stop]}] = view.legs
     assert stop == %{name: nil, lat: -30.45, lon: -20.15}
     refute_exact(view)
+  end
+
+  test "everyone gets a leg's road once it is known, unsnapped; until then the snapped stops",
+       %{owner: owner, scope: scope} do
+    [trip] = Trips.list_trips(scope)
+    [leg] = Trips.day_on(trip, ~D[2026-06-10]).legs
+    {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{coordinates: "-30.9876, -20.8765"}))
+    city = reader(owner, %{location_precision: "city", location_delay: "live"})
+
+    assert [%{line: [[-30.45, -20.15], [-30.95, -20.85]]}] = Dashboard.view(city, @now).legs
+
+    road = [[-30.4321, -20.1234], [-30.7012, -20.5012], [-30.9876, -20.8765]]
+    stops = Trips.day_on(trip, ~D[2026-06-10]).legs |> hd() |> Map.fetch!(:stops)
+
+    Repo.update_all(Leg, set: [route: road, route_key: RoadRoute.key(stops)])
+
+    for viewer <- [scope, city] do
+      assert [%{line: ^road}] = Dashboard.view(viewer, @now).legs
+    end
+
+    assert [%{stops: [%{name: nil, lat: -30.45}, _]}] = Dashboard.view(city, @now).legs
   end
 
   test "an exact reader 30 min behind gets the position from before then, not the latest",
