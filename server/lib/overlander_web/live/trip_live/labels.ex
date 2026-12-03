@@ -591,4 +591,43 @@ defmodule OverlanderWeb.TripLive.Labels do
         {url, false}
     end
   end
+
+  @doc """
+  A night's searches on Booking.com and Airbnb (#204), `[{site, url}]`: the
+  `town`, the dates when known (check-out `nights` later), and the `people`
+  and `pets` on the travellers list when there are any (else the site's
+  default). Only opened in the browser: the server never fetches them, as
+  neither site has a public API.
+  """
+  # shortcut: undocumented search parameters, not checked on the live sites, revisit with #237
+  @spec stay_searches(
+          String.t(),
+          Date.t() | nil,
+          pos_integer(),
+          non_neg_integer(),
+          non_neg_integer()
+        ) ::
+          [{String.t(), String.t()}]
+  def stay_searches(town, check_in, nights, people, pets) do
+    dates =
+      if check_in, do: [{"checkin", check_in}, {"checkout", Date.add(check_in, nights)}], else: []
+
+    booking =
+      [{"ss", town}] ++
+        dates ++
+        if(people > 0, do: [{"group_adults", people}], else: []) ++
+        if(pets > 0, do: [{"nflt", "hotelfacility=4"}], else: [])
+
+    airbnb =
+      dates ++
+        if(people > 0, do: [{"adults", people}], else: []) ++
+        if pets > 0, do: [{"pets", pets}], else: []
+
+    [
+      {"Booking.com", "https://www.booking.com/searchresults.html?" <> URI.encode_query(booking)},
+      {"Airbnb",
+       "https://www.airbnb.com/s/#{URI.encode(town, &URI.char_unreserved?/1)}/homes" <>
+         if(airbnb != [], do: "?" <> URI.encode_query(airbnb), else: "")}
+    ]
+  end
 end
