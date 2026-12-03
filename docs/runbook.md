@@ -79,7 +79,7 @@ A server deploy closes the hub's socket for a few seconds: `server: disconnected
 3. `fly logs -a overlander-hub`: each accepted batch logs `overland: <device> sent N points (…)`. A refused token gets a 401 with `missing, invalid or revoked ingest token`, so the log shows `POST /api/overland` followed by `Sent 401`, and no `overland:` line.
 4. Points skipped one by one log `overland: skipped point <i> from <device>: <reason>`; the batch is still accepted.
 
-**Fix.** Overland resends a batch until the server accepts it, so points recorded offline arrive later. A revoked or lost token needs a new one for the phone; there is no tried procedure for that in production yet (see [the drills](#to-add-after-the-drills-32), "phone lost").
+**Fix.** Overland resends a batch until the server accepts it, so points recorded offline arrive later. A revoked or lost token needs a new one for the phone: [`infra/README.md`, Secrets](../infra/README.md#secrets) says how to create it and point Overland at it. The procedure has not been rehearsed yet (see [the drills](#to-add-after-the-drills-32), "phone lost").
 
 ## Hub and uplink
 
