@@ -107,15 +107,18 @@ jobs:
             server/e2e/server.log
           retention-days: 30
 
-  # The required check: fails when a journey in either half failed, and is
-  # skipped (so passes) when the browser area is untouched.
+  # The required check: passes when the browser area is untouched or both
+  # halves passed, and fails when a half failed or `changes` itself did (a
+  # skipped required check would count as passed).
   browser:
     needs: [changes, journeys]
-    if: ${{ !cancelled() && needs.changes.outputs.browser == 'true' }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Both halves passed
+      - name: Both halves passed, or none was needed
         env:
+          CHANGES: ${{ needs.changes.result }}
+          BROWSER: ${{ needs.changes.outputs.browser }}
           RESULT: ${{ needs.journeys.result }}
-        run: '[[ "$RESULT" == "success" ]]'
+        run: '[[ "$CHANGES" == "success" && ( "$BROWSER" != "true" || "$RESULT" == "success" ) ]]'
