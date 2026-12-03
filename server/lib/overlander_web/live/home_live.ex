@@ -11,8 +11,8 @@ defmodule OverlanderWeb.HomeLive do
   """
   use OverlanderWeb, :live_view
 
-  alias Overlander.Accounts.Scope
   alias Overlander.Dashboard
+  alias Overlander.Health
   alias OverlanderWeb.HealthLive
 
   @refresh_every_ms 5_000
@@ -27,8 +27,10 @@ defmodule OverlanderWeb.HomeLive do
   @impl true
   def handle_info(:refresh, socket), do: {:noreply, refresh(socket)}
 
-  defp refresh(socket),
-    do: assign(socket, :view, Dashboard.view())
+  defp refresh(socket) do
+    view = Dashboard.view()
+    assign(socket, view: view, band: Health.band(view.cards))
+  end
 
   # What the map hook draws.
   defp map_data(view) do
@@ -46,16 +48,17 @@ defmodule OverlanderWeb.HomeLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <h1 class="text-2xl font-semibold mb-4">
-        {gettext("Hello, %{name}", name: @current_scope.user.name)}
-      </h1>
+      <.header>{gettext("Hello, %{name}", name: @current_scope.user.name)}</.header>
 
+      <%!-- The health board's look, about the cards below only. --%>
       <section
         id="dashboard-band"
         role="status"
         data-mode={@view.mode}
-        class="rounded-lg border-l-8 border-primary bg-primary/10 p-3 mb-4 space-y-1"
+        data-level={@band}
+        class="rounded-box border p-4 mb-4 space-y-1"
       >
+        <.status level={@band} class="text-base">{band_title(@band, @view.cards)}</.status>
         <%= if @view.trip_name do %>
           <p class="font-semibold break-words">{@view.trip_name}</p>
           <p :if={@view.day} class="text-sm">
@@ -75,7 +78,7 @@ defmodule OverlanderWeb.HomeLive do
           data-map={map_data(@view)}
           role="img"
           aria-label={gettext("Map of the day's route and the last known position")}
-          class="h-72 sm:h-96 w-full rounded-lg border border-base-300"
+          class="h-72 sm:h-96 w-full rounded-box border"
         />
         <p id="dashboard-position" class="text-sm">
           <%= if @view.position do %>
@@ -91,7 +94,7 @@ defmodule OverlanderWeb.HomeLive do
       <section :if={@view.legs != []} id="dashboard-route" class="mb-4">
         <h2 class="text-lg font-semibold mb-2">{gettext("Today's route")}</h2>
         <ol class="space-y-2">
-          <li :for={leg <- @view.legs} class="rounded-lg border border-base-300 p-3">
+          <li :for={leg <- @view.legs} class="rounded-box border p-3">
             <p class="font-medium break-words">{leg.name}</p>
             <ol class="mt-1 text-sm list-decimal pl-5">
               <li :for={stop <- leg.stops} class="break-words">{stop.name}</li>
@@ -100,24 +103,18 @@ defmodule OverlanderWeb.HomeLive do
         </ol>
       </section>
 
-      <ul id="dashboard-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      <ul id="dashboard-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <li
           :for={card <- @view.cards}
           id={"card-#{card.source}"}
           data-level={card.level}
-          class="rounded-lg border border-base-300 p-3"
+          class="rounded-box border p-3"
         >
           <p class="font-medium">{card_title(card.source)}</p>
           <.status level={card.level} class="mt-1">{HealthLive.level_word(card)}</.status>
-          <p class="mt-2 text-2xl tabular-nums">{card.headline || "—"}</p>
-          <p class="text-sm">{HealthLive.age_text(card)}</p>
+          <p class="mt-2 text-2xl font-semibold tabular-nums">{card.headline || "—"}</p>
+          <p class="text-sm text-base-content/70">{HealthLive.age_text(card)}</p>
         </li>
-      </ul>
-
-      <ul :if={Scope.owner?(@current_scope)} class="list-disc pl-5">
-        <li><.link navigate={~p"/trips"} class="link">{gettext("Trips")}</.link></li>
-        <li><.link navigate={~p"/health"} class="link">{gettext("Source health")}</.link></li>
-        <li><.link navigate={~p"/people"} class="link">{gettext("People and invites")}</.link></li>
       </ul>
     </Layouts.app>
     """
@@ -135,6 +132,23 @@ defmodule OverlanderWeb.HomeLive do
 
   defp mode_label(:road), do: gettext("On the road, by the plan")
   defp mode_label(:parked), do: gettext("Parked, by the plan")
+
+  # Only the cards: the hub, cameras and motion sensor are on /health, for the owner.
+  defp band_title(:green, _cards),
+    do: gettext("Nothing wrong with the car, internet, power or phone")
+
+  defp band_title(:grey, _cards),
+    do: gettext("Car, internet, power and phone are not reporting")
+
+  defp band_title(level, cards) do
+    names =
+      cards |> Enum.filter(&(&1.level == level)) |> Enum.map_join(", ", &card_title(&1.source))
+
+    case level do
+      :yellow -> gettext("Late: %{names}", names: names)
+      :red -> gettext("Not sending: %{names}", names: names)
+    end
+  end
 
   defp card_title("obd"), do: gettext("Car")
   defp card_title("starlink"), do: gettext("Internet")

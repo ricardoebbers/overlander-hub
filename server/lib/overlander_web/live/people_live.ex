@@ -125,7 +125,7 @@ defmodule OverlanderWeb.PeopleLive do
 
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <h1 class="text-2xl font-semibold">{gettext("People")}</h1>
+      <.header>{gettext("People")}</.header>
 
       <section class="space-y-2">
         <h2 class="text-lg font-semibold">{gettext("Invite")}</h2>
@@ -146,7 +146,7 @@ defmodule OverlanderWeb.PeopleLive do
           </div>
           <button class="btn btn-primary">{gettext("Create link")}</button>
         </.form>
-        <div :if={@new_link} id="new-link" class="rounded border p-3 text-sm break-all">
+        <div :if={@new_link} id="new-link" class="rounded-box border p-3 text-sm break-all">
           <p class="font-medium">
             {gettext(
               "Link created (valid for 72 h, single use). Copy it now; it will not be shown again:"
@@ -164,13 +164,18 @@ defmodule OverlanderWeb.PeopleLive do
               {if inv.user,
                 do: gettext("New device: %{name}", name: inv.user.name),
                 else: inv.name_hint || gettext("No name")}
-              <span class="text-xs text-zinc-500">
+              <span class="text-sm text-base-content/70">
                 ({template_label(inv.template)}, {gettext("expires %{when} UTC",
                   when: Calendar.strftime(inv.expires_at, gettext("%d/%m %H:%M"))
                 )})
               </span>
             </span>
-            <button phx-click="revoke_invite" phx-value-id={inv.id} class="btn btn-ghost btn-sm">
+            <button
+              phx-click="revoke_invite"
+              phx-value-id={inv.id}
+              class="btn btn-ghost btn-sm text-error"
+            >
+              <.icon name="hero-x-mark" class="size-4" />
               {gettext("Cancel")}
             </button>
           </li>
@@ -182,25 +187,24 @@ defmodule OverlanderWeb.PeopleLive do
         <ul id="people" class="divide-y">
           <li :for={u <- @users} id={"person-#{u.id}"} data-status={u.status} class="py-2 space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="flex-1 font-medium">
-                {u.name}
-                <span :if={u.status == "suspended"} class="text-xs text-red-600">{gettext("suspended")}</span>
-              </span>
-              <span class="text-xs text-zinc-500">{profile_summary(u)}</span>
+              <span class="flex-1 font-medium break-words">{u.name}</span>
+              <.status :if={u.status == "suspended"} level={:grey}>{gettext("suspended")}</.status>
+              <span class="text-sm text-base-content/70">{profile_summary(u)}</span>
             </div>
-            <div class="flex flex-wrap gap-1">
-              <button phx-click="device_link" phx-value-id={u.id} class="btn btn-ghost btn-xs">
+            <%!-- Removal sits at the far end, apart from the other actions. --%>
+            <div class="flex flex-wrap items-center gap-2">
+              <button phx-click="device_link" phx-value-id={u.id} class="btn btn-sm">
                 {gettext("Link for a new device")}
               </button>
               <%= if u.role != "owner" do %>
-                <button phx-click="edit" phx-value-id={u.id} class="btn btn-ghost btn-xs">{gettext(
-                  "Profile"
-                )}</button>
+                <button phx-click="edit" phx-value-id={u.id} class="btn btn-sm">
+                  {gettext("Profile")}
+                </button>
                 <button
                   :if={u.status == "active"}
                   phx-click="suspend"
                   phx-value-id={u.id}
-                  class="btn btn-ghost btn-xs"
+                  class="btn btn-sm"
                 >
                   {gettext("Suspend")}
                 </button>
@@ -208,7 +212,7 @@ defmodule OverlanderWeb.PeopleLive do
                   :if={u.status == "suspended"}
                   phx-click="reactivate"
                   phx-value-id={u.id}
-                  class="btn btn-ghost btn-xs"
+                  class="btn btn-sm"
                 >
                   {gettext("Reactivate")}
                 </button>
@@ -216,8 +220,9 @@ defmodule OverlanderWeb.PeopleLive do
                   phx-click="remove"
                   phx-value-id={u.id}
                   data-confirm={gettext("Remove %{name}? Their passkeys stop working.", name: u.name)}
-                  class="btn btn-ghost btn-xs text-red-600"
+                  class="btn btn-ghost btn-sm text-error ml-auto"
                 >
+                  <.icon name="hero-trash" class="size-4" />
                   {gettext("Remove")}
                 </button>
               <% end %>
@@ -226,7 +231,7 @@ defmodule OverlanderWeb.PeopleLive do
         </ul>
       </section>
 
-      <section :if={@editing} id="profile-editor" class="rounded border p-3 space-y-2">
+      <section :if={@editing} id="profile-editor" class="rounded-box border p-3 space-y-2">
         <h2 class="font-semibold">{gettext("Access profile of %{name}", name: @editing.name)}</h2>
         <.form for={@profile_form} id="profile-form" phx-submit="save_profile" class="space-y-2">
           <.input

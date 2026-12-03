@@ -284,6 +284,11 @@ msgstr "Batería de 12 V del coche baja"
 msgid "Car hub"
 msgstr "Centro del coche"
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Car, internet, power and phone are not reporting"
+msgstr "Auto, internet, energía y teléfono no están enviando"
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Changing the departure date recalculates the date of every day."
@@ -819,6 +824,11 @@ msgstr "Última posición conocida a las %{time}"
 msgid "Late"
 msgstr "Atrasada"
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Late: %{names}"
+msgstr "Con retraso: %{names}"
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Later than usual"
@@ -1074,6 +1084,11 @@ msgstr "Ningún viaje en curso"
 msgid "No trips yet."
 msgstr "Todavía no hay viajes."
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Not sending: %{names}"
+msgstr "Sin enviar: %{names}"
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "Not sent"
@@ -1083,6 +1098,11 @@ msgstr "No enviada"
 #, elixir-autogen, elixir-format
 msgid "Notes"
 msgstr "Notas"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing wrong with the car, internet, power or phone"
+msgstr "Nada anda mal con el auto, internet, energía o teléfono"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
@@ -1264,7 +1284,6 @@ msgid "People"
 msgstr "Personas"
 
 #: lib/overlander_web/live/account_live.ex
-#: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "People and invites"
 msgstr "Personas e invitaciones"
@@ -1549,7 +1568,6 @@ msgid "Sign out"
 msgstr "Salir"
 
 #: lib/overlander_web/live/health_live.ex
-#: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "Source health"
 msgstr "Salud de las fuentes"
@@ -1855,7 +1873,6 @@ msgid "Trip started"
 msgstr "Viaje iniciado"
 
 #: lib/overlander_web/components/layouts.ex
-#: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/trip_live/index.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format

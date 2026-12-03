@@ -8,7 +8,7 @@
 const http = require('node:http');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot, statusShots } = require('../support/shots');
+const { shot, nightShot, statusShots } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
 const { ingestToken, hubUplink } = require('../support/hub');
@@ -84,6 +84,7 @@ test('raises, answers and resolves an alert @desktop-only', async ({ page, reque
   await liveReady(page);
   await confirmPushover(page, (label) => flip.step(label));
   await shot(page, testInfo, 'pushover-confirmed');
+  await nightShot(page, testInfo, 'pushover-confirmed');
   await flip.step('pushover-confirmed');
 
   await page.goto('/alerts');
@@ -258,5 +259,6 @@ test('notification preferences fit the phone @phone-only', async ({ page }, test
   await form.getByText('Salvar').click();
   await expect(page.getByText('Preferências de notificação salvas.')).toBeVisible();
   await shot(page, testInfo, 'notification-preferences');
+  await nightShot(page, testInfo, 'notification-preferences');
   await flip.step('saved');
 });

@@ -29,7 +29,7 @@ test('a lost connection is one line under the header', async ({ page }, testInfo
   await expect(page.locator('#flash-group [role=alert]')).toHaveCount(0);
 
   // Right under the header, one line.
-  const header = await page.locator('header').boundingBox();
+  const header = await page.getByRole('banner').boundingBox();
   const box = await bar.boundingBox();
   expect(Math.round(box.y)).toBe(Math.round(header.y + header.height));
   expect(box.height).toBeLessThan(44);
@@ -90,7 +90,7 @@ test('a flash keeps clear of the navigation and the page title', async ({ page }
     const { x, y, width, height } = range.getBoundingClientRect();
     return { x, y, width, height };
   });
-  const header = await page.locator('header').boundingBox();
+  const header = await page.getByRole('banner').boundingBox();
   expect(overlaps(box, title)).toBe(false);
   expect(overlaps(box, header)).toBe(false);
   if (phone) {

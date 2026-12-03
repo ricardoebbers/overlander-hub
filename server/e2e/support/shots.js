@@ -18,12 +18,17 @@ async function useLook(page, look) {
   );
 }
 
-// A status page by night (`<name>-night`) and as someone with deuteranopia sees
-// it by day (`<name>-deuteranopia`); the page is back to the day look after.
-async function statusShots(page, testInfo, name) {
+// A page by night (`<name>-night`); the page is back to the day look after.
+async function nightShot(page, testInfo, name) {
   await useLook(page, 'night');
   await shot(page, testInfo, `${name}-night`);
   await useLook(page, 'day');
+}
+
+// A status page by night (`<name>-night`) and as someone with deuteranopia sees
+// it by day (`<name>-deuteranopia`); the page is back to the day look after.
+async function statusShots(page, testInfo, name) {
+  await nightShot(page, testInfo, name);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setEmulatedVisionDeficiency', { type: 'deuteranopia' });
   await shot(page, testInfo, `${name}-deuteranopia`);
@@ -31,4 +36,4 @@ async function statusShots(page, testInfo, name) {
   await cdp.detach();
 }
 
-module.exports = { shot, useLook, statusShots };
+module.exports = { shot, useLook, nightShot, statusShots };
