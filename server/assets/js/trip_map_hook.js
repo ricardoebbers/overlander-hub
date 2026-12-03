@@ -64,13 +64,21 @@ export const TripMap = {
     this.layers.clearLayers()
     this.points.clear()
 
+    // Days with something drawn alternate looks, so a day with nothing between
+    // two others does not give them the same one.
+    const drawn = days.filter((d) => d.lines.length > 0 || d.stops.length > 0 || d.end)
+    // Where the picked day sleeps stays bright, though the stay's square is
+    // the first night's.
+    const sleeps = days.find((d) => d.id === picked)?.end?.at
     // The picked day last, so it is drawn on top.
-    const order = [...days.filter((d) => d.id !== picked), ...days.filter((d) => d.id === picked)]
+    const order = [...drawn.filter((d) => d.id !== picked), ...drawn.filter((d) => d.id === picked)]
     order.forEach((day) => {
-      const look = looks[(day.n + 1) % 2]
+      const look = looks[drawn.indexOf(day) % 2]
       const faded = picked !== null && day.id !== picked
       const pick = () => {
         this.pushEvent("map_day", {id: day.id})
+        // Zoomed here too, as the pick may already be this day.
+        this.fit(day.id)
         document.getElementById(`day-${day.id}`)?.scrollIntoView({block: "start"})
       }
       const add = (layer, tip) => layer.bindTooltip(span("", tip), {sticky: true}).on("click", pick).addTo(this.layers)
@@ -100,7 +108,8 @@ export const TripMap = {
           iconAnchor: beside ? [-6, 30] : [width / 2, 12],
         })
         // Keyboard users pick days with the cards' buttons; these markers stay out of the tab order.
-        add(marker(at, {icon, keyboard: false, opacity: faded ? 0.4 : 1, zIndexOffset: day.id === picked ? 1000 : 0}), text)
+        const bright = !faded || (sleeps && same(sleeps, at))
+        add(marker(at, {icon, keyboard: false, opacity: bright ? 1 : 0.4, zIndexOffset: day.id === picked ? 1000 : 0}), text)
       }
       if (day.end) points.push(day.end.at)
       if (points.length > 0) this.points.set(day.id, points)

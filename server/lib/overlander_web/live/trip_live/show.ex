@@ -368,6 +368,9 @@ defmodule OverlanderWeb.TripLive.Show do
     end
   end
 
+  # Anything else a client sends (a list, a map, a float) is no id.
+  defp to_int(_value), do: 0
+
   defp editing?(editing, %{__struct__: schema, id: id}), do: editing == {schema, id}
 
   # Items stop being draggable while any form is open, so selecting text in an

@@ -8,7 +8,7 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
   alias Overlander.Accounts.Scope
   alias Overlander.Repo
   alias Overlander.Trips
-  alias Overlander.Trips.{Leg, RoadRoute, Stop}
+  alias Overlander.Trips.{Leg, Lodging, RoadRoute, Stop}
 
   setup :log_in_owner
 
@@ -214,6 +214,26 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
     assert has_element?(view, "#show-on-map-#{three.id}")
     assert has_element?(view, "#show-on-map-#{one.id}")
     assert has_element?(view, "#show-on-map-#{two.id}")
+
+    # Nights past the trip's last day are not numbered; a later check-in wins
+    # over an earlier stay that still covers the day (moving days can make
+    # stays share a night; the editor flags it).
+    Repo.update_all(from(l in Lodging, where: l.id == ^lodging.id), set: [nights: 1])
+
+    {:ok, _} =
+      Trips.add_lodging(
+        scope,
+        two,
+        lodging_attrs(%{name: "Hotel Teste", coordinates: "-32.2, -22.2", nights: 2})
+      )
+
+    Repo.update_all(from(l in Lodging, where: l.id == ^lodging.id), set: [nights: 5])
+
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    [first, second, third] = map_data(view)
+    assert first["end"]["number"] == "1–3"
+    assert %{"at" => [-32.2, -22.2], "number" => "2–3"} = second["end"]
+    assert %{"at" => [-32.2, -22.2], "number" => nil} = third["end"]
   end
 
   test "picking a day in the list or on the map zooms to it", %{
@@ -239,6 +259,10 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
     view |> element("#trip-map-canvas") |> render_hook("map_day", %{"id" => two.id})
     assert canvas(view, "data-selected") == ["#{two.id}"]
     assert has_element?(view, "#show-on-map-#{two.id}[aria-pressed=true]")
+
+    # Nor is anything but an id.
+    view |> element("#trip-map-canvas") |> render_hook("map_day", %{"id" => [two.id]})
+    assert canvas(view, "data-selected") == []
 
     # Another trip's day is not one to pick.
     other = trip_fixture(scope, %{name: "Outra viagem"})

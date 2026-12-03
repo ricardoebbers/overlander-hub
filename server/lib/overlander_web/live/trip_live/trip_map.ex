@@ -59,6 +59,9 @@ defmodule OverlanderWeb.TripLive.TripMap do
           <span aria-hidden="true" class={[end_class(), "rounded-sm bg-primary text-primary-content"]}>
             1
           </span>
+          <span aria-hidden="true" class={[end_class(), "rounded-sm bg-base-content text-base-100"]}>
+            2
+          </span>
           {gettext("Numbered square: the stay where the day sleeps (2–3: days 2 and 3 sleep there)")}
         </li>
         <li class="flex items-center gap-2">
@@ -67,6 +70,12 @@ defmodule OverlanderWeb.TripLive.TripMap do
             class={[end_class(), "rounded-full bg-primary text-primary-content"]}
           >
             1
+          </span>
+          <span
+            aria-hidden="true"
+            class={[end_class(), "rounded-full bg-base-content text-base-100"]}
+          >
+            2
           </span>
           {gettext("Numbered circle: where the day ends, no stay yet")}
         </li>
@@ -79,6 +88,7 @@ defmodule OverlanderWeb.TripLive.TripMap do
         </li>
         <li class="flex items-center gap-2">
           <span aria-hidden="true" class="mx-1.5 size-3 shrink-0 rounded-full bg-primary"></span>
+          <span aria-hidden="true" class="mx-1.5 size-3 shrink-0 rounded-full bg-base-content"></span>
           {gettext("Dot: any other stop")}
         </li>
         <li class="flex items-center gap-2 sm:col-span-2">
@@ -111,14 +121,17 @@ defmodule OverlanderWeb.TripLive.TripMap do
   def on_map?(%Trip{} = trip, %Day{} = day),
     do: stay_day(trip, day) != nil or Enum.any?(day.legs, &(&1.stops != []))
 
-  # The day whose stay the day sleeps at: its own, else an earlier day's of
-  # more than one night (stays sharing a night are flagged in the editor).
+  # The day whose stay the day sleeps at: its own, else the latest earlier
+  # day's of more than one night (stays sharing a night are flagged in the
+  # editor).
   defp stay_day(_trip, %Day{lodging: %{}} = day), do: day
 
   defp stay_day(%Trip{days: days}, %Day{position: position}) do
-    Enum.find(days, fn day ->
+    days
+    |> Enum.filter(fn day ->
       day.lodging && day.position < position && position < day.position + day.lodging.nights
     end)
+    |> List.last()
   end
 
   @doc """
@@ -147,7 +160,7 @@ defmodule OverlanderWeb.TripLive.TripMap do
     stops = Enum.flat_map(placed, & &1.stops)
     host = stay_day(trip, day)
     roads = Enum.map(placed, &(Leg.road(&1) || Enum.map(&1.stops, fn stop -> point(stop) end)))
-    finish = finish(label, day, host, List.last(stops))
+    finish = finish(label, day, host, List.last(stops), length(trip.days))
 
     data = %{
       id: day.id,
@@ -180,9 +193,9 @@ defmodule OverlanderWeb.TripLive.TripMap do
     |> Enum.filter(fn [from, to] -> from && to && from != to end)
   end
 
-  defp finish(_label, _day, nil, nil), do: nil
+  defp finish(_label, _day, nil, nil, _days), do: nil
 
-  defp finish(label, day, nil, last),
+  defp finish(label, day, nil, last, _days),
     do: %{
       at: point(last),
       text: place_text(label, Labels.kind(last.kind), last.name),
@@ -190,14 +203,16 @@ defmodule OverlanderWeb.TripLive.TripMap do
       number: "#{day.position}"
     }
 
-  defp finish(label, day, host, _last) do
+  defp finish(label, day, host, _last, days) do
     lodging = host.lodging
+    # The trip's last day sleeps there at the latest.
+    until = min(day.position + lodging.nights - 1, days)
 
     number =
       cond do
         host != day -> nil
-        lodging.nights == 1 -> "#{day.position}"
-        true -> "#{day.position}–#{day.position + lodging.nights - 1}"
+        until == day.position -> "#{day.position}"
+        true -> "#{day.position}–#{until}"
       end
 
     %{
