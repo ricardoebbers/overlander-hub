@@ -130,6 +130,11 @@ msgstr ""
 msgid "must not be after the deadline"
 msgstr ""
 
+#: lib/overlander/trips/road.ex
+#, elixir-autogen, elixir-format
+msgid "must not be in the future"
+msgstr ""
+
 #: lib/overlander/trips.ex
 #, elixir-autogen, elixir-format
 msgid "only a border day requires documents"

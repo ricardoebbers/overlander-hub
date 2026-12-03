@@ -4,7 +4,7 @@ defmodule OverlanderWeb.TripLive.Labels do
   use Gettext, backend: OverlanderWeb.Gettext
 
   alias Overlander.Trips
-  alias Overlander.Trips.{Contact, Day, Document, Lodging, Stop, Traveller, Trip}
+  alias Overlander.Trips.{Contact, Day, Document, Lodging, Road, Stop, Traveller, Trip}
 
   def state("planned"), do: gettext("Planned")
   def state("in_progress"), do: gettext("In progress")
@@ -413,6 +413,67 @@ defmodule OverlanderWeb.TripLive.Labels do
         [travelmode: mode]
 
     "https://www.google.com/maps/dir/?" <> URI.encode_query(query)
+  end
+
+  # ── Roads (#122) ───────────────────────────────────────────────────────
+
+  def road_state("fine"), do: gettext("Fine")
+  def road_state("attention"), do: gettext("Attention")
+  def road_state("risk"), do: gettext("Risk")
+  def road_state("no_recent_data"), do: gettext("No recent data")
+  def road_state(other), do: other
+
+  def road_state_options, do: Enum.map(Road.states(), &{road_state(&1), &1})
+
+  @doc "The `<.status>` level of a road state: no recent data is grey, like a source never seen."
+  def road_level("fine"), do: :green
+  def road_level("attention"), do: :yellow
+  def road_level("risk"), do: :red
+  def road_level(_state), do: :grey
+
+  @doc "A day's worst road state (`Road.worst/1`), in a sentence of its own."
+  def day_roads("fine"), do: gettext("Roads: fine")
+  def day_roads("attention"), do: gettext("Roads: attention")
+  def day_roads("risk"), do: gettext("Roads: risk")
+  def day_roads(_state), do: gettext("Roads: no recent data")
+
+  @doc ~s|"183 km · 60% dual carriageway · toll: 2 plazas · Operator · paved", what is known of it.|
+  def road_facts(%Road{} = road) do
+    [
+      road.distance_km && distance(road.distance_km),
+      road.dual_carriageway_pct &&
+        gettext("%{pct}% dual carriageway", pct: road.dual_carriageway_pct),
+      road.toll && gettext("toll: %{toll}", toll: road.toll),
+      road.operator,
+      road.surface
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" · ")
+  end
+
+  @doc ~s|"checked on 20/11/2026", or "never checked".|
+  def road_checked(%Road{checked_on: nil}), do: gettext("never checked")
+  def road_checked(%Road{checked_on: on}), do: gettext("checked on %{date}", date: date(on))
+
+  @doc "Why a road is to be checked (again): never checked, or older than the trip's limit."
+  def check_again(%Trip{}, %Road{checked_on: nil}), do: gettext("Check it")
+
+  def check_again(%Trip{road_check_days: days}, %Road{}),
+    do:
+      ngettext(
+        "Check again: older than %{count} day",
+        "Check again: older than %{count} days",
+        days
+      )
+
+  @doc "The reminder the day before a day (`Overlander.Trips.road_reminder/2`)."
+  def road_reminder(%Trip{} = trip, {%Day{position: position}, count}) do
+    ngettext(
+      "Tomorrow is %{day}: %{count} road to check again",
+      "Tomorrow is %{day}: %{count} roads to check again",
+      count,
+      day: day_heading(trip, position)
+    )
   end
 
   # Booking sites whose listing links take the stay's dates, and their names

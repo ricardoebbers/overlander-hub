@@ -1,0 +1,1 @@
+{"schema_version": "0.8.0", "trip": {"name": "Viagem teste", "time_zone": "Etc/UTC", "state": "planned", "days": [{"index": 1, "legs": [], "roads": [{"name": "Rodovia Teste 1", "state": "fine", "checked_on": "20/11/2026"}]}]}}

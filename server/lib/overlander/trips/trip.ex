@@ -4,6 +4,8 @@ defmodule Overlander.Trips.Trip do
   time zone) and its state (AD-10, AD-11). Day dates are never stored; they
   follow from the departure date, so moving the departure moves every day.
   The trip's time zone is also every day's, unless a day has its own (ADR 0009).
+  A road's information counts for `road_check_days` before the editor asks to
+  check it again (#122).
   """
   use Ecto.Schema
 
@@ -25,6 +27,9 @@ defmodule Overlander.Trips.Trip do
     field :state, :string, default: "planned"
     field :started_at, :utc_datetime
     field :finished_at, :utc_datetime
+    # A month by default: what was read while planning weeks ahead is asked
+    # about again close to the day, and a road checked on the way counts for the rest.
+    field :road_check_days, :integer, default: 30
 
     has_many :days, Day, preload_order: [asc: :position]
     has_many :contacts, Contact, preload_order: [asc: :id]
@@ -40,14 +45,15 @@ defmodule Overlander.Trips.Trip do
 
   def states, do: @states
 
-  @doc "Name, departure and time zone, as the owner edits them."
+  @doc "Name, departure, time zone and how long road information counts, as the owner edits them."
   def changeset(trip, attrs) do
     trip
-    |> cast(attrs, [:name, :departure_date, :departure_time, :time_zone])
+    |> cast(attrs, [:name, :departure_date, :departure_time, :time_zone, :road_check_days])
     |> update_change(:name, &(&1 && String.trim(&1)))
     |> update_change(:time_zone, &String.trim/1)
-    |> validate_required([:name, :time_zone])
+    |> validate_required([:name, :time_zone, :road_check_days])
     |> validate_length(:name, max: 120)
+    |> validate_number(:road_check_days, greater_than_or_equal_to: 1, less_than_or_equal_to: 365)
     |> validate_zone(:time_zone)
   end
 

@@ -202,6 +202,11 @@ msgstr "%{n} s"
 msgid "%{n} s ago"
 msgstr "há %{n} s"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{pct}% dual carriageway"
+msgstr "%{pct}% em pista dupla"
+
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
 msgid "%{price} per night"
@@ -298,6 +303,11 @@ msgstr "Chegada"
 #, elixir-autogen, elixir-format
 msgid "At the hotel"
 msgstr "No hotel"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Attention"
+msgstr "Atenção"
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
@@ -450,10 +460,27 @@ msgstr "Carregador"
 msgid "Chat"
 msgstr "Chat"
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Check a road's information again after (days)"
+msgstr "Conferir de novo as informações de uma estrada depois de (dias)"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Check again: older than %{count} day"
+msgid_plural "Check again: older than %{count} days"
+msgstr[0] "Conferir de novo: mais de %{count} dia"
+msgstr[1] "Conferir de novo: mais de %{count} dias"
+
 #: lib/overlander_web/live/trip_live/maps_link_form.ex
 #, elixir-autogen, elixir-format
 msgid "Check each stop: its name and where it is. Nothing is saved until you save."
 msgstr "Confira cada parada: o nome e onde fica. Nada é salvo até você salvar."
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Check it"
+msgstr "Conferir"
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
@@ -509,6 +536,11 @@ msgstr "Check-in a partir de"
 #, elixir-autogen, elixir-format
 msgid "Check-out by"
 msgstr "Check-out até"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Checked on"
+msgstr "Conferida em"
 
 #: lib/overlander_web/live/today_live.ex
 #, elixir-autogen, elixir-format
@@ -791,6 +823,11 @@ msgstr "Nome do aparelho"
 msgid "Diamond: border crossing"
 msgstr "Losango: passagem de fronteira"
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Distance (km)"
+msgstr "Distância (km)"
+
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
 msgid "Distance from the town centre (km)"
@@ -867,6 +904,11 @@ msgstr "Início da direção"
 #, elixir-autogen, elixir-format
 msgid "Driving takes %{time}: %{short} more than the day's driving hours."
 msgstr "A direção leva %{time}: %{short} a mais que o horário de direção do dia."
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Dual carriageway (%)"
+msgstr "Pista dupla (%)"
 
 #: lib/overlander_web/live/trip_live/checklist.ex
 #, elixir-autogen, elixir-format
@@ -948,6 +990,11 @@ msgstr "Valores conferidos em %{date}"
 #, elixir-autogen, elixir-format
 msgid "Find a place or address"
 msgstr "Buscar lugar ou endereço"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Fine"
+msgstr "Boa"
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -1458,6 +1505,11 @@ msgstr "Nenhum lugar encontrado. Tente outras palavras ou digite as coordenadas.
 msgid "No position yet"
 msgstr "Nenhuma posição ainda"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "No recent data"
+msgstr "Sem dados recentes"
+
 #: lib/overlander_web/live/today_live.ex
 #, elixir-autogen, elixir-format
 msgid "No recent reading: tick it by hand"
@@ -1542,6 +1594,11 @@ msgstr "Sem enviar: %{names}"
 #, elixir-autogen, elixir-format
 msgid "Not sent"
 msgstr "Não enviada"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Note"
+msgstr "Observação"
 
 #: lib/overlander_web/live/trip_live/show.ex
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
@@ -1739,6 +1796,11 @@ msgstr "Abrir o link"
 #, elixir-autogen, elixir-format
 msgid "Open the link with %{check_in} to %{check_out}"
 msgstr "Abrir o link com %{check_in} a %{check_out}"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Operator"
+msgstr "Operadora"
 
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
@@ -2113,8 +2175,48 @@ msgstr "Revogar %{name}? As leituras enviadas com ele serão recusadas."
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
+msgid "Risk"
+msgstr "Risco"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Road"
+msgstr "Estrada"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "Road distance and driving time not known yet."
 msgstr "Distância e tempo de direção pela estrada ainda não conhecidos."
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Road name or number"
+msgstr "Nome ou número da estrada"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Roads"
+msgstr "Estradas"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Roads: attention"
+msgstr "Estradas: atenção"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Roads: fine"
+msgstr "Estradas: boas"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Roads: no recent data"
+msgstr "Estradas: sem dados recentes"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Roads: risk"
+msgstr "Estradas: risco"
 
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
@@ -2213,10 +2315,20 @@ msgstr "Entrar com passkey"
 msgid "Sign out"
 msgstr "Sair"
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Source %{n} for %{road}"
+msgstr "Fonte %{n} de %{road}"
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Source health"
 msgstr "Saúde das fontes"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Source links, one per line"
+msgstr "Links das fontes, um por linha"
 
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
@@ -2252,6 +2364,11 @@ msgstr "Iniciar a viagem agora? Alertas de estrada passam a valer."
 #, elixir-autogen, elixir-format
 msgid "Start trip"
 msgstr "Iniciar viagem"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "State"
+msgstr "Situação"
 
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
@@ -2313,6 +2430,11 @@ msgstr "Supermercados por perto"
 #, elixir-autogen, elixir-format
 msgid "Supplies"
 msgstr "Suprimentos"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Surface"
+msgstr "Pavimento"
 
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
@@ -2562,6 +2684,18 @@ msgstr "Rota e hospedagem de hoje revisadas"
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
+msgid "Toll"
+msgstr "Pedágio"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Tomorrow is %{day}: %{count} road to check again"
+msgid_plural "Tomorrow is %{day}: %{count} roads to check again"
+msgstr[0] "Amanhã é %{day}: %{count} estrada para conferir de novo"
+msgstr[1] "Amanhã é %{day}: %{count} estradas para conferir de novo"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
 msgid "Traveller"
 msgstr "Viajante"
 
@@ -2786,6 +2920,11 @@ msgstr "check-in a partir das %{time}"
 msgid "check-out by %{time}"
 msgstr "check-out até %{time}"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "checked on %{date}"
+msgstr "conferida em %{date}"
+
 #: lib/overlander_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "close"
@@ -2838,6 +2977,11 @@ msgstr "mapa"
 #, elixir-autogen, elixir-format
 msgid "marked as fine"
 msgstr "marcado como \"Estou bem\""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "never checked"
+msgstr "nunca conferida"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
@@ -2926,6 +3070,11 @@ msgstr "o sol não nasce (noite polar), escuro o dia todo"
 #, elixir-autogen, elixir-format
 msgid "the sun does not set (polar day)"
 msgstr "o sol não se põe (dia polar)"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "toll: %{toll}"
+msgstr "pedágio: %{toll}"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
