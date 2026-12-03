@@ -160,6 +160,89 @@ defmodule OverlanderWeb.TripLive.Labels do
     end
   end
 
+  @doc """
+  "Ponto A: dawn 05:12 · sunrise 05:40 · sunset 18:02 · dusk 18:30", the sun
+  at one end of a day from `Overlander.Trips.Daylight.day/2`, in `zone`. Polar
+  day and night say so instead of a time; on a day that crosses zones the
+  stop names its zone.
+  """
+  def sun_times(%Trip{} = trip, %Day{} = day, {stop, zone, %{sun: sun, light: light}}) do
+    {from, to} = Day.zones(day, trip)
+    place = if from == to, do: stop.name, else: "#{stop.name} (#{zone})"
+
+    times =
+      case {sun, light} do
+        {:up, _} ->
+          [gettext("the sun does not set (polar day)")]
+
+        {:down, :down} ->
+          [gettext("the sun does not rise (polar night), dark all day")]
+
+        {:down, {dawn, dusk}} ->
+          [
+            gettext("the sun does not rise (polar night)"),
+            gettext("twilight %{from}–%{to}",
+              from: sun_clock(dawn, zone),
+              to: sun_clock(dusk, zone)
+            )
+          ]
+
+        {{rise, set}, :up} ->
+          [
+            gettext("sunrise %{time}", time: sun_clock(rise, zone)),
+            gettext("sunset %{time}", time: sun_clock(set, zone)),
+            gettext("twilight all night, never dark")
+          ]
+
+        {{rise, set}, {dawn, dusk}} ->
+          [
+            gettext("dawn %{time}", time: sun_clock(dawn, zone)),
+            gettext("sunrise %{time}", time: sun_clock(rise, zone)),
+            gettext("sunset %{time}", time: sun_clock(set, zone)),
+            gettext("dusk %{time}", time: sun_clock(dusk, zone))
+          ]
+      end
+
+    place <> ": " <> Enum.join(times, " · ")
+  end
+
+  defp sun_clock(%DateTime{} = at, zone),
+    do: at |> DateTime.shift_zone!(zone) |> Calendar.strftime("%H:%M")
+
+  @doc """
+  "25 minutes of driving before first light · 10 minutes after dark" from
+  `Overlander.Trips.Daylight.day/2`'s minutes in the dark; nil when there are none.
+  """
+  def dark({0, 0}), do: nil
+
+  def dark({before, later}) do
+    [
+      before > 0 &&
+        ngettext(
+          "%{count} minute of driving before first light",
+          "%{count} minutes of driving before first light",
+          before
+        ),
+      later > 0 &&
+        ngettext(
+          "%{count} minute of driving after dark",
+          "%{count} minutes of driving after dark",
+          later
+        )
+    ]
+    |> Enum.filter(& &1)
+    |> Enum.join(" · ")
+  end
+
+  @doc "Why a day with legs has no sun times or no dark-driving check."
+  def no_daylight(:no_stops), do: gettext("No sun times: this day's legs have no stops yet.")
+
+  def no_daylight(:no_date),
+    do: gettext("No sun times until the departure date is decided.")
+
+  def no_daylight(:no_hours),
+    do: gettext("No check for driving in the dark: this day has no driving hours.")
+
   defp clock(time, zone, named?) do
     hours = Calendar.strftime(time, "%H:%M")
     if named?, do: "#{hours} (#{zone})", else: hours

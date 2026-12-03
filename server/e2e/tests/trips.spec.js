@@ -59,6 +59,8 @@ test('builds a trip and reorders by drag and drop @desktop-only', async ({ page 
   await shot(page, testInfo, 'trip-built');
   await flip.step('leg-and-stops');
 
+  // Both days on screen at once: a drag does not scroll the page under the mouse.
+  await page.evaluate(() => window.scrollTo(0, 0));
   const days = page.locator('#days > li');
   await days.nth(2).dragTo(days.nth(0), { targetPosition: { x: 40, y: 10 } });
   await expect(page.locator('#days > li h2').first()).toContainText('C');
