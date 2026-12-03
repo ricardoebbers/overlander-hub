@@ -209,6 +209,20 @@ defmodule Overlander.TripsTest do
                Trips.update_item(scope, a, %{is_border_day: "true"})
     end
 
+    test "a day's driving ends after it starts; either may be blank", %{
+      scope: scope,
+      days: [a | _]
+    } do
+      assert {:ok, %Day{drive_start: ~T[08:00:00], drive_end: ~T[17:30:00]} = a} =
+               Trips.update_item(scope, a, %{drive_start: "08:00", drive_end: "17:30"})
+
+      assert {:error, changeset} = Trips.update_item(scope, a, %{drive_end: "08:00"})
+      assert "must be after the start" in errors_on(changeset).drive_end
+
+      assert {:ok, %Day{drive_start: nil, drive_end: ~T[17:30:00]}} =
+               Trips.update_item(scope, a, %{drive_start: ""})
+    end
+
     test "a stay checks in on its day and out nights later", %{
       scope: scope,
       trip: trip,
@@ -414,7 +428,14 @@ defmodule Overlander.TripsTest do
           departure_time: ~T[07:30:00]
         })
 
-      {:ok, day1} = Trips.add_day(scope, trip, %{title: "A", notes: "Nota"})
+      {:ok, day1} =
+        Trips.add_day(scope, trip, %{
+          title: "A",
+          notes: "Nota",
+          drive_start: "08:00",
+          drive_end: "17:30"
+        })
+
       {:ok, day2} = Trips.add_day(scope, trip, %{is_border_day: true})
       {:ok, _} = Trips.add_lodging(scope, day1, lodging_attrs(%{check_out: "11:00"}))
 
@@ -450,6 +471,9 @@ defmodule Overlander.TripsTest do
       assert without_state(Trips.export_trip(imported)) == without_state(export)
 
       assert [%{title: "A", legs: [%{stops: [%{name: "X", lat: -30.5}, %{name: "Y"}]}]}, _] =
+               imported.days
+
+      assert [%{drive_start: ~T[08:00:00], drive_end: ~T[17:30:00]}, %{drive_start: nil}] =
                imported.days
 
       assert [
@@ -542,6 +566,18 @@ defmodule Overlander.TripsTest do
       assert length(Trips.list_trips(scope)) == 1
     end
 
+    test "refuses a day whose driving ends before it starts", %{scope: scope} do
+      backwards =
+        scope
+        |> built_trip()
+        |> export_of(&put_in(&1, ["days", Access.at(0), "drive_end"], "07:00"))
+
+      assert {:error, ["#/trip/days/0/drive_end: must be after the start"]} =
+               Trips.import_trip(scope, backwards)
+
+      assert length(Trips.list_trips(scope)) == 1
+    end
+
     test "refuses days that are not numbered 1, 2, 3... in order", %{scope: scope} do
       export =
         export_of(built_trip(scope), &Map.update!(&1, "days", fn days -> Enum.reverse(days) end))
@@ -575,6 +611,45 @@ defmodule Overlander.TripsTest do
 
       {:ok, _} = Trips.finish_trip(scope, trip)
       assert Trips.mode_at(~U[2026-03-10 15:00:00Z]) == :parked
+    end
+
+    test "a driving day is parked outside its driving hours", %{scope: scope} do
+      trip =
+        trip_fixture(scope, %{departure_date: ~D[2026-03-10], time_zone: "America/Sao_Paulo"})
+
+      {:ok, day1} = Trips.add_day(scope, trip, %{drive_start: "08:00", drive_end: "18:00"})
+      {:ok, day2} = Trips.add_day(scope, trip, %{drive_end: "12:00"})
+      {:ok, _rest_day} = Trips.add_day(scope, trip, %{drive_start: "08:00", drive_end: "18:00"})
+      for day <- [day1, day2], do: {:ok, _} = Trips.add_leg(scope, day, %{name: "Trecho"})
+      {:ok, _} = Trips.start_trip(scope, trip)
+
+      # Day 1, local time (UTC-3): 07:59 parked, 08:00 road, 17:59 road, 18:00 parked.
+      assert Trips.mode_at(~U[2026-03-10 10:59:00Z]) == :parked
+      assert Trips.mode_at(~U[2026-03-10 11:00:00Z]) == :road
+      assert Trips.mode_at(~U[2026-03-10 20:59:00Z]) == :road
+      assert Trips.mode_at(~U[2026-03-10 21:00:00Z]) == :parked
+      # Day 2 has only an end: on the road from midnight until noon.
+      assert Trips.mode_at(~U[2026-03-11 03:00:00Z]) == :road
+      assert Trips.mode_at(~U[2026-03-11 15:00:00Z]) == :parked
+      # Day 3 has hours but no legs: a rest day stays parked.
+      assert Trips.mode_at(~U[2026-03-12 15:00:00Z]) == :parked
+    end
+
+    test "driving hours are wall-clock times, across a DST change", %{scope: scope} do
+      # 2026-03-08 in New York: 02:00 EST jumps to 03:00 EDT, so 02:30 never happens.
+      trip =
+        trip_fixture(scope, %{departure_date: ~D[2026-03-08], time_zone: "America/New_York"})
+
+      {:ok, day} = Trips.add_day(scope, trip, %{drive_start: "02:30", drive_end: "20:00"})
+      {:ok, _} = Trips.add_leg(scope, day, %{name: "Trecho"})
+      {:ok, _} = Trips.start_trip(scope, trip)
+
+      # 01:59 EST, then 03:00 EDT, the first instant after the skipped start.
+      assert Trips.mode_at(~U[2026-03-08 06:59:00Z]) == :parked
+      assert Trips.mode_at(~U[2026-03-08 07:00:00Z]) == :road
+      # 19:59 and 20:00 EDT.
+      assert Trips.mode_at(~U[2026-03-08 23:59:00Z]) == :road
+      assert Trips.mode_at(~U[2026-03-09 00:00:00Z]) == :parked
     end
   end
 end
