@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Added
 
+- Connecting the phone in production (#146): `infra/README.md` says how the owner creates the phone's ingest token on the server (`/app/bin/ingest_token iphone-1` through `fly ssh console`), which URL Overland gets, how to see points arrive, and how to replace a lost token; the runbook points there.
 - Leg directions in Google Maps (#115): each leg with two stops or more links to Google Maps driving directions from its first stop to its last, through the others in order, built from the stops' positions (no API key, no request from the server). A leg with more than 5 stops, more than one link takes on a phone, opens in parts that share their boundary stop.
 - Architecture overview and failure runbook (#34): `docs/architecture.md` describes the hub, the phone feed, the server and the contracts as they are, with a diagram and the planned parts by issue; `docs/runbook.md` has the symptoms, first checks and fix for each failure the code detects, and lists what the drills (#32) still have to settle. ADRs 0009 (readings delivered at least once, deduplicated by `(device, stream, seq)`) and 0010 (passkeys only) record two decisions made earlier.
 - Backup restore check (#132): `scripts/backup-restore-test.sh` decrypts a downloaded backup with the private key (a file or a 1Password reference), restores it into a throwaway PostgreSQL 17 in Docker and prints the newest migration and row counts, leaving nothing behind; CI runs it against a made-up backup.
