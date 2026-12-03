@@ -1,4 +1,4 @@
-// Browser journeys that double as visual evidence for pull requests.
+// Browser journeys; their screenshots and flipbooks are for checking a change locally.
 // run.sh starts an isolated server and passes its URL and the owner invite.
 const { defineConfig, devices } = require('@playwright/test');
 
