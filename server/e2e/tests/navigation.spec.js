@@ -20,7 +20,7 @@ test('the owner reaches every page from the navigation', async ({ page }, testIn
   await expect(current).toHaveText('Início');
   await flip.step('home');
 
-  for (const [label, path] of [['Saúde', '/health'], ['Alertas', '/alerts'], ['Viagens', '/trips'], ['Conta', '/account']]) {
+  for (const [label, path] of [['Hoje', '/today'], ['Saúde', '/health'], ['Alertas', '/alerts'], ['Viagens', '/trips'], ['Conta', '/account']]) {
     await nav.getByRole('link', { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     await liveReady(page);

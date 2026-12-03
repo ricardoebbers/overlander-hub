@@ -139,7 +139,7 @@
       }
     },
     "checklist_template": {
-      "description": "A list of things to do. A trip has one before_departure list (ADR 0015); the server does not store the other kinds yet (#29).",
+      "description": "A list of things to do. A trip has one before_departure list (ADR 0015). The daily lists come from the server's own templates, and their ticks are not exported (ADR 0017), so the server refuses the other kinds on import.",
       "type": "object",
       "required": ["name", "applies_to", "items"],
       "properties": {

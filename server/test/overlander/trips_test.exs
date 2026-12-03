@@ -1010,7 +1010,7 @@ defmodule Overlander.TripsTest do
 
       assert {:error,
               [
-                "#/trip/checklist_templates/0/applies_to: this server stores only the before_departure list yet"
+                "#/trip/checklist_templates/0/applies_to: this server imports only the before_departure list; the daily lists come from its own templates"
               ]} = Trips.import_trip(scope, with_templates)
 
       with_params = export_of(trip, &Map.put(&1, "alert_params", %{"fuel_low" => %{}}))

@@ -23,6 +23,7 @@ defmodule Overlander.Trips do
   alias Ecto.Multi
   alias Overlander.Accounts.Scope
   alias Overlander.Contracts.Trip, as: TripContract
+  alias Overlander.Health
   alias Overlander.Notifications
   alias Overlander.Repo
   alias Overlander.Telemetry
@@ -614,6 +615,7 @@ defmodule Overlander.Trips do
       {parent_field, parent_id} = parent_of(item)
 
       Multi.new()
+      |> delete_ticks(item)
       |> Multi.delete(:deleted, item)
       |> Multi.run(:renumber, fn repo, _ ->
         renumber(repo, item.__struct__, parent_field, parent_id, & &1)
@@ -724,7 +726,11 @@ defmodule Overlander.Trips do
       )
 
   def get_item(%Trip{id: trip_id}, :checklist_item, id),
-    do: Repo.one(from i in ChecklistItem, where: i.id == ^id and i.trip_id == ^trip_id)
+    do:
+      Repo.one(
+        from i in ChecklistItem,
+          where: i.id == ^id and i.trip_id == ^trip_id and i.applies_to == "before_departure"
+      )
 
   # ── Documents ──────────────────────────────────────────────────────────
 
@@ -1016,6 +1022,122 @@ defmodule Overlander.Trips do
               :day_id,
               dgettext_noop("errors", "is not a day of this trip")
             )
+    end
+  end
+
+  # ── Today (#29) ────────────────────────────────────────────────────────
+
+  @doc """
+  The trip the owner's "Today" page is about, as `get_trip/2` gives it: the
+  trip in progress, else the planned trip that departs first (one whose
+  departure is undecided last), or nil. Owner only.
+  """
+  @spec current_trip(Scope.t()) :: Trip.t() | nil
+  def current_trip(%Scope{} = scope) do
+    trip =
+      trip_in_progress() ||
+        Repo.one(
+          from t in Trip,
+            where: t.state == "planned",
+            order_by: [asc_nulls_last: t.departure_date, asc: t.id],
+            limit: 1
+        )
+
+    trip && get_trip(scope, trip.id)
+  end
+
+  @doc """
+  A day's checklist (ADR 0017), from `ChecklistItem.daily_templates/2`, with
+  what the owner ticked on that day. An item with a measure also counts as
+  done when `latest` (`Telemetry.latest_by_source/0`, given only for today)
+  has a fresh reading (`Health.tile/3` at `now`) of its source whose field
+  reaches the item's minimum:
+
+    * `items`: `%{label, category, ticked, measure, done}`; `measure` is nil
+      for an item without one, `:not_today` when `latest` is nil,
+      `:no_reading` without a fresh number, or `{:met | :short, value}`;
+    * `done`, `total`.
+  """
+  @spec daily_checklist(Trip.t(), Day.t(), map() | nil, DateTime.t()) :: %{
+          items: [map()],
+          done: non_neg_integer(),
+          total: non_neg_integer()
+        }
+  def daily_checklist(%Trip{} = trip, %Day{id: day_id} = day, latest, now \\ DateTime.utc_now()) do
+    ticked =
+      from(i in ChecklistItem,
+        where: i.day_id == ^day_id and i.applies_to != "before_departure" and i.done,
+        select: i.label
+      )
+      |> Repo.all()
+      |> MapSet.new()
+
+    items =
+      for template <- ChecklistItem.daily_templates(trip, day) do
+        ticked? = MapSet.member?(ticked, template.label)
+        measure = measure(template.measure, latest, now)
+
+        template
+        |> Map.take([:label, :category])
+        |> Map.merge(%{
+          ticked: ticked?,
+          measure: measure,
+          done: ticked? or match?({:met, _}, measure)
+        })
+      end
+
+    %{items: items, done: Enum.count(items, & &1.done), total: length(items)}
+  end
+
+  defp measure(nil, _latest, _now), do: nil
+  defp measure(_measure, nil, _now), do: :not_today
+
+  defp measure({source, field, min}, latest, now) do
+    case Health.tile(source, latest[source], now) do
+      %{status: :fresh, reading: %{data: %{^field => value}}} when is_number(value) ->
+        {if(value >= min, do: :met, else: :short), value}
+
+      _ ->
+        :no_reading
+    end
+  end
+
+  @doc """
+  Ticks (`done` true) or unticks an item of `day`'s checklist, named by its
+  label. A label that is not on that day's list is refused. Takes the trip
+  from `get_trip/2` and one of its days.
+  """
+  @spec tick_daily_item(Scope.t(), Trip.t(), Day.t(), String.t(), boolean()) ::
+          {:ok, ChecklistItem.t()} | {:error, term()}
+  def tick_daily_item(
+        %Scope{} = scope,
+        %Trip{id: trip_id} = trip,
+        %Day{trip_id: trip_id} = day,
+        label,
+        done
+      )
+      when is_boolean(done) do
+    with :ok <- require_owner(scope),
+         %{} = template <-
+           Enum.find(ChecklistItem.daily_templates(trip, day), &(&1.label == label)) ||
+             {:error, :not_on_list} do
+      %ChecklistItem{
+        trip_id: trip_id,
+        day_id: day.id,
+        applies_to: template.applies_to,
+        label: template.label,
+        category: template.category,
+        done: done
+      }
+      |> Ecto.Changeset.change()
+      # The day or the trip removed meanwhile (another tab): an error, not a crash.
+      |> Ecto.Changeset.foreign_key_constraint(:day_id)
+      |> Ecto.Changeset.foreign_key_constraint(:trip_id)
+      |> Repo.insert(
+        on_conflict: [set: [done: done, updated_at: DateTime.utc_now(:second)]],
+        conflict_target:
+          {:unsafe_fragment, "(day_id, label) WHERE applies_to <> 'before_departure'"}
+      )
     end
   end
 
@@ -1393,12 +1515,16 @@ defmodule Overlander.Trips do
     do: ["#{path}: a trip has one before_departure list"]
 
   defp template_problems(_template, path, _first, _days),
-    do: ["#{path}/applies_to: this server stores only the before_departure list yet"]
+    do: [
+      "#{path}/applies_to: this server imports only the before_departure list; the daily lists come from its own templates"
+    ]
 
   defp checklist_item_problems(item, path, day_count) do
     auto_check =
       if Map.has_key?(item, "auto_check"),
-        do: ["#{path}/auto_check: this server does not store it yet"],
+        do: [
+          "#{path}/auto_check: this server does not import it; measured items come from its own templates"
+        ],
         else: []
 
     auto_check ++ deadline_problems(item["deadline"], "#{path}/deadline", day_count)
@@ -1637,6 +1763,17 @@ defmodule Overlander.Trips do
   defp place(ids, id, position) do
     ids |> List.delete(id) |> List.insert_at(clamp(position, length(ids)) - 1, id)
   end
+
+  # A day's checklist ticks go with it; the database would only clear their day.
+  defp delete_ticks(multi, %Day{id: id}) do
+    Multi.delete_all(
+      multi,
+      :ticks,
+      from(i in ChecklistItem, where: i.day_id == ^id and i.applies_to != "before_departure")
+    )
+  end
+
+  defp delete_ticks(multi, _item), do: multi
 
   defp parent_schema(:trip_id), do: Trip
   defp parent_schema(:day_id), do: Day

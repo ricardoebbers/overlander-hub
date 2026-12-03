@@ -1318,9 +1318,11 @@ defmodule OverlanderWeb.TripLive.Show do
 
   attr :leg, Leg, required: true
 
-  # Google Maps directions through the leg's stops, in parts when they are more
-  # than one link takes (`Labels.directions_urls/1`).
-  defp directions(assigns) do
+  @doc """
+  Google Maps directions through the leg's stops, in parts when they are more
+  than one link takes (`Labels.directions_urls/1`); also on the "Today" page.
+  """
+  def directions(assigns) do
     assigns = assign(assigns, :urls, Labels.directions_urls(assigns.leg.stops))
 
     ~H"""
