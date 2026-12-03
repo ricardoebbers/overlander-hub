@@ -26,11 +26,14 @@ const span = (className, content = "") => {
   el.textContent = content
   return el
 }
-const border = divIcon({
-  className: "",
-  html: span("block size-full rotate-45 border-2 border-base-content bg-warning"),
-  iconSize: [16, 16],
-})
+// One per marker: Leaflet appends an element given as `html`, so a shared one
+// would move from marker to marker and only the last crossing would show it.
+const border = () =>
+  divIcon({
+    className: "",
+    html: span("block size-full rotate-45 border-2 border-base-content bg-warning"),
+    iconSize: [16, 16],
+  })
 const end = "flex size-full items-center justify-center text-xs font-bold border-2 border-base-100"
 const same = (a, b) => a[0] === b[0] && a[1] === b[1]
 
@@ -90,7 +93,7 @@ export const TripMap = {
       })
       day.stops.forEach((stop) => {
         const layer = stop.border
-          ? marker(stop.at, {icon: border, keyboard: false, opacity: faded ? 0.4 : 1, zIndexOffset: 500})
+          ? marker(stop.at, {icon: border(), keyboard: false, opacity: faded ? 0.4 : 1, zIndexOffset: 500})
           : circleMarker(stop.at, {radius: 5, weight: 2, className: look.dot, fillOpacity: faded ? 0.3 : 1, opacity: faded ? 0.3 : 1})
         add(layer, stop.text)
         points.push(stop.at)

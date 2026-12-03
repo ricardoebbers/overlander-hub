@@ -76,6 +76,7 @@ const sampleTrip = (name) => ({
               { name: 'Saída da pousada', kind: 'start', location: at(-30.6, -20.9) },
               { name: 'Fronteira Teste', kind: 'border', location: at(-31.0, -21.5) },
               { name: 'Parada Teste', kind: 'rest', location: at(-31.3, -22.1) },
+              { name: 'Fronteira de volta', kind: 'border', location: at(-31.35, -22.2) },
             ],
           },
         ],
@@ -142,7 +143,8 @@ test('the owner sees the whole trip on one map, day by day', async ({ page }, te
   await expect(ends.nth(0)).toHaveClass(/rounded-sm/);
   await expect(ends.nth(1)).toHaveClass(/rounded-sm/);
   await expect(ends.nth(2)).toHaveClass(/rounded-full/);
-  await expect(map.locator('.leaflet-marker-icon > .rotate-45')).toHaveCount(1);
+  // Every crossing its own diamond (day 2 crosses twice).
+  await expect(map.locator('.leaflet-marker-icon > .rotate-45')).toHaveCount(2);
   // Roads arrive in the background; the map follows without a reload.
   await expect.poll(() => longestLine(page), { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
   await expect(page.locator('#trip-map-legend')).toContainText('Losango: passagem de fronteira');
@@ -177,7 +179,7 @@ test('the owner sees the whole trip on one map, day by day', async ({ page }, te
   await expect(map).toBeInViewport();
   await expect(page.locator('#trip-map-all')).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => tileZoom(page)).toBeGreaterThan(zoomWhole);
-  await expect(map.locator('.leaflet-marker-icon > .rotate-45')).toBeInViewport();
+  for (const diamond of await map.locator('.leaflet-marker-icon > .rotate-45').all()) await expect(diamond).toBeInViewport();
   await flip.step('day-from-list');
 
   // What has no place yet is listed, not dropped: the leg without stops and the rest day.
