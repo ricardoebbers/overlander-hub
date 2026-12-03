@@ -1,7 +1,7 @@
 defmodule Overlander.Trips.Contact do
   @moduledoc """
-  Someone to call during the trip: insurer, vet, consulate, garage, hospital
-  (AD-08). It may have a place, entered as "lat, lon" with the same map and
+  Someone to call during the trip: insurer, vet, pet shop, consulate, garage,
+  hospital (AD-08). It may have a place, entered as "lat, lon" with the same map and
   search as a stop, so the nearest help can be found on the road
   (`Overlander.Trips.nearest_help/3`).
   """
@@ -16,7 +16,7 @@ defmodule Overlander.Trips.Contact do
   @type t :: %__MODULE__{}
 
   # Same list as contracts/trip.schema.json.
-  @categories ~w(insurer vet consulate garage hospital charger emergency other)
+  @categories ~w(insurer vet pet_shop consulate garage hospital charger emergency other)
 
   schema "trip_contacts" do
     field :name, :string

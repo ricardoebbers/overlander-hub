@@ -8,7 +8,8 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
   alias Overlander.Accounts.Scope
   alias Overlander.Repo
   alias Overlander.Trips
-  alias Overlander.Trips.{Leg, Lodging, RoadRoute, Stop}
+  alias Overlander.Trips.{Day, Leg, Lodging, RoadRoute, Stop, Trip}
+  alias OverlanderWeb.TripLive.TripMap
 
   setup :log_in_owner
 
@@ -95,7 +96,9 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
                  "text" => "Dia 1 · dom 10/05 · Travessia · Hospedagem: Pousada Teste",
                  "stay" => true,
                  "number" => "1"
-               }
+               },
+               "state" => nil,
+               "toll" => nil
              },
              %{
                "id" => two.id,
@@ -121,7 +124,9 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
                  "text" => "Dia 2 · seg 11/05 · Posto: Posto Teste",
                  "stay" => false,
                  "number" => "2"
-               }
+               },
+               "state" => nil,
+               "toll" => nil
              },
              %{
                "id" => three.id,
@@ -129,7 +134,9 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
                "label" => "Dia 3 · ter 12/05",
                "lines" => [],
                "stops" => [],
-               "end" => nil
+               "end" => nil,
+               "state" => nil,
+               "toll" => nil
              }
            ]
 
@@ -137,7 +144,11 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
     assert has_element?(view, "#trip-map-legend li", "Quadrado numerado")
     assert has_element?(view, "#trip-map-legend li", "Círculo numerado")
     assert has_element?(view, "#trip-map-legend li", "Losango: passagem de fronteira")
-    assert has_element?(view, "#trip-map-canvas[aria-describedby=trip-map-legend]")
+
+    assert has_element?(
+             view,
+             "#trip-map-canvas[aria-describedby~=trip-map-legend][aria-describedby~=trip-map-lines]"
+           )
 
     # The road arrives for leg A and the map follows without a reload.
     road = [[-30.5, -20.25], [-30.8, -20.6], [-31.0, -21.0]]
@@ -293,6 +304,229 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
     refute has_element?(view, "#show-on-map-#{one.id}")
     {:ok, _} = Trips.add_lodging(scope, one_now, lodging_attrs())
     view |> element("#trip-map-all") |> render_click()
+    assert canvas(view, "data-selected") == []
+  end
+
+  defp places(view), do: view |> canvas("data-places") |> hd() |> Jason.decode!()
+
+  defp map_options(view, colour, layers),
+    do:
+      view
+      |> element("#trip-map-options")
+      |> render_change(%{"map" => %{"colour" => colour}, "layers" => layers})
+
+  test "the owner turns layers of stored places on and off", %{
+    conn: conn,
+    scope: scope,
+    trip: trip,
+    days: [one, two, _three]
+  } do
+    add = &Trips.add_contact(scope, trip, Map.merge(%{name: "Contato Teste"}, &1))
+    {:ok, _} = add.(%{name: "Vet Teste", category: "vet", coordinates: "-31.1, -21.1"})
+    {:ok, _} = add.(%{category: "vet", coordinates: "-31.3, -21.4", open_24h: true})
+    {:ok, _} = add.(%{name: "Pet Shop Teste", category: "pet_shop", coordinates: "-31.6, -21.6"})
+    {:ok, _} = add.(%{name: "Carregador Teste", category: "charger", coordinates: "-32, -22.1"})
+    # Without a place: not on the map, and no layer of its own.
+    {:ok, _} = add.(%{name: "Oficina Teste", category: "garage"})
+
+    market = fn name, at -> %{name: name, coordinates: at, walk_m: "300"} end
+
+    {:ok, picked} =
+      Trips.add_stay_candidate(scope, one, %{
+        name: "Pousada Escolhida",
+        coordinates: "-31.2, -21.3",
+        supermarkets: %{"0" => market.("Mercado Teste", "-31.21, -21.31")}
+      })
+
+    {:ok, _} =
+      Trips.add_stay_candidate(scope, one, %{
+        name: "Pousada Preterida",
+        coordinates: "-31.25, -21.35",
+        supermarkets: %{"0" => market.("Mercado Longe", "-31.26, -21.36")}
+      })
+
+    # Day 2 has not picked: every candidate's supermarkets count, the same one once.
+    for name <- ["Hotel A", "Hotel B"] do
+      {:ok, _} =
+        Trips.add_stay_candidate(scope, two, %{
+          name: name,
+          coordinates: "-32, -22",
+          supermarkets: %{"0" => %{name: "Mercado Dois", coordinates: "-32.01, -22.01"}}
+        })
+    end
+
+    {:ok, _} = Trips.pick_stay_candidate(scope, picked)
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    # Every layer starts off, each checkbox saying what its marker is, with a count.
+    assert places(view) == []
+
+    for {layer, words} <- [
+          {"vet", "Veterinário (2)"},
+          {"pet_shop", "Pet shop (1)"},
+          {"charger", "Carregador (1)"},
+          {"supermarket", "Supermercados perto das hospedagens (2)"}
+        ] do
+      assert has_element?(view, "#trip-map-layer-#{layer}", words)
+      assert has_element?(view, "#trip-map-layer-#{layer} input[type=checkbox]:not([checked])")
+    end
+
+    refute has_element?(view, "#trip-map-layer-garage")
+    assert has_element?(view, "#trip-map-layer-vet .hero-heart-mini")
+
+    map_options(view, "day", ["vet", "supermarket", "nonsense", "vet"])
+    assert has_element?(view, "#trip-map-layer-vet input[checked]")
+    refute has_element?(view, "#trip-map-layer-charger input[checked]")
+
+    assert places(view) == [
+             %{
+               "icon" => "hero-heart-mini",
+               "at" => [-31.1, -21.1],
+               "text" => "Veterinário: Vet Teste"
+             },
+             %{
+               "icon" => "hero-heart-mini",
+               "at" => [-31.3, -21.4],
+               "text" => "Veterinário: Contato Teste · Aberto 24 h"
+             },
+             %{
+               "icon" => "hero-shopping-cart-mini",
+               "at" => [-31.21, -21.31],
+               "text" => "Supermercado: Mercado Teste · perto de Pousada Escolhida · 300 m a pé"
+             },
+             %{
+               "icon" => "hero-shopping-cart-mini",
+               "at" => [-32.01, -22.01],
+               "text" => "Supermercado: Mercado Dois · perto de Hotel A, Hotel B"
+             }
+           ]
+
+    # The page reading the trip again keeps the choice; none on is an empty map.
+    map_options(view, "day", ["pet_shop"])
+    assert [%{"text" => "Pet shop: Pet Shop Teste"}] = places(view)
+    send(view.pid, {:routed, 0})
+    assert [%{"text" => "Pet shop: Pet Shop Teste"}] = places(view)
+    map_options(view, "day", nil)
+    assert places(view) == []
+  end
+
+  test "the route is coloured by day, by road state or by toll", %{
+    conn: conn,
+    scope: scope,
+    trip: trip,
+    days: [one, two, _three]
+  } do
+    {:ok, _} = Trips.add_road(scope, one, %{name: "Rodovia Teste 1", state: "fine"})
+    {:ok, _} = Trips.add_road(scope, one, %{name: "Rodovia Teste 2", state: "risk", toll: " "})
+    {:ok, _} = Trips.add_road(scope, two, %{name: "Rodovia Teste 3", state: "fine", toll: "1"})
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    # The worst state of each day; a blank toll is none; no roads, no facts.
+    assert [
+             %{"state" => "risk", "toll" => false},
+             %{"state" => "fine", "toll" => true},
+             %{"state" => nil, "toll" => nil}
+           ] = map_data(view)
+
+    assert canvas(view, "data-colour") == ["day"]
+    assert has_element?(view, "#trip-map-lines line.stroke-primary")
+
+    map_options(view, "state", [])
+    assert canvas(view, "data-colour") == ["state"]
+    # Each look in words, and told apart by its dash too.
+    assert has_element?(view, "#trip-map-lines li", "Estradas em risco: traço e ponto")
+
+    assert has_element?(
+             view,
+             ~s(#trip-map-lines line.stroke-error[stroke-dasharray="14 10 1 10"])
+           )
+
+    assert has_element?(view, ~s|#trip-map-lines line.stroke-success:not([stroke-dasharray])|)
+
+    map_options(view, "toll", [])
+    assert canvas(view, "data-colour") == ["toll"]
+    assert has_element?(view, "#trip-map-lines li", "Uma estrada do dia tem pedágio: contínua")
+
+    # Anything else is by day, and a malformed event changes nothing.
+    map_options(view, "rainbow", [])
+    assert canvas(view, "data-colour") == ["day"]
+    view |> element("#trip-map-canvas") |> render_hook("map_options", %{"layers" => ["vet"]})
+    view |> element("#trip-map-canvas") |> render_hook("map_view", %{"view" => "part-1"})
+    assert canvas(view, "data-colour") == ["day"]
+  end
+
+  test "the map jumps to a part of the trip between border days, or to a day", %{
+    conn: conn,
+    scope: scope,
+    trip: trip,
+    days: [one, two, three]
+  } do
+    {:ok, _} = Trips.update_item(scope, two, %{is_border_day: true})
+    {:ok, _} = Trips.add_lodging(scope, three, lodging_attrs(%{coordinates: "-33, -23"}))
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    # Days 1 and 2 are border days: a border day ends a part and starts the
+    # next, but day 1 starts the trip, not a part of its own.
+    assert TripMap.parts(Trips.get_trip(scope, trip.id))
+           |> Enum.map(fn {n, days} -> {n, Enum.map(days, & &1.position)} end) ==
+             [{1, [1, 2]}, {2, [2, 3]}]
+
+    # A border day on the last day ends the trip; a trip in one piece has no parts.
+    positions = fn borders ->
+      days = for n <- 1..4, do: %Day{id: n, position: n, is_border_day: n in borders}
+      for {n, part} <- TripMap.parts(%Trip{days: days}), do: {n, Enum.map(part, & &1.id)}
+    end
+
+    assert positions.([2, 4]) == [{1, [1, 2]}, {2, [2, 3, 4]}]
+    assert positions.([3, 4]) == [{1, [1, 2, 3]}, {2, [3, 4]}]
+    assert positions.([1]) == []
+    assert positions.([4]) == []
+    assert positions.([]) == []
+
+    options =
+      view
+      |> element("#trip-map-view select")
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("option")
+      |> Enum.map(&{LazyHTML.attribute(&1, "value"), LazyHTML.text(&1)})
+
+    assert options == [
+             {[""], "Viagem inteira"},
+             {["part-1"], "Parte 1: Dias 1–2"},
+             {["part-2"], "Parte 2: Dias 2–3"},
+             {["day-#{one.id}"], "Dia 1 · dom 10/05 · Travessia"},
+             {["day-#{two.id}"], "Dia 2 · seg 11/05"},
+             {["day-#{three.id}"], "Dia 3 · ter 12/05"}
+           ]
+
+    pick = &(view |> element("#trip-map-view") |> render_change(%{"map" => %{"view" => &1}}))
+
+    pick.("part-2")
+    assert canvas(view, "data-selected") == ["#{two.id},#{three.id}"]
+    assert has_element?(view, ~s(#trip-map-view option[value="part-2"][selected]))
+    assert has_element?(view, "#trip-map-all[aria-pressed=false]")
+
+    pick.("day-#{three.id}")
+    assert canvas(view, "data-selected") == ["#{three.id}"]
+    assert has_element?(view, "#show-on-map-#{three.id}[aria-pressed=true]")
+
+    # What the map cannot show is the whole trip.
+    for value <- ["part-3", "part-x", "day-0", "nonsense"] do
+      pick.("part-2")
+      pick.(value)
+      assert canvas(view, "data-selected") == []
+      assert has_element?(view, "#trip-map-all[aria-pressed=true]")
+    end
+
+    # A part that loses its border day goes, and the map shows the whole trip.
+    pick.("part-2")
+
+    for day <- Trips.get_trip(scope, trip.id).days,
+        do: {:ok, _} = Trips.update_item(scope, day, %{is_border_day: false})
+
+    send(view.pid, {:routed, 0})
+    refute has_element?(view, "#trip-map-parts-note")
     assert canvas(view, "data-selected") == []
   end
 
