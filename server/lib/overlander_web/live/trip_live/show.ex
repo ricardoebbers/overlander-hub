@@ -658,6 +658,9 @@ defmodule OverlanderWeb.TripLive.Show do
           <.link id="export-trip" href={~p"/trips/#{@trip.id}/export"} class="btn btn-sm">
             {gettext("Export (JSON)")}
           </.link>
+          <.link id="trip-history" navigate={~p"/trips/#{@trip.id}/history"} class="btn btn-sm">
+            {gettext("History")}
+          </.link>
           <button
             :if={@trip.state == "planned"}
             id="start-trip"

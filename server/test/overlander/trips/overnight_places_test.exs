@@ -236,6 +236,10 @@ defmodule Overlander.Trips.OvernightPlacesTest do
       assert Enum.map(days, &{&1.position, &1.action}) == [{1, :fill}, {4, :new}, {5, :new}]
       assert {:ok, 3} = Trips.apply_day_split(scope, trip, days, false)
 
+      # One history line for the whole split (ADR 0021).
+      assert [%{item_type: "day_split", action: "applied", diff: %{"days" => 3}} | _] =
+               Trips.list_changes(scope, trip)
+
       assert Enum.map(reload(scope, trip).days, &{&1.position, length(&1.legs)}) ==
                [{1, 1}, {2, 0}, {3, 0}, {4, 1}, {5, 1}]
     end
