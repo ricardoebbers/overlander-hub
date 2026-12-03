@@ -1,7 +1,8 @@
 // The day and night looks (#156): sign-in, account, health, alerts and a
 // made-up trip, shot by day and by night on desktop and phone, and health once
 // more as someone with deuteranopia sees it. On the phone every control on
-// sign-in and account is finger-sized. The theme buttons have spoken names.
+// sign-in and account is finger-sized. The theme buttons have spoken names and
+// say which one is chosen.
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot, useLook } = require('../support/shots');
@@ -97,6 +98,7 @@ test('every page has a day look and a night look', async ({ page, browser }, tes
   await liveReady(page);
   await page.getByRole('button', { name: 'Tema noturno' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Tema noturno', pressed: true })).toBeVisible();
   await flip.step('night-picked');
   await page.getByRole('button', { name: 'Tema do sistema' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');

@@ -5,6 +5,8 @@ defmodule OverlanderWeb.Layouts do
   """
   use OverlanderWeb, :html
 
+  alias Overlander.Accounts.Scope
+
   # Embed all files in layouts/* within this module.
   # The default root.html.heex file contains the HTML
   # skeleton of your application, namely HTML headers
@@ -35,41 +37,39 @@ defmodule OverlanderWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar print:hidden flex-wrap gap-y-1 px-4 sm:px-6 lg:px-8 border-b">
+    <header class="navbar print:hidden gap-2 px-4 sm:px-6 lg:px-8 border-b">
       <div class="flex-1">
         <.link navigate={~p"/"} class="inline-flex min-h-11 items-center font-semibold">
           Overlander
         </.link>
       </div>
-      <nav class="max-w-full">
-        <ul class="flex flex-wrap px-1 gap-1 items-center text-sm">
-          <%= if @current_scope do %>
-            <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
-              <.link navigate={~p"/health"} class="btn btn-ghost btn-sm">{gettext("Health")}</.link>
-            </li>
-            <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
-              <.link navigate={~p"/alerts"} class="btn btn-ghost btn-sm">{gettext("Alerts")}</.link>
-            </li>
-            <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
-              <.link navigate={~p"/trips"} class="btn btn-ghost btn-sm">{gettext("Trips")}</.link>
-            </li>
-            <li :if={Overlander.Accounts.Scope.owner?(@current_scope)}>
-              <.link navigate={~p"/people"} class="btn btn-ghost btn-sm">{gettext("People")}</.link>
-            </li>
-            <li>
-              <.link navigate={~p"/account"} class="btn btn-ghost btn-sm">{@current_scope.user.name}</.link>
-            </li>
-          <% else %>
-            <li>
-              <.link navigate={~p"/sign-in"} class="btn btn-ghost btn-sm">{gettext("Sign in")}</.link>
-            </li>
-          <% end %>
-          <li><.theme_toggle /></li>
-        </ul>
+      <%!-- One <nav> for every width. On a phone the owner's pages sit in a bar at the
+        bottom (daisyUI dock), above Leaflet's controls (z-index 1000). The script in
+        the root layout marks the current page. --%>
+      <nav class={[
+        "flex items-center gap-1",
+        Scope.owner?(@current_scope) && "max-lg:dock max-lg:z-1001 max-lg:border-base-300"
+      ]}>
+        <.link
+          :for={{path, icon, label, class} <- destinations(@current_scope)}
+          navigate={path}
+          class={[
+            "flex min-h-11 items-center gap-2 max-lg:gap-0.5 rounded-field px-3 text-sm max-lg:text-xs hover:bg-base-200",
+            "aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary",
+            class
+          ]}
+        >
+          <.icon name={icon} class="size-5" />
+          {label}
+        </.link>
       </nav>
+      <.theme_toggle />
     </header>
 
-    <main class="px-4 py-8 sm:px-6 lg:px-8">
+    <main class={[
+      "px-4 py-8 sm:px-6 lg:px-8",
+      Scope.owner?(@current_scope) && "max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]"
+    ]}>
       <div class="mx-auto max-w-2xl space-y-4">
         {render_slot(@inner_block)}
       </div>
@@ -77,6 +77,28 @@ defmodule OverlanderWeb.Layouts do
 
     <.flash_group flash={@flash} />
     """
+  end
+
+  # Where each kind of visitor can go. Below `lg` the brand already leads home
+  # and people is reached from the account page, so those links hide there.
+  defp destinations(nil), do: [{~p"/sign-in", "hero-key", gettext("Sign in"), nil}]
+
+  defp destinations(scope) do
+    if Scope.owner?(scope) do
+      [
+        {~p"/", "hero-home", gettext("Home"), nil},
+        {~p"/health", "hero-heart", gettext("Health"), nil},
+        {~p"/alerts", "hero-bell", gettext("Alerts"), nil},
+        {~p"/trips", "hero-map", gettext("Trips"), nil},
+        {~p"/people", "hero-users", gettext("People"), "max-lg:hidden"},
+        {~p"/account", "hero-user-circle", gettext("Account"), nil}
+      ]
+    else
+      [
+        {~p"/", "hero-home", gettext("Home"), "max-lg:hidden"},
+        {~p"/account", "hero-user-circle", gettext("Account"), nil}
+      ]
+    end
   end
 
   @doc """
@@ -131,7 +153,8 @@ defmodule OverlanderWeb.Layouts do
   @doc """
   Provides dark vs light theme toggle based on themes defined in app.css.
 
-  See <head> in root.html.heex which applies the theme before page load.
+  See <head> in root.html.heex which applies the theme before page load and
+  marks the chosen button with `aria-pressed`.
   """
   def theme_toggle(assigns) do
     ~H"""

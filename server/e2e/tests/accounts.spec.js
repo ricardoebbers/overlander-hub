@@ -34,6 +34,13 @@ test('a reader joins by invite and signs in again with the passkey', async ({ pa
   await expect(reader.getByText('Olá, Pessoa Amiga')).toBeVisible();
   await flip.step('signed-in');
 
+  // Readers are offered only home and account, in the header: no bar at the
+  // bottom of a phone, where the brand already leads home.
+  const nav = reader.locator('nav');
+  await expect(nav.getByRole('link')).toHaveText(testInfo.project.name === 'phone' ? ['Conta'] : ['Início', 'Conta']);
+  expect(await nav.evaluate((el) => getComputedStyle(el).position)).not.toBe('fixed');
+  await shot(reader, testInfo, 'reader-home');
+
   // Readers stay out of owner pages.
   await reader.goto('/trips');
   await expect(reader).toHaveURL(/\/$/);
