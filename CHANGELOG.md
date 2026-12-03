@@ -34,6 +34,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- Translation files (#130) no longer record line numbers and are sorted by msgid, so moving code leaves them unchanged and strings added on two branches no longer conflict at the end of the file.
+
 - The server deploys to Fly.io on every push to `main` that touches the server and whose CI jobs pass, from a CI job with an app-scoped deploy token that only `main` can use, instead of only when the owner pressed Deploy.
 - The hub sends readings to the server over a WebSocket (a Phoenix channel, Slipstream on the hub) authenticated by the device's ingest token, instead of MQTT through Mosquitto; the server acks each reading once it is stored, and revoking a token closes its socket. No broker, no Tailscale and no Tortoise311 any more ([ADR 0004](docs/adr/0004-hub-uplink-over-websocket.md)).
 - Secrets have their source of truth in the owner's password manager instead of SOPS-encrypted files in the repo; nothing secret is committed ([ADR 0003](docs/adr/0003-secrets-in-a-password-manager.md)).

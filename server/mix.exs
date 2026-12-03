@@ -11,7 +11,11 @@ defmodule Overlander.MixProject do
       aliases: aliases(),
       deps: deps(),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      listeners: [Phoenix.CodeReloader],
+      # Translation files name the file a string comes from but not the line,
+      # and sort by msgid: moving code leaves them alone, and strings added on
+      # two branches land in different places instead of both at the end (#130).
+      gettext: [write_reference_line_numbers: false, sort_by_msgid: :case_sensitive]
     ]
   end
 
