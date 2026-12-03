@@ -20,6 +20,11 @@ defmodule Overlander.Trips.Planner do
   writes (`Overlander.Trips.create_planned_trip/3`), whose stretches are the
   chosen road between two nights.
 
+  When no split fits, the stretch the split names (two candidates in a row
+  more than a day apart) is where villages could help (#209): the proposal
+  gives the parts of it not asked about yet, and `find_villages/3` adds the
+  villages along those parts only, with their lodgings, as towns.
+
   Road quality is an estimate from OSRM's data, not from a survey: a step
   counts as a good road when one of its intersections carries a class in
   `@good_classes` or its road number matches `@national_refs`.
@@ -59,7 +64,10 @@ defmodule Overlander.Trips.Planner do
   @max_towns 1_000
   @earth_radius_m 6_371_000
 
-  @type progress :: :route | {:towns | :lodgings, pos_integer(), pos_integer()}
+  @type progress :: :route | {:towns | :villages | :lodgings, pos_integer(), pos_integer()}
+
+  # A stretch of the road's line: the indexes of its first and last points.
+  @type stretch :: {non_neg_integer(), non_neg_integer()}
 
   @doc "How much slower than the fastest a better road may be, as a percentage."
   def max_slower_percent, do: round((@max_slower - 1) * 100)
@@ -91,10 +99,54 @@ defmodule Overlander.Trips.Planner do
          route: route,
          fastest: fastest,
          offered: length(routes),
-         towns: Enum.zip_with(towns, counts, &Map.put(&1, :lodgings, &2))
+         towns: Enum.zip_with(towns, counts, &Map.put(&1, :lodgings, &2)),
+         # The stretches villages were asked for along.
+         searched: []
        }}
     end
   end
+
+  @doc """
+  `found` with the villages along `stretches` of its road (from a proposal's
+  `village_stretches`) among its towns, in road order, each with its
+  lodgings, and the stretches marked as asked about. Calls `progress` with
+  `{:villages, n, of}` and `{:lodgings, n, of}`.
+  """
+  @spec find_villages(map(), [stretch()], (progress() -> any())) ::
+          {:ok, map()} | {:error, {:overpass, :unavailable}}
+  def find_villages(found, stretches, progress \\ fn _ -> :ok end) do
+    known = MapSet.new(found.towns, & &1.id)
+
+    chunks =
+      Enum.flat_map(stretches, fn {first, last} ->
+        found.route.line
+        |> Enum.slice(first..last//1)
+        |> thin()
+        |> chunk(Overpass.max_village_points())
+      end)
+
+    with {:ok, villages} <- ask_along(chunks, &Overpass.villages/2, :villages, progress),
+         villages =
+           villages
+           |> Enum.reject(&(&1.id in known))
+           |> place_towns(found.route)
+           |> Enum.filter(&along?(&1, stretches))
+           |> Enum.take(max(@max_towns - length(found.towns), 0)),
+         {:ok, counts} <- count_lodgings(villages, progress) do
+      villages = Enum.zip_with(villages, counts, &Map.put(&1, :lodgings, &2))
+
+      {:ok,
+       %{
+         found
+         | towns: Enum.sort_by(found.towns ++ villages, & &1.metres),
+           searched: found.searched ++ stretches
+       }}
+    end
+  end
+
+  # Whether a placed town's nearest point of the road is on one of `stretches`.
+  defp along?(%{cut: {i, _}}, stretches),
+    do: Enum.any?(stretches, fn {first, last} -> i >= first and i < last end)
 
   defp tag({:ok, _} = ok, _service), do: ok
   defp tag({:error, reason}, service), do: {:error, {service, reason}}
@@ -157,18 +209,28 @@ defmodule Overlander.Trips.Planner do
   end
 
   defp find_towns(line, progress) do
-    chunks =
-      line
-      |> thin()
-      |> Enum.chunk_every(Overpass.max_line_points(), Overpass.max_line_points() - 1)
-      |> Enum.filter(&match?([_, _ | _], &1))
+    line
+    |> thin()
+    |> chunk(Overpass.max_line_points())
+    |> ask_along(&Overpass.towns/2, :towns, progress)
+  end
 
+  # Points in pieces of at most `size` that share their ends, so no stretch
+  # between two points is left out.
+  defp chunk(points, size) do
+    points
+    |> Enum.chunk_every(size, size - 1)
+    |> Enum.filter(&match?([_, _ | _], &1))
+  end
+
+  # The places `ask` finds along each piece of the road, one piece at a time.
+  defp ask_along(chunks, ask, step, progress) do
     chunks
     |> Enum.with_index(1)
     |> Enum.reduce_while({:ok, []}, fn {chunk, n}, {:ok, acc} ->
-      progress.({:towns, n, length(chunks)})
+      progress.({step, n, length(chunks)})
 
-      case Overpass.towns(chunk, @query_radius_m) do
+      case ask.(chunk, @query_radius_m) do
         {:ok, towns} -> {:cont, {:ok, acc ++ towns}}
         {:error, reason} -> {:halt, {:error, {:overpass, reason}}}
       end
@@ -314,7 +376,10 @@ defmodule Overlander.Trips.Planner do
       before (a stretch of the chosen road);
     * `split`: `Trips.day_split/1` of that trip, or of the candidates when
       no split of them fits (its error names the stretch);
-    * `good`: the estimated share of good roads per proposed day (by position).
+    * `good`: the estimated share of good roads per proposed day (by position);
+    * `village_stretches`: when no split fits, the parts of the stretch the
+      split names that villages were not asked for along yet (`found.searched`),
+      for `find_villages/3`; otherwise none.
   """
   @spec propose(map(), PlanRequest.t(), map(), map(), MapSet.t(), MapSet.t()) :: map()
   def propose(found, %PlanRequest{} = request, origin, destination, forced, dropped) do
@@ -362,12 +427,48 @@ defmodule Overlander.Trips.Planner do
           nights: MapSet.new(nights, & &1.id),
           trip: trip,
           split: split,
-          good: good_by_day(split, records)
+          good: good_by_day(split, records),
+          village_stretches: []
         }
 
       error ->
-        %{candidates: candidates, nights: MapSet.new(), trip: first, split: error, good: %{}}
+        %{
+          candidates: candidates,
+          nights: MapSet.new(),
+          trip: first,
+          split: error,
+          good: %{},
+          village_stretches: village_stretches(error, records, found.searched)
+        }
     end
+  end
+
+  # The road between the two places in a row the split could not join in a
+  # day (no candidate lies between them), less what was asked about already.
+  defp village_stretches({:error, {:no_fit, from, to, _day, _reasons}}, records, searched) do
+    records = List.to_tuple(records)
+    {first, _} = elem(records, from.position - 1).cut
+    {last, _} = elem(records, to.position - 1).cut
+    unsearched({first, last + 1}, searched)
+  end
+
+  defp village_stretches(_split, _records, _searched), do: []
+
+  # The parts of `{first, last}` outside the `searched` stretches.
+  defp unsearched({first, last}, searched) do
+    {from, parts} =
+      searched
+      |> Enum.sort()
+      |> Enum.reduce({first, []}, fn {a, b}, {from, parts} ->
+        cond do
+          b <= from or a >= last -> {from, parts}
+          a > from -> {b, [{from, a} | parts]}
+          true -> {b, parts}
+        end
+      end)
+
+    parts = if from < last, do: [{from, last} | parts], else: parts
+    Enum.reverse(parts)
   end
 
   defp good_by_day({:ok, days}, records) do

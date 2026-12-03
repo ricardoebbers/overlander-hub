@@ -264,6 +264,89 @@ defmodule Overlander.Trips.PlannerTest do
     end
   end
 
+  describe "villages (#209)" do
+    # The queries the fake Overpass received so far, oldest first.
+    defp queries do
+      receive do
+        {:overpass_request, query, _, _} -> [query | queries()]
+      after
+        0 -> []
+      end
+    end
+
+    defp lons(query), do: for(around <- FakeOverpass.arounds(query), [_, lon] <- around, do: lon)
+
+    test "a stretch with no candidate within a day gets the villages along it only, asked once" do
+      found = found()
+      _ = queries()
+
+      # Only D has 6 lodgings, 8 hours from the origin: no split fits, and
+      # villages are wanted between the origin and D.
+      plan = propose(found, request(%{"min_lodgings" => "6"}))
+
+      assert {:error, {:no_fit, %{name: "Porto Teste"}, %{name: "Vila Teste D"}, 1, _}} =
+               plan.split
+
+      assert plan.village_stretches == [{0, 8}]
+
+      test = self()
+
+      assert {:ok, with_villages} =
+               Planner.find_villages(found, plan.village_stretches, &send(test, {:progress, &1}))
+
+      # The village along the stretch joins the towns in road order with its
+      # lodgings; the one past D does not, although Overpass returned it.
+      assert [%{id: 201, name: "Aldeia Teste", place: "village", lodgings: 8} = village] =
+               Enum.filter(with_villages.towns, &(&1.place == "village"))
+
+      assert_in_delta village.metres, 300_000, 1
+      metres = Enum.map(with_villages.towns, & &1.metres)
+      assert metres == Enum.sort(metres)
+      assert with_villages.searched == [{0, 8}]
+
+      # One query for the villages along the stretch, one for their lodgings.
+      assert [villages_query, lodgings_query] = queries()
+      assert villages_query =~ ~s|["place"~"^(village)$"]|
+      assert Enum.all?(lons(villages_query), &(&1 <= -20.0 and &1 >= -24.0))
+      assert FakeOverpass.arounds(lodgings_query) == [[[-30.02, -23.0]]]
+      assert_received {:progress, {:villages, 1, 1}}
+      assert_received {:progress, {:lodgings, 1, 1}}
+
+      # The village is a candidate like a town, and the split fits.
+      plan = propose(with_villages, request(%{"min_lodgings" => "6"}))
+
+      assert names(plan.split) == [
+               {"Porto Teste", "Aldeia Teste"},
+               {"Aldeia Teste", "Cais Teste"}
+             ]
+
+      assert plan.village_stretches == []
+
+      # Left out, no split fits again, but that stretch was asked about.
+      dropped = propose(with_villages, request(%{"min_lodgings" => "6"}), [], [201])
+      assert {:error, {:no_fit, _, _, _, _}} = dropped.split
+      assert dropped.village_stretches == []
+
+      # With a higher bar the stretch runs to the destination: only the part
+      # past D is still to ask about.
+      higher = propose(with_villages, request(%{"min_lodgings" => "9"}))
+      assert higher.village_stretches == [{8, 12}]
+      assert {:ok, again} = Planner.find_villages(with_villages, higher.village_stretches)
+      assert Enum.find(again.towns, &(&1.id == 202)).lodgings == 9
+      assert [villages_query, _lodgings_query] = queries()
+      assert Enum.all?(lons(villages_query), &(&1 <= -24.0 and &1 >= -26.0))
+    end
+
+    test "names Overpass when the villages do not come" do
+      found = found()
+      plan = propose(found, request(%{"min_lodgings" => "6"}))
+      FakeOverpass.start!(fn _ -> {504, "timeout"} end)
+
+      assert Planner.find_villages(found, plan.village_stretches) ==
+               {:error, {:overpass, :unavailable}}
+    end
+  end
+
   describe "create_planned_trip/3" do
     setup do
       {owner, _} = owner_fixture()

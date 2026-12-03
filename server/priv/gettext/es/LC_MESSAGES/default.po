@@ -1025,8 +1025,8 @@ msgstr "No se pudo eliminar."
 
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
-msgid "Counted in OpenStreetMap within %{km} km of the town's centre: hotels, motels, guest houses, hostels and apartments. Towns are cities and towns within %{radius} km of the road."
-msgstr "Contados en OpenStreetMap a menos de %{km} km del centro de la ciudad: hoteles, moteles, casas de huéspedes, hostales y apartamentos. Las ciudades son las que están a menos de %{radius} km de la carretera."
+msgid "Counted in OpenStreetMap within %{km} km of the town's centre: hotels, motels, guest houses, hostels and apartments. Towns are cities and towns within %{radius} km of the road, and villages too where no town fits a day."
+msgstr "Contados en OpenStreetMap a menos de %{km} km del centro de la ciudad: hoteles, moteles, casas de huéspedes, hostales y apartamentos. Las ciudades son las que están a menos de %{radius} km de la carretera, y también los pueblos donde ninguna ciudad cabe en un día."
 
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
@@ -2419,6 +2419,11 @@ msgstr "Sin horarios del sol: los tramos de este día aún no tienen paradas."
 msgid "No toll on the day's roads: dashed"
 msgstr "Sin peaje en las carreteras del día: discontinua"
 
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "No town fits a day on part of the road: finding villages there in OpenStreetMap (%{n} of %{of})…"
+msgstr "Ninguna ciudad cabe en un día en parte de la carretera: buscando pueblos allí en OpenStreetMap (%{n} de %{of})…"
+
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "No trip in progress"
@@ -2783,6 +2788,11 @@ msgstr "El servicio Overpass de OpenStreetMap no respondió, así que no se enco
 #, elixir-autogen, elixir-format
 msgid "OpenStreetMap's Overpass service did not answer, so the towns along the road are not known. Nothing was saved; try again in a moment."
 msgstr "El servicio Overpass de OpenStreetMap no respondió, así que no se conocen las ciudades a lo largo de la carretera. No se guardó nada; inténtalo de nuevo en un momento."
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "OpenStreetMap's Overpass service did not answer, so the villages where no town fits a day are not known. Nothing was saved; try again in a moment."
+msgstr "El servicio Overpass de OpenStreetMap no respondió, así que no se conocen los pueblos donde ninguna ciudad cabe en un día. No se guardó nada; inténtalo de nuevo en un momento."
 
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/show.ex
@@ -4826,6 +4836,11 @@ msgstr "válido hasta %{date}"
 #, elixir-autogen, elixir-format
 msgid "video"
 msgstr "vídeo"
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "village"
+msgstr "pueblo"
 
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format

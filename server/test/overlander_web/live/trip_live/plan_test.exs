@@ -51,6 +51,15 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     |> render_submit()
   end
 
+  # The queries the fake Overpass received so far, oldest first.
+  defp overpass_queries do
+    receive do
+      {:overpass_request, query, _, _} -> [query | overpass_queries()]
+    after
+      0 -> []
+    end
+  end
+
   defp ready(view) do
     place(view, "origin", "Porto Teste", "-30.0, -20.0")
     place(view, "destination", "Cais Teste", "-30.0, -26.0")
@@ -184,6 +193,45 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     render_async(view, 10_000)
     assert has_element?(view, "#plan-failed", "OSRM")
     refute has_element?(view, "#plan-retry")
+  end
+
+  test "where no town fits a day, the villages there are asked for and shown like towns (#209)",
+       %{conn: conn} do
+    # The villages do not come at first.
+    FakeOverpass.start!(fn query ->
+      if query =~ "village", do: {504, "timeout"}, else: PlanFixtures.overpass(query)
+    end)
+
+    {:ok, view, _} = live(conn, ~p"/trips/plan")
+    # Only D has 6 lodgings, 8 hours from the origin.
+    view |> ready() |> plan(%{min_lodgings: "6"})
+    # The road and the towns, then the villages.
+    render_async(view, 10_000)
+    render_async(view, 10_000)
+    assert has_element?(view, "#plan-failed", "os povoados onde nenhuma cidade cabe num dia")
+    refute has_element?(view, "#plan-proposal")
+    assert_received {:osrm_request, _, _, _, _}
+
+    # Tried again: only the villages (and their lodgings) are asked for, not
+    # the road or the towns.
+    FakeOverpass.start!(&PlanFixtures.overpass/1)
+    _ = overpass_queries()
+    view |> element("#plan-retry") |> render_click()
+    render_async(view, 10_000)
+    refute has_element?(view, "#plan-failed")
+    refute_received {:osrm_request, _, _, _, _}
+    assert [villages, lodgings] = overpass_queries()
+    assert villages =~ "village"
+    assert lodgings =~ "out count"
+
+    assert has_element?(view, "#split-day-1", "Porto Teste → Aldeia Teste")
+    assert has_element?(view, "#split-day-2", "Aldeia Teste → Cais Teste")
+    assert has_element?(view, "#plan-town-201", "(povoado)")
+    assert has_element?(view, "#plan-town-201", "8 hospedagens")
+    assert has_element?(view, "#plan-town-state-201", "Noite do dia 1")
+    # Only along that stretch: not the village past D.
+    refute has_element?(view, "#plan-town-202")
+    assert has_element?(view, "#plan-save-button")
   end
 
   test "only the plan for what the page shows is offered and saved", %{conn: conn, scope: scope} do

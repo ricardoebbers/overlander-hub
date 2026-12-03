@@ -13,7 +13,9 @@ defmodule OverlanderWeb.TripLive.Plan do
   editor's split shows them (`SplitPlanner.proposal/1`), and the towns along
   the road, any of which the owner can make a night or leave out. Changing
   that, or a limit, proposes again without asking the services; moving a
-  point asks again. Nothing is stored until "Save the trip", which writes it
+  point asks again. When no split fits, the villages along the stretch the
+  split names are asked for once (`Planner.find_villages/3`, #209), off this
+  process too, and join the towns. Nothing is stored until "Save the trip", which writes it
   all at once (`Overlander.Trips.create_planned_trip/3`) and opens the editor.
   """
   use OverlanderWeb, :live_view
@@ -105,9 +107,13 @@ defmodule OverlanderWeb.TripLive.Plan do
   def handle_event(
         "retry",
         _,
-        %{assigns: %{asked: {request, points}, status: {:failed, _}}} = socket
-      ),
-      do: {:noreply, find(socket, request, points)}
+        %{assigns: %{asked: {request, points}, status: {:failed, _}, found: found}} = socket
+      ) do
+    # The road was found and only its villages failed: they are asked again.
+    if found && spots(found.points) == spots(points),
+      do: {:noreply, socket |> assign(status: :found) |> propose()},
+      else: {:noreply, find(socket, request, points)}
+  end
 
   def handle_event("retry", _, socket), do: {:noreply, socket}
 
@@ -252,6 +258,24 @@ defmodule OverlanderWeb.TripLive.Plan do
   def handle_async(:find, {:ok, {:error, reason}}, socket), do: failed(socket, reason)
   def handle_async(:find, {:exit, _reason}, socket), do: failed(socket, :stopped)
 
+  # A search for other points started since (and cancelled this one): the
+  # page is that search's.
+  def handle_async(:villages, result, %{assigns: %{found: found, asked: {_, points}}} = socket) do
+    if spots(found.points) == spots(points),
+      do: villages_found(socket, result),
+      else: {:noreply, socket}
+  end
+
+  defp villages_found(socket, {:ok, {:ok, found}}) do
+    socket = assign(socket, status: :found, found: found)
+    {:noreply, if(socket.assigns.changed, do: socket, else: propose(socket))}
+  end
+
+  defp villages_found(socket, {:ok, {:error, {:overpass, _}}}),
+    do: failed(socket, {:overpass, :villages})
+
+  defp villages_found(socket, {:exit, _reason}), do: failed(socket, :stopped)
+
   # Changed while asking: a retry would ask for the old inputs.
   defp failed(%{assigns: %{changed: true}} = socket, _reason),
     do: {:noreply, assign(socket, status: :idle)}
@@ -265,6 +289,7 @@ defmodule OverlanderWeb.TripLive.Plan do
     # An earlier search still running would keep its place in the services'
     # queues and keep reporting its steps: it stops here.
     |> cancel_async(:find)
+    |> cancel_async(:villages)
     |> assign(
       status: :working,
       progress: nil,
@@ -290,14 +315,29 @@ defmodule OverlanderWeb.TripLive.Plan do
         dropped
       )
 
-    map_trip = Planner.map_trip(plan)
+    case plan.village_stretches do
+      [] ->
+        map_trip = Planner.map_trip(plan)
 
-    assign(socket,
-      plan: plan,
-      map_trip: map_trip,
-      map_data: TripMap.data(map_trip),
-      map_view: TripMap.view(map_trip, socket.assigns.map_view)
-    )
+        assign(socket,
+          plan: plan,
+          map_trip: map_trip,
+          map_data: TripMap.data(map_trip),
+          map_view: TripMap.view(map_trip, socket.assigns.map_view)
+        )
+
+      # No split fits and a stretch without candidates was never searched for
+      # villages: they are asked for, and the plan proposed again with them.
+      stretches ->
+        lv = self()
+
+        socket
+        |> cancel_async(:villages)
+        |> assign(status: :working, progress: nil, plan: nil)
+        |> start_async(:villages, fn ->
+          Planner.find_villages(found, stretches, &send(lv, {:plan_progress, &1}))
+        end)
+    end
   end
 
   defp spots(points), do: Enum.map(points, &{&1.lat, &1.lon})
@@ -533,7 +573,7 @@ defmodule OverlanderWeb.TripLive.Plan do
         />
         <p class="text-xs text-base-content/70">
           {gettext(
-            "Counted in OpenStreetMap within %{km} km of the town's centre: hotels, motels, guest houses, hostels and apartments. Towns are cities and towns within %{radius} km of the road.",
+            "Counted in OpenStreetMap within %{km} km of the town's centre: hotels, motels, guest houses, hostels and apartments. Towns are cities and towns within %{radius} km of the road, and villages too where no town fits a day.",
             km: Planner.lodging_radius_km(),
             radius: Planner.town_radius_km()
           )}
@@ -701,6 +741,7 @@ defmodule OverlanderWeb.TripLive.Plan do
           >
             <span class="flex-1">
               <span class="font-medium">{town.name}</span>
+              <span :if={town.place == "village"}>({gettext("village")})</span>
               · {gettext("%{distance} from the start", distance: Labels.distance(town.metres / 1000))} · {ngettext(
                 "%{count} lodging",
                 "%{count} lodgings",
@@ -793,6 +834,14 @@ defmodule OverlanderWeb.TripLive.Plan do
   defp progress({:towns, n, of}),
     do: gettext("Finding towns along the road in OpenStreetMap (%{n} of %{of})…", n: n, of: of)
 
+  defp progress({:villages, n, of}),
+    do:
+      gettext(
+        "No town fits a day on part of the road: finding villages there in OpenStreetMap (%{n} of %{of})…",
+        n: n,
+        of: of
+      )
+
   defp progress({:lodgings, n, of}),
     do: gettext("Counting the towns' lodgings in OpenStreetMap (%{n} of %{of})…", n: n, of: of)
 
@@ -802,6 +851,12 @@ defmodule OverlanderWeb.TripLive.Plan do
   defp failure({:osrm, _}),
     do:
       gettext("The road service (OSRM) did not answer. Nothing was saved; try again in a moment.")
+
+  defp failure({:overpass, :villages}),
+    do:
+      gettext(
+        "OpenStreetMap's Overpass service did not answer, so the villages where no town fits a day are not known. Nothing was saved; try again in a moment."
+      )
 
   defp failure({:overpass, _}),
     do:

@@ -68,6 +68,32 @@ defmodule Overlander.Trips.OverpassTest do
     assert user_agent =~ "https://github.com/ricardoebbers/overlander-hub"
   end
 
+  test "asks for villages along a shorter stretch, and keeps only villages (#209)" do
+    FakeOverpass.start!(fn _query ->
+      FakeOverpass.towns([{7, "Aldeia Teste", -30.01, -20.5}], "village")
+    end)
+
+    assert Overpass.villages(road(10), 5_000) ==
+             {:ok, [%{id: 7, name: "Aldeia Teste", place: "village", lat: -30.01, lon: -20.5}]}
+
+    assert_received {:overpass_request, query, _user_agent, _at}
+    assert query =~ ~s|node(around:5000,-30.0,-20.01,-30.0,-21.01)["place"~"^(village)$"]["name"]|
+
+    # A town in a reply to a village query, or a village in one to a town
+    # query, is not what was asked for.
+    assert Overpass.parse_towns(elem(FakeOverpass.towns([{8, "Vila Teste", -30.0, -20.0}]), 1), [
+             "village"
+           ]) == {:ok, []}
+
+    assert Overpass.parse_towns(
+             elem(FakeOverpass.towns([{8, "Aldeia Teste", -30.0, -20.0}], "village"), 1)
+           ) == {:ok, []}
+
+    # At most 30 points of road a query.
+    long = for i <- 0..30, do: [-30.0, -20.0 - i / 10]
+    assert_raise FunctionClauseError, fn -> Overpass.villages(long, 5_000) end
+  end
+
   test "counts lodgings for a batch of towns in one query, in order" do
     FakeOverpass.start!(fn _query -> FakeOverpass.counts([3, 0]) end)
     points = [%{lat: -30.02, lon: -20.0}, %{lat: -30.02, lon: -21.0}]
