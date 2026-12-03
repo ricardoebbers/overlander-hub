@@ -75,6 +75,41 @@ defmodule OverlanderWeb.Layouts do
       <.theme_toggle />
     </header>
 
+    <%!-- A lost socket: one line under the header that stays in view while the page
+      scrolls (above Leaflet's controls), shown and hidden by LiveView's
+      phx-disconnected/phx-connected, which also add .phx-client-error (no
+      socket) or .phx-server-error (the page crashed) to the view. --%>
+    <div aria-live="polite" class="sticky top-0 z-1001 print:hidden">
+      <p
+        id="client-error"
+        class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
+        phx-disconnected={
+          show(".phx-client-error #client-error")
+          |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
+        }
+        phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
+        hidden
+      >
+        <span class="font-semibold">{gettext("We can't find the internet")}</span>
+        {gettext("Attempting to reconnect")}
+        <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
+      </p>
+      <p
+        id="server-error"
+        class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
+        phx-disconnected={
+          show(".phx-server-error #server-error")
+          |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
+        }
+        phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
+        hidden
+      >
+        <span class="font-semibold">{gettext("Something went wrong!")}</span>
+        {gettext("Attempting to reconnect")}
+        <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
+      </p>
+    </div>
+
     <main class={[
       "px-4 py-8 sm:px-6 lg:px-8",
       @dock? && "max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]"
@@ -84,7 +119,7 @@ defmodule OverlanderWeb.Layouts do
       </div>
     </main>
 
-    <.flash_group flash={@flash} />
+    <.flash_group flash={@flash} dock={@dock?} />
     """
   end
 
@@ -111,7 +146,8 @@ defmodule OverlanderWeb.Layouts do
   end
 
   @doc """
-  Shows the flash group with standard titles and content.
+  Shows the flash messages clear of the navigation: at the top right under the
+  header on a laptop, at the bottom on a phone (above the owner's navigation bar).
 
   ## Examples
 
@@ -120,41 +156,25 @@ defmodule OverlanderWeb.Layouts do
   attr :flash, :map, required: true, doc: "the map of flash messages"
   attr :id, :string, default: "flash-group", doc: "the optional id of flash container"
 
+  attr :dock, :boolean,
+    default: false,
+    doc: "whether a navigation bar sits at the bottom of a phone"
+
   def flash_group(assigns) do
     ~H"""
-    <div id={@id} aria-live="polite" class="print:hidden">
+    <div
+      id={@id}
+      aria-live="polite"
+      class={[
+        "toast toast-end z-1001 print:hidden lg:toast-top lg:top-20",
+        if(@dock,
+          do: "max-lg:bottom-[calc(5rem+env(safe-area-inset-bottom))]",
+          else: "max-lg:bottom-[calc(1rem+env(safe-area-inset-bottom))]"
+        )
+      ]}
+    >
       <.flash kind={:info} flash={@flash} />
       <.flash kind={:error} flash={@flash} />
-
-      <.flash
-        id="client-error"
-        kind={:error}
-        title={gettext("We can't find the internet")}
-        phx-disconnected={
-          show(".phx-client-error #client-error")
-          |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
-        }
-        phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
-        hidden
-      >
-        {gettext("Attempting to reconnect")}
-        <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
-      </.flash>
-
-      <.flash
-        id="server-error"
-        kind={:error}
-        title={gettext("Something went wrong!")}
-        phx-disconnected={
-          show(".phx-server-error #server-error")
-          |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
-        }
-        phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
-        hidden
-      >
-        {gettext("Attempting to reconnect")}
-        <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
-      </.flash>
     </div>
     """
   end

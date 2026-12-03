@@ -33,7 +33,7 @@ defmodule OverlanderWeb.CoreComponents do
   alias Phoenix.LiveView.JS
 
   @doc """
-  Renders flash notices.
+  Renders a flash notice; `Layouts.flash_group/1` places them on the page.
 
   ## Examples
 
@@ -64,7 +64,6 @@ defmodule OverlanderWeb.CoreComponents do
       id={@id}
       phx-click={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
       role="alert"
-      class="toast toast-top toast-end z-50"
       {@rest}
     >
       <div class={[
