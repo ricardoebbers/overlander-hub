@@ -1,10 +1,13 @@
-// Alerts: the owner confirms Pushover on /account, tunes a rule, the phone's
-// feed raises an alert, which reaches Pushover, gets "Estou bem", is raised
-// again when it gets worse, and is resolved. Nothing leaves the machine: the
-// server sends to a fake Pushover on PUSHOVER_URL (run.sh sets it). The open
-// alert, the rules and the log are also shot by night and as someone with
-// deuteranopia sees them; on the phone the alert's buttons are full-width and
-// every control is finger-sized.
+// Alerts: the owner confirms Pushover and links Telegram on /account, orders
+// them, tunes a rule, the phone's feed raises an alert, which reaches
+// Pushover, gets "Estou bem", is raised again when it gets worse, and is
+// resolved. A critical alert falls back to Telegram (#88): on the desktop
+// because Pushover refuses it, on the phone because nobody answers it within
+// the minute the owner set. Nothing leaves the machine: the server sends to a
+// fake Pushover on PUSHOVER_URL and a fake Bot API on TELEGRAM_URL (run.sh
+// sets both). The open alert, the rules and the log are also shot by night
+// and as someone with deuteranopia sees them; on the phone the alert's
+// buttons are full-width and every control is finger-sized.
 const http = require('node:http');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
@@ -35,25 +38,74 @@ const PUSHOVER_KEY = 'uTesteTesteTesteTesteTeste1234';
 // Form fields of every request the server sent to the fake Pushover.
 let pushed = [];
 let fakePushover;
+// While true, the fake Pushover refuses high-priority (critical) messages, as
+// it does a key that is no longer valid.
+let refuseCritical = false;
+
+// The fake Bot API: updates "sent" to the bot, and the texts the server sent.
+const BOT = 'TesteOverlanderBot';
+// A made-up chat id.
+const CHAT = 100200300;
+let updates = [];
+let telegrammed = [];
+let fakeTelegram;
+
+function listen(server, url) {
+  return new Promise((resolve) => server.listen(Number(new URL(url).port), '127.0.0.1', resolve));
+}
+
+function readForm(req, then) {
+  let body = '';
+  req.on('data', (chunk) => (body += chunk));
+  req.on('end', () => then(Object.fromEntries(new URLSearchParams(body))));
+}
 
 test.beforeAll(async () => {
   if (!process.env.PUSHOVER_URL) throw new Error('PUSHOVER_URL is not set; run the suite through e2e/run.sh');
-  const url = new URL(process.env.PUSHOVER_URL);
-  fakePushover = http.createServer((req, res) => {
-    let body = '';
-    req.on('data', (chunk) => (body += chunk));
-    req.on('end', () => {
-      pushed.push(Object.fromEntries(new URLSearchParams(body)));
+  if (!process.env.TELEGRAM_URL) throw new Error('TELEGRAM_URL is not set; run the suite through e2e/run.sh');
+  fakePushover = http.createServer((req, res) =>
+    readForm(req, (fields) => {
+      pushed.push(fields);
       res.setHeader('content-type', 'application/json');
+      if (refuseCritical && fields.priority === '1') {
+        res.statusCode = 400;
+        return res.end(JSON.stringify({ user: 'invalid', errors: ['user key is invalid'], status: 0 }));
+      }
       res.end(JSON.stringify({ status: 1, request: '00000000-0000-0000-0000-000000000000' }));
-    });
-  });
-  await new Promise((resolve) => fakePushover.listen(Number(url.port), '127.0.0.1', resolve));
+    }),
+  );
+  fakeTelegram = http.createServer((req, res) =>
+    readForm(req, (fields) => {
+      const method = req.url.split('/').pop();
+      const reply = (result) => {
+        res.setHeader('content-type', 'application/json');
+        res.end(JSON.stringify({ ok: true, result }));
+      };
+      if (method === 'getMe') return reply({ id: 1, is_bot: true, username: BOT });
+      if (method === 'getUpdates') return reply(updates.filter((u) => u.update_id >= Number(fields.offset || 0)));
+      telegrammed.push(fields.text);
+      return reply({ message_id: 1 });
+    }),
+  );
+  await listen(fakePushover, process.env.PUSHOVER_URL);
+  await listen(fakeTelegram, process.env.TELEGRAM_URL);
 });
 
 test.afterAll(async () => {
   await new Promise((resolve) => fakePushover.close(resolve));
+  await new Promise((resolve) => fakeTelegram.close(resolve));
 });
+
+// Links Telegram on /account, unless already linked: the code shown is "sent"
+// to the bot as the t.me link's Start button would.
+async function linkTelegram(page) {
+  if (await page.locator('#telegram-confirmed').isVisible()) return;
+  await page.click('#start-telegram');
+  const code = (await page.locator('#telegram-code').innerText()).trim();
+  updates.push({ update_id: updates.length + 1, message: { chat: { id: CHAT, type: 'private' }, text: `/start ${code}` } });
+  await page.click('#check-telegram');
+  await expect(page.locator('#telegram-confirmed')).toContainText('Vinculado');
+}
 
 // Confirms the made-up Pushover key on /account: a code is sent, typed back on
 // the page. `step` records the flipbook steps in between.
@@ -78,6 +130,8 @@ test('raises, answers and resolves an alert @desktop-only', async ({ page, reque
   const token = ingestToken('Celular de teste', 'iphone-e2e');
   const flip = flipbook(page, testInfo, 'phone-battery-alert');
   pushed = [];
+  telegrammed = [];
+  refuseCritical = true;
 
   // Pushover: the key gets a code, typed back on the page.
   await page.goto('/account');
@@ -86,6 +140,26 @@ test('raises, answers and resolves an alert @desktop-only', async ({ page, reque
   await shot(page, testInfo, 'pushover-confirmed');
   await nightShot(page, testInfo, 'pushover-confirmed');
   await flip.step('pushover-confirmed');
+
+  // Telegram too (#88): second, as it was linked second.
+  await linkTelegram(page);
+  const channels = page.locator('#channels > li');
+  await expect(channels.nth(0)).toHaveAttribute('id', 'pushover-confirmed');
+  await expect(channels.nth(1)).toHaveAttribute('id', 'telegram-confirmed');
+  await expect(page.locator('#channel-order')).toContainText('Um alerta crítico vai também para o seguinte');
+  await page.locator('#notifications').scrollIntoViewIfNeeded();
+  await shot(page, testInfo, 'two-channels');
+  await nightShot(page, testInfo, 'two-channels');
+  await flip.step('two-channels');
+
+  // The owner may put either first, and back.
+  await page.click('#first-telegram');
+  await expect(channels.nth(0)).toHaveAttribute('id', 'telegram-confirmed');
+  await expect(channels.nth(0)).toContainText('1.');
+  await flip.step('telegram-first');
+  await page.click('#first-pushover');
+  await expect(channels.nth(0)).toHaveAttribute('id', 'pushover-confirmed');
+  await flip.step('pushover-first-again');
 
   await page.goto('/alerts');
   await liveReady(page);
@@ -141,6 +215,26 @@ test('raises, answers and resolves an alert @desktop-only', async ({ page, reque
   await flip.step('worse-raised-again');
   await statusShots(page, testInfo, 'alert-worse');
 
+  // Pushover refuses the critical alert, so it goes to Telegram at once (#88).
+  await expect.poll(() => telegrammed).toContain('Bateria do celular baixa\nCrítico: 5 %');
+  await page.reload();
+  await liveReady(page);
+  const [onTelegram, onPushover] = [page.locator('#deliveries > li').nth(0), page.locator('#deliveries > li').nth(1)];
+  await expect(onPushover).toHaveAttribute('data-status', 'refused');
+  await expect(onPushover).toContainText('Recusada');
+  await expect(onPushover).toContainText('Pushover');
+  await expect(onPushover).toContainText('user key is invalid');
+  await expect(onTelegram).toHaveAttribute('data-status', 'sent');
+  await expect(onTelegram).toContainText('Telegram');
+  await expect(onTelegram.locator('[data-escalation="undelivered"]')).toContainText(
+    'Repassada: o canal anterior não a entregou',
+  );
+  await page.locator('#deliveries').scrollIntoViewIfNeeded();
+  await shot(page, testInfo, 'critical-refused-sent-on');
+  await flip.step('critical-refused-sent-on-telegram');
+  await statusShots(page, testInfo, 'critical-refused-sent-on');
+  refuseCritical = false;
+
   await alert.getByText('Resolvido').click();
   await expect(page.locator('#no-open-alerts')).toBeVisible();
   await flip.step('resolved');
@@ -169,16 +263,34 @@ test('the rules fit the phone @phone-only', async ({ page }, testInfo) => {
 // An alert on a phone. The power station (through the hub uplink), since the
 // phone battery rule stays quiet for 30 minutes after the desktop journey
 // resolved its alert.
+// After the critical raise nobody answers for the minute the owner set, so
+// the alert also goes to Telegram (#88): the test waits for Oban's timer.
 test('an open alert comes first and its buttons fit a finger @phone-only', async ({ page, baseURL }, testInfo) => {
-  const hub = await hubUplink(baseURL, ingestToken('Hub de teste', 'e2e-hub-alerts'), 'e2e-hub-alerts');
+  test.setTimeout(180_000);
+  const hubToken = ingestToken('Hub de teste', 'e2e-hub-alerts');
+  const hub = await hubUplink(baseURL, hubToken, 'e2e-hub-alerts');
   try {
     const powerStation = (soc) => hub.send('bluetti', 'bluetti.status', { soc_pct: soc });
     const flip = flipbook(page, testInfo, 'power-station-alert-on-phone');
     pushed = [];
-    // Pushover, unless the desktop journey's key is still confirmed (other journeys may remove it).
+    telegrammed = [];
+    refuseCritical = false;
+    // Pushover, unless the desktop journey's key is still confirmed (other journeys may remove it),
+    // then Telegram, second.
     await page.goto('/account');
     await liveReady(page);
     if (!(await page.locator('#pushover-confirmed').isVisible())) await confirmPushover(page);
+    await linkTelegram(page);
+    if (await page.locator('#first-pushover').isVisible()) await page.click('#first-pushover');
+    await expect(page.locator('#channels > li').nth(0)).toHaveAttribute('id', 'pushover-confirmed');
+    // An unanswered critical alert moves on after one minute.
+    await page.fill('#notification-settings-form input[name="settings[escalate_after_min]"]', '1');
+    await page.locator('#notification-settings-form').getByText('Salvar').click();
+    await expect(page.getByText('Preferências de notificação salvas.')).toBeVisible();
+    await page.locator('#notifications').scrollIntoViewIfNeeded();
+    await expectFingerSized(page, '#notifications');
+    await shot(page, testInfo, 'two-channels');
+    await flip.step('two-channels-one-minute');
 
     await page.goto('/alerts');
     await liveReady(page);
@@ -228,9 +340,43 @@ test('an open alert comes first and its buttons fit a finger @phone-only', async
     await flip.step('worse-raised-again');
     await statusShots(page, testInfo, 'alert-worse');
 
+    // Pushover delivers it, nobody answers: a minute later it goes to Telegram too.
+    await expect.poll(() => pushed.some((fields) => fields.priority === '1')).toBe(true);
+    await expect
+      .poll(() => telegrammed, { timeout: 120_000 })
+      .toContain('Bateria da estação de energia baixa\nCrítico: 5 %');
+    await page.reload();
+    await liveReady(page);
+    const [onTelegram, onPushover] = [page.locator('#deliveries > li').nth(0), page.locator('#deliveries > li').nth(1)];
+    await expect(onPushover).toHaveAttribute('data-status', 'sent');
+    await expect(onPushover).toContainText('Pushover');
+    await expect(onTelegram).toHaveAttribute('data-status', 'sent');
+    await expect(onTelegram).toContainText('Telegram');
+    await expect(onTelegram.locator('[data-escalation="unanswered"]')).toContainText('Repassada: sem resposta a tempo');
+    await page.locator('#deliveries').scrollIntoViewIfNeeded();
+    await shot(page, testInfo, 'critical-unanswered-sent-on');
+    await flip.step('critical-unanswered-sent-on-telegram');
+    await statusShots(page, testInfo, 'critical-unanswered-sent-on');
+
     await alert.getByText('Resolvido').click();
     await expect(page.locator('#no-open-alerts')).toBeVisible();
     await flip.step('resolved');
+
+    // Back to the default wait for the journeys after this one.
+    await page.goto('/account');
+    await liveReady(page);
+    await page.fill('#notification-settings-form input[name="settings[escalate_after_min]"]', '10');
+    await page.locator('#notification-settings-form').getByText('Salvar').click();
+    await expect(page.getByText('Preferências de notificação salvas.')).toBeVisible();
+    // A fresh, healthy power station after the minute's wait, for the reader
+    // dashboard journey that expects it fresh. On a new uplink: the helper
+    // sends no heartbeats, so the server dropped the first one meanwhile.
+    const again = await hubUplink(baseURL, hubToken, 'e2e-hub-alerts');
+    try {
+      await again.send('bluetti', 'bluetti.status', { soc_pct: 85 });
+    } finally {
+      again.close();
+    }
   } finally {
     hub.close();
   }

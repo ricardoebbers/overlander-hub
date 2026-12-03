@@ -1,10 +1,12 @@
 defmodule Overlander.Notifications do
   @moduledoc """
-  Notifications (#25): a person's channel (a Pushover user key, confirmed by a
-  code sent to it, or a Telegram chat, linked by a code the person sends to the
-  bot, #89), their preferences (which alerts, trip start and end, quiet
-  hours), and the delivery of what they chose through Oban with retries,
-  logged per person.
+  Notifications (#25): a person's channels (a Pushover user key, confirmed by
+  a code sent to it, and a Telegram chat, linked by a code the person sends to
+  the bot, #89), in the order the person chooses, their preferences (which
+  alerts, trip start and end, quiet hours), and the delivery of what they
+  chose through Oban with retries, logged per person. Everything goes to the
+  person's first confirmed channel; a critical alert falls back to the next
+  one when it is not delivered or not answered in time (#88, `escalate/3`).
 
   `alert_raised/2` is called by `Overlander.Alerts` each time an alert is
   raised. Alerts are about the car and the hub (power station, phone,
@@ -27,7 +29,17 @@ defmodule Overlander.Notifications do
   alias Ecto.Multi
   alias Overlander.Accounts.{Scope, User}
   alias Overlander.Alerts.Alert
-  alias Overlander.Notifications.{Channel, Deliver, Delivery, Pushover, Settings, Telegram}
+
+  alias Overlander.Notifications.{
+    Channel,
+    Deliver,
+    Delivery,
+    Escalate,
+    Pushover,
+    Settings,
+    Telegram
+  }
+
   alias Overlander.Repo
   alias Overlander.Trips.Trip
 
@@ -39,9 +51,35 @@ defmodule Overlander.Notifications do
 
   # ── Channel ────────────────────────────────────────────────────────────
 
-  @doc "The person's channel, or nil."
-  @spec get_channel(Scope.t()) :: Channel.t() | nil
-  def get_channel(%Scope{user: %User{id: id}}), do: Repo.get_by(Channel, user_id: id)
+  @doc ~s(The person's channel of `kind` ("pushover" or "telegram"\), or nil.)
+  @spec get_channel(Scope.t(), String.t()) :: Channel.t() | nil
+  def get_channel(%Scope{user: %User{id: id}}, kind),
+    do: Repo.get_by(Channel, user_id: id, kind: kind)
+
+  @doc "The person's channels, confirmed or not, in their order (see `Channel`)."
+  @spec list_channels(Scope.t()) :: [Channel.t()]
+  def list_channels(%Scope{user: %User{id: id}}) do
+    Repo.all(from c in Channel, where: c.user_id == ^id, order_by: ^channel_order())
+  end
+
+  # The person's order: their choice, then the order of confirmation.
+  defp channel_order, do: [asc: :position, asc_nulls_last: :confirmed_at, asc: :id]
+
+  @doc """
+  Puts the person's channel of `kind` first; the others keep their order.
+  Does nothing when they have no channel of that kind.
+  """
+  @spec put_channel_first(Scope.t(), String.t()) :: :ok
+  def put_channel_first(%Scope{user: %User{id: id}}, kind) do
+    first = Repo.one(from c in Channel, where: c.user_id == ^id, select: min(c.position))
+
+    if first do
+      from(c in Channel, where: c.user_id == ^id and c.kind == ^kind)
+      |> Repo.update_all(set: [position: first - 1, updated_at: DateTime.utc_now(:second)])
+    end
+
+    :ok
+  end
 
   @doc "Changeset for the key form."
   def change_channel(channel \\ %Channel{}, attrs \\ %{}),
@@ -60,7 +98,7 @@ defmodule Overlander.Notifications do
     # inviting readers who could misuse it (#150)
     <<n::32>> = :crypto.strong_rand_bytes(4)
     code = n |> rem(1_000_000) |> Integer.to_string() |> String.pad_leading(6, "0")
-    channel = get_channel(scope) || %Channel{user_id: user.id}
+    channel = get_channel(scope, "pushover") || %Channel{user_id: user.id}
     now = DateTime.utc_now(:second)
     changeset = Channel.address_changeset(channel, attrs, hash(code), now)
 
@@ -134,7 +172,7 @@ defmodule Overlander.Notifications do
       code = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
 
       {:ok, _} =
-        (get_channel(scope) || %Channel{user_id: user.id})
+        (get_channel(scope, "telegram") || %Channel{user_id: user.id})
         |> Channel.telegram_changeset(hash(code), DateTime.utc_now(:second))
         |> Repo.insert_or_update()
 
@@ -153,7 +191,7 @@ defmodule Overlander.Notifications do
           {:ok, Channel.t()} | {:error, :waiting | :expired | Telegram.error()}
   def check_telegram(%Scope{} = scope) do
     with :ok <- read_telegram(0, @telegram_pages) do
-      telegram_state(get_channel(scope), DateTime.utc_now(:second))
+      telegram_state(get_channel(scope, "telegram"), DateTime.utc_now(:second))
     end
   end
 
@@ -195,10 +233,10 @@ defmodule Overlander.Notifications do
     end
   end
 
-  @doc "Removes the person's channel; nothing more is sent to it."
-  @spec delete_channel(Scope.t()) :: :ok
-  def delete_channel(%Scope{user: %User{id: id}}) do
-    Repo.delete_all(from c in Channel, where: c.user_id == ^id)
+  @doc "Removes the person's channel of `kind`; nothing more is sent to it."
+  @spec delete_channel(Scope.t(), String.t()) :: :ok
+  def delete_channel(%Scope{user: %User{id: id}}, kind) do
+    Repo.delete_all(from c in Channel, where: c.user_id == ^id and c.kind == ^kind)
     :ok
   end
 
@@ -222,31 +260,111 @@ defmodule Overlander.Notifications do
 
   @doc """
   Queues a notification of `alert` for each person who wants it and has a
-  confirmed channel. A warning raised during someone's quiet hours waits until
-  they end; a critical alert goes at once. When a raise is queued behind an
-  earlier one of the same alert (quiet hours, retries), only the latest goes
-  out (see `Overlander.Notifications.Deliver`).
+  confirmed channel, on their first one. A warning raised during someone's
+  quiet hours waits until they end; a critical alert goes at once and, unless
+  answered within the person's `escalate_after_min`, also to their next
+  channel (`escalate/3`). When a raise is queued behind an earlier one of the
+  same alert (quiet hours, retries), only the latest goes out (see
+  `Overlander.Notifications.Deliver`).
   """
   @spec alert_raised(Alert.t(), DateTime.t()) :: :ok
   def alert_raised(%Alert{} = alert, now \\ DateTime.utc_now()) do
     # Alerts go to the owner only, whatever a reader's access profile allows (#94).
-    from(c in Channel,
-      join: u in assoc(c, :user),
-      left_join: s in Settings,
-      on: s.user_id == u.id,
-      where: not is_nil(c.confirmed_at) and u.role == "owner" and u.status == "active",
-      select: {c, s}
-    )
+    from([c, u] in first_channels(), where: u.role == "owner")
     |> Repo.all()
+    |> Enum.uniq_by(fn {channel, _settings} -> channel.user_id end)
     |> Enum.map(fn {channel, settings} -> {channel, settings || %Settings{}} end)
     |> Enum.filter(fn {_channel, settings} -> Settings.wants?(settings, alert.severity) end)
     |> Enum.each(fn {channel, settings} ->
       queue(
         %Delivery{alert_id: alert.id, severity: alert.severity},
         channel,
-        if(alert.severity == "warning", do: Settings.quiet_until(settings, now))
+        if(alert.severity == "warning", do: Settings.quiet_until(settings, now)),
+        settings,
+        now
       )
     end)
+  end
+
+  # Every active person's confirmed channels with their settings, each
+  # person's in their order, so `Enum.uniq_by/2` on the person keeps the first.
+  defp first_channels do
+    from(c in Channel,
+      join: u in assoc(c, :user),
+      left_join: s in Settings,
+      on: s.user_id == u.id,
+      where: not is_nil(c.confirmed_at) and u.status == "active",
+      order_by: [asc: c.user_id, asc: c.position, asc: c.confirmed_at, asc: c.id],
+      select: {c, s}
+    )
+  end
+
+  @doc """
+  Sends the critical alert of `delivery_id` on, at once, to the person's next
+  channel (#88): the first confirmed one, in their order, that this raise of
+  the alert has not reached yet, so a channel removed or moved meanwhile is
+  skipped and the chain never goes back.
+
+  `:undelivered` comes from `Deliver` (the provider refused it, the retries
+  gave up, or its channel was removed). `:unanswered` comes from `Escalate`
+  after the person's `escalate_after_min`: it does nothing for a delivery that
+  was cancelled (answered first, or a later raise took its place), and is
+  logged as "undelivered" when the delivery has not gone out.
+
+  Nothing happens when the alert was answered ("I'm fine", "Resolved") or is
+  no longer critical, when the person is no longer active, or when no channel
+  is left. Each raise reaches a channel at most once, whichever path sends it
+  on (a unique index); the next raise of the alert starts again from the
+  first channel.
+  """
+  @spec escalate(integer(), :undelivered | :unanswered, DateTime.t()) :: :ok
+  def escalate(delivery_id, why, now \\ DateTime.utc_now())
+      when why in [:undelivered, :unanswered] do
+    with %Delivery{kind: "alert", severity: "critical"} = source <-
+           Repo.get(Delivery, delivery_id),
+         true <- why == :undelivered or source.status != "cancelled",
+         %Alert{severity: "critical", acknowledged_at: nil, resolved_at: nil} <-
+           Repo.get(Alert, source.alert_id),
+         root_id = source.escalated_from_id || source.id,
+         %Channel{} = next <- next_channel(source.user_id, root_id) do
+      queue(
+        %Delivery{
+          alert_id: source.alert_id,
+          severity: "critical",
+          escalated_from_id: root_id,
+          escalation:
+            if(why == :unanswered and source.status == "sent",
+              do: "unanswered",
+              else: "undelivered"
+            )
+        },
+        next,
+        nil,
+        Repo.get_by(Settings, user_id: source.user_id) || %Settings{},
+        now
+      )
+    end
+
+    :ok
+  end
+
+  # The person's first confirmed channel, in their order, that the raise
+  # (its first delivery `root_id` and what was sent on from it) has not used.
+  defp next_channel(user_id, root_id) do
+    used =
+      Repo.all(
+        from d in Delivery,
+          where: d.id == ^root_id or d.escalated_from_id == ^root_id,
+          select: d.channel_id
+      )
+
+    from(c in Channel,
+      join: u in assoc(c, :user),
+      where: c.user_id == ^user_id and not is_nil(c.confirmed_at) and u.status == "active",
+      order_by: ^channel_order()
+    )
+    |> Repo.all()
+    |> Enum.find(&(&1.id not in used))
   end
 
   @doc """
@@ -260,31 +378,51 @@ defmodule Overlander.Notifications do
   def trip_changed(%Trip{state: state} = trip, now \\ DateTime.utc_now()) do
     kind = if state == "in_progress", do: "trip_started", else: "trip_finished"
 
-    from(c in Channel,
-      join: u in assoc(c, :user),
-      join: s in Settings,
-      on: s.user_id == u.id,
-      where: not is_nil(c.confirmed_at) and u.status == "active" and s.trip_start_end,
-      select: {c, s}
-    )
+    from([c, u, s] in first_channels(), where: s.trip_start_end)
     |> Repo.all()
+    |> Enum.uniq_by(fn {channel, _settings} -> channel.user_id end)
     |> Enum.each(fn {channel, settings} ->
       queue(
         %Delivery{kind: kind, trip_id: trip.id},
         channel,
-        Settings.quiet_until(settings, now)
+        Settings.quiet_until(settings, now),
+        settings,
+        now
       )
     end)
   end
 
-  defp queue(%Delivery{} = delivery, channel, wait_until) do
-    {:ok, _} =
-      Multi.new()
-      |> Multi.insert(:delivery, %{delivery | user_id: channel.user_id, channel_id: channel.id})
-      |> Oban.insert(:job, fn %{delivery: delivery} ->
-        Deliver.new(%{delivery_id: delivery.id}, scheduled_at: wait_until)
-      end)
-      |> Repo.transaction()
+  # The delivery, its send and, for a critical alert, the look for an answer
+  # after the person's `escalate_after_min` (`Escalate`), in one transaction.
+  # A second fallback of one raise to one channel breaks a unique index and
+  # is dropped.
+  defp queue(%Delivery{} = delivery, channel, wait_until, settings, now) do
+    delivery = %{delivery | user_id: channel.user_id, channel_id: channel.id}
+
+    escalate_at =
+      if delivery.severity == "critical" and settings.escalate_after_min > 0,
+        do: DateTime.add(now, settings.escalate_after_min, :minute)
+
+    Multi.new()
+    |> Multi.insert(
+      :delivery,
+      delivery
+      |> Ecto.Changeset.change()
+      |> Ecto.Changeset.unique_constraint([:escalated_from_id, :channel_id])
+    )
+    |> Oban.insert(:job, fn %{delivery: delivery} ->
+      Deliver.new(%{delivery_id: delivery.id}, scheduled_at: wait_until)
+    end)
+    |> Multi.run(:escalate, fn _repo, %{delivery: delivery} ->
+      if escalate_at,
+        do: Oban.insert(Escalate.new(%{delivery_id: delivery.id}, scheduled_at: escalate_at)),
+        else: {:ok, nil}
+    end)
+    |> Repo.transaction()
+    |> case do
+      {:ok, _} -> :ok
+      {:error, :delivery, %Ecto.Changeset{}, _} when delivery.escalation != nil -> :ok
+    end
   end
 
   @doc "The latest notifications sent or queued, newest first (owner only)."
@@ -294,7 +432,7 @@ defmodule Overlander.Notifications do
       from(d in Delivery,
         order_by: [desc: d.inserted_at, desc: d.id],
         limit: @log_size,
-        preload: [:user, :trip, alert: :rule]
+        preload: [:user, :trip, :channel, alert: :rule]
       )
       |> Repo.all()
     else

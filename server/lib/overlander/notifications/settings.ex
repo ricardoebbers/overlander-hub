@@ -6,6 +6,11 @@ defmodule Overlander.Notifications.Settings do
   during quiet hours too; warnings and trip messages wait until the quiet
   hours end. A person without a row gets the defaults: every alert, no trip
   messages, no quiet hours.
+
+  `escalate_after_min` (#88): how long a critical alert may go unanswered on
+  `/alerts` before it is also sent to the person's next channel; 0 never
+  sends it on for that (a channel that does not deliver still falls back).
+  Only the owner gets alerts, so only the owner's value is used.
   """
   use Ecto.Schema
 
@@ -22,6 +27,7 @@ defmodule Overlander.Notifications.Settings do
     field :quiet_from, :time
     field :quiet_until, :time
     field :time_zone, :string, default: "America/Sao_Paulo"
+    field :escalate_after_min, :integer, default: 10
 
     belongs_to :user, Overlander.Accounts.User
 
@@ -36,10 +42,16 @@ defmodule Overlander.Notifications.Settings do
       :trip_start_end,
       :quiet_from,
       :quiet_until,
-      :time_zone
+      :time_zone,
+      :escalate_after_min
     ])
     |> update_change(:time_zone, &String.trim/1)
-    |> validate_required([:time_zone])
+    |> validate_required([:time_zone, :escalate_after_min])
+    # Up to a day: longer is "never" in practice.
+    |> validate_number(:escalate_after_min,
+      greater_than_or_equal_to: 0,
+      less_than_or_equal_to: 24 * 60
+    )
     |> validate_change(:time_zone, fn :time_zone, zone ->
       if match?({:ok, _}, DateTime.now(zone)),
         do: [],

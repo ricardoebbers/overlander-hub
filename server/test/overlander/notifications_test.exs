@@ -13,7 +13,7 @@ defmodule Overlander.NotificationsTest do
   alias Overlander.FakePushover
   alias Overlander.FakeTelegram
   alias Overlander.Notifications
-  alias Overlander.Notifications.{Channel, Deliver, Delivery, Settings}
+  alias Overlander.Notifications.{Channel, Deliver, Delivery, Escalate, Settings}
   alias Overlander.Telemetry.Reading
   alias Overlander.Trips
 
@@ -73,7 +73,7 @@ defmodule Overlander.NotificationsTest do
       assert {:ok, %Channel{confirmed_at: %DateTime{}}} = Notifications.confirm(scope, code)
       # Used up.
       assert Notifications.confirm(scope, code) == {:error, :expired}
-      refute Repo.reload!(Notifications.get_channel(scope)).code_hash
+      refute Repo.reload!(Notifications.get_channel(scope, "pushover")).code_hash
     end
 
     test "refuses a key that is not 30 letters and digits, without sending", %{scope: scope} do
@@ -87,7 +87,7 @@ defmodule Overlander.NotificationsTest do
       end
 
       refute_received {:pushover, _}
-      assert Notifications.get_channel(scope) == nil
+      assert Notifications.get_channel(scope, "pushover") == nil
     end
 
     test "a key Pushover refuses is not saved", %{scope: scope} do
@@ -98,7 +98,7 @@ defmodule Overlander.NotificationsTest do
       assert Notifications.send_code(scope, %{"address" => @key}) ==
                {:error, {:rejected, "user key is invalid"}}
 
-      assert Notifications.get_channel(scope) == nil
+      assert Notifications.get_channel(scope, "pushover") == nil
     end
 
     test "nothing is sent while the server has no Pushover token", %{scope: scope} do
@@ -142,7 +142,7 @@ defmodule Overlander.NotificationsTest do
       assert {:error, cs} = Notifications.send_code(scope, %{"address" => " "})
       assert errors_on(cs).address == ["can't be blank"]
       refute_received {:pushover, _}
-      assert Notifications.get_channel(scope).confirmed_at
+      assert Notifications.get_channel(scope, "pushover").confirmed_at
     end
 
     test "each person sees and removes only their own channel", %{scope: scope, owner: owner} do
@@ -150,13 +150,13 @@ defmodule Overlander.NotificationsTest do
       {reader, _} = reader_fixture(owner)
       rscope = Scope.for_user(reader)
 
-      assert Notifications.get_channel(rscope) == nil
+      assert Notifications.get_channel(rscope, "pushover") == nil
       assert Notifications.confirm(rscope, "123456") == {:error, :expired}
-      :ok = Notifications.delete_channel(rscope)
-      assert Notifications.get_channel(scope)
+      :ok = Notifications.delete_channel(rscope, "pushover")
+      assert Notifications.get_channel(scope, "pushover")
 
-      :ok = Notifications.delete_channel(scope)
-      assert Notifications.get_channel(scope) == nil
+      :ok = Notifications.delete_channel(scope, "pushover")
+      assert Notifications.get_channel(scope, "pushover") == nil
     end
   end
 
@@ -177,7 +177,7 @@ defmodule Overlander.NotificationsTest do
       assert code =~ ~r/\A[A-Za-z0-9_-]{22}\z/
 
       assert %Channel{kind: "telegram", address: nil, confirmed_at: nil} =
-               channel = Notifications.get_channel(scope)
+               channel = Notifications.get_channel(scope, "telegram")
 
       refute channel.code_hash == code
       assert Notifications.check_telegram(scope) == {:error, :waiting}
@@ -218,7 +218,7 @@ defmodule Overlander.NotificationsTest do
 
       FakeTelegram.start!(fn _method, _fields -> {200, ~s({"ok":true,"result":{"a":1}})} end)
       assert Notifications.check_telegram(scope) == {:error, :unavailable}
-      assert Notifications.get_channel(scope).confirmed_at == nil
+      assert Notifications.get_channel(scope, "telegram").confirmed_at == nil
     end
 
     test "a code works for 15 minutes", %{scope: scope, updates: updates} do
@@ -230,7 +230,7 @@ defmodule Overlander.NotificationsTest do
 
       FakeTelegram.message(updates, @chat, code)
       assert Notifications.check_telegram(scope) == {:error, :expired}
-      assert Notifications.get_channel(scope).confirmed_at == nil
+      assert Notifications.get_channel(scope, "telegram").confirmed_at == nil
     end
 
     test "links every waiting code it reads, not only the asker's", %{
@@ -247,16 +247,36 @@ defmodule Overlander.NotificationsTest do
       assert Notifications.check_telegram(scope) == {:error, :waiting}
 
       assert %Channel{address: "555", confirmed_at: %DateTime{}} =
-               Notifications.get_channel(reader_scope)
+               Notifications.get_channel(reader_scope, "telegram")
     end
 
-    test "replaces Pushover, and the Pushover code form cannot confirm it", %{scope: scope} do
-      confirmed_channel(scope)
+    test "sits next to Pushover, and the Pushover code form cannot confirm it", %{
+      scope: scope,
+      updates: updates
+    } do
+      pushover = confirmed_channel(scope)
       {:ok, %{code: code}} = Notifications.start_telegram(scope)
 
-      assert %Channel{kind: "telegram", confirmed_at: nil} = Notifications.get_channel(scope)
+      assert %Channel{kind: "telegram", confirmed_at: nil} =
+               Notifications.get_channel(scope, "telegram")
+
       assert Notifications.confirm(scope, code) == {:error, :expired}
-      assert Notifications.get_channel(scope).confirmed_at == nil
+      assert Notifications.get_channel(scope, "telegram").confirmed_at == nil
+      assert Notifications.get_channel(scope, "pushover").confirmed_at
+
+      # Linked second, so second in the order until the person moves it up.
+      FakeTelegram.message(updates, @chat, code)
+      {:ok, telegram} = Notifications.check_telegram(scope)
+      assert Enum.map(Notifications.list_channels(scope), & &1.id) == [pushover.id, telegram.id]
+
+      :ok = Notifications.put_channel_first(scope, "telegram")
+      assert Enum.map(Notifications.list_channels(scope), & &1.id) == [telegram.id, pushover.id]
+      :ok = Notifications.put_channel_first(scope, "pushover")
+      assert Enum.map(Notifications.list_channels(scope), & &1.id) == [pushover.id, telegram.id]
+
+      # Removing one keeps the other.
+      :ok = Notifications.delete_channel(scope, "telegram")
+      assert Enum.map(Notifications.list_channels(scope), & &1.id) == [pushover.id]
     end
 
     test "a refused or missing bot token starts nothing", %{scope: scope} do
@@ -272,7 +292,7 @@ defmodule Overlander.NotificationsTest do
 
       assert Notifications.start_telegram(scope) == {:error, :not_configured}
       assert Notifications.check_telegram(scope) == {:error, :not_configured}
-      assert Notifications.get_channel(scope) == nil
+      assert Notifications.get_channel(scope, "telegram") == nil
     end
 
     test "a linked chat gets the alerts, logged like Pushover's", %{
@@ -318,7 +338,7 @@ defmodule Overlander.NotificationsTest do
       assert {:cancel, "Forbidden: bot was blocked by the user"} =
                perform_job(Deliver, %{delivery_id: delivery.id}, attempt: 2)
 
-      assert %Delivery{status: "failed"} = Repo.reload!(delivery)
+      assert %Delivery{status: "refused"} = Repo.reload!(delivery)
     end
   end
 
@@ -540,7 +560,7 @@ defmodule Overlander.NotificationsTest do
       assert Repo.reload!(first).status == "cancelled"
 
       second = List.last(deliveries())
-      :ok = Notifications.delete_channel(scope)
+      :ok = Notifications.delete_channel(scope, "pushover")
       assert :ok = perform_job(Deliver, %{delivery_id: second.id})
       assert Repo.reload!(second).status == "cancelled"
       refute_received {:pushover, _}
@@ -566,7 +586,7 @@ defmodule Overlander.NotificationsTest do
       delivery = queued()
 
       assert {:cancel, "user key is invalid"} = perform_job(Deliver, %{delivery_id: delivery.id})
-      assert %Delivery{status: "failed", error: "user key is invalid"} = Repo.reload!(delivery)
+      assert %Delivery{status: "refused", error: "user key is invalid"} = Repo.reload!(delivery)
     end
 
     test "the log is the owner's", %{scope: scope, owner: owner} do
@@ -579,6 +599,233 @@ defmodule Overlander.NotificationsTest do
 
       {reader, _} = reader_fixture(owner)
       assert Notifications.list_deliveries(Scope.for_user(reader)) == []
+    end
+  end
+
+  # #88: a critical alert falls back to the person's next channel.
+  describe "fallback to the next channel" do
+    setup %{scope: scope} do
+      updates = FakeTelegram.start!()
+      pushover = confirmed_channel(scope)
+      telegram = linked_telegram(scope, updates)
+      %{pushover: pushover, telegram: telegram}
+    end
+
+    defp raised(severity \\ "critical", key \\ "power_station_low") do
+      alert = alert(key, severity)
+      :ok = Notifications.alert_raised(alert)
+      {alert, List.last(deliveries())}
+    end
+
+    defp refusing_pushover,
+      do:
+        FakePushover.start!(fn _ -> {400, ~s({"errors":["user key is invalid"],"status":0})} end)
+
+    test "a critical alert goes to the first channel only, with a look for an answer later",
+         %{pushover: pushover} do
+      {_alert, delivery} = raised()
+
+      assert [%Delivery{escalation: nil} = ^delivery] = deliveries()
+      assert delivery.channel_id == pushover.id
+      [job] = all_enqueued(worker: Escalate, args: %{delivery_id: delivery.id})
+      assert_in_delta DateTime.diff(job.scheduled_at, DateTime.utc_now()), 10 * 60, 2
+    end
+
+    test "warnings and trip messages go to the first channel only, with no fallback", %{
+      scope: scope,
+      telegram: telegram
+    } do
+      :ok = Notifications.put_channel_first(scope, "telegram")
+      {:ok, _} = Notifications.update_settings(scope, %{"trip_start_end" => "true"})
+      {_alert, warning} = raised("warning")
+      {:ok, _} = Trips.start_trip(scope, trip_fixture(scope))
+
+      assert [%{kind: "alert"}, %{kind: "trip_started"}] = deliveries()
+      assert Enum.all?(deliveries(), &(&1.channel_id == telegram.id))
+      refute_enqueued(worker: Escalate)
+
+      refusing_pushover()
+
+      FakeTelegram.start!(fn "sendMessage", _ ->
+        {403, ~s({"ok":false,"description":"blocked"})}
+      end)
+
+      assert {:cancel, _} = perform_job(Deliver, %{delivery_id: warning.id})
+      assert length(deliveries()) == 2
+    end
+
+    test "a refused critical alert goes to the next channel at once", %{telegram: telegram} do
+      refusing_pushover()
+      {_alert, first} = raised()
+
+      assert {:cancel, "user key is invalid"} = perform_job(Deliver, %{delivery_id: first.id})
+      assert %Delivery{status: "refused"} = Repo.reload!(first)
+
+      [_, next] = deliveries()
+
+      assert %Delivery{escalation: "undelivered", severity: "critical", status: "queued"} = next
+      assert next.channel_id == telegram.id
+      assert next.alert_id == first.alert_id
+      [job] = all_enqueued(worker: Deliver, args: %{delivery_id: next.id})
+      assert DateTime.diff(job.scheduled_at, DateTime.utc_now()) <= 1
+
+      assert :ok = perform_job(Deliver, %{delivery_id: next.id})
+      assert_received {:telegram, "sendMessage", %{"chat_id" => "100200300"}}
+      assert %Delivery{status: "sent"} = Repo.reload!(next)
+    end
+
+    test "a critical alert goes on when the retries give up, not before" do
+      FakePushover.start!(fn _ -> {500, "down"} end)
+      {_alert, first} = raised()
+
+      assert {:error, :unavailable} = perform_job(Deliver, %{delivery_id: first.id}, attempt: 9)
+      assert [_] = deliveries()
+
+      assert {:error, :unavailable} = perform_job(Deliver, %{delivery_id: first.id}, attempt: 10)
+      assert [%Delivery{status: "failed"}, %Delivery{escalation: "undelivered"}] = deliveries()
+    end
+
+    test "an unanswered critical alert goes on after the owner's time", %{
+      scope: scope,
+      telegram: telegram
+    } do
+      {:ok, _} = Notifications.update_settings(scope, %{"escalate_after_min" => "3"})
+      {_alert, first} = raised()
+      :ok = perform_job(Deliver, %{delivery_id: first.id})
+
+      [job] = all_enqueued(worker: Escalate, args: %{delivery_id: first.id})
+      assert_in_delta DateTime.diff(job.scheduled_at, DateTime.utc_now()), 3 * 60, 2
+
+      assert :ok = perform_job(Escalate, %{delivery_id: first.id})
+      [_, next] = deliveries()
+      assert %Delivery{escalation: "unanswered", channel_id: channel_id} = next
+      assert channel_id == telegram.id
+      assert_enqueued(worker: Deliver, args: %{delivery_id: next.id})
+    end
+
+    test "0 minutes never sends an unanswered alert on; a refused one still goes", %{
+      scope: scope
+    } do
+      {:ok, _} = Notifications.update_settings(scope, %{"escalate_after_min" => "0"})
+      refusing_pushover()
+      {_alert, first} = raised()
+
+      refute_enqueued(worker: Escalate)
+      {:cancel, _} = perform_job(Deliver, %{delivery_id: first.id})
+      assert [_, %Delivery{escalation: "undelivered"}] = deliveries()
+    end
+
+    test "an answered, resolved or no longer critical alert does not go on", %{scope: scope} do
+      {alert, first} = raised()
+      {:ok, _} = Alerts.acknowledge(scope, alert.id)
+      assert :ok = perform_job(Escalate, %{delivery_id: first.id})
+
+      {alert, first} = raised("critical", "fuel_low")
+      {:ok, _} = Alerts.resolve(scope, alert.id)
+      assert :ok = perform_job(Escalate, %{delivery_id: first.id})
+
+      {alert, first} = raised("critical", "car_battery_low")
+      alert |> Ecto.Changeset.change(severity: "warning") |> Repo.update!()
+      assert :ok = perform_job(Escalate, %{delivery_id: first.id})
+
+      assert Enum.all?(deliveries(), &(&1.escalation == nil))
+    end
+
+    test "a raise goes on to each channel once, however it got there; the next raise again" do
+      refusing_pushover()
+      {alert, first} = raised()
+      {:cancel, _} = perform_job(Deliver, %{delivery_id: first.id})
+
+      # The look for an answer finds Telegram already reached; so does a second refusal.
+      assert :ok = perform_job(Escalate, %{delivery_id: first.id})
+      assert :ok = Notifications.escalate(first.id, :undelivered)
+      assert [nil, "undelivered"] = Enum.map(deliveries(), & &1.escalation)
+
+      # Raised again (worse, or 30 minutes on) and refused again: Telegram hears it again.
+      :ok = Notifications.alert_raised(alert)
+      again = List.last(deliveries())
+      {:cancel, _} = perform_job(Deliver, %{delivery_id: again.id})
+      assert [nil, "undelivered", nil, "undelivered"] = Enum.map(deliveries(), & &1.escalation)
+      assert List.last(deliveries()).escalated_from_id == again.id
+    end
+
+    test "a channel removed or moved meanwhile is skipped", %{
+      scope: scope,
+      telegram: telegram
+    } do
+      FakePushover.start!(fn _ -> {500, "down"} end)
+      {_alert, first} = raised()
+      {:error, _} = perform_job(Deliver, %{delivery_id: first.id}, attempt: 1)
+
+      # Telegram put first while Pushover still retries: it is still the next.
+      :ok = Notifications.put_channel_first(scope, "telegram")
+      assert :ok = perform_job(Escalate, %{delivery_id: first.id})
+      assert [_, %Delivery{escalation: "undelivered"} = next] = deliveries()
+      assert next.channel_id == telegram.id
+    end
+
+    test "a removed first channel hands a pending critical alert to the next at once", %{
+      scope: scope,
+      telegram: telegram
+    } do
+      {_alert, first} = raised()
+      :ok = Notifications.delete_channel(scope, "pushover")
+
+      assert :ok = perform_job(Deliver, %{delivery_id: first.id})
+
+      assert [%Delivery{status: "cancelled"}, %Delivery{escalation: "undelivered"} = next] =
+               deliveries()
+
+      assert next.channel_id == telegram.id
+    end
+
+    test "the look for an answer does nothing once its delivery was cancelled" do
+      {alert, first} = raised()
+      # Raised again before the first went out: the first gives way.
+      :ok = Notifications.alert_raised(alert)
+      assert :ok = perform_job(Deliver, %{delivery_id: first.id})
+      assert Repo.reload!(first).status == "cancelled"
+
+      assert :ok = perform_job(Escalate, %{delivery_id: first.id})
+      assert Enum.all?(deliveries(), &(&1.escalation == nil))
+    end
+
+    test "the last channel, or a single one, has nothing after it", %{
+      scope: scope,
+      pushover: pushover
+    } do
+      :ok = Notifications.put_channel_first(scope, "telegram")
+
+      FakeTelegram.start!(fn "sendMessage", _ ->
+        {403, ~s({"ok":false,"description":"blocked"})}
+      end)
+
+      refusing_pushover()
+      {_alert, first} = raised()
+      {:cancel, _} = perform_job(Deliver, %{delivery_id: first.id})
+      [_, next] = deliveries()
+      assert next.channel_id == pushover.id
+
+      # Pushover, now last, refuses too: nothing is left.
+      {:cancel, _} = perform_job(Deliver, %{delivery_id: next.id})
+      assert :ok = perform_job(Escalate, %{delivery_id: next.id})
+      assert length(deliveries()) == 2
+
+      :ok = Notifications.delete_channel(scope, "telegram")
+      {_alert, single} = raised("critical", "fuel_low")
+      {:cancel, _} = perform_job(Deliver, %{delivery_id: single.id})
+      assert length(deliveries()) == 3
+    end
+
+    test "a raise again on the first channel does not cancel the fallback in flight" do
+      refusing_pushover()
+      {alert, first} = raised()
+      {:cancel, _} = perform_job(Deliver, %{delivery_id: first.id})
+      [_, next] = deliveries()
+      :ok = Notifications.alert_raised(alert)
+
+      assert :ok = perform_job(Deliver, %{delivery_id: next.id})
+      assert %Delivery{status: "sent"} = Repo.reload!(next)
     end
   end
 
