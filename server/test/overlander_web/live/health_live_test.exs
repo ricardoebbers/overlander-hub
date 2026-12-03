@@ -109,6 +109,43 @@ defmodule OverlanderWeb.HealthLiveTest do
     end
   end
 
+  describe "database backup" do
+    setup do
+      on_exit(fn -> :persistent_term.erase(Overlander.Backup) end)
+    end
+
+    test "is grey, not red, where backups do not run", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      assert has_element?(view, ~s(#backup[data-level="grey"]), "não está configurado")
+    end
+
+    test "shows the latest day, then yellow with the error, then red", %{conn: conn} do
+      today = Date.utc_today()
+      yesterday = Date.add(today, -1)
+      status = %{latest: today, error: nil, started_on: yesterday}
+      :persistent_term.put(Overlander.Backup, status)
+
+      {:ok, view, _html} = live(conn, ~p"/health")
+      assert has_element?(view, ~s(#backup[data-level="green"]), "em dia")
+      assert has_element?(view, "#backup", Calendar.strftime(today, "%d/%m/%Y"))
+
+      :persistent_term.put(Overlander.Backup, %{
+        status
+        | latest: yesterday,
+          error: "uploading answered 403"
+      })
+
+      send(view.pid, :reage)
+      assert has_element?(view, ~s(#backup[data-level="yellow"]), "última tentativa falhou")
+      assert has_element?(view, "#backup", "uploading answered 403")
+
+      :persistent_term.put(Overlander.Backup, %{status | latest: Date.add(today, -2)})
+      send(view.pid, :reage)
+      assert has_element?(view, ~s(#backup[data-level="red"]), "nenhum há mais de um dia")
+    end
+  end
+
   describe "ingest tokens" do
     test "lists name, device, dates and state, never the secret or its hash", %{conn: conn} do
       {:ok, used_raw, used} = IngestTokens.create("Telefone teste", "iphone")

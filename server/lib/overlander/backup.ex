@@ -8,6 +8,9 @@ defmodule Overlander.Backup do
   backup. The dump is encrypted with `openssl cms` for the owner's certificate
   before it leaves the machine; only the private key, kept outside Fly and
   Tigris, decrypts it. Restore: infra/README.md.
+
+  Each attempt's outcome is kept for the health board (`status/0`, judged by
+  `judge/2`), so a failure shows on `/health` and not only in the log.
   """
   use GenServer
 
@@ -18,36 +21,95 @@ defmodule Overlander.Backup do
 
   def start_link(_opts), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
 
-  @impl true
-  def init(nil), do: {:ok, nil, {:continue, :tick}}
+  @typedoc """
+  What the ticker knows: the newest day (UTC) whose backup it uploaded or
+  found, the last attempt's error (nil once one works), and the day it
+  started, which stands in for `latest` until it knows one.
+  """
+  @type status :: %{latest: Date.t() | nil, error: String.t() | nil, started_on: Date.t()}
 
-  @impl true
-  def handle_continue(:tick, state), do: tick(state)
+  @doc "The ticker's latest `t:status/0`; nil where backups do not run (dev, test)."
+  @spec status() :: status() | nil
+  def status, do: :persistent_term.get(__MODULE__, nil)
 
-  @impl true
-  def handle_info(:tick, state), do: tick(state)
+  @doc """
+  The health board's view of `status` on `today` (UTC):
 
-  # Failures are logged and retried on the next tick; crashing here would
-  # restart-loop and could stop the whole app.
-  # shortcut: a failure only reaches the log, revisit with alerts (#76).
-  defp tick(state) do
-    try do
-      case ensure(Application.fetch_env!(:overlander, __MODULE__), Date.utc_today()) do
-        {:ok, key} -> Logger.info("database backup #{key} uploaded")
-        :exists -> :ok
-        {:error, reason} -> Logger.error("database backup failed: #{reason}")
+    * `:green` - today's or yesterday's backup is there and no attempt since failed.
+    * `:yellow`, `:failed` - today's attempt failed; it is retried every hour.
+    * `:red`, `:overdue` - no backup for today or yesterday.
+    * `:grey` - backups do not run here (`:not_configured`), or the first
+      attempt since the start is still running (`:checking`).
+  """
+  @spec judge(status() | nil, Date.t()) :: %{
+          level: :green | :yellow | :red | :grey,
+          reason: :failed | :overdue | :not_configured | :checking | nil,
+          latest: Date.t() | nil,
+          error: String.t() | nil
+        }
+  def judge(nil, _today), do: %{level: :grey, reason: :not_configured, latest: nil, error: nil}
+
+  def judge(status, today) do
+    {level, reason} =
+      cond do
+        status.latest == today -> {:green, nil}
+        Date.diff(today, status.latest || status.started_on) > 1 -> {:red, :overdue}
+        status.error -> {:yellow, :failed}
+        status.latest -> {:green, nil}
+        true -> {:grey, :checking}
       end
-    rescue
-      error -> Logger.error("database backup failed: #{Exception.message(error)}")
-    catch
-      # An exit (e.g. from :httpc) would otherwise crash the ticker, and a
-      # restart re-runs the tick at once: enough of those stop the app.
-      kind, reason ->
-        Logger.error("database backup failed: #{Exception.format_banner(kind, reason)}")
-    end
 
+    %{level: level, reason: reason, latest: status.latest, error: status.error}
+  end
+
+  @impl true
+  def init(nil) do
+    status = %{latest: nil, error: nil, started_on: Date.utc_today()}
+    :persistent_term.put(__MODULE__, status)
+    {:ok, status, {:continue, :tick}}
+  end
+
+  @impl true
+  def handle_continue(:tick, status), do: tick(status)
+
+  @impl true
+  def handle_info(:tick, status), do: tick(status)
+
+  # Failures are logged, kept for the health board and retried on the next
+  # tick; crashing here would restart-loop and could stop the whole app.
+  defp tick(status) do
+    today = Date.utc_today()
+
+    status =
+      try do
+        case ensure(Application.fetch_env!(:overlander, __MODULE__), today) do
+          {:ok, key} ->
+            Logger.info("database backup #{key} uploaded")
+            %{status | latest: today, error: nil}
+
+          :exists ->
+            %{status | latest: today, error: nil}
+
+          {:error, reason} ->
+            failed(status, reason)
+        end
+      rescue
+        error -> failed(status, Exception.message(error))
+      catch
+        # An exit (e.g. from :httpc) would otherwise crash the ticker, and a
+        # restart re-runs the tick at once: enough of those stop the app.
+        kind, reason -> failed(status, Exception.format_banner(kind, reason))
+      end
+
+    # Written once an hour, so the global GC a :persistent_term update costs is negligible.
+    :persistent_term.put(__MODULE__, status)
     Process.send_after(self(), :tick, @every_ms)
-    {:noreply, state}
+    {:noreply, status}
+  end
+
+  defp failed(status, reason) do
+    Logger.error("database backup failed: #{reason}")
+    %{status | error: reason}
   end
 
   @doc """

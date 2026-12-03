@@ -119,6 +119,97 @@ defmodule Overlander.BackupTest do
     end
   end
 
+  describe "the hourly ticker" do
+    setup do
+      {:ok, objects} = start_supervised({Agent, fn -> %{} end})
+
+      bandit =
+        start_supervised!(
+          {Bandit,
+           plug: {FakeBucket, objects}, scheme: :http, ip: :loopback, port: 0, startup_log: false}
+        )
+
+      {:ok, {_ip, port}} = ThousandIsland.listener_info(bandit)
+
+      config = [
+        bucket_url: "http://localhost:#{port}",
+        access_key_id: "test-key-id",
+        secret_access_key: "test-secret",
+        region: "auto",
+        recipient_cert: "not read: today's object is already there"
+      ]
+
+      on_exit(fn ->
+        Application.delete_env(:overlander, Backup)
+        :persistent_term.erase(Backup)
+      end)
+
+      %{objects: objects, config: config}
+    end
+
+    test "keeps the day it found for the health board", ctx do
+      today = "#{Date.utc_today()}.dump.cms"
+      Agent.update(ctx.objects, &Map.put(&1, today, "made earlier"))
+      Application.put_env(:overlander, Backup, ctx.config)
+
+      _ = :sys.get_state(start_supervised!(Backup))
+
+      assert %{latest: latest, error: nil} = Backup.status()
+      assert latest == Date.utc_today()
+      assert %{level: :green} = Backup.judge(Backup.status(), Date.utc_today())
+    end
+
+    @tag :capture_log
+    test "keeps a failed attempt's reason for the health board", ctx do
+      Application.put_env(:overlander, Backup, Keyword.put(ctx.config, :bucket_url, nil))
+
+      _ = :sys.get_state(start_supervised!(Backup))
+
+      assert %{latest: nil, error: error} = Backup.status()
+      assert error =~ "settings missing: bucket_url"
+      assert %{level: :yellow, reason: :failed} = Backup.judge(Backup.status(), Date.utc_today())
+    end
+  end
+
+  describe "judge/2" do
+    @today ~D[2030-01-10]
+
+    test "is grey where backups do not run, and while the first attempt runs" do
+      assert %{level: :grey, reason: :not_configured} = Backup.judge(nil, @today)
+
+      assert %{level: :grey, reason: :checking} =
+               Backup.judge(%{latest: nil, error: nil, started_on: @today}, @today)
+    end
+
+    test "is green with today's or yesterday's backup and no failure since" do
+      assert %{level: :green, latest: @today} =
+               Backup.judge(%{latest: @today, error: nil, started_on: ~D[2030-01-01]}, @today)
+
+      assert %{level: :green} =
+               Backup.judge(%{latest: ~D[2030-01-09], error: nil, started_on: @today}, @today)
+    end
+
+    test "is yellow with the reason when today's attempt failed" do
+      assert %{level: :yellow, reason: :failed, error: "bucket said 403"} =
+               Backup.judge(
+                 %{latest: ~D[2030-01-09], error: "bucket said 403", started_on: @today},
+                 @today
+               )
+
+      assert %{level: :yellow, reason: :failed} =
+               Backup.judge(%{latest: nil, error: "bucket said 403", started_on: @today}, @today)
+    end
+
+    test "is red once neither today nor yesterday has a backup" do
+      assert %{level: :red, reason: :overdue, latest: ~D[2030-01-08]} =
+               Backup.judge(%{latest: ~D[2030-01-08], error: nil, started_on: @today}, @today)
+
+      # Unknown since a start two days ago: stuck or failing all along.
+      assert %{level: :red, reason: :overdue} =
+               Backup.judge(%{latest: nil, error: nil, started_on: ~D[2030-01-08]}, @today)
+    end
+  end
+
   # AWS's own examples for Signature Version 4 with the Authorization header:
   # https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html
   describe "sign/6" do

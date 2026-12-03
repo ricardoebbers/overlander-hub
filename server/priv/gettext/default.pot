@@ -16,13 +16,14 @@ msgstr ""
 msgid "%d/%m"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:93
+#: lib/overlander_web/live/health_live.ex:103
 #: lib/overlander_web/live/people_live.ex:189
 #, elixir-autogen, elixir-format
 msgid "%d/%m %H:%M"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex:224
+#: lib/overlander_web/live/health_live.ex:104
 #: lib/overlander_web/live/trip_live/labels.ex:104
 #, elixir-autogen, elixir-format
 msgid "%d/%m/%Y"
@@ -79,7 +80,7 @@ msgstr ""
 msgid "Border"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:217
+#: lib/overlander_web/live/health_live.ex:241
 #, elixir-autogen, elixir-format
 msgid "Cabin camera"
 msgstr ""
@@ -98,12 +99,12 @@ msgstr ""
 msgid "Cancelled or no answer. Try again."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:218
+#: lib/overlander_web/live/health_live.ex:242
 #, elixir-autogen, elixir-format
 msgid "Car (OBD)"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:215
+#: lib/overlander_web/live/health_live.ex:239
 #, elixir-autogen, elixir-format
 msgid "Car hub"
 msgstr ""
@@ -263,7 +264,7 @@ msgid "Fuel"
 msgstr ""
 
 #: lib/overlander_web/components/layouts.ex:46
-#: lib/overlander_web/live/health_live.ex:35
+#: lib/overlander_web/live/health_live.ex:39
 #, elixir-autogen, elixir-format
 msgid "Health"
 msgstr ""
@@ -342,7 +343,7 @@ msgstr ""
 msgid "Lodging"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:219
+#: lib/overlander_web/live/health_live.ex:243
 #, elixir-autogen, elixir-format
 msgid "Motion sensor"
 msgstr ""
@@ -424,7 +425,7 @@ msgstr ""
 msgid "Open invites"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:216
+#: lib/overlander_web/live/health_live.ex:240
 #, elixir-autogen, elixir-format
 msgid "Outside cameras"
 msgstr ""
@@ -542,7 +543,7 @@ msgstr ""
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:99
+#: lib/overlander_web/live/health_live.ex:110
 #: lib/overlander_web/live/home_live.ex:20
 #, elixir-autogen, elixir-format
 msgid "Source health"
@@ -765,22 +766,22 @@ msgstr ""
 msgid "never used"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:291
+#: lib/overlander_web/live/health_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "no data"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:300
+#: lib/overlander_web/live/health_live.ex:333
 #, elixir-autogen, elixir-format
 msgid "seen %{n} h ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:297
+#: lib/overlander_web/live/health_live.ex:330
 #, elixir-autogen, elixir-format
 msgid "seen %{n} min ago"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:294
+#: lib/overlander_web/live/health_live.ex:327
 #, elixir-autogen, elixir-format
 msgid "seen %{n} s ago"
 msgstr ""
@@ -857,52 +858,52 @@ msgstr ""
 msgid "Unknown language."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:222
+#: lib/overlander_web/live/health_live.ex:246
 #, elixir-autogen, elixir-format
 msgid "Phone"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:221
+#: lib/overlander_web/live/health_live.ex:245
 #, elixir-autogen, elixir-format
 msgid "Power station"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:220
+#: lib/overlander_web/live/health_live.ex:244
 #, elixir-autogen, elixir-format
 msgid "Starlink"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:176
+#: lib/overlander_web/live/health_live.ex:200
 #, elixir-autogen, elixir-format
 msgid "Ingest tokens"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:206
+#: lib/overlander_web/live/health_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "Revoke"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:202
+#: lib/overlander_web/live/health_live.ex:226
 #, elixir-autogen, elixir-format
 msgid "Revoke %{name}? Readings sent with it will be refused."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:189
+#: lib/overlander_web/live/health_live.ex:213
 #, elixir-autogen, elixir-format
 msgid "created %{when} UTC"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:190
+#: lib/overlander_web/live/health_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "last used %{when} UTC"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:195
+#: lib/overlander_web/live/health_live.ex:219
 #, elixir-autogen, elixir-format
 msgid "revoked %{when} UTC"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:191
+#: lib/overlander_web/live/health_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "not used yet"
 msgstr ""
@@ -1000,7 +1001,7 @@ msgid "No open alerts."
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex:167
-#: lib/overlander_web/live/health_live.ex:250
+#: lib/overlander_web/live/health_live.ex:283
 #, elixir-autogen, elixir-format
 msgid "Off"
 msgstr ""
@@ -1021,7 +1022,7 @@ msgid "Open alerts"
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex:258
-#: lib/overlander_web/live/health_live.ex:254
+#: lib/overlander_web/live/health_live.ex:287
 #, elixir-autogen, elixir-format
 msgid "Parked"
 msgstr ""
@@ -1312,127 +1313,127 @@ msgstr[1] ""
 msgid "Telephone"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:255
+#: lib/overlander_web/live/health_live.ex:288
 #, elixir-autogen, elixir-format
 msgid "At the hotel"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:243
+#: lib/overlander_web/live/health_live.ex:267
 #, elixir-autogen, elixir-format
 msgid "Attention: late sources"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:288
+#: lib/overlander_web/live/health_live.ex:321
 #, elixir-autogen, elixir-format
 msgid "Check its power and connection."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:280
+#: lib/overlander_web/live/health_live.ex:313
 #, elixir-autogen, elixir-format
 msgid "Check that Starlink has power and a clear view of the sky."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:274
+#: lib/overlander_web/live/health_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "Check that the OBD adapter is plugged in and the ignition is on."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:286
+#: lib/overlander_web/live/health_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "Check that the camera has power and is connected to the hub."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:283
+#: lib/overlander_web/live/health_live.ex:316
 #, elixir-autogen, elixir-format
 msgid "Check that the power station is on and close to the hub."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:265
+#: lib/overlander_web/live/health_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "Check the car hub first."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:268
+#: lib/overlander_web/live/health_live.ex:301
 #, elixir-autogen, elixir-format
 msgid "Check the hub's power and the car's internet connection."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:277
+#: lib/overlander_web/live/health_live.ex:310
 #, elixir-autogen, elixir-format
 msgid "Check the motion sensor's cable to the hub."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:253
+#: lib/overlander_web/live/health_live.ex:286
 #, elixir-autogen, elixir-format
 msgid "Driving"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:242
+#: lib/overlander_web/live/health_live.ex:266
 #, elixir-autogen, elixir-format
 msgid "Everything that should report is reporting"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:248
+#: lib/overlander_web/live/health_live.ex:281
 #, elixir-autogen, elixir-format
 msgid "Late"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:257
+#: lib/overlander_web/live/health_live.ex:290
 #, elixir-autogen, elixir-format
 msgid "Later than usual"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:251
+#: lib/overlander_web/live/health_live.ex:284
 #, elixir-autogen, elixir-format
 msgid "Never seen"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:245
+#: lib/overlander_web/live/health_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "No source is reporting"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:247
+#: lib/overlander_web/live/health_live.ex:280
 #, elixir-autogen, elixir-format
 msgid "OK"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:261
+#: lib/overlander_web/live/health_live.ex:294
 #, elixir-autogen, elixir-format
 msgid "Off at the hotel"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:260
+#: lib/overlander_web/live/health_live.ex:293
 #, elixir-autogen, elixir-format
 msgid "Off while parked"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:271
+#: lib/overlander_web/live/health_live.ex:304
 #, elixir-autogen, elixir-format
 msgid "Open Overland on the phone and check that it is tracking and has signal."
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:244
+#: lib/overlander_web/live/health_live.ex:268
 #, elixir-autogen, elixir-format
 msgid "Problem: sources stopped sending"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:249
+#: lib/overlander_web/live/health_live.ex:282
 #, elixir-autogen, elixir-format
 msgid "Stopped"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:258
+#: lib/overlander_web/live/health_live.ex:291
 #, elixir-autogen, elixir-format
 msgid "Stopped sending"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:259
+#: lib/overlander_web/live/health_live.ex:292
 #, elixir-autogen, elixir-format
 msgid "The car hub is not sending"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:137
+#: lib/overlander_web/live/health_live.ex:161
 #, elixir-autogen, elixir-format
 msgid "The car is"
 msgstr ""
@@ -1647,7 +1648,7 @@ msgstr ""
 msgid "Documents"
 msgstr ""
 
-#: lib/overlander_web/live/health_live.ex:119
+#: lib/overlander_web/live/health_live.ex:143
 #, elixir-autogen, elixir-format
 msgid "Documents for border days ahead"
 msgstr ""
@@ -1720,4 +1721,34 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex:764
 #, elixir-autogen, elixir-format
 msgid "valid until %{date}"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:278
+#, elixir-autogen, elixir-format
+msgid "Database backup is not set up on this server"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:271
+#, elixir-autogen, elixir-format
+msgid "Database backup up to date"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:277
+#, elixir-autogen, elixir-format
+msgid "Database backup: checking the bucket"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:276
+#, elixir-autogen, elixir-format
+msgid "Database backup: none for more than a day"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:274
+#, elixir-autogen, elixir-format
+msgid "Database backup: the last attempt failed; it is retried every hour"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex:132
+#, elixir-autogen, elixir-format
+msgid "Latest backup: %{date} (UTC)"
 msgstr ""
