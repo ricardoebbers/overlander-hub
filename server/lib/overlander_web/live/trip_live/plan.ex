@@ -525,7 +525,7 @@ defmodule OverlanderWeb.TripLive.Plan do
           type="number"
           min="1"
           max="100"
-          label={gettext("Sleep only in towns with at least this many lodgings")}
+          label={gettext("Fewest lodgings in a town")}
           required
         />
         <p class="text-xs text-base-content/70">
@@ -677,7 +677,8 @@ defmodule OverlanderWeb.TripLive.Plan do
         notes={@notes}
       />
 
-      <details id="plan-towns" class="text-sm">
+      <%!-- Open or shut is the browser's: forcing a town keeps the list open. --%>
+      <details id="plan-towns" phx-mounted={JS.ignore_attributes("open")} class="text-sm">
         <summary class="min-h-11 cursor-pointer py-2 font-medium">
           {gettext(
             "Towns along the road (%{count}): %{candidates} with at least %{min} lodgings or chosen by you",

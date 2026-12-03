@@ -216,6 +216,8 @@ test('the owner plans a trip from an origin and a destination, forces a town and
   await expect(page.locator('#plan-town-state-102')).toHaveText('Poucas hospedagens');
   await page.locator('#plan-town-102').getByRole('button', { name: 'Dormir em Vila Teste B' }).click();
   await expect(page.locator('#plan-town-state-102')).toHaveText('Noite do dia 1');
+  // The list stays open for the next choice.
+  await expect(page.locator('#plan-town-102')).toBeVisible();
   await expect(page.locator('#split-day-1')).toContainText('Porto Teste → Vila Teste B');
   await expect(page.locator('#split-day-3')).toContainText('Cais Teste');
   if (phone) await expectFingerSized(page, '#plan-towns');

@@ -1411,6 +1411,11 @@ msgstr "Favorita: %{name}"
 msgid "Favourites only"
 msgstr "Só favoritas"
 
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "Fewest lodgings in a town"
+msgstr "Mínimo de hospedagens na cidade"
+
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
@@ -3468,11 +3473,6 @@ msgstr "Dormir em %{town}"
 #, elixir-autogen, elixir-format
 msgid "Sleep near a stay only"
 msgstr "Dormir só perto de hospedagem"
-
-#: lib/overlander_web/live/trip_live/plan.ex
-#, elixir-autogen, elixir-format
-msgid "Sleep only in towns with at least this many lodgings"
-msgstr "Dormir só em cidades com pelo menos esta quantidade de hospedagens"
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
