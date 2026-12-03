@@ -496,8 +496,13 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
   attr :split, :any, required: true
   attr :trip, Trip, required: true
   attr :limits, SplitLimits, required: true
+  attr :notes, :map, default: %{}, doc: "a line more under each day, by position (#203)"
 
-  defp proposal(%{split: {:ok, _}} = assigns) do
+  @doc """
+  The proposed days of `Trips.day_split/1` with their figures, or why there
+  are none; also the trip planner's (`TripLive.Plan`).
+  """
+  def proposal(%{split: {:ok, _}} = assigns) do
     ~H"""
     <ol id="split-proposal" class="divide-y text-sm">
       <li :for={day <- elem(@split, 1)} id={"split-day-#{day.position}"} class="space-y-1 py-2">
@@ -513,12 +518,15 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
           {gettext("Through %{places}", places: Enum.map_join(day.through, ", ", & &1.name))}
         </p>
         <p id={"split-figures-#{day.position}"}>{figures(day, @limits)}</p>
+        <p :if={@notes[day.position]} id={"split-note-#{day.position}"}>
+          {@notes[day.position]}
+        </p>
       </li>
     </ol>
     """
   end
 
-  defp proposal(%{split: {:error, {:missing, _}}} = assigns) do
+  def proposal(%{split: {:error, {:missing, _}}} = assigns) do
     ~H"""
     <div id="split-missing" class="space-y-1 text-sm" role="status">
       <p>{gettext("A proposal needs the road between each two places. Still missing:")}</p>
@@ -529,7 +537,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
     """
   end
 
-  defp proposal(%{split: {:error, {:no_fit, from, to, position, reasons}}} = assigns) do
+  def proposal(%{split: {:error, {:no_fit, from, to, position, reasons}}} = assigns) do
     assigns =
       assign(assigns,
         intro:
@@ -552,7 +560,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
     """
   end
 
-  defp proposal(%{split: {:error, reason}} = assigns) do
+  def proposal(%{split: {:error, reason}} = assigns) do
     assigns = assign(assigns, text: empty(reason))
 
     ~H"""
@@ -666,7 +674,8 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
 
   # ── Words ──────────────────────────────────────────────────────────────
 
-  defp start_options do
+  @doc "When driving starts, as the limits form offers it."
+  def start_options do
     [
       {gettext("At a fixed time"), "time"},
       {gettext("At sunrise"), "sunrise"},

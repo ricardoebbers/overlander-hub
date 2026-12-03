@@ -69,6 +69,11 @@ config :overlander, :nominatim_url, "https://nominatim.openstreetmap.org/search"
 # a local fake.
 config :overlander, :osrm_url, "https://router.project-osrm.org"
 
+# Towns and lodgings along a planned trip's road (Overlander.Trips.Overpass): the
+# main public Overpass API server. OVERPASS_URL overrides it at boot; the
+# browser journeys point it at a local fake.
+config :overlander, :overpass_url, "https://overpass-api.de/api/interpreter"
+
 # Where a Google Maps short link is requested (Overlander.Trips.MapsLink):
 # Google's own host. MAPS_SHORT_LINK_URL overrides it at boot; the browser
 # journeys point it at a local fake.
