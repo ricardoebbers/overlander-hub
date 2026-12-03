@@ -93,19 +93,32 @@ defmodule Overlander.Notifications do
           {:ok, Channel.t()}
           | {:error,
              Ecto.Changeset.t() | :not_configured | :unavailable | {:rejected, String.t()}}
-  def send_code(%Scope{user: %User{} = user} = scope, attrs) do
+  def send_code(%Scope{user: %User{} = user}, attrs) do
     # shortcut: no limit on codes sent, readers included (#144), revisit before
     # inviting readers who could misuse it (#150)
     <<n::32>> = :crypto.strong_rand_bytes(4)
     code = n |> rem(1_000_000) |> Integer.to_string() |> String.pad_leading(6, "0")
-    channel = get_channel(scope, "pushover") || %Channel{user_id: user.id}
     now = DateTime.utc_now(:second)
-    changeset = Channel.address_changeset(channel, attrs, hash(code), now)
+    changeset = Channel.address_changeset(%Channel{user_id: user.id}, attrs, hash(code), now)
 
     with true <- changeset.valid? || {:error, %{changeset | action: :validate}},
          :ok <- push_code(changeset, user, code) do
-      Repo.insert_or_update(changeset)
+      put_channel(changeset)
     end
+  end
+
+  # The person's one channel of the changeset's kind, inserted or replaced in
+  # one statement, so two taps at once (two tabs, #190) cannot both insert:
+  # the last to write wins, and its code is the one that works. The row keeps
+  # its id and its place in the person's order.
+  # shortcut: across two tabs the code pushed or shown last may be the one
+  # replaced, and the person is not told, revisit with #195
+  defp put_channel(changeset) do
+    Repo.insert(changeset,
+      on_conflict: {:replace_all_except, [:id, :user_id, :kind, :position, :inserted_at]},
+      conflict_target: [:user_id, :kind],
+      returning: true
+    )
   end
 
   defp push_code(changeset, user, code) do
@@ -167,14 +180,14 @@ defmodule Overlander.Notifications do
   """
   @spec start_telegram(Scope.t()) ::
           {:ok, %{code: String.t(), bot: String.t()}} | {:error, Telegram.error()}
-  def start_telegram(%Scope{user: %User{} = user} = scope) do
+  def start_telegram(%Scope{user: %User{} = user}) do
     with {:ok, bot} <- Telegram.bot_username() do
       code = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
 
       {:ok, _} =
-        (get_channel(scope, "telegram") || %Channel{user_id: user.id})
+        %Channel{user_id: user.id}
         |> Channel.telegram_changeset(hash(code), DateTime.utc_now(:second))
-        |> Repo.insert_or_update()
+        |> put_channel()
 
       {:ok, %{code: code, bot: bot}}
     end
