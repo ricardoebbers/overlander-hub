@@ -8,9 +8,11 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
   together, in order (`Trips.add_leg_with_stops/4`), the first a start, the
   last an end and the others rests (a lone stop is a rest).
 
-  Assigns: `id`, `trip`, `day` and `current_scope`. Tells the editor
-  `{#{inspect(__MODULE__)}, :saved}` once the leg is saved, or `:gone` when
-  the day is no longer there to save to; Cancel is the editor's own.
+  Assigns: `id`, `trip`, `day` and `current_scope`, and optionally `link`, a
+  link shared from the phone (`TripLive.Share`, #105), read as soon as the
+  form is connected. Tells the page `{#{inspect(__MODULE__)}, :saved}` once
+  the leg is saved, or `:gone` when the day (nil: none chosen) is not there
+  to save to; Cancel is the page's own.
 
   A component because its state lives and dies with the open form; the link
   is read off the LiveView process (`Overlander.Trips.MapsLink`).
@@ -23,17 +25,21 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
   @impl true
   def mount(socket), do: {:ok, assign(socket, link: "", status: nil, rows: nil, leg_form: nil)}
 
+  # A link handed in by the page is read once, while nothing else was; the
+  # form keeps what the owner does with it afterwards.
+  @impl true
+  def update(%{link: link} = assigns, %{assigns: %{link: "", status: nil}} = socket)
+      when link != "" do
+    {:ok, socket |> assign(Map.delete(assigns, :link)) |> read(link)}
+  end
+
+  def update(assigns, socket), do: {:ok, assign(socket, Map.delete(assigns, :link))}
+
   @impl true
   def handle_event("read", params, socket) do
     # MapsLink checks the link; anything but text is no link.
     link = if is_binary(params["link"]), do: params["link"], else: ""
-
-    {:noreply,
-     socket
-     |> assign(link: link, status: :reading)
-     |> start_async(:read, fn ->
-       with {:ok, points} <- MapsLink.read(link), do: {:ok, MapsLink.place(points)}
-     end)}
+    {:noreply, read(socket, link)}
   end
 
   # A late submit after the preview went away does nothing.
@@ -50,7 +56,7 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
     kept = Enum.zip_with(kept, kinds(length(kept)), &Map.put(&1, "kind", &2))
 
     with [_ | _] <- kept,
-         %Day{} = day <- Trips.get_item(trip, :day, day.id),
+         %Day{} = day <- day && Trips.get_item(trip, :day, day.id),
          {:ok, _leg} <- Trips.add_leg_with_stops(scope, day, leg_attrs, kept) do
       send(self(), {__MODULE__, :saved})
       {:noreply, socket}
@@ -71,6 +77,14 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
            rows: Enum.zip_with(rows, attrs, &checked_row(&1, &2, id))
          )}
     end
+  end
+
+  defp read(socket, link) do
+    socket
+    |> assign(link: link, status: :reading)
+    |> start_async(:read, fn ->
+      with {:ok, points} <- MapsLink.read(link), do: {:ok, MapsLink.place(points)}
+    end)
   end
 
   @impl true

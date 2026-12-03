@@ -12,7 +12,7 @@ Thanks for helping. This is a small personal project, so the process is light.
 
 1. Pick an issue (or open one) and say you're on it.
 2. Branch from `main`: `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`.
-3. Open a PR with `Closes #<issue>` in the description and fill in the template's **Validation** section: before × after screenshots and flipbooks for UI changes (the e2e job comments them on the PR), contract tests for backend-only changes. CI must be green.
+3. Open a PR with `Closes #<issue>` in the description and fill in the template's **Validation** section: a browser journey for UI changes, contract tests for backend-only changes. CI must be green.
    Fill in **Smallest change** too: every thing the PR adds (module, route, column, config, dependency, CI job…) with the step of the ladder in `CLAUDE.md` where it stopped (1 not needed · 2 already in the codebase · 3 Elixir/Phoenix/browser · 4 installed dependency · 5 new code) and why the earlier steps do not cover it. That applies to items the issue lists as well. The `pr-body` check fails while this section or "Left out or not verified" is missing or unfilled, and re-runs when you edit the description.
 4. Issues, PR titles and descriptions are in English. The UI speaks Brazilian Portuguese (default), Spanish and English: wrap new text in `gettext`, run `mix gettext.extract --merge` in `server/` and fill the pt_BR and es translations in the same PR.
 5. Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(server): …`, `fix(hub): …`).
@@ -37,11 +37,11 @@ The PR template's **Validation** section is mandatory. Which kind depends on the
 
 | The change… | Validation | How |
 | --- | --- | --- |
-| shows up in the browser | **Visual**: a Playwright journey covers it | Add or extend a test in `server/e2e/tests/`. Run `server/e2e/run.sh` locally (`npm ci` in `server/e2e` once). Call `flip.step("label")` at each state worth seeing. On the PR, the `e2e` job comments a main × this-PR table of screenshots and an animated flipbook per journey; link the ones that matter in the PR text. |
+| shows up in the browser | **Visual**: a Playwright journey covers it | Add or extend a test in `server/e2e/tests/`. Run `server/e2e/run.sh` locally (`npm ci` in `server/e2e` once). Look at its screenshots (`server/e2e/artifacts/shots/`) and flipbooks (`flip.step("label")`, then `node server/e2e/support/flipbook.js`) to check the change yourself; they stay on your machine and are not linked in the PR. |
 | is backend only (hub uplink, phone feed, schemas, hub) | **Contract**: hub and server agree on the same examples | Add valid and invalid examples to `contracts/examples/`; both apps' test suites load them. |
 | touches both | both | |
 
-Screenshots and recordings are public: use made-up data only.
+Screenshots and recordings can end up in CI artifacts: use made-up data only.
 
 ## Checks
 
