@@ -1,18 +1,19 @@
 defmodule OverlanderWeb.TripLive.Show do
   @moduledoc """
   Owner's editor for one trip: departure and state, then days → legs → stops,
-  each day's border mark, driving hours and lodging, the document kinds each
+  each day's border mark, time zones, driving hours and lodging, the document kinds each
   border day requires (with what the trip's documents lack for it), and the
   trip's contacts and documents. Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
   desktop (the `Sortable` hook). Stop and lodging forms come with a map and an
-  address search (`StopPicker`).
+  address search (`StopPicker`). Printing the page gives the itinerary
+  (`Itinerary`) instead.
   """
   use OverlanderWeb, :live_view
 
   alias Overlander.Trips
   alias Overlander.Trips.{Contact, Day, Document, Leg, Lodging, Requirement, Stop}
-  alias OverlanderWeb.TripLive.{Labels, StopPicker}
+  alias OverlanderWeb.TripLive.{Itinerary, Labels, StopPicker}
 
   @types %{
     "day" => :day,
@@ -284,9 +285,9 @@ defmodule OverlanderWeb.TripLive.Show do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <.link navigate={~p"/trips"} class="text-sm link">← {gettext("Trips")}</.link>
+      <.link navigate={~p"/trips"} class="text-sm link print:hidden">← {gettext("Trips")}</.link>
 
-      <header id="trip-header" class="space-y-1">
+      <header id="trip-header" class="space-y-1 print:hidden">
         <div class="flex flex-wrap items-center gap-2">
           <h1 class="text-2xl font-semibold flex-1">{@trip.name}</h1>
           <span id="trip-state" data-state={@trip.state} class="badge">{Labels.state(@trip.state)}</span>
@@ -325,7 +326,7 @@ defmodule OverlanderWeb.TripLive.Show do
         for={@trip_form}
         id="trip-form"
         phx-submit="save_trip"
-        class="rounded border p-3 space-y-2"
+        class="rounded border p-3 space-y-2 print:hidden"
       >
         <.input field={@trip_form[:name]} label={gettext("Name")} required />
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -342,7 +343,7 @@ defmodule OverlanderWeb.TripLive.Show do
         </div>
       </.form>
 
-      <ol id="days" phx-hook="Sortable" data-type="day" class="space-y-3">
+      <ol id="days" phx-hook="Sortable" data-type="day" class="space-y-3 print:hidden">
         <li
           :for={day <- @trip.days}
           id={"day-#{day.id}"}
@@ -362,6 +363,13 @@ defmodule OverlanderWeb.TripLive.Show do
             >
               {gettext("Border day")}
             </span>
+            <span
+              :if={Labels.day_zone(@trip, day)}
+              id={"day-zone-#{day.id}"}
+              class="badge badge-info badge-sm h-auto"
+            >
+              {Labels.day_zone(@trip, day)}
+            </span>
             <.item_actions type="day" item={day} count={length(@trip.days)} />
           </div>
           <.form
@@ -377,6 +385,22 @@ defmodule OverlanderWeb.TripLive.Show do
               type="checkbox"
               label={gettext("Border day (crosses into another country)")}
             />
+            <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <legend class="text-sm">
+                {gettext(
+                  "Blank time zone: the trip's. Fill in where the day ends only when it crosses into another time zone: driving ends and check-in are in that one."
+                )}
+              </legend>
+              <.input
+                field={@edit_form[:time_zone]}
+                label={gettext("Time zone")}
+                placeholder={@trip.time_zone}
+              />
+              <.input
+                field={@edit_form[:end_time_zone]}
+                label={gettext("Time zone where the day ends")}
+              />
+            </fieldset>
             <%!-- Only a day with legs is a driving day (Trips.mode_at/1). --%>
             <fieldset :if={day.legs != []} class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <legend class="text-sm">
@@ -395,11 +419,11 @@ defmodule OverlanderWeb.TripLive.Show do
             <.form_buttons />
           </.form>
           <p
-            :if={Labels.driving(day) && !editing?(@editing, day)}
+            :if={Labels.driving(@trip, day) && !editing?(@editing, day)}
             id={"driving-#{day.id}"}
             class="text-sm"
           >
-            {Labels.driving(day)}
+            {Labels.driving(@trip, day)}
           </p>
           <p :if={day.notes && !editing?(@editing, day)} class="text-sm whitespace-pre-line">
             {day.notes}
@@ -568,6 +592,7 @@ defmodule OverlanderWeb.TripLive.Show do
                 <span class="font-medium flex-1">{leg.name}</span>
                 <.item_actions type="leg" item={leg} count={length(day.legs)} />
               </div>
+              <.directions leg={leg} />
               <.form
                 :if={editing?(@editing, leg)}
                 for={@edit_form}
@@ -678,9 +703,9 @@ defmodule OverlanderWeb.TripLive.Show do
         </li>
       </ol>
 
-      <button id="add-day" phx-click="add_day" class="btn">+ {gettext("Day")}</button>
+      <button id="add-day" phx-click="add_day" class="btn print:hidden">+ {gettext("Day")}</button>
 
-      <section id="contacts" class="space-y-2">
+      <section id="contacts" class="space-y-2 print:hidden">
         <h2 class="text-lg font-semibold">{gettext("Contacts")}</h2>
         <p :if={@trip.contacts == []} class="text-sm text-zinc-500">
           {gettext("No contacts yet: insurer, vet, consulates, garages.")}
@@ -738,7 +763,7 @@ defmodule OverlanderWeb.TripLive.Show do
         </button>
       </section>
 
-      <section id="documents" class="space-y-2">
+      <section id="documents" class="space-y-2 print:hidden">
         <h2 class="text-lg font-semibold">{gettext("Documents")}</h2>
         <p :if={@trip.documents == []} class="text-sm text-zinc-500">
           {gettext("No documents yet: passports, the pet's health papers, the car's papers.")}
@@ -803,7 +828,55 @@ defmodule OverlanderWeb.TripLive.Show do
       <datalist id="document-kinds">
         <option :for={kind <- @document_kinds} value={kind} />
       </datalist>
+
+      <Itinerary.itinerary trip={@trip} />
     </Layouts.app>
+    """
+  end
+
+  attr :leg, Leg, required: true
+
+  # Google Maps directions through the leg's stops, in parts when they are more
+  # than one link takes (`Labels.directions_urls/1`).
+  defp directions(assigns) do
+    assigns = assign(assigns, :urls, Labels.directions_urls(assigns.leg.stops))
+
+    ~H"""
+    <div :if={@urls != []} id={"directions-#{@leg.id}"} class="pl-3 text-xs">
+      <a
+        :if={length(@urls) == 1}
+        href={hd(@urls)}
+        target="_blank"
+        rel="noopener"
+        aria-label={gettext("Open in Google Maps: %{leg}", leg: @leg.name)}
+        class="link inline-block py-1"
+      >
+        {gettext("Open in Google Maps")}
+      </a>
+      <div :if={length(@urls) > 1} class="flex flex-wrap items-center gap-x-2">
+        <span>
+          {gettext("Google Maps takes up to %{count} stops per link on a phone; open it in parts:",
+            count: Labels.directions_stops()
+          )}
+        </span>
+        <a
+          :for={{url, part} <- Enum.with_index(@urls, 1)}
+          href={url}
+          target="_blank"
+          rel="noopener"
+          aria-label={
+            gettext("Open in Google Maps: %{leg}, part %{part} of %{count}",
+              leg: @leg.name,
+              part: part,
+              count: length(@urls)
+            )
+          }
+          class="link inline-block py-1"
+        >
+          {gettext("Part %{part} of %{count}", part: part, count: length(@urls))}
+        </a>
+      </div>
+    </div>
     """
   end
 
