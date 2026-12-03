@@ -2,65 +2,13 @@
 // and the owner's expected state greys out the car's sources. Red, yellow and parked are also shot
 // by night and as someone with deuteranopia sees them; on the phone every control is finger-sized.
 // Heartbeats go through the hub's real WebSocket uplink; the phone gets one fresh point so
-// only the hub decides the band. Both tokens are made here, like alerts.spec.js does.
-const path = require('path');
-const { execFileSync } = require('child_process');
+// only the hub decides the band. Tokens and the uplink come from support/hub.js.
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot, statusShots } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
-
-const serverDir = path.join(__dirname, '..', '..');
-
-function ingestToken(name, device) {
-  const out = execFileSync('mix', ['overlander.ingest_token.create', name, device], { cwd: serverDir, encoding: 'utf8' });
-  return out.trim().split('\n').pop().trim();
-}
-
-// The hub uplink (contracts/README.md): Phoenix channels v2 over a WebSocket, token in the subprotocol.
-async function hubUplink(baseURL, token) {
-  const url = `${baseURL.replace(/^http/, 'ws')}/hub/websocket?vsn=2.0.0`;
-  const ws = new WebSocket(url, ['phoenix', `base64url.bearer.phx.${Buffer.from(token).toString('base64url')}`]);
-  const waiting = new Map();
-  let ref = 0;
-  ws.addEventListener('message', (e) => {
-    const [, msgRef, , event, payload] = JSON.parse(e.data);
-    if (event === 'phx_reply' && waiting.has(msgRef)) waiting.get(msgRef)(payload);
-  });
-  await new Promise((resolve, reject) => {
-    ws.addEventListener('open', resolve);
-    ws.addEventListener('error', reject);
-  });
-  const push = (event, payload) =>
-    new Promise((resolve) => {
-      ref += 1;
-      waiting.set(String(ref), resolve);
-      ws.send(JSON.stringify(['1', String(ref), 'readings', event, payload]));
-    });
-  expect((await push('phx_join', {})).status).toBe('ok');
-
-  const stream = `e2e${Date.now().toString(36)}`;
-  let seq = 0;
-  return {
-    // One hub heartbeat taken `secondsAgo` before now; resolves once the server stored it.
-    async heartbeatAgo(secondsAgo) {
-      seq += 1;
-      const reply = await push('reading', {
-        v: 1,
-        source: 'hub',
-        device: 'e2e-hub',
-        stream,
-        ts: new Date(Date.now() - secondsAgo * 1000).toISOString(),
-        seq,
-        type: 'heartbeat',
-        data: { active_collector: true, queue_depth: 0 },
-      });
-      expect(reply.status).toBe('ok');
-    },
-    close: () => ws.close(),
-  };
-}
+const { ingestToken, hubUplink } = require('../support/hub');
 
 test('the band turns red, yellow and green with the hub, and the hotel greys the car out @desktop-only', async ({
   page,
@@ -68,7 +16,7 @@ test('the band turns red, yellow and green with the hub, and the hotel greys the
   baseURL,
 }, testInfo) => {
   const phoneToken = ingestToken('Celular do painel', 'iphone-health');
-  const hub = await hubUplink(baseURL, ingestToken('Hub do painel', 'e2e-hub'));
+  const hub = await hubUplink(baseURL, ingestToken('Hub do painel', 'e2e-hub'), 'e2e-hub');
   const flip = flipbook(page, testInfo, 'health-band');
   const band = page.locator('#health-band');
   const hubTile = page.locator('#tile-hub');
