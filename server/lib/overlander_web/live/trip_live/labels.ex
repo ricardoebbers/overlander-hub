@@ -50,8 +50,15 @@ defmodule OverlanderWeb.TripLive.Labels do
     )
   end
 
-  @doc ~s|"2 nights, check-out Day 3 · Tue 12/05 · check-in from 14:00 · check-out by 11:00"|
+  @doc """
+  "2 nights, check-out Day 3 · Tue 12/05 · check-in from 14:00 · check-out by 11:00".
+  Check-in is in the zone the day ends in, check-out in the zone the check-out
+  day starts in; both times name their zone when the day crosses zones or
+  the two differ.
+  """
   def stay(%Trip{} = trip, position, %Lodging{} = lodging) do
+    {check_in_zone, check_out_zone, named?} = stay_zones(trip, position, lodging.nights)
+
     [
       ngettext(
         "%{count} night, check-out %{day}",
@@ -60,30 +67,66 @@ defmodule OverlanderWeb.TripLive.Labels do
         day: day_heading(trip, position + lodging.nights)
       ),
       lodging.check_in &&
-        gettext("check-in from %{time}", time: Calendar.strftime(lodging.check_in, "%H:%M")),
+        gettext("check-in from %{time}", time: clock(lodging.check_in, check_in_zone, named?)),
       lodging.check_out &&
-        gettext("check-out by %{time}", time: Calendar.strftime(lodging.check_out, "%H:%M"))
+        gettext("check-out by %{time}", time: clock(lodging.check_out, check_out_zone, named?))
     ]
     |> Enum.reject(&is_nil/1)
     |> Enum.join(" · ")
   end
 
-  @doc ~s|"On the road 08:00–17:30" on a day with legs (alerts use parked rules outside it); nil on a rest day.|
-  def driving(%Day{legs: []}), do: nil
-  def driving(%Day{drive_start: nil, drive_end: nil}), do: gettext("On the road all day")
+  # A check-out after the last day stays in the zone of the check-in.
+  defp stay_zones(trip, position, nights) do
+    {start, check_in_zone} = Day.zones(day_at(trip, position) || %Day{}, trip)
 
-  def driving(%Day{drive_start: start, drive_end: nil}),
-    do: gettext("On the road from %{time}", time: Calendar.strftime(start, "%H:%M"))
+    check_out_zone =
+      case day_at(trip, position + nights) do
+        nil -> check_in_zone
+        day -> day |> Day.zones(trip) |> elem(0)
+      end
 
-  def driving(%Day{drive_start: nil, drive_end: finish}),
-    do: gettext("On the road until %{time}", time: Calendar.strftime(finish, "%H:%M"))
+    {check_in_zone, check_out_zone, start != check_in_zone or check_in_zone != check_out_zone}
+  end
 
-  def driving(%Day{drive_start: start, drive_end: finish}),
-    do:
-      gettext("On the road %{start}–%{end}",
-        start: Calendar.strftime(start, "%H:%M"),
-        end: Calendar.strftime(finish, "%H:%M")
-      )
+  defp day_at(%Trip{days: days}, position), do: Enum.find(days, &(&1.position == position))
+
+  @doc """
+  "On the road 08:00–17:30" on a day with legs (alerts use parked rules
+  outside it); nil on a rest day. On a day that crosses zones each time names
+  its zone: "On the road 08:00 (Pacific/Auckland)–17:30 (Pacific/Chatham)".
+  """
+  def driving(%Trip{}, %Day{legs: []}), do: nil
+  def driving(%Trip{}, %Day{drive_start: nil, drive_end: nil}), do: gettext("On the road all day")
+
+  def driving(%Trip{} = trip, %Day{} = day) do
+    {from, to} = Day.zones(day, trip)
+    start = day.drive_start && clock(day.drive_start, from, from != to)
+    finish = day.drive_end && clock(day.drive_end, to, from != to)
+
+    case {start, finish} do
+      {start, nil} -> gettext("On the road from %{time}", time: start)
+      {nil, finish} -> gettext("On the road until %{time}", time: finish)
+      {start, finish} -> gettext("On the road %{start}–%{end}", start: start, end: finish)
+    end
+  end
+
+  @doc """
+  "Time zone: Pacific/Chatham" for a day in another zone than the trip's,
+  "Crosses time zones: Pacific/Auckland → Pacific/Chatham" for one that
+  crosses, nil for a day in the trip's zone.
+  """
+  def day_zone(%Trip{time_zone: trip_zone} = trip, %Day{} = day) do
+    case Day.zones(day, trip) do
+      {^trip_zone, ^trip_zone} -> nil
+      {zone, zone} -> gettext("Time zone: %{zone}", zone: zone)
+      {from, to} -> gettext("Crosses time zones: %{from} → %{to}", from: from, to: to)
+    end
+  end
+
+  defp clock(time, zone, named?) do
+    hours = Calendar.strftime(time, "%H:%M")
+    if named?, do: "#{hours} (#{zone})", else: hours
+  end
 
   @doc ~S|tel: link for a phone number as typed: "+00 (00) 0000-0000" → "tel:+000000000000".|
   def tel_url(phone), do: "tel:" <> String.replace(phone, ~r/[^0-9+]/, "")

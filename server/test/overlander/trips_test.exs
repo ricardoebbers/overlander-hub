@@ -223,6 +223,51 @@ defmodule Overlander.TripsTest do
                Trips.update_item(scope, a, %{drive_start: ""})
     end
 
+    test "a day has its own time zones, blank meaning the trip's", %{scope: scope, days: [a | _]} do
+      assert {:ok, %Day{time_zone: "Pacific/Chatham", end_time_zone: nil} = a} =
+               Trips.update_item(scope, a, %{time_zone: " Pacific/Chatham ", end_time_zone: ""})
+
+      assert Day.zones(a, %Trip{time_zone: "Etc/UTC"}) == {"Pacific/Chatham", "Pacific/Chatham"}
+      assert Day.zones(%Day{}, %Trip{time_zone: "Etc/UTC"}) == {"Etc/UTC", "Etc/UTC"}
+
+      assert {:error, changeset} =
+               Trips.update_item(scope, a, %{time_zone: "Mars/Olympus", end_time_zone: "Nowhere"})
+
+      assert %{
+               time_zone: ["is not a known IANA time zone"],
+               end_time_zone: ["is not a known IANA time zone"]
+             } = errors_on(changeset)
+    end
+
+    test "on a day that crosses zones, driving ends after it starts in real time", %{
+      scope: scope
+    } do
+      trip =
+        trip_fixture(scope, %{departure_date: ~D[2027-06-10], time_zone: "Pacific/Auckland"})
+
+      # 08:30 in Chatham (UTC+12:45) is 07:45 in Auckland (UTC+12), before the start.
+      assert {:error, changeset} =
+               Trips.add_day(scope, trip, %{
+                 end_time_zone: "Pacific/Chatham",
+                 drive_start: "08:00",
+                 drive_end: "08:30"
+               })
+
+      assert "must be after the start" in errors_on(changeset).drive_end
+
+      # Back west, 07:50 in Auckland is 35 minutes after 08:00 in Chatham.
+      assert {:ok, day} =
+               Trips.add_day(scope, trip, %{
+                 time_zone: "Pacific/Chatham",
+                 end_time_zone: "Pacific/Auckland",
+                 drive_start: "08:00",
+                 drive_end: "07:50"
+               })
+
+      assert {:error, changeset} = Trips.update_item(scope, day, %{end_time_zone: ""})
+      assert "must be after the start" in errors_on(changeset).drive_end
+    end
+
     test "a stay checks in on its day and out nights later", %{
       scope: scope,
       trip: trip,
@@ -503,6 +548,18 @@ defmodule Overlander.TripsTest do
 
       {:ok, _} = Trips.add_document(scope, trip, document_attrs())
       assert Trips.document_gaps(scope, ~U[2026-05-01 00:00:00Z]) == []
+    end
+
+    test "a border day has passed once its date is over in the zone it ends in", %{
+      scope: scope,
+      days: [_, _, _, d]
+    } do
+      {:ok, _} = Trips.add_requirement(scope, d, %{document_kind: "Passaporte"})
+      # Day 4 (2026-05-13) ends in Chatham, UTC+12:45 in May.
+      {:ok, _} = Trips.update_item(scope, d, %{end_time_zone: "Pacific/Chatham"})
+
+      assert [{_, 4, _}] = Trips.document_gaps(scope, ~U[2026-05-13 11:14:00Z])
+      assert Trips.document_gaps(scope, ~U[2026-05-13 11:15:00Z]) == []
     end
 
     test "a finished trip or one with every document in place is not listed", %{
@@ -815,6 +872,56 @@ defmodule Overlander.TripsTest do
       assert length(Trips.list_trips(scope)) == 1
     end
 
+    test "carries each day's time zones and still reads a 0.3.0 file", %{scope: scope} do
+      export =
+        scope
+        |> built_trip()
+        |> export_of(
+          &update_in(&1, ["days", Access.at(0)], fn day ->
+            Map.merge(day, %{"time_zone" => "Pacific/Chatham", "end_time_zone" => "Etc/UTC"})
+          end)
+        )
+
+      assert export["schema_version"] == "0.4.0"
+      assert {:ok, imported} = Trips.import_trip(scope, export)
+
+      assert [%{time_zone: "Pacific/Chatham", end_time_zone: "Etc/UTC"}, %{time_zone: nil}] =
+               imported.days
+
+      assert without_state(Trips.export_trip(imported)) == without_state(export)
+
+      # A file from before day time zones: every day in the trip's.
+      old =
+        scope
+        |> built_trip()
+        |> Trips.export_trip()
+        |> Map.put("schema_version", "0.3.0")
+
+      assert {:ok, imported} = Trips.import_trip(scope, old)
+      assert [%{time_zone: nil, end_time_zone: nil}, %{time_zone: nil}] = imported.days
+      refute Map.has_key?(hd(Trips.export_trip(imported)["trip"]["days"]), "time_zone")
+    end
+
+    test "refuses an unknown day time zone, and a crossing day that ends before it starts", %{
+      scope: scope
+    } do
+      trip = built_trip(scope)
+
+      unknown = export_of(trip, &put_in(&1, ["days", Access.at(1), "time_zone"], "Mars/Olympus"))
+
+      assert {:error, ["#/trip/days/1/time_zone: is not a known IANA time zone"]} =
+               Trips.import_trip(scope, unknown)
+
+      # 17:30 in Chatham is 04:45 UTC, before 08:00 UTC.
+      backwards =
+        export_of(trip, &put_in(&1, ["days", Access.at(0), "end_time_zone"], "Pacific/Chatham"))
+
+      assert {:error, ["#/trip/days/0/drive_end: must be after the start"]} =
+               Trips.import_trip(scope, backwards)
+
+      assert length(Trips.list_trips(scope)) == 1
+    end
+
     test "refuses days that are not numbered 1, 2, 3... in order", %{scope: scope} do
       export =
         export_of(built_trip(scope), &Map.update!(&1, "days", fn days -> Enum.reverse(days) end))
@@ -870,6 +977,41 @@ defmodule Overlander.TripsTest do
       assert Trips.mode_at(~U[2026-03-11 15:00:00Z]) == :parked
       # Day 3 has hours but no legs: a rest day stays parked.
       assert Trips.mode_at(~U[2026-03-12 15:00:00Z]) == :parked
+    end
+
+    test "each day reads the clock of its own zones", %{scope: scope} do
+      trip =
+        trip_fixture(scope, %{departure_date: ~D[2027-06-10], time_zone: "Pacific/Auckland"})
+
+      # Day 1 starts in the trip's zone (UTC+12) and ends in Chatham (UTC+12:45).
+      {:ok, day1} =
+        Trips.add_day(scope, trip, %{
+          end_time_zone: "Pacific/Chatham",
+          drive_start: "08:00",
+          drive_end: "17:30"
+        })
+
+      # Day 2 is all in Chatham.
+      {:ok, day2} =
+        Trips.add_day(scope, trip, %{
+          time_zone: "Pacific/Chatham",
+          drive_start: "08:00",
+          drive_end: "17:30"
+        })
+
+      for day <- [day1, day2], do: {:ok, _} = Trips.add_leg(scope, day, %{name: "Trecho"})
+      {:ok, _} = Trips.start_trip(scope, trip)
+
+      # Day 1 starts at 08:00 in Auckland and ends at 17:30 in Chatham, which
+      # is 16:45 in Auckland.
+      assert Trips.mode_at(~U[2027-06-09 19:59:00Z]) == :parked
+      assert Trips.mode_at(~U[2027-06-09 20:00:00Z]) == :road
+      assert Trips.mode_at(~U[2027-06-10 04:44:00Z]) == :road
+      assert Trips.mode_at(~U[2027-06-10 04:45:00Z]) == :parked
+      # Day 2 starts at 08:00 in Chatham, 07:15 in Auckland.
+      assert Trips.mode_at(~U[2027-06-10 19:14:00Z]) == :parked
+      assert Trips.mode_at(~U[2027-06-10 19:15:00Z]) == :road
+      assert Trips.mode_at(~U[2027-06-11 04:45:00Z]) == :parked
     end
 
     test "driving hours are wall-clock times, across a DST change", %{scope: scope} do
