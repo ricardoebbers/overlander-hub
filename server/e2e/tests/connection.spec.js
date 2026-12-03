@@ -21,10 +21,7 @@ test('a lost connection is one line under the header', async ({ page }, testInfo
   await expect(page.locator('#server-error')).toBeHidden();
   await flip.step('online');
 
-  // Chromium's offline mode fails new connections but leaves an open WebSocket
-  // alone, so the socket is dropped as a lost network would drop it.
-  await page.context().setOffline(true);
-  await page.evaluate(() => window.liveSocket.getSocket().conn.close());
+  await goOffline(page);
   await expect(bar).toBeVisible();
   await expect(bar).toHaveText(/Sem conexão com a internet\s+Tentando reconectar/);
   // Nothing else appears over the page.
@@ -68,11 +65,14 @@ test('a flash keeps clear of the navigation and the page title', async ({ page }
   await page.goto('/account');
   await liveReady(page);
   const nameField = page.locator('#name-form input[name="account[name]"]');
-  await nameField.fill(await nameField.inputValue());
-  await page.locator('#name-form button').click();
-  await expect(flash).toContainText('Nome atualizado.');
-  // Shown once its entrance is over.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+  const save = async () => {
+    await nameField.fill(await nameField.inputValue());
+    await page.locator('#name-form button').click();
+    await expect(flash).toContainText('Nome atualizado.');
+    // Measured once its entrance is over.
+    await settled(page);
+  };
+  await save();
 
   const box = await flash.boundingBox();
   // The title's words, not its full-width block.
@@ -103,7 +103,48 @@ test('a flash keeps clear of the navigation and the page title', async ({ page }
   await flash.getByRole('button', { name: 'fechar' }).click();
   await expect(flash).toBeHidden();
   await flip.step('closed');
+
+  // A flash and a lost connection at once: neither hides the other.
+  await save();
+  await goOffline(page);
+  const bar = page.locator('#client-error');
+  await expect(bar).toBeVisible();
+  await settled(page);
+  await expect(flash).toBeVisible();
+  expect(overlaps(await flash.boundingBox(), await bar.boundingBox())).toBe(false);
+  await shot(page, testInfo, 'flash-and-offline');
+  await flip.step('saved-then-offline');
+  await page.context().setOffline(false);
+  await expect(bar).toBeHidden({ timeout: 30_000 });
+  await liveReady(page);
 });
+
+// The network goes away as a dropped connection does (close code 1006). Chromium's
+// offline mode fails new connections, but an open WebSocket it either leaves
+// alone or closes with 1000, which LiveView takes as the server shutting down
+// and answers with a page reload; so the socket sees 1006, and is closed if
+// Chromium left it open.
+async function goOffline(page) {
+  await page.evaluate(() => {
+    const ws = window.liveSocket.getSocket().conn;
+    const onclose = ws.onclose;
+    ws.onclose = () => onclose({ code: 1006, reason: '', wasClean: false });
+  });
+  await page.context().setOffline(true);
+  await page.evaluate(() => window.liveSocket.getSocket().conn?.close());
+}
+
+// Entrances and exits over (the spinning icon never ends, so it is left out).
+async function settled(page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
+}
 
 function overlaps(a, b) {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;

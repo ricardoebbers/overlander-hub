@@ -75,39 +75,43 @@ defmodule OverlanderWeb.Layouts do
       <.theme_toggle />
     </header>
 
-    <%!-- A lost socket: one line under the header that stays in view while the page
-      scrolls (above Leaflet's controls), shown and hidden by LiveView's
+    <%!-- Under the header and in view while the page scrolls (above Leaflet's
+      controls): a lost socket as one line, shown and hidden by LiveView's
       phx-disconnected/phx-connected, which also add .phx-client-error (no
-      socket) or .phx-server-error (the page crashed) to the view. --%>
-    <div aria-live="polite" class="sticky top-0 z-1001 print:hidden">
-      <p
-        id="client-error"
-        class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
-        phx-disconnected={
-          show(".phx-client-error #client-error")
-          |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
-        }
-        phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
-        hidden
-      >
-        <span class="font-semibold">{gettext("We can't find the internet")}</span>
-        {gettext("Attempting to reconnect")}
-        <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
-      </p>
-      <p
-        id="server-error"
-        class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
-        phx-disconnected={
-          show(".phx-server-error #server-error")
-          |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
-        }
-        phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
-        hidden
-      >
-        <span class="font-semibold">{gettext("Something went wrong!")}</span>
-        {gettext("Attempting to reconnect")}
-        <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
-      </p>
+      socket) or .phx-server-error (the page crashed) to the view; and, on a
+      laptop, the flashes below it, wherever the header ends. --%>
+    <div class="sticky top-0 z-1001 print:hidden">
+      <div aria-live="polite">
+        <p
+          id="client-error"
+          class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
+          phx-disconnected={
+            show(".phx-client-error #client-error")
+            |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
+          }
+          phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
+          hidden
+        >
+          <span class="font-semibold">{gettext("We can't find the internet")}</span>
+          {gettext("Attempting to reconnect")}
+          <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
+        </p>
+        <p
+          id="server-error"
+          class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
+          phx-disconnected={
+            show(".phx-server-error #server-error")
+            |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
+          }
+          phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
+          hidden
+        >
+          <span class="font-semibold">{gettext("Something went wrong!")}</span>
+          {gettext("Attempting to reconnect")}
+          <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
+        </p>
+      </div>
+      <.flash_group flash={@flash} dock={@dock?} />
     </div>
 
     <main class={[
@@ -118,8 +122,6 @@ defmodule OverlanderWeb.Layouts do
         {render_slot(@inner_block)}
       </div>
     </main>
-
-    <.flash_group flash={@flash} dock={@dock?} />
     """
   end
 
@@ -146,8 +148,9 @@ defmodule OverlanderWeb.Layouts do
   end
 
   @doc """
-  Shows the flash messages clear of the navigation: at the top right under the
-  header on a laptop, at the bottom on a phone (above the owner's navigation bar).
+  Shows the flash messages clear of the navigation: at the bottom on a phone
+  (above the owner's navigation bar); on a laptop at the top right, below the
+  positioned element it sits in (in `app/1`, under the header).
 
   ## Examples
 
@@ -166,7 +169,7 @@ defmodule OverlanderWeb.Layouts do
       id={@id}
       aria-live="polite"
       class={[
-        "toast toast-end z-1001 print:hidden lg:toast-top lg:top-20",
+        "toast toast-end lg:absolute lg:top-[calc(100%+1rem)] lg:bottom-auto",
         if(@dock,
           do: "max-lg:bottom-[calc(5rem+env(safe-area-inset-bottom))]",
           else: "max-lg:bottom-[calc(1rem+env(safe-area-inset-bottom))]"
