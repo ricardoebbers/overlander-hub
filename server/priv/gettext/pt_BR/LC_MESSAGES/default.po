@@ -327,6 +327,11 @@ msgstr "A rota inteira de um dia leva o pior estado entre as estradas listadas n
 msgid "A day: solid"
 msgstr "Um dia: contínua"
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "A newer code was made in another tab or device, so this one no longer works. Use the code shown there, or link Telegram again here."
+msgstr "Um código mais novo foi criado em outra aba ou dispositivo, então este não vale mais. Use o código mostrado lá ou vincule o Telegram de novo aqui."
+
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
 msgid "A part runs from one border day to the next, and a border day is in both. Parts get their country's name once days know their country."
@@ -3648,6 +3653,11 @@ msgstr "Este código não vale mais. Vincule o Telegram de novo."
 #, elixir-autogen, elixir-format
 msgid "This code no longer works. Send a new one."
 msgstr "Este código não vale mais. Envie um novo."
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "This code was replaced by a newer one. Type the other code you received."
+msgstr "Este código foi trocado por um mais novo. Digite o outro código que você recebeu."
 
 #: lib/overlander_web/live/passkey_messages.ex
 #, elixir-autogen, elixir-format
