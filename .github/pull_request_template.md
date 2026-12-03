@@ -23,9 +23,6 @@ Docs-only or nothing new: a single "- Nothing added: <why>". -->
 ### Visual (something changes on screen)
 
 - [ ] Journey covered in `server/e2e/tests/` (desktop and/or phone).
-- [ ] The CI comment "Visual validation (e2e)" shows before × after screenshots and step-by-step flipbooks for this change; link the ones that matter below:
-
-<!-- e.g. ![trip reordered](https://raw.githubusercontent.com/.../desktop-trip-reordered.png) -->
 
 ### Contract (backend only, nothing changes on screen)
 
@@ -36,7 +33,7 @@ Docs-only or nothing new: a single "- Nothing added: <why>". -->
 ## Checks
 
 - [ ] `mix format --check-formatted`, `mix compile --warnings-as-errors`, `mix credo --strict`, `mix test` in the app(s) changed
-- [ ] No real trip data (route, places, dates, names, plate, photos) in code, tests, screenshots or text
+- [ ] No real trip data (route, places, dates, names, plate, photos) in code, tests or text
 
 ## Left out or not verified
 
