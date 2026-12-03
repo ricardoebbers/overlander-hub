@@ -81,8 +81,10 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  Moves every planned trip whose departure instant has passed to in progress.
-  Called by `Overlander.Trips.Autostart` every minute. Returns the trips it started.
+  Moves every planned trip whose departure instant has passed to in progress,
+  unless the departure had already passed when the trip was created (an
+  imported trip, for one): that trip waits for "Iniciar viagem". Called by
+  `Overlander.Trips.Autostart` every minute. Returns the trips it started.
   """
   @spec start_due_trips(DateTime.t()) :: [Trip.t()]
   def start_due_trips(now \\ DateTime.utc_now()) do
@@ -90,7 +92,9 @@ defmodule Overlander.Trips do
     |> Repo.all()
     |> Enum.filter(fn trip ->
       departs = Trip.departs_at(trip)
-      departs && DateTime.compare(departs, now) != :gt
+
+      departs && DateTime.compare(departs, now) != :gt &&
+        DateTime.compare(departs, trip.inserted_at) == :gt
     end)
     |> Enum.flat_map(fn trip ->
       case transition(trip, "planned", "in_progress", now) do
@@ -448,8 +452,10 @@ defmodule Overlander.Trips do
   @not_stored_yet ~w(documents requirements checklist_templates alert_params)
 
   @doc """
-  Creates a new trip from a decoded export, all or nothing. Returns the trip,
-  or the problems found ("<JSON path>: <message>") with nothing stored.
+  Creates a new trip from a decoded export, all or nothing. The trip comes in
+  planned whatever state the file has, so it never becomes a second trip in
+  progress. Returns the trip, or the problems found ("<JSON path>: <message>")
+  with nothing stored.
   """
   @spec import_trip(Scope.t(), term()) ::
           {:ok, Trip.t()} | {:error, :forbidden} | {:error, [String.t()]}
@@ -509,7 +515,6 @@ defmodule Overlander.Trips do
   defp trip_changeset(data) do
     %Trip{}
     |> Trip.changeset(Map.take(data, ~w(name departure_date departure_time time_zone)))
-    |> Ecto.Changeset.cast(data, [:state, :started_at, :finished_at])
     |> Ecto.Changeset.put_assoc(:days, positioned(data["days"], &day_changeset/1))
     |> Ecto.Changeset.put_assoc(
       :contacts,
