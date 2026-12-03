@@ -551,6 +551,18 @@ defmodule OverlanderWeb.TripLive.Show do
           >
             {Labels.driving(@trip, day)}
           </p>
+          <%!-- Only a day with legs drives (Trips.mode_at/1) and has hours in its form. --%>
+          <p
+            :if={day.legs != [] && Day.ends_before_start?(day, @trip) && !editing?(@editing, day)}
+            id={"driving-reversed-#{day.id}"}
+            role="alert"
+          >
+            <.status level={:red}>
+              {gettext(
+                "Driving ends before it starts on this day, so alerts treat the car as parked all day. Change its driving hours."
+              )}
+            </.status>
+          </p>
           <.daylight
             :if={@daylight[day.id] && !editing?(@editing, day)}
             id={"daylight-#{day.id}"}
