@@ -1,7 +1,7 @@
 # contracts
 
 - `message.schema.json`: the envelope every reading travels in. Version 1.
-- `trip.schema.json`: full-trip import/export, version 0.3.0 ([ADR 0007](../docs/adr/0007-trip-requirements-name-a-border-day.md)). Draft, will change while the admin screens get built. Only the server reads it.
+- `trip.schema.json`: full-trip import/export, version 0.3.0 ([ADR 0008](../docs/adr/0008-trip-requirements-name-a-border-day.md)). Draft, will change while the admin screens get built. Only the server reads it.
 
 Both the hub and the server validate against `message.schema.json`; a change there needs a contract test on both sides.
 

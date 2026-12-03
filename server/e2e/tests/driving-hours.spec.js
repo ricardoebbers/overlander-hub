@@ -1,6 +1,7 @@
 // Driving hours (#74): a day with a leg is on the road all day until the owner
 // sets when its driving starts and ends; an end before the start is refused.
-// Outside those hours, alerts use the parked rules. On desktop and phone.
+// Outside those hours, alerts use the parked rules; a rest day's form offers
+// no hours. On desktop and phone.
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot } = require('../support/shots');
@@ -48,4 +49,11 @@ test('the owner sets a day\'s driving hours', async ({ page }, testInfo) => {
   await expect(page.locator(`#driving-${road}`)).toHaveText('Na estrada 08:00–17:30');
   await flip.step('hours-saved');
   await shot(page, testInfo, 'driving-hours');
+
+  // A rest day has no driving: its form offers no hours.
+  await page.locator(`#actions-day-${rest}`).getByText('Editar').click();
+  const restForm = page.locator(`#edit-day-${rest}`);
+  await expect(restForm).toBeVisible();
+  await expect(restForm.locator('input[name="day[drive_start]"]')).toHaveCount(0);
+  await flip.step('rest-day-form');
 });

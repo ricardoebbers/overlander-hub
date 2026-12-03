@@ -221,6 +221,7 @@ defmodule OverlanderWeb.TripLiveTest do
     refute has_element?(view, "#driving-#{rest.id}")
 
     view |> element("#actions-day-#{road.id} button", "Editar") |> render_click()
+    assert has_element?(view, "#edit-day-#{road.id} input[name='day[drive_start]']")
 
     view
     |> form("#edit-day-#{road.id}", day: %{drive_start: "09:00", drive_end: "08:00"})
@@ -233,6 +234,11 @@ defmodule OverlanderWeb.TripLiveTest do
     |> render_submit()
 
     assert has_element?(view, "#driving-#{road.id}", "Na estrada 08:00–17:30")
+
+    # A rest day has no driving, so its form does not offer hours.
+    view |> element("#actions-day-#{rest.id} button", "Editar") |> render_click()
+    assert has_element?(view, "#edit-day-#{rest.id}")
+    refute has_element?(view, "#edit-day-#{rest.id} input[name='day[drive_start]']")
   end
 
   test "keeps the trip's contacts", %{conn: conn, scope: scope} do

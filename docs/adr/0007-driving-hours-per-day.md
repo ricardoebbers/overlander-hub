@@ -4,7 +4,7 @@ Date: 2026-12-03
 
 ## Status
 
-Proposed (#74).
+Accepted (#74). The owner approved the consequences below (#108).
 
 ## Context
 

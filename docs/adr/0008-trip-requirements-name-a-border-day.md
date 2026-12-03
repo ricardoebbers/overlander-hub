@@ -1,4 +1,4 @@
-# 7. A document requirement in the trip export names a border day
+# 8. A document requirement in the trip export names a border day
 
 Date: 2026-12-03
 
