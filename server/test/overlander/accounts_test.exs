@@ -188,6 +188,11 @@ defmodule Overlander.AccountsTest do
       assert {:error, :forbidden} = Accounts.update_name(rscope, owner, %{"name" => "X"})
     end
 
+    test "clearing one's name is a form error, not a crash", %{reader: reader} do
+      assert {:error, cs} = Accounts.update_name(Scope.for_user(reader), reader, %{"name" => ""})
+      assert %{name: [_]} = errors_on(cs)
+    end
+
     test "the last passkey cannot be removed", %{reader: reader} do
       rscope = Scope.for_user(reader)
       [only] = Accounts.list_passkeys(reader)

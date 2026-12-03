@@ -114,6 +114,27 @@ defmodule Overlander.TripsTest do
       assert [%{stops: [%{name: "Início"}, %{name: "Fim"}]}] = loaded_d1.legs
     end
 
+    test "clearing a trip, leg or stop name on edit is a form error, not a crash", %{
+      scope: scope,
+      trip: trip
+    } do
+      {:ok, day} = Trips.add_day(scope, trip, %{title: "A"})
+      {:ok, leg} = Trips.add_leg(scope, day, %{name: "Trecho 1"})
+      {:ok, stop} = Trips.add_stop(scope, leg, stop_attrs(%{name: "Início", kind: "start"}))
+
+      for item <- [leg, stop] do
+        assert {:error, cs} = Trips.update_item(scope, item, %{name: " "})
+        assert %{name: [_]} = errors_on(cs)
+      end
+
+      assert {:error, cs} = Trips.update_trip(scope, trip, %{name: ""})
+      assert %{name: [_]} = errors_on(cs)
+
+      # An empty time zone falls back to the field's default instead.
+      assert {:ok, %Trip{time_zone: "America/Sao_Paulo"}} =
+               Trips.update_trip(scope, trip, %{time_zone: ""})
+    end
+
     test "moving renumbers siblings and clamps out-of-range targets", %{scope: scope, trip: trip} do
       for t <- ~w(A B C D), do: {:ok, _} = Trips.add_day(scope, trip, %{title: t})
       [_a, _b, c, _d] = days(scope, trip)

@@ -37,7 +37,7 @@ defmodule Overlander.Trips.Trip do
   def changeset(trip, attrs) do
     trip
     |> cast(attrs, [:name, :departure_date, :departure_time, :time_zone])
-    |> update_change(:name, &String.trim/1)
+    |> update_change(:name, &(&1 && String.trim(&1)))
     |> update_change(:time_zone, &String.trim/1)
     |> validate_required([:name, :time_zone])
     |> validate_length(:name, max: 120)

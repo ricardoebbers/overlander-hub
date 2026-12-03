@@ -23,7 +23,7 @@ defmodule Overlander.Trips.Leg do
   def changeset(leg, attrs) do
     leg
     |> cast(attrs, [:name, :notes])
-    |> update_change(:name, &String.trim/1)
+    |> update_change(:name, &(&1 && String.trim(&1)))
     |> validate_required([:name])
     |> validate_length(:name, max: 120)
   end

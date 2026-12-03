@@ -37,7 +37,7 @@ defmodule Overlander.Trips.Stop do
   def changeset(stop, attrs) do
     stop
     |> cast(attrs, [:name, :kind, :notes, :coordinates])
-    |> update_change(:name, &String.trim/1)
+    |> update_change(:name, &(&1 && String.trim(&1)))
     |> validate_required([:name, :kind])
     |> validate_length(:name, max: 120)
     |> validate_inclusion(:kind, @kinds)
