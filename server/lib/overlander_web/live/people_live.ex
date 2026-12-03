@@ -98,11 +98,6 @@ defmodule OverlanderWeb.PeopleLive do
 
   defp profile_summary(user) do
     [
-      if(user.location_precision == "exact",
-        do: gettext("exact position"),
-        else: gettext("city only")
-      ),
-      label_for(delay_options(), user.location_delay) |> String.downcase(),
       user.can_live_video && gettext("video"),
       user.can_album && gettext("album"),
       user.can_chat && gettext("chat")
@@ -120,28 +115,13 @@ defmodule OverlanderWeb.PeopleLive do
 
   defp template_label(value), do: label_for(template_options(), value)
 
-  defp precision_options,
-    do: [{gettext("Exact position"), "exact"}, {gettext("City only"), "city"}]
-
-  defp delay_options do
-    [
-      {gettext("Live"), "live"},
-      {gettext("30 min behind"), "30min"},
-      {gettext("At the end of the day"), "end_of_day"}
-    ]
-  end
-
   defp label_for(options, value),
     do: Enum.find_value(options, value, fn {label, v} -> v == value && label end)
 
   @impl true
   def render(assigns) do
     assigns =
-      assign(assigns,
-        template_options: template_options(),
-        precision_options: precision_options(),
-        delay_options: delay_options()
-      )
+      assign(assigns, template_options: template_options())
 
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
@@ -249,18 +229,6 @@ defmodule OverlanderWeb.PeopleLive do
       <section :if={@editing} id="profile-editor" class="rounded border p-3 space-y-2">
         <h2 class="font-semibold">{gettext("Access profile of %{name}", name: @editing.name)}</h2>
         <.form for={@profile_form} id="profile-form" phx-submit="save_profile" class="space-y-2">
-          <.input
-            field={@profile_form[:location_precision]}
-            type="select"
-            label={gettext("Location")}
-            options={@precision_options}
-          />
-          <.input
-            field={@profile_form[:location_delay]}
-            type="select"
-            label={gettext("When")}
-            options={@delay_options}
-          />
           <.input
             field={@profile_form[:can_live_video]}
             type="checkbox"

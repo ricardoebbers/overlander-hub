@@ -78,16 +78,6 @@ msgstr "%{n} s"
 msgid "%{n} s ago"
 msgstr "há %{n} s"
 
-#: lib/overlander_web/live/people_live.ex
-#, elixir-autogen, elixir-format
-msgid "30 min behind"
-msgstr "Com 30 min de atraso"
-
-#: lib/overlander_web/live/home_live.ex
-#, elixir-autogen, elixir-format
-msgid "30 min behind: as of %{time}"
-msgstr "30 min atrás: como estava às %{time}"
-
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "A JSON file exported from a trip page, or its text pasted below, becomes a new trip. If anything in it is wrong, nothing is imported."
@@ -148,16 +138,6 @@ msgstr "Sempre"
 #, elixir-autogen, elixir-format
 msgid "Arrival"
 msgstr "Chegada"
-
-#: lib/overlander_web/live/home_live.ex
-#, elixir-autogen, elixir-format
-msgid "As of the end of %{date}"
-msgstr "Como estava no fim de %{date}"
-
-#: lib/overlander_web/live/people_live.ex
-#, elixir-autogen, elixir-format
-msgid "At the end of the day"
-msgstr "No fim do dia"
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
@@ -342,11 +322,6 @@ msgstr "Escolha um só arquivo."
 #, elixir-autogen, elixir-format
 msgid "City"
 msgstr "Cidade"
-
-#: lib/overlander_web/live/people_live.ex
-#, elixir-autogen, elixir-format
-msgid "City only"
-msgstr "Só a cidade"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
@@ -589,11 +564,6 @@ msgstr "Emergência"
 msgid "Everything that should report is reporting"
 msgstr "Tudo o que deveria enviar está enviando"
 
-#: lib/overlander_web/live/people_live.ex
-#, elixir-autogen, elixir-format
-msgid "Exact position"
-msgstr "Posição exata"
-
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Export (JSON)"
@@ -807,21 +777,10 @@ msgstr "Link para novo aparelho"
 msgid "Linked"
 msgstr "Vinculado"
 
-#: lib/overlander_web/live/home_live.ex
-#: lib/overlander_web/live/people_live.ex
-#, elixir-autogen, elixir-format
-msgid "Live"
-msgstr "Ao vivo"
-
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Live video"
 msgstr "Vídeo ao vivo"
-
-#: lib/overlander_web/live/people_live.ex
-#, elixir-autogen, elixir-format
-msgid "Location"
-msgstr "Localização"
 
 #: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/labels.ex
@@ -1817,11 +1776,6 @@ msgstr "qua"
 msgid "Welcome to the trip"
 msgstr "Bem-vindo à viagem"
 
-#: lib/overlander_web/live/people_live.ex
-#, elixir-autogen, elixir-format
-msgid "When"
-msgstr "Quando"
-
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "When a trip starts and ends"
@@ -1887,16 +1841,6 @@ msgstr "check-in a partir das %{time}"
 msgid "check-out by %{time}"
 msgstr "check-out até %{time}"
 
-#: lib/overlander_web/live/people_live.ex
-#, elixir-autogen, elixir-format
-msgid "city only"
-msgstr "só cidade"
-
-#: lib/overlander_web/live/home_live.ex
-#, elixir-autogen, elixir-format
-msgid "city-level position (about 11 km)"
-msgstr "posição no nível de cidade (cerca de 11 km)"
-
 #: lib/overlander_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "close"
@@ -1906,12 +1850,6 @@ msgstr "fechar"
 #, elixir-autogen, elixir-format
 msgid "created %{when} UTC"
 msgstr "criado em %{when} UTC"
-
-#: lib/overlander_web/live/home_live.ex
-#: lib/overlander_web/live/people_live.ex
-#, elixir-autogen, elixir-format
-msgid "exact position"
-msgstr "posição exata"
 
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
