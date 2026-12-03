@@ -55,6 +55,21 @@ test.afterAll(async () => {
   await new Promise((resolve) => fakePushover.close(resolve));
 });
 
+// Confirms the made-up Pushover key on /account: a code is sent, typed back on
+// the page. `step` records the flipbook steps in between.
+async function confirmPushover(page, step = async () => {}) {
+  await page.fill('#channel-form input[name="channel[address]"]', PUSHOVER_KEY);
+  await step('pushover-key');
+  await page.locator('#channel-form').getByText('Enviar código').click();
+  await expect(page.locator('#confirm-form')).toBeVisible();
+  const codeMessage = pushed.find((fields) => fields.user === PUSHOVER_KEY);
+  const code = codeMessage.message.match(/\d{6}/)[0];
+  await page.fill('#confirm-form input[name="confirm[code]"]', code);
+  await step('pushover-code');
+  await page.locator('#confirm-form').getByText('Confirmar').click();
+  await expect(page.locator('#pushover-confirmed')).toContainText('1234');
+}
+
 async function ruleId(page, name) {
   return page.locator('#alert-rules > li', { hasText: name }).getAttribute('id').then((id) => id.replace('rule-', ''));
 }
@@ -67,16 +82,7 @@ test('raises, answers and resolves an alert @desktop-only', async ({ page, reque
   // Pushover: the key gets a code, typed back on the page.
   await page.goto('/account');
   await liveReady(page);
-  await page.fill('#channel-form input[name="channel[address]"]', PUSHOVER_KEY);
-  await flip.step('pushover-key');
-  await page.locator('#channel-form').getByText('Enviar código').click();
-  await expect(page.locator('#confirm-form')).toBeVisible();
-  const codeMessage = pushed.find((fields) => fields.user === PUSHOVER_KEY);
-  const code = codeMessage.message.match(/\d{6}/)[0];
-  await page.fill('#confirm-form input[name="confirm[code]"]', code);
-  await flip.step('pushover-code');
-  await page.locator('#confirm-form').getByText('Confirmar').click();
-  await expect(page.locator('#pushover-confirmed')).toContainText('1234');
+  await confirmPushover(page, (label) => flip.step(label));
   await shot(page, testInfo, 'pushover-confirmed');
   await flip.step('pushover-confirmed');
 
@@ -159,61 +165,74 @@ test('the rules fit the phone @phone-only', async ({ page }, testInfo) => {
   await statusShots(page, testInfo, 'alert-rules');
 });
 
-// An alert on a phone, without Pushover: the log shows whatever the desktop
-// journey left (or nothing when this project runs alone). The power station
-// (through the hub uplink), since the phone battery rule stays quiet for 30
-// minutes after the desktop journey resolved its alert.
+// An alert on a phone. The power station (through the hub uplink), since the
+// phone battery rule stays quiet for 30 minutes after the desktop journey
+// resolved its alert.
 test('an open alert comes first and its buttons fit a finger @phone-only', async ({ page, baseURL }, testInfo) => {
   const hub = await hubUplink(baseURL, ingestToken('Hub de teste', 'e2e-hub-alerts'), 'e2e-hub-alerts');
-  const powerStation = (soc) => hub.send('bluetti', 'bluetti.status', { soc_pct: soc });
-  const flip = flipbook(page, testInfo, 'power-station-alert-on-phone');
-  await page.goto('/alerts');
-  await liveReady(page);
-  await expect(page.locator('#no-open-alerts')).toBeVisible();
+  try {
+    const powerStation = (soc) => hub.send('bluetti', 'bluetti.status', { soc_pct: soc });
+    const flip = flipbook(page, testInfo, 'power-station-alert-on-phone');
+    pushed = [];
+    // Pushover, unless the desktop journey's key is still confirmed (other journeys may remove it).
+    await page.goto('/account');
+    await liveReady(page);
+    if (!(await page.locator('#pushover-confirmed').isVisible())) await confirmPushover(page);
 
-  const id = await ruleId(page, 'Bateria da estação de energia baixa');
-  await page.click(`#edit-rule-${id}`);
-  await page.fill(`#rule-form-${id} input[name="rule[min_duration_s]"]`, '0');
-  await page.locator(`#rule-form-${id}`).getByText('Salvar').click();
-  await expect(page.locator(`#rule-${id}`)).toContainText('por 0 s');
+    await page.goto('/alerts');
+    await liveReady(page);
+    await expect(page.locator('#no-open-alerts')).toBeVisible();
 
-  await powerStation(15);
-  const alert = page.locator('#open-alerts > li');
-  await expect(alert).toHaveAttribute('data-severity', 'warning');
-  await expect(alert.locator('.hero-clock-mini')).toBeVisible();
-  await expect(alert).toContainText('Atenção');
-  // The alert and both its buttons are on the first screen, each button as wide as the card.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(alert).toBeInViewport({ ratio: 1 });
-  const card = await alert.boundingBox();
-  for (const button of [alert.getByRole('button', { name: 'Estou bem' }), alert.getByRole('button', { name: 'Resolvido' })]) {
-    expect((await button.boundingBox()).width).toBeGreaterThan(card.width - 40);
+    const id = await ruleId(page, 'Bateria da estação de energia baixa');
+    await page.click(`#edit-rule-${id}`);
+    await page.fill(`#rule-form-${id} input[name="rule[min_duration_s]"]`, '0');
+    await page.locator(`#rule-form-${id}`).getByText('Salvar').click();
+    await expect(page.locator(`#rule-${id}`)).toContainText('por 0 s');
+
+    await powerStation(15);
+    const alert = page.locator('#open-alerts > li');
+    await expect(alert).toHaveAttribute('data-severity', 'warning');
+    await expect(alert.locator('.hero-clock-mini')).toBeVisible();
+    await expect(alert).toContainText('Atenção');
+    // The alert and both its buttons are on the first screen, each button as wide as the card.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    const card = await alert.boundingBox();
+    for (const button of [alert.getByRole('button', { name: 'Estou bem' }), alert.getByRole('button', { name: 'Resolvido' })]) {
+      expect((await button.boundingBox()).width).toBeGreaterThan(card.width - 40);
+    }
+    // Before any full-page shot: Chromium leaves the touch pointer off after taking one.
+    await expectFingerSized(page);
+    await shot(page, testInfo, 'alert-raised');
+    await flip.step('alert-raised');
+    await statusShots(page, testInfo, 'alert-raised');
+
+    // Sent before the answer, which reloads the log.
+    await expect.poll(() => pushed.some((fields) => fields.title === 'Bateria da estação de energia baixa')).toBe(true);
+    await alert.getByText('Estou bem').click();
+    await expect(alert).toHaveAttribute('data-acknowledged', 'true');
+    const sent = page.locator('#deliveries > li').first();
+    await expect(sent).toContainText('Bateria da estação de energia baixa');
+    await expect(sent).toHaveAttribute('data-status', 'sent');
+    await expect(sent.locator('.hero-check-circle-mini')).toBeVisible();
+    await shot(page, testInfo, 'notification-sent');
+    await flip.step('marked-fine');
+    await statusShots(page, testInfo, 'notification-sent');
+
+    await powerStation(5);
+    await expect(alert).toHaveAttribute('data-severity', 'critical');
+    await expect(alert.locator('.hero-x-circle-mini')).toBeVisible();
+    await expect(alert).toContainText('Crítico');
+    await shot(page, testInfo, 'alert-worse');
+    await flip.step('worse-raised-again');
+    await statusShots(page, testInfo, 'alert-worse');
+
+    await alert.getByText('Resolvido').click();
+    await expect(page.locator('#no-open-alerts')).toBeVisible();
+    await flip.step('resolved');
+  } finally {
+    hub.close();
   }
-  // Before any full-page shot: Chromium leaves the touch pointer off after taking one.
-  await expectFingerSized(page);
-  await shot(page, testInfo, 'alert-raised');
-  await flip.step('alert-raised');
-  await statusShots(page, testInfo, 'alert-raised');
-
-  await alert.getByText('Estou bem').click();
-  await expect(alert).toHaveAttribute('data-acknowledged', 'true');
-  await expect(page.locator('#deliveries > li, #no-deliveries').first()).toBeVisible();
-  await shot(page, testInfo, 'notification-sent');
-  await flip.step('marked-fine');
-  await statusShots(page, testInfo, 'notification-sent');
-
-  await powerStation(5);
-  await expect(alert).toHaveAttribute('data-severity', 'critical');
-  await expect(alert.locator('.hero-x-circle-mini')).toBeVisible();
-  await expect(alert).toContainText('Crítico');
-  await shot(page, testInfo, 'alert-worse');
-  await flip.step('worse-raised-again');
-  await statusShots(page, testInfo, 'alert-worse');
-
-  await alert.getByText('Resolvido').click();
-  await expect(page.locator('#no-open-alerts')).toBeVisible();
-  await flip.step('resolved');
-  hub.close();
 });
 
 test('notification preferences fit the phone @phone-only', async ({ page }, testInfo) => {

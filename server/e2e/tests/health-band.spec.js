@@ -2,7 +2,7 @@
 // and the owner's expected state greys out the car's sources. Red, yellow and parked are also shot
 // by night and as someone with deuteranopia sees them; on the phone every control is finger-sized.
 // Heartbeats go through the hub's real WebSocket uplink; the phone gets one fresh point so
-// only the hub decides the band. Both tokens are made here, like alerts.spec.js does.
+// only the hub decides the band. Tokens and the uplink come from support/hub.js.
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot, statusShots } = require('../support/shots');
