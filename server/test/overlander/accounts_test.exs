@@ -17,7 +17,7 @@ defmodule Overlander.AccountsTest do
     test "the owner invite works once, then is refused" do
       assert {owner, _auth} = owner_fixture("Ana")
       assert owner.role == "owner"
-      assert owner.can_live_video and owner.location_precision == "exact"
+      assert owner.can_live_video
       assert {:error, :owner_exists} = Accounts.create_owner_invite()
     end
   end
@@ -38,14 +38,8 @@ defmodule Overlander.AccountsTest do
       {esposa, _} = reader_fixture(owner, "esposa", "E")
       {amigo, _} = reader_fixture(owner, "amigo", "A")
 
-      assert %User{location_precision: "exact", location_delay: "live", can_live_video: true} =
-               esposa
-
-      assert %User{
-               location_precision: "city",
-               location_delay: "end_of_day",
-               can_live_video: false
-             } = amigo
+      assert %User{can_live_video: true} = esposa
+      assert %User{can_live_video: false, can_album: true} = amigo
     end
 
     test "a link is single use", %{scope: scope} do
@@ -176,7 +170,7 @@ defmodule Overlander.AccountsTest do
                Accounts.update_profile(scope, reader, %{can_live_video: true})
 
       assert {:error, %Ecto.Changeset{}} =
-               Accounts.update_profile(scope, reader, %{location_delay: "never"})
+               Accounts.update_profile(scope, reader, %{can_chat: "maybe"})
     end
 
     test "a person may rename themself but not others", %{reader: reader, owner: owner} do

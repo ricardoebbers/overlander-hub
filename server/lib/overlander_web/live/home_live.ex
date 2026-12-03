@@ -2,14 +2,12 @@ defmodule OverlanderWeb.HomeLive do
   @moduledoc """
   The dashboard everyone lands on after sign-in (PL-01, PL-02, US-02): a
   status band (the trip in progress, its day, on the road or parked by the
-  plan, and how far behind and how precise this person's view is), a map of
+  plan), a map of
   the day's route and the last known position, the day's legs, and cards for
   the car, the internet, the power station and the phone.
 
-  Everything comes from `Overlander.Dashboard.view/2`, which applies the
-  person's access profile on the server: this view never holds an exact or
-  live position the profile does not allow. Reloads every few seconds, which
-  also moves a delayed view along.
+  Everything comes from `Overlander.Dashboard.view/1`, live and the same for
+  everyone signed in (#153). Reloads every few seconds.
   """
   use OverlanderWeb, :live_view
 
@@ -30,12 +28,11 @@ defmodule OverlanderWeb.HomeLive do
   def handle_info(:refresh, socket), do: {:noreply, refresh(socket)}
 
   defp refresh(socket),
-    do: assign(socket, :view, Dashboard.view(socket.assigns.current_scope))
+    do: assign(socket, :view, Dashboard.view())
 
-  # What the map hook draws, in the precision the view already has.
+  # What the map hook draws.
   defp map_data(view) do
     Jason.encode!(%{
-      precision: view.precision,
       position: view.position && %{lat: view.position.lat, lon: view.position.lon},
       stops: for(leg <- view.legs, stop <- leg.stops, do: [stop.lat, stop.lon]),
       lines: Enum.map(view.legs, & &1.line)
@@ -68,9 +65,6 @@ defmodule OverlanderWeb.HomeLive do
         <% else %>
           <p class="font-semibold">{gettext("No trip in progress")}</p>
         <% end %>
-        <p id="dashboard-view" class="text-sm">
-          {delay_text(@view)} · {precision_text(@view.precision)}
-        </p>
       </section>
 
       <section class="mb-4 space-y-2">
@@ -99,7 +93,7 @@ defmodule OverlanderWeb.HomeLive do
         <ol class="space-y-2">
           <li :for={leg <- @view.legs} class="rounded-lg border border-base-300 p-3">
             <p class="font-medium break-words">{leg.name}</p>
-            <ol :if={@view.precision == "exact"} class="mt-1 text-sm list-decimal pl-5">
+            <ol class="mt-1 text-sm list-decimal pl-5">
               <li :for={stop <- leg.stops} class="break-words">{stop.name}</li>
             </ol>
           </li>
@@ -147,20 +141,6 @@ defmodule OverlanderWeb.HomeLive do
 
   defp mode_label(:road), do: gettext("On the road, by the plan")
   defp mode_label(:parked), do: gettext("Parked, by the plan")
-
-  defp delay_text(%{delay: "live"}), do: gettext("Live")
-
-  defp delay_text(%{delay: "30min"} = view),
-    do: gettext("30 min behind: as of %{time}", time: local(view.as_of, view.zone, "%H:%M"))
-
-  defp delay_text(%{delay: "end_of_day"} = view),
-    do:
-      gettext("As of the end of %{date}",
-        date: local(view.as_of, view.zone, gettext("%d/%m/%Y"))
-      )
-
-  defp precision_text("exact"), do: gettext("exact position")
-  defp precision_text("city"), do: gettext("city-level position (about 11 km)")
 
   defp card_title("obd"), do: gettext("Car")
   defp card_title("starlink"), do: gettext("Internet")

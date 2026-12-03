@@ -157,12 +157,10 @@ defmodule OverlanderWeb.AuthLiveTest do
       view |> element("#person-#{reader.id} button", "Perfil") |> render_click()
 
       view
-      |> form("#profile-form", profile: %{location_precision: "exact", can_live_video: "true"})
+      |> form("#profile-form", profile: %{can_live_video: "true"})
       |> render_submit()
 
-      updated = Accounts.get_user!(Scope.for_user(owner), reader.id)
-      assert updated.location_precision == "exact"
-      assert updated.can_live_video
+      assert Accounts.get_user!(Scope.for_user(owner), reader.id).can_live_video
     end
   end
 end

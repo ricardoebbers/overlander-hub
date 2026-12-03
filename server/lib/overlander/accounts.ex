@@ -22,8 +22,6 @@ defmodule Overlander.Accounts do
   @spec template_profile(String.t()) :: map()
   def template_profile("owner"),
     do: %{
-      location_precision: "exact",
-      location_delay: "live",
       can_live_video: true,
       can_album: true,
       can_chat: true
@@ -33,8 +31,6 @@ defmodule Overlander.Accounts do
 
   def template_profile("amigo"),
     do: %{
-      location_precision: "city",
-      location_delay: "end_of_day",
       can_live_video: false,
       can_album: true,
       can_chat: true
@@ -42,8 +38,6 @@ defmodule Overlander.Accounts do
 
   def template_profile("custom"),
     do: %{
-      location_precision: "city",
-      location_delay: "end_of_day",
       can_live_video: false,
       can_album: false,
       can_chat: false
