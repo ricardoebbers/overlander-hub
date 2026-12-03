@@ -11,7 +11,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
 
   A component, so its form, the "favourites only" switch and a refused pick
   live here and its events stay out of `TripLive.Show`; after a change it
-  sends the editor `:stay_candidates_changed`, which reads the trip again and
+  sends the editor `{StayCandidates, :changed}`, which reads the trip again and
   passes it back. Every record is looked up within the trip, so an id of
   another trip's day or candidate changes nothing.
   """
@@ -148,7 +148,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
 
   # The editor reads the trip again (the day's stay may have changed too).
   defp changed(socket) do
-    send(self(), :stay_candidates_changed)
+    send(self(), {__MODULE__, :changed})
     socket
   end
 

@@ -61,6 +61,11 @@ msgstr ""
 msgid "is invalid"
 msgstr ""
 
+#: lib/overlander/trips.ex
+#, elixir-autogen, elixir-format
+msgid "is not a day of this trip"
+msgstr ""
+
 #: lib/overlander/notifications/settings.ex
 #: lib/overlander/trips/trip.ex
 #, elixir-autogen, elixir-format
@@ -118,6 +123,11 @@ msgstr ""
 #: lib/overlander/notifications/channel.ex
 #, elixir-autogen, elixir-format
 msgid "must be the 30 letters and digits of a Pushover user key"
+msgstr ""
+
+#: lib/overlander/trips/checklist_item.ex
+#, elixir-autogen, elixir-format
+msgid "must not be after the deadline"
 msgstr ""
 
 #: lib/overlander/trips.ex

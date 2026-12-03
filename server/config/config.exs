@@ -69,6 +69,11 @@ config :overlander, :nominatim_url, "https://nominatim.openstreetmap.org/search"
 # a local fake.
 config :overlander, :osrm_url, "https://router.project-osrm.org"
 
+# Where a Google Maps short link is requested (Overlander.Trips.MapsLink):
+# Google's own host. MAPS_SHORT_LINK_URL overrides it at boot; the browser
+# journeys point it at a local fake.
+config :overlander, :maps_short_link_url, "https://maps.app.goo.gl"
+
 # Job queue (ADR 0006): notification deliveries with retries, and the road
 # between a leg's stops, one at a time (OSRM's usage policy). Pruner drops
 # finished jobs after a minute (the delivery log and the legs keep the
