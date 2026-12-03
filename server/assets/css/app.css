@@ -3,8 +3,8 @@
 
 @import "tailwindcss" source(none);
 @import "phoenix-colocated/overlander/colocated.css";
-/* Leaflet 1.9.4 (npm package, vendored like topbar): the stop map (#39) */
-@import "../vendor/leaflet/leaflet.css";
+/* Leaflet 1.9.4, a git dependency in mix.exs like heroicons: every map (#39) */
+@import "leaflet/dist/leaflet.css";
 @source "../css";
 @source "../js";
 @source "../../lib/overlander_web";
