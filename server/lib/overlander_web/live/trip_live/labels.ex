@@ -29,6 +29,7 @@ defmodule OverlanderWeb.TripLive.Labels do
 
   def category("insurer"), do: gettext("Insurer")
   def category("vet"), do: gettext("Vet")
+  def category("pet_shop"), do: gettext("Pet shop")
   def category("consulate"), do: gettext("Consulate")
   def category("garage"), do: gettext("Garage")
   def category("hospital"), do: gettext("Hospital")
