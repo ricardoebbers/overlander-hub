@@ -11,10 +11,11 @@ defmodule OverlanderWeb.TripLive.Show do
   hours, and the trip its totals (`Trips.road_figures/1`); they follow the
   roads `RouteLeg` finds without a reload (once no form is open). Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
-  desktop (the `Sortable` hook). Stop and lodging forms come with a map (the
-  leg's or the day's route on it, along the road once it is known) and an
-  address search (`StopPicker`). Printing the page gives the itinerary
-  (`Itinerary`) instead.
+  desktop (the `Sortable` hook). Above the days, the whole trip on one map
+  (`TripMap`); a day picked on it or by its card's button is zoomed to. Stop
+  and lodging forms come with a map (the leg's or the day's route on it, along
+  the road once it is known) and an address search (`StopPicker`). Printing
+  the page gives the itinerary (`Itinerary`) instead.
   """
   use OverlanderWeb, :live_view
 
@@ -33,7 +34,7 @@ defmodule OverlanderWeb.TripLive.Show do
     Traveller
   }
 
-  alias OverlanderWeb.TripLive.{Itinerary, Labels, StopPicker}
+  alias OverlanderWeb.TripLive.{Itinerary, Labels, StopPicker, TripMap}
 
   @types %{
     "day" => :day,
@@ -69,6 +70,7 @@ defmodule OverlanderWeb.TripLive.Show do
         {:ok,
          socket
          |> assign_help_category(nil)
+         |> assign(map_day: nil)
          |> assign_trip(trip)
          |> assign(trip_form: nil, editing: nil, edit_form: nil, adding: nil, add_form: nil)}
     end
@@ -123,6 +125,12 @@ defmodule OverlanderWeb.TripLive.Show do
     category = if category in Contact.categories(), do: category
     {:noreply, socket |> assign_help_category(category) |> reload()}
   end
+
+  # ── Trip map ───────────────────────────────────────────────────────────
+
+  # The day the map zooms to; none (or one not on it) is the whole trip.
+  def handle_event("map_day", params, socket),
+    do: {:noreply, assign_map_day(socket, to_int(params["id"] || ""))}
 
   # ── Adding ─────────────────────────────────────────────────────────────
 
@@ -329,6 +337,8 @@ defmodule OverlanderWeb.TripLive.Show do
       help_from: help && Labels.help_from(help.from, now),
       contact_rows: if(help, do: help.contacts, else: Enum.map(trip.contacts, &{&1, nil})),
       page_title: trip.name,
+      # Only when it changes is the map's data sent again.
+      trip_map: TripMap.data(trip),
       overlaps: Trips.overlapping_stays(trip),
       road: Trips.road_figures(trip),
       gaps: Trips.uncovered_requirements(trip),
@@ -341,6 +351,12 @@ defmodule OverlanderWeb.TripLive.Show do
             for(day <- trip.days, r <- day.requirements, do: r.document_kind)
         )
     )
+    |> assign_map_day(socket.assigns.map_day)
+  end
+
+  defp assign_map_day(%{assigns: %{trip: trip}} = socket, id) do
+    day = Enum.find(trip.days, &(&1.id == id && TripMap.on_map?(trip, &1)))
+    assign(socket, map_day: day && day.id)
   end
 
   defp to_int(value) when is_integer(value), do: value
@@ -351,6 +367,9 @@ defmodule OverlanderWeb.TripLive.Show do
       _ -> 0
     end
   end
+
+  # Anything else a client sends (a list, a map, a float) is no id.
+  defp to_int(_value), do: 0
 
   defp editing?(editing, %{__struct__: schema, id: id}), do: editing == {schema, id}
 
@@ -424,6 +443,8 @@ defmodule OverlanderWeb.TripLive.Show do
         </div>
       </.form>
 
+      <TripMap.trip_map :if={@trip.days != []} trip={@trip} data={@trip_map} selected={@map_day} />
+
       <ol id="days" phx-hook="Sortable" data-type="day" class="space-y-3 print:hidden">
         <li
           :for={day <- @trip.days}
@@ -451,6 +472,19 @@ defmodule OverlanderWeb.TripLive.Show do
             >
               {Labels.day_zone(@trip, day)}
             </span>
+            <button
+              :if={TripMap.on_map?(@trip, day)}
+              id={"show-on-map-#{day.id}"}
+              phx-click={
+                JS.push("map_day", value: %{id: day.id})
+                |> JS.dispatch("trip-map:show", to: "#trip-map-canvas", detail: %{id: day.id})
+              }
+              aria-pressed={to_string(@map_day == day.id)}
+              aria-label={gettext("Show day %{n} on the map", n: day.position)}
+              class="btn btn-ghost btn-xs"
+            >
+              {gettext("On the map")}
+            </button>
             <.item_actions type="day" item={day} count={length(@trip.days)} />
           </div>
           <.form
