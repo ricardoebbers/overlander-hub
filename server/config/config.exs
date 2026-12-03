@@ -80,6 +80,13 @@ config :overlander, :pushover,
   url: "https://api.pushover.net/1/messages.json",
   app_token: nil
 
+# Notifications through the owner's Telegram bot (Overlander.Notifications.Telegram).
+# TELEGRAM_BOT_TOKEN and TELEGRAM_URL override these at boot; without a token
+# Telegram is not offered.
+config :overlander, :telegram,
+  url: "https://api.telegram.org",
+  bot_token: nil
+
 # How long each source may stay silent before its health tile turns stale.
 config :overlander, :health_stale_after_seconds, %{
   "hub" => 90,

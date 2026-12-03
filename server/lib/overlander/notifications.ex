@@ -1,12 +1,15 @@
 defmodule Overlander.Notifications do
   @moduledoc """
   Notifications (#25): a person's channel (a Pushover user key, confirmed by a
-  code sent to it), their preferences (which alerts, quiet hours), and the
+  code sent to it, or a Telegram chat, linked by a code the person sends to the
+  bot, #89), their preferences (which alerts, quiet hours), and the
   delivery of raised alerts through Oban with retries, logged per person.
 
   `alert_raised/2` is called by `Overlander.Alerts` each time an alert is
-  raised. Alerts are the owner's (the alerts page is owner only), so only the
-  owner is notified of them for now.
+  raised. Alerts, the only kind of notification so far, are about the car and
+  the hub (power station, phone, Starlink, OBD): they are the owner's, like
+  the alerts and health pages, whatever a reader's access profile allows.
+  Readers get no notification until a kind made for them exists (#94).
 
   Channel and preference functions act on the scope's own person only.
   """
@@ -18,12 +21,14 @@ defmodule Overlander.Notifications do
   alias Ecto.Multi
   alias Overlander.Accounts.{Scope, User}
   alias Overlander.Alerts.Alert
-  alias Overlander.Notifications.{Channel, Deliver, Delivery, Pushover, Settings}
+  alias Overlander.Notifications.{Channel, Deliver, Delivery, Pushover, Settings, Telegram}
   alias Overlander.Repo
 
   @code_ttl_s 15 * 60
   @max_code_attempts 5
   @log_size 20
+  # getUpdates pages of up to 100 messages read per check.
+  @telegram_pages 10
 
   # ── Channel ────────────────────────────────────────────────────────────
 
@@ -79,7 +84,7 @@ defmodule Overlander.Notifications do
     # get past the limit.
     from(c in Channel,
       where:
-        c.user_id == ^user_id and not is_nil(c.code_hash) and
+        c.user_id == ^user_id and c.kind == "pushover" and not is_nil(c.code_hash) and
           c.code_attempts < ^@max_code_attempts,
       select: c
     )
@@ -101,6 +106,83 @@ defmodule Overlander.Notifications do
 
       {0, []} ->
         {:error, :expired}
+    end
+  end
+
+  @doc """
+  Starts linking the person's Telegram (#89): their channel becomes a Telegram
+  one waiting for a one-time code, valid for 15 minutes, that they send to the
+  bot (the `t.me` link with the bot's username does it in one tap). Returns
+  the code, which is not stored (only its hash), and the bot's username.
+
+  Anyone can write to the bot, so the code is 128 random bits: guessing a
+  waiting code would send someone's alerts to a stranger's chat.
+  """
+  @spec start_telegram(Scope.t()) ::
+          {:ok, %{code: String.t(), bot: String.t()}} | {:error, Telegram.error()}
+  def start_telegram(%Scope{user: %User{} = user} = scope) do
+    with {:ok, bot} <- Telegram.bot_username() do
+      code = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
+
+      {:ok, _} =
+        (get_channel(scope) || %Channel{user_id: user.id})
+        |> Channel.telegram_changeset(hash(code), DateTime.utc_now(:second))
+        |> Repo.insert_or_update()
+
+      {:ok, %{code: code, bot: bot}}
+    end
+  end
+
+  @doc """
+  Reads what people sent to the bot and links each private chat that sent a
+  waiting code, whoever the code belongs to: the code is the proof. Reading
+  confirms the messages to Telegram, which then drops them. Answers for the
+  scope's person: their channel once linked, `:waiting` while their code is
+  still valid, `:expired` once it is not or when no link was started.
+  """
+  @spec check_telegram(Scope.t()) ::
+          {:ok, Channel.t()} | {:error, :waiting | :expired | Telegram.error()}
+  def check_telegram(%Scope{} = scope) do
+    with :ok <- read_telegram(0, @telegram_pages) do
+      telegram_state(get_channel(scope), DateTime.utc_now(:second))
+    end
+  end
+
+  defp telegram_state(%Channel{kind: "telegram", confirmed_at: %DateTime{}} = channel, _now),
+    do: {:ok, channel}
+
+  defp telegram_state(%Channel{kind: "telegram", code_hash: <<_::binary>>} = channel, now) do
+    if DateTime.diff(now, channel.code_sent_at) > @code_ttl_s,
+      do: {:error, :expired},
+      else: {:error, :waiting}
+  end
+
+  defp telegram_state(_channel, _now), do: {:error, :expired}
+
+  # Each page confirms the one before; an empty page ends the read.
+  defp read_telegram(_offset, 0), do: :ok
+
+  defp read_telegram(offset, pages) do
+    with {:ok, messages, next} <- Telegram.updates(offset) do
+      Enum.each(messages, &link_telegram/1)
+      if next == offset, do: :ok, else: read_telegram(next, pages - 1)
+    end
+  end
+
+  # "/start CODE" from the t.me link, or the code pasted on its own.
+  defp link_telegram({chat_id, text}) do
+    with [_, code] <- Regex.run(~r/\A(?:\/start\s+)?([A-Za-z0-9_-]{22})\z/, String.trim(text)) do
+      now = DateTime.utc_now(:second)
+      since = DateTime.add(now, -@code_ttl_s)
+
+      from(c in Channel,
+        where:
+          c.kind == "telegram" and c.code_hash == ^hash(code) and is_nil(c.confirmed_at) and
+            c.code_sent_at >= ^since
+      )
+      |> Repo.update_all(
+        set: [address: chat_id, confirmed_at: now, code_hash: nil, updated_at: now]
+      )
     end
   end
 
@@ -138,7 +220,7 @@ defmodule Overlander.Notifications do
   """
   @spec alert_raised(Alert.t(), DateTime.t()) :: :ok
   def alert_raised(%Alert{} = alert, now \\ DateTime.utc_now()) do
-    # shortcut: only the owner is notified, since alerts are the owner's; revisit when readers get notifications (#94)
+    # Alerts go to the owner only, whatever a reader's access profile allows (#94).
     from(c in Channel,
       join: u in assoc(c, :user),
       left_join: s in Settings,

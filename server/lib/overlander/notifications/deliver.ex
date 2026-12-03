@@ -1,20 +1,22 @@
 defmodule Overlander.Notifications.Deliver do
   @moduledoc """
-  Oban job that sends one logged notification (`Delivery`) through Pushover,
-  in the person's language. A network or Pushover outage is retried with
+  Oban job that sends one logged notification (`Delivery`) through the
+  person's channel, Pushover or Telegram, in the person's language. A network,
+  Pushover or Telegram outage is retried with
   Oban's backoff, 10 attempts over about 20 minutes (an alert still bad
-  after that is raised again at 30 minutes); a request Pushover
-  refuses is not repeated. The delivery is cancelled instead when, by the time
+  after that is raised again at 30 minutes); a request Pushover or Telegram
+  refuses (a bot the person blocked) is not repeated. The delivery is cancelled instead when, by the time
   it would go out, the alert was answered ("I'm fine", "Resolved"), the
   person removed their channel, or the alert was raised again for them (the
   later delivery carries it, so a night of quiet hours ends in one message). Critical alerts go with Pushover's high
-  priority, which sounds even during the phone's own quiet hours.
+  priority, which sounds even during the phone's own quiet hours;
+  Telegram has no such priority.
   """
   use Oban.Worker, queue: :notifications, max_attempts: 10
 
   import Ecto.Query
 
-  alias Overlander.Notifications.{Delivery, Pushover}
+  alias Overlander.Notifications.{Delivery, Pushover, Telegram}
   alias Overlander.Repo
   alias OverlanderWeb.AlertLabels
 
@@ -63,14 +65,22 @@ defmodule Overlander.Notifications.Deliver do
 
   defp push(%Delivery{alert: alert, channel: channel, user: user}) do
     Gettext.with_locale(user.locale || Overlander.Locales.default(), fn ->
-      Pushover.push(
-        channel.address,
-        AlertLabels.rule_name(alert.rule.key),
+      title = AlertLabels.rule_name(alert.rule.key)
+
+      message =
         AlertLabels.severity(alert.severity) <>
-          ": " <> AlertLabels.number(alert.value, alert.rule.field),
-        priority: if(alert.severity == "critical", do: 1, else: 0),
-        timestamp: alert.last_raised_at
-      )
+          ": " <> AlertLabels.number(alert.value, alert.rule.field)
+
+      case channel.kind do
+        "pushover" ->
+          Pushover.push(channel.address, title, message,
+            priority: if(alert.severity == "critical", do: 1, else: 0),
+            timestamp: alert.last_raised_at
+          )
+
+        "telegram" ->
+          Telegram.send_message(channel.address, title <> "\n" <> message)
+      end
     end)
   end
 
@@ -83,7 +93,7 @@ defmodule Overlander.Notifications.Deliver do
 
   defp result({:error, reason}, delivery, job) do
     status = if job.attempt >= job.max_attempts, do: "failed", else: "queued"
-    finish(delivery, status, error_text(reason))
+    finish(delivery, status, error_text(reason, delivery.channel.kind))
     {:error, reason}
   end
 
@@ -97,6 +107,8 @@ defmodule Overlander.Notifications.Deliver do
     :ok
   end
 
-  defp error_text(:unavailable), do: "Pushover unreachable"
-  defp error_text(:not_configured), do: "PUSHOVER_APP_TOKEN is not set"
+  defp error_text(:unavailable, "pushover"), do: "Pushover unreachable"
+  defp error_text(:not_configured, "pushover"), do: "PUSHOVER_APP_TOKEN is not set"
+  defp error_text(:unavailable, "telegram"), do: "Telegram unreachable"
+  defp error_text(:not_configured, "telegram"), do: "TELEGRAM_BOT_TOKEN is not set"
 end
