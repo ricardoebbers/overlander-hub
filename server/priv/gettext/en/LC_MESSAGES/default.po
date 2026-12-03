@@ -1331,3 +1331,24 @@ msgstr ""
 
 msgid "valid until %{date}"
 msgstr ""
+
+msgid "On the road all day"
+msgstr ""
+
+msgid "On the road from %{time}"
+msgstr ""
+
+msgid "On the road until %{time}"
+msgstr ""
+
+msgid "On the road %{start}–%{end}"
+msgstr ""
+
+msgid "Driving hours: outside them, alerts treat the car as parked. Blank means all day."
+msgstr ""
+
+msgid "Driving starts"
+msgstr ""
+
+msgid "Driving ends"
+msgstr ""

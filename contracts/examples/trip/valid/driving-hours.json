@@ -1,0 +1,23 @@
+{
+  "schema_version": "0.3.0",
+  "trip": {
+    "name": "Viagem teste",
+    "departure_date": "2026-05-10",
+    "time_zone": "Etc/UTC",
+    "state": "planned",
+    "days": [
+      {
+        "index": 1,
+        "drive_start": "08:00",
+        "drive_end": "17:30:00",
+        "legs": [{ "name": "Trecho 1", "stops": [] }]
+      },
+      {
+        "index": 2,
+        "drive_end": "12:00",
+        "legs": [{ "name": "Trecho 2", "stops": [] }]
+      },
+      { "index": 3, "legs": [{ "name": "Trecho 3", "stops": [] }] }
+    ]
+  }
+}

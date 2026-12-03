@@ -1331,3 +1331,24 @@ msgstr "copia en papel: %{place}"
 
 msgid "valid until %{date}"
 msgstr "válido hasta %{date}"
+
+msgid "On the road all day"
+msgstr "En la carretera todo el día"
+
+msgid "On the road from %{time}"
+msgstr "En la carretera desde las %{time}"
+
+msgid "On the road until %{time}"
+msgstr "En la carretera hasta las %{time}"
+
+msgid "On the road %{start}–%{end}"
+msgstr "En la carretera %{start}–%{end}"
+
+msgid "Driving hours: outside them, alerts treat the car as parked. Blank means all day."
+msgstr "Horario de manejo: fuera de él, las alertas consideran el auto estacionado. En blanco vale todo el día."
+
+msgid "Driving starts"
+msgstr "Inicio del manejo"
+
+msgid "Driving ends"
+msgstr "Fin del manejo"

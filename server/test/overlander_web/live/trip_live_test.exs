@@ -210,6 +210,31 @@ defmodule OverlanderWeb.TripLiveTest do
     refute has_element?(view, "#lodging-overlap-#{c.id}")
   end
 
+  test "sets when a driving day's driving starts and ends", %{conn: conn, scope: scope} do
+    trip = trip_fixture(scope)
+    {:ok, road} = Trips.add_day(scope, trip)
+    {:ok, rest} = Trips.add_day(scope, trip)
+    {:ok, _} = Trips.add_leg(scope, road, %{name: "Trecho"})
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    assert has_element?(view, "#driving-#{road.id}", "Na estrada o dia todo")
+    refute has_element?(view, "#driving-#{rest.id}")
+
+    view |> element("#actions-day-#{road.id} button", "Editar") |> render_click()
+
+    view
+    |> form("#edit-day-#{road.id}", day: %{drive_start: "09:00", drive_end: "08:00"})
+    |> render_submit()
+
+    assert has_element?(view, "#edit-day-#{road.id}", "deve ser depois do início")
+
+    view
+    |> form("#edit-day-#{road.id}", day: %{drive_start: "08:00", drive_end: "17:30"})
+    |> render_submit()
+
+    assert has_element?(view, "#driving-#{road.id}", "Na estrada 08:00–17:30")
+  end
+
   test "keeps the trip's contacts", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
     {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")

@@ -156,3 +156,6 @@ msgstr "quita primero los documentos que exige este día"
 
 msgid "this day already requires it"
 msgstr "este día ya lo exige"
+
+msgid "must be after the start"
+msgstr "debe ser después del inicio"

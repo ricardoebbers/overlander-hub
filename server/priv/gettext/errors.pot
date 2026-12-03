@@ -145,7 +145,7 @@ msgstr ""
 msgid "must be a link starting with https:// or http://"
 msgstr ""
 
-#: lib/overlander/trips.ex:543
+#: lib/overlander/trips.ex:551
 #, elixir-autogen, elixir-format
 msgid "overlaps the stay that starts on day %{day}"
 msgstr ""
@@ -165,17 +165,22 @@ msgstr ""
 msgid "must be the 30 letters and digits of a Pushover user key"
 msgstr ""
 
-#: lib/overlander/trips.ex:480
+#: lib/overlander/trips/day.ex:50
+#, elixir-autogen, elixir-format
+msgid "must be after the start"
+msgstr ""
+
+#: lib/overlander/trips.ex:488
 #, elixir-autogen, elixir-format
 msgid "expires before day %{day}, a border day that requires it"
 msgstr ""
 
-#: lib/overlander/trips.ex:230
+#: lib/overlander/trips.ex:238
 #, elixir-autogen, elixir-format
 msgid "only a border day requires documents"
 msgstr ""
 
-#: lib/overlander/trips.ex:506
+#: lib/overlander/trips.ex:514
 #, elixir-autogen, elixir-format
 msgid "remove the documents this day requires first"
 msgstr ""

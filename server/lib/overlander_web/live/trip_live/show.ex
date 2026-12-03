@@ -1,9 +1,9 @@
 defmodule OverlanderWeb.TripLive.Show do
   @moduledoc """
   Owner's editor for one trip: departure and state, then days → legs → stops,
-  each day's border mark and lodging, the document kinds each border day
-  requires (with what the trip's documents lack for it), and the trip's
-  contacts and documents. Order changes
+  each day's border mark, driving hours and lodging, the document kinds each
+  border day requires (with what the trip's documents lack for it), and the
+  trip's contacts and documents. Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
   desktop (the `Sortable` hook). Stop and lodging forms come with a map and an
   address search (`StopPicker`).
@@ -377,9 +377,29 @@ defmodule OverlanderWeb.TripLive.Show do
               type="checkbox"
               label={gettext("Border day (crosses into another country)")}
             />
+            <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <legend class="text-sm">
+                {gettext(
+                  "Driving hours: outside them, alerts treat the car as parked. Blank means all day."
+                )}
+              </legend>
+              <.input
+                field={@edit_form[:drive_start]}
+                type="time"
+                label={gettext("Driving starts")}
+              />
+              <.input field={@edit_form[:drive_end]} type="time" label={gettext("Driving ends")} />
+            </fieldset>
             <.input field={@edit_form[:notes]} type="textarea" label={gettext("Notes")} />
             <.form_buttons />
           </.form>
+          <p
+            :if={Labels.driving(day) && !editing?(@editing, day)}
+            id={"driving-#{day.id}"}
+            class="text-sm"
+          >
+            {Labels.driving(day)}
+          </p>
           <p :if={day.notes && !editing?(@editing, day)} class="text-sm whitespace-pre-line">
             {day.notes}
           </p>
