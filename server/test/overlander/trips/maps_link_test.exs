@@ -87,6 +87,19 @@ defmodule Overlander.Trips.MapsLinkTest do
       assert String.length(name) == 120
     end
 
+    test "on Google's country domains, read like on www.google.com (#177)" do
+      for host <-
+            ~w(www.google.com.br google.com.br www.google.co.uk google.co.jp google.de
+               www.google.pt maps.google.com.br maps.google.co.uk maps.google.de WWW.Google.COM.BR) do
+        assert MapsLink.read("https://#{host}/maps/dir/Ilha+Teste/-30.5,-20.25/@-30,-20,8z") ==
+                 {:ok, [named("Ilha Teste"), at("-30.5,-20.25", -30.5, -20.25)]},
+               host
+      end
+
+      assert MapsLink.read("https://maps.google.com.br/?q=-30.5,-20.25") ==
+               {:ok, [at("-30.5,-20.25", -30.5, -20.25)]}
+    end
+
     test "a format it does not know is unreadable, never a guess" do
       for link <- [
             # Only a view of the map.
@@ -130,6 +143,22 @@ defmodule Overlander.Trips.MapsLinkTest do
             "https://maps.app.goo.gl/",
             "https://www.google.com/search?q=Ilha+Teste",
             "https://www.google.com/mapsfake/dir/A/B",
+            # Look-alikes of Google's country domains, and its other pages there.
+            "https://google.com.evil.example/maps/dir/Ilha+Teste/Boia+Teste",
+            "https://www.google.com.br.example.com/maps/dir/Ilha+Teste/Boia+Teste",
+            "https://notgoogle.com.br/maps/dir/Ilha+Teste/Boia+Teste",
+            "https://evilgoogle.de/maps/dir/Ilha+Teste/Boia+Teste",
+            "https://google.example/maps/dir/Ilha+Teste/Boia+Teste",
+            "https://google.com.b/maps/dir/Ilha+Teste/Boia+Teste",
+            "https://google.co.uk.example/maps/dir/Ilha+Teste/Boia+Teste",
+            "https://google.org.br/maps/dir/Ilha+Teste/Boia+Teste",
+            "https://mail.google.com.br/maps/dir/Ilha+Teste/Boia+Teste",
+            "https://www.maps.google.com.br/maps/dir/Ilha+Teste/Boia+Teste",
+            "https://www.google.com.br./maps/dir/Ilha+Teste/Boia+Teste",
+            "https://www.google.com.br/search?q=Ilha+Teste",
+            "https://www.google.com.br/",
+            "https://google.com.br/",
+            "http://www.google.com.br/maps/dir/Ilha+Teste/Boia+Teste",
             "ftp://maps.app.goo.gl/FakeLinkA1",
             "javascript:alert(1)",
             "maps.app.goo.gl/FakeLinkA1",
@@ -165,7 +194,7 @@ defmodule Overlander.Trips.MapsLinkTest do
       FakeShortLink.start!(fn
         "/HopOne" -> FakeShortLink.redirect("https://maps.app.goo.gl/HopTwo")
         "/HopTwo" -> FakeShortLink.redirect("/HopThree")
-        "/HopThree" -> FakeShortLink.redirect("https://maps.google.com/?q=-30.5,-20.25")
+        "/HopThree" -> FakeShortLink.redirect("https://www.google.com.br/maps?q=-30.5,-20.25")
         "/Loop" <> n -> FakeShortLink.redirect("/Loop#{String.to_integer(n) + 1}")
       end)
 
@@ -186,10 +215,12 @@ defmodule Overlander.Trips.MapsLinkTest do
         "/ToOtherScheme" -> FakeShortLink.redirect("file:///etc/passwd")
         "/ToProtocolRelative" -> FakeShortLink.redirect("//example.com/FakeLinkA1")
         "/ToGoogleNotMaps" -> FakeShortLink.redirect("https://www.google.com/url?q=x")
+        "/ToLookAlike" -> FakeShortLink.redirect("https://www.google.com.br.example/maps/dir/A/B")
       end)
 
       for id <-
-            ~w(ToElsewhere ToPlainHttp ToLocal ToOtherScheme ToProtocolRelative ToGoogleNotMaps) do
+            ~w(ToElsewhere ToPlainHttp ToLocal ToOtherScheme ToProtocolRelative ToGoogleNotMaps
+               ToLookAlike) do
         assert MapsLink.read("https://maps.app.goo.gl/" <> id) == {:error, :off_google}, id
       end
     end
