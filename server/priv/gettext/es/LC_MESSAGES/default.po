@@ -1268,3 +1268,66 @@ msgstr "check-out hasta las %{time}"
 #: lib/overlander_web/live/trip_live/show.ex:743
 msgid "Telephone"
 msgstr "Teléfono"
+
+msgid "%{kind} (%{whose}) expires on %{date}, before this day"
+msgstr "%{kind} (%{whose}) vence el %{date}, antes de este día"
+
+msgid "%{kind}: no document of this kind"
+msgstr "%{kind}: ningún documento de este tipo"
+
+msgid "Car"
+msgstr "Auto"
+
+msgid "Document"
+msgstr "Documento"
+
+msgid "Document kind"
+msgstr "Tipo de documento"
+
+msgid "Documents"
+msgstr "Documentos"
+
+msgid "Documents for border days ahead"
+msgstr "Documentos para los próximos días de frontera"
+
+msgid "Holder"
+msgstr "Titular"
+
+msgid "Kind"
+msgstr "Tipo"
+
+msgid "No documents yet: passports, the pet's health papers, the car's papers."
+msgstr "Ningún documento todavía: pasaportes, papeles de salud de la mascota, documentos del auto."
+
+msgid "Person"
+msgstr "Persona"
+
+msgid "Pet"
+msgstr "Mascota"
+
+msgid "Remove %{kind}"
+msgstr "Quitar %{kind}"
+
+msgid "Required document"
+msgstr "Documento exigido"
+
+msgid "Required documents"
+msgstr "Documentos exigidos"
+
+msgid "Valid until"
+msgstr "Válido hasta"
+
+msgid "Where the paper copy is kept"
+msgstr "Dónde se guarda la copia en papel"
+
+msgid "Holder's name"
+msgstr "Nombre del titular"
+
+msgid "none yet"
+msgstr "ninguno todavía"
+
+msgid "paper copy: %{place}"
+msgstr "copia en papel: %{place}"
+
+msgid "valid until %{date}"
+msgstr "válido hasta %{date}"

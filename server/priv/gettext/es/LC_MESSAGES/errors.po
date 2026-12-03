@@ -144,3 +144,15 @@ msgstr "comparte noches con el alojamiento que empieza el día %{day}"
 #: lib/overlander/trips/contact.ex:49
 msgid "use digits, spaces and + ( ) - . only"
 msgstr "usa solo dígitos, espacios y + ( ) - ."
+
+msgid "expires before day %{day}, a border day that requires it"
+msgstr "vence antes del día %{day}, un día de frontera que lo exige"
+
+msgid "only a border day requires documents"
+msgstr "solo un día de frontera exige documentos"
+
+msgid "remove the documents this day requires first"
+msgstr "quita primero los documentos que exige este día"
+
+msgid "this day already requires it"
+msgstr "este día ya lo exige"

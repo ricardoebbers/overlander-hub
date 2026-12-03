@@ -154,3 +154,15 @@ msgstr ""
 #: lib/overlander/trips/contact.ex:49
 msgid "use digits, spaces and + ( ) - . only"
 msgstr ""
+
+msgid "expires before day %{day}, a border day that requires it"
+msgstr ""
+
+msgid "only a border day requires documents"
+msgstr ""
+
+msgid "remove the documents this day requires first"
+msgstr ""
+
+msgid "this day already requires it"
+msgstr ""

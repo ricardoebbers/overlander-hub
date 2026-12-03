@@ -6,7 +6,7 @@
   "type": "object",
   "required": ["schema_version", "trip"],
   "properties": {
-    "schema_version": { "const": "0.2.0" },
+    "schema_version": { "const": "0.3.0" },
     "trip": {
       "type": "object",
       "required": ["name", "time_zone", "state", "days"],
@@ -104,22 +104,24 @@
       }
     },
     "document": {
+      "description": "A paper the trip carries, for a person, the pet or the car.",
       "type": "object",
       "required": ["owner", "kind"],
       "properties": {
-        "owner": { "enum": ["person", "pet", "car"] },
-        "owner_name": { "type": "string" },
-        "kind": { "type": "string" },
-        "valid_until": { "type": "string", "format": "date" },
-        "physical_location": { "type": "string" }
+        "owner": { "description": "Whom the document is for.", "enum": ["person", "pet", "car"] },
+        "owner_name": { "description": "Which person, pet or car, when there is more than one.", "type": "string" },
+        "kind": { "description": "Free text, e.g. passport; a requirement names the same text.", "type": "string" },
+        "valid_until": { "description": "Last valid day. Unset means it does not expire.", "type": "string", "format": "date" },
+        "physical_location": { "description": "Where the paper copy is kept.", "type": "string" }
       }
     },
     "requirement": {
+      "description": "A document kind a border day requires: met when the trip has a document of that kind and none of that kind expires before the day.",
       "type": "object",
-      "required": ["where", "document_kind"],
+      "required": ["day", "document_kind"],
       "properties": {
-        "where": { "description": "Country code or border crossing id.", "type": "string" },
-        "document_kind": { "type": "string" }
+        "day": { "description": "Index of a border day.", "type": "integer", "minimum": 1 },
+        "document_kind": { "description": "A document's `kind`, same text.", "type": "string" }
       }
     },
     "checklist_template": {

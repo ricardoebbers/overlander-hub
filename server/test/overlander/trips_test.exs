@@ -6,7 +6,7 @@ defmodule Overlander.TripsTest do
 
   alias Overlander.Accounts.Scope
   alias Overlander.Trips
-  alias Overlander.Trips.{Contact, Day, Lodging, Stop, Trip}
+  alias Overlander.Trips.{Contact, Day, Document, Lodging, Requirement, Stop, Trip}
 
   setup do
     {owner, _} = owner_fixture()
@@ -348,6 +348,183 @@ defmodule Overlander.TripsTest do
     end
   end
 
+  describe "documents and what border days require" do
+    setup %{scope: scope} do
+      trip = trip_fixture(scope, %{departure_date: ~D[2026-05-10]})
+      for t <- ~w(A B C D), do: {:ok, _} = Trips.add_day(scope, trip, %{title: t})
+      [a, b, c, d] = days(scope, trip)
+      {:ok, d} = Trips.update_item(scope, d, %{is_border_day: true})
+      %{trip: trip, days: [a, b, c, d]}
+    end
+
+    defp reload(scope, trip), do: Trips.get_trip(scope, trip.id)
+
+    test "documents are added, edited and removed", %{scope: scope, trip: trip} do
+      assert {:ok, document} =
+               Trips.add_document(
+                 scope,
+                 trip,
+                 document_attrs(%{valid_until: "2030-01-31", physical_location: "Pasta azul"})
+               )
+
+      assert %Document{owner: "person", kind: "Passaporte", valid_until: ~D[2030-01-31]} =
+               document
+
+      assert {:ok, %Document{owner: "pet", owner_name: nil}} =
+               Trips.update_item(scope, document, %{owner: "pet", owner_name: ""})
+
+      assert {:error, cs} = Trips.add_document(scope, trip, %{kind: " ", owner: "boat"})
+      assert %{kind: [_], owner: [_]} = errors_on(cs)
+      assert {:error, cs} = Trips.update_item(scope, document, %{kind: ""})
+      assert %{kind: [_]} = errors_on(cs)
+
+      assert [%Document{physical_location: "Pasta azul"}] = reload(scope, trip).documents
+      assert {:ok, _} = Trips.delete_item(scope, document)
+      assert reload(scope, trip).documents == []
+    end
+
+    test "only border days require documents, and a day keeps its mark while it does", %{
+      scope: scope,
+      trip: trip,
+      days: [a, _, _, d]
+    } do
+      assert {:error, cs} = Trips.add_requirement(scope, a, %{document_kind: "Passaporte"})
+      assert %{document_kind: ["only a border day requires documents"]} = errors_on(cs)
+
+      assert {:ok, requirement} =
+               Trips.add_requirement(scope, d, %{document_kind: " Passaporte "})
+
+      assert requirement.document_kind == "Passaporte"
+
+      assert {:error, cs} = Trips.add_requirement(scope, d, %{document_kind: "Passaporte"})
+      assert %{document_kind: ["this day already requires it"]} = errors_on(cs)
+
+      assert {:error, cs} = Trips.update_item(scope, d, %{is_border_day: false})
+      assert %{is_border_day: ["remove the documents this day requires first"]} = errors_on(cs)
+      assert {:ok, _} = Trips.update_item(scope, d, %{title: "Fronteira"})
+
+      assert {:ok, _} = Trips.delete_item(scope, requirement)
+
+      assert {:ok, %Day{is_border_day: false}} =
+               Trips.update_item(scope, d, %{is_border_day: false})
+
+      assert Enum.all?(reload(scope, trip).days, &(&1.requirements == []))
+    end
+
+    test "a document cannot expire before a border day that requires its kind", %{
+      scope: scope,
+      trip: trip,
+      days: [_, _, _, d]
+    } do
+      {:ok, _} = Trips.add_requirement(scope, d, %{document_kind: "Passaporte"})
+
+      # Day 4 is 2026-05-13.
+      assert {:error, cs} =
+               Trips.add_document(scope, trip, document_attrs(%{valid_until: "2026-05-12"}))
+
+      assert %{valid_until: ["expires before day 4, a border day that requires it"]} =
+               errors_on(cs)
+
+      assert {:ok, document} =
+               Trips.add_document(scope, trip, document_attrs(%{valid_until: "2026-05-13"}))
+
+      assert {:error, _} = Trips.update_item(scope, document, %{valid_until: "2026-05-01"})
+      assert {:ok, _} = Trips.update_item(scope, document, %{valid_until: nil})
+
+      # Another kind, or no departure date, has nothing to expire before.
+      assert {:ok, _} =
+               Trips.add_document(
+                 scope,
+                 trip,
+                 document_attrs(%{kind: "Seguro", valid_until: "2026-05-01"})
+               )
+
+      {:ok, _} = Trips.update_trip(scope, trip, %{departure_date: nil})
+
+      assert {:ok, _} =
+               Trips.add_document(scope, trip, document_attrs(%{valid_until: "2026-05-01"}))
+    end
+
+    test "the trip shows kinds with no document and documents that now expire too early", %{
+      scope: scope,
+      trip: trip,
+      days: [_, _, _, d]
+    } do
+      {:ok, _} = Trips.add_requirement(scope, d, %{document_kind: "Passaporte"})
+      {:ok, _} = Trips.add_requirement(scope, d, %{document_kind: "Seguro"})
+      {:ok, ok} = Trips.add_document(scope, trip, document_attrs(%{valid_until: "2026-05-13"}))
+
+      {:ok, _} =
+        Trips.add_document(scope, trip, document_attrs(%{owner_name: "Outra", valid_until: nil}))
+
+      assert Trips.uncovered_requirements(reload(scope, trip)) == %{
+               d.id => [{:missing, "Seguro"}]
+             }
+
+      # Moving the departure one day later leaves the first passport short.
+      {:ok, _} = Trips.update_trip(scope, trip, %{departure_date: ~D[2026-05-11]})
+
+      gaps = Trips.uncovered_requirements(reload(scope, trip))
+      assert [{:expires, %Document{id: id}}, {:missing, "Seguro"}] = gaps[d.id]
+      assert id == ok.id
+    end
+
+    test "the health board lists border days ahead that lack documents", %{
+      scope: scope,
+      owner: owner,
+      trip: trip,
+      days: [_, _, _, d]
+    } do
+      {:ok, _} = Trips.add_requirement(scope, d, %{document_kind: "Passaporte"})
+
+      assert [{%{id: trip_id}, 4, [{:missing, "Passaporte"}]}] =
+               Trips.document_gaps(scope, ~U[2026-05-13 23:59:00Z])
+
+      assert trip_id == trip.id
+      # Day 4 has passed.
+      assert Trips.document_gaps(scope, ~U[2026-05-14 00:00:00Z]) == []
+
+      {reader, _} = reader_fixture(owner)
+      assert Trips.document_gaps(Scope.for_user(reader), ~U[2026-05-01 00:00:00Z]) == []
+
+      {:ok, _} = Trips.add_document(scope, trip, document_attrs())
+      assert Trips.document_gaps(scope, ~U[2026-05-01 00:00:00Z]) == []
+    end
+
+    test "a finished trip or one with every document in place is not listed", %{
+      scope: scope,
+      trip: trip,
+      days: [_, _, _, d]
+    } do
+      {:ok, _} = Trips.add_requirement(scope, d, %{document_kind: "Passaporte"})
+      {:ok, trip} = Trips.start_trip(scope, trip)
+      assert [_] = Trips.document_gaps(scope, ~U[2026-05-01 00:00:00Z])
+      {:ok, _} = Trips.finish_trip(scope, trip)
+      assert Trips.document_gaps(scope, ~U[2026-05-01 00:00:00Z]) == []
+    end
+
+    test "only the owner changes them; another trip's are not found", %{
+      scope: scope,
+      owner: owner,
+      trip: trip,
+      days: [_, _, _, d]
+    } do
+      {:ok, document} = Trips.add_document(scope, trip, document_attrs())
+      {:ok, requirement} = Trips.add_requirement(scope, d, %{document_kind: "Passaporte"})
+      rscope = Scope.for_user(elem(reader_fixture(owner), 0))
+
+      assert {:error, :forbidden} = Trips.add_document(rscope, trip, document_attrs())
+      assert {:error, :forbidden} = Trips.add_requirement(rscope, d, %{document_kind: "X"})
+      assert {:error, :forbidden} = Trips.update_item(rscope, document, %{kind: "X"})
+      assert {:error, :forbidden} = Trips.delete_item(rscope, requirement)
+
+      other = trip_fixture(scope, %{name: "Outra"})
+      assert Trips.get_item(other, :document, document.id) == nil
+      assert Trips.get_item(other, :requirement, requirement.id) == nil
+      assert %Requirement{} = Trips.get_item(trip, :requirement, requirement.id)
+    end
+  end
+
   describe "coordinates" do
     test "parses the formats map apps copy" do
       assert Stop.parse_coordinates("-12.5, -45.25") == {:ok, {-12.5, -45.25}}
@@ -428,6 +605,21 @@ defmodule Overlander.TripsTest do
       {:ok, _} =
         Trips.add_contact(scope, trip, %{name: "Pessoa Teste", category: "vet", phone: "+00 0000"})
 
+      # The insurance expires before day 2, which requires it only afterwards:
+      # the editor flags it, and the export still imports back.
+      {:ok, _} =
+        Trips.add_document(
+          scope,
+          trip,
+          document_attrs(%{valid_until: "2030-01-31", physical_location: "Pasta azul"})
+        )
+
+      {:ok, _} =
+        Trips.add_document(scope, trip, %{owner: "car", kind: "Seguro", valid_until: "2026-05-10"})
+
+      {:ok, _} = Trips.add_requirement(scope, day2, %{document_kind: "Passaporte"})
+      {:ok, _} = Trips.add_requirement(scope, day2, %{document_kind: "Seguro"})
+
       {:ok, leg} = Trips.add_leg(scope, day1, %{name: "Trecho"})
       {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{name: "X", notes: "Obs"}))
       {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{name: "Y", coordinates: "-31, -21"}))
@@ -459,6 +651,15 @@ defmodule Overlander.TripsTest do
                imported.days
 
       assert [%{name: "Pessoa Teste", category: "vet"}] = imported.contacts
+
+      assert [%{kind: "Passaporte", valid_until: ~D[2030-01-31]}, %{owner: "car"}] =
+               imported.documents
+
+      assert [%{requirements: []}, %{requirements: [%{document_kind: "Passaporte"}, _]}] =
+               imported.days
+
+      assert [[{:expires, %{kind: "Seguro"}}]] =
+               Map.values(Trips.uncovered_requirements(imported))
 
       assert %Trip{state: "planned", started_at: nil, finished_at: nil} = imported
     end
@@ -508,14 +709,50 @@ defmodule Overlander.TripsTest do
     test "refuses sections this server does not store yet, accepts them empty", %{scope: scope} do
       trip = built_trip(scope)
 
-      with_documents =
-        export_of(trip, &Map.put(&1, "documents", [%{"owner" => "car", "kind" => "seguro"}]))
+      with_templates =
+        export_of(
+          trip,
+          &Map.put(&1, "checklist_templates", [
+            %{"name" => "Fronteira", "applies_to" => "border_day", "items" => []}
+          ])
+        )
 
-      assert {:error, ["#/trip/documents: this server does not store it yet"]} =
-               Trips.import_trip(scope, with_documents)
+      assert {:error, ["#/trip/checklist_templates: this server does not store it yet"]} =
+               Trips.import_trip(scope, with_templates)
 
-      empty = export_of(trip, &Map.merge(&1, %{"documents" => [], "alert_params" => %{}}))
+      empty =
+        export_of(trip, &Map.merge(&1, %{"checklist_templates" => [], "alert_params" => %{}}))
+
       assert {:ok, _} = Trips.import_trip(scope, empty)
+    end
+
+    test "refuses requirements on a day that is not a border day, or twice on one", %{
+      scope: scope
+    } do
+      trip = built_trip(scope)
+
+      not_border =
+        export_of(trip, fn data ->
+          Map.update!(data, "requirements", &[%{"day" => 1, "document_kind" => "CNH"} | &1])
+        end)
+
+      assert {:error, ["#/trip/requirements/0/day: day 1 is not a border day"]} =
+               Trips.import_trip(scope, not_border)
+
+      no_such_day =
+        export_of(trip, &Map.put(&1, "requirements", [%{"day" => 9, "document_kind" => "CNH"}]))
+
+      assert {:error, ["#/trip/requirements/0/day: day 9 is not a border day"]} =
+               Trips.import_trip(scope, no_such_day)
+
+      twice =
+        export_of(trip, fn data ->
+          Map.update!(data, "requirements", &[%{"day" => 2, "document_kind" => "Seguro"} | &1])
+        end)
+
+      assert {:error, [_]} = Trips.import_trip(scope, twice)
+      assert length(Trips.list_trips(scope)) == 1
+      assert Repo.aggregate(Requirement, :count) == 2
     end
 
     test "refuses stays that share a night, and links that are not web addresses", %{scope: scope} do

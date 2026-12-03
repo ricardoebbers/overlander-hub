@@ -1,7 +1,9 @@
 defmodule OverlanderWeb.TripLive.Show do
   @moduledoc """
   Owner's editor for one trip: departure and state, then days → legs → stops,
-  each day's border mark and lodging, and the trip's contacts. Order changes
+  each day's border mark and lodging, the document kinds each border day
+  requires (with what the trip's documents lack for it), and the trip's
+  contacts and documents. Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
   desktop (the `Sortable` hook). Stop and lodging forms come with a map and an
   address search (`StopPicker`).
@@ -9,7 +11,7 @@ defmodule OverlanderWeb.TripLive.Show do
   use OverlanderWeb, :live_view
 
   alias Overlander.Trips
-  alias Overlander.Trips.{Contact, Day, Leg, Lodging, Stop}
+  alias Overlander.Trips.{Contact, Day, Document, Leg, Lodging, Requirement, Stop}
   alias OverlanderWeb.TripLive.{Labels, StopPicker}
 
   @types %{
@@ -17,7 +19,9 @@ defmodule OverlanderWeb.TripLive.Show do
     "leg" => :leg,
     "stop" => :stop,
     "lodging" => :lodging,
-    "contact" => :contact
+    "contact" => :contact,
+    "document" => :document,
+    "requirement" => :requirement
   }
 
   @impl true
@@ -99,6 +103,20 @@ defmodule OverlanderWeb.TripLive.Show do
 
     {:noreply,
      assign(socket, adding: {:contact, socket.assigns.trip.id}, add_form: form, editing: nil)}
+  end
+
+  def handle_event("show_add", %{"type" => "requirement", "parent" => day_id}, socket) do
+    form = to_form(Trips.change_requirement(%Requirement{}))
+
+    {:noreply,
+     assign(socket, adding: {:requirement, to_int(day_id)}, add_form: form, editing: nil)}
+  end
+
+  def handle_event("show_add", %{"type" => "document"}, socket) do
+    form = to_form(Trips.change_document(%Document{owner: "person"}))
+
+    {:noreply,
+     assign(socket, adding: {:document, socket.assigns.trip.id}, add_form: form, editing: nil)}
   end
 
   # A late submit after the form closed (double click, two tabs) does nothing.
@@ -187,6 +205,16 @@ defmodule OverlanderWeb.TripLive.Show do
   defp add_child(%{current_scope: scope, trip: trip, adding: {:contact, _}}, params),
     do: Trips.add_contact(scope, trip, params["contact"] || %{})
 
+  defp add_child(%{current_scope: scope, trip: trip, adding: {:requirement, day_id}}, params) do
+    case Trips.get_item(trip, :day, day_id) do
+      nil -> {:error, :not_found}
+      day -> Trips.add_requirement(scope, day, params["requirement"] || %{})
+    end
+  end
+
+  defp add_child(%{current_scope: scope, trip: trip, adding: {:document, _}}, params),
+    do: Trips.add_document(scope, trip, params["document"] || %{})
+
   defp with_item(socket, type, id, fun) do
     case Map.fetch(@types, type) do
       {:ok, kind} ->
@@ -205,18 +233,33 @@ defmodule OverlanderWeb.TripLive.Show do
   defp change(%Stop{} = stop), do: Trips.change_stop(stop)
   defp change(%Lodging{} = lodging), do: Trips.change_lodging(lodging)
   defp change(%Contact{} = contact), do: Trips.change_contact(contact)
+  defp change(%Document{} = document), do: Trips.change_document(document)
 
   defp schema_type(Day), do: :day
   defp schema_type(Leg), do: :leg
   defp schema_type(Stop), do: :stop
   defp schema_type(Lodging), do: :lodging
   defp schema_type(Contact), do: :contact
+  defp schema_type(Document), do: :document
 
   defp reload(socket),
     do: assign_trip(socket, Trips.get_trip(socket.assigns.current_scope, socket.assigns.trip.id))
 
-  defp assign_trip(socket, trip),
-    do: assign(socket, trip: trip, page_title: trip.name, overlaps: Trips.overlapping_stays(trip))
+  defp assign_trip(socket, trip) do
+    assign(socket,
+      trip: trip,
+      page_title: trip.name,
+      overlaps: Trips.overlapping_stays(trip),
+      gaps: Trips.uncovered_requirements(trip),
+      # Suggestions for both kind fields, so a requirement and a document
+      # are typed the same way.
+      document_kinds:
+        Enum.uniq(
+          Enum.map(trip.documents, & &1.kind) ++
+            for(day <- trip.days, r <- day.requirements, do: r.document_kind)
+        )
+    )
+  end
 
   defp to_int(value) when is_integer(value), do: value
 
@@ -337,6 +380,68 @@ defmodule OverlanderWeb.TripLive.Show do
           <p :if={day.notes && !editing?(@editing, day)} class="text-sm whitespace-pre-line">
             {day.notes}
           </p>
+
+          <div
+            :if={day.is_border_day}
+            id={"requirements-#{day.id}"}
+            class="rounded bg-base-200 p-2 text-sm space-y-1"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="badge badge-xs">{gettext("Required documents")}</span>
+              <span :if={day.requirements == []} class="text-zinc-500">
+                {gettext("none yet")}
+              </span>
+              <span
+                :for={requirement <- day.requirements}
+                id={"requirement-#{requirement.id}"}
+                class="inline-flex items-center"
+              >
+                {requirement.document_kind}
+                <button
+                  phx-click="delete"
+                  phx-value-type="requirement"
+                  phx-value-id={requirement.id}
+                  aria-label={gettext("Remove %{kind}", kind: requirement.document_kind)}
+                  class="btn btn-ghost btn-xs text-red-600"
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+            <ul
+              :if={@gaps[day.id]}
+              id={"requirement-gaps-#{day.id}"}
+              role="alert"
+              class="text-red-600"
+            >
+              <li :for={gap <- @gaps[day.id]}>{Labels.gap(gap)}</li>
+            </ul>
+            <.form
+              :if={@adding == {:requirement, day.id}}
+              for={@add_form}
+              id={"add-requirement-#{day.id}"}
+              phx-submit="create"
+              class="space-y-2"
+            >
+              <.input
+                field={@add_form[:document_kind]}
+                label={gettext("Document kind")}
+                list="document-kinds"
+                required
+              />
+              <.form_buttons />
+            </.form>
+            <button
+              :if={@adding != {:requirement, day.id}}
+              id={"show-add-requirement-#{day.id}"}
+              phx-click="show_add"
+              phx-value-type="requirement"
+              phx-value-parent={day.id}
+              class="btn btn-ghost btn-xs"
+            >
+              + {gettext("Required document")}
+            </button>
+          </div>
 
           <div
             :if={day.lodging}
@@ -608,6 +713,72 @@ defmodule OverlanderWeb.TripLive.Show do
           + {gettext("Contact")}
         </button>
       </section>
+
+      <section id="documents" class="space-y-2">
+        <h2 class="text-lg font-semibold">{gettext("Documents")}</h2>
+        <p :if={@trip.documents == []} class="text-sm text-zinc-500">
+          {gettext("No documents yet: passports, the pet's health papers, the car's papers.")}
+        </p>
+        <ul id="document-list" class="space-y-2">
+          <li
+            :for={document <- @trip.documents}
+            id={"document-#{document.id}"}
+            class="rounded border p-2 text-sm space-y-1"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="badge badge-xs">{Labels.document_owner(document.owner)}</span>
+              <span class="font-medium flex-1">
+                {document.kind}<span :if={document.owner_name}> · {document.owner_name}</span>
+              </span>
+              <.item_actions type="document" item={document} movable={false} />
+            </div>
+            <p
+              :if={document.valid_until || document.physical_location}
+              class="flex flex-wrap gap-x-3"
+            >
+              <span :if={document.valid_until}>
+                {gettext("valid until %{date}", date: Labels.date(document.valid_until))}
+              </span>
+              <span :if={document.physical_location}>
+                {gettext("paper copy: %{place}", place: document.physical_location)}
+              </span>
+            </p>
+            <.form
+              :if={editing?(@editing, document)}
+              for={@edit_form}
+              id={"edit-document-#{document.id}"}
+              phx-submit="save"
+              class="space-y-2"
+            >
+              <.document_fields form={@edit_form} />
+              <.form_buttons />
+            </.form>
+          </li>
+        </ul>
+        <.form
+          :if={match?({:document, _}, @adding)}
+          for={@add_form}
+          id="add-document"
+          phx-submit="create"
+          class="space-y-2"
+        >
+          <.document_fields form={@add_form} />
+          <.form_buttons />
+        </.form>
+        <button
+          :if={!match?({:document, _}, @adding)}
+          id="show-add-document"
+          phx-click="show_add"
+          phx-value-type="document"
+          class="btn btn-sm"
+        >
+          + {gettext("Document")}
+        </button>
+      </section>
+
+      <datalist id="document-kinds">
+        <option :for={kind <- @document_kinds} value={kind} />
+      </datalist>
     </Layouts.app>
     """
   end
@@ -745,6 +916,25 @@ defmodule OverlanderWeb.TripLive.Show do
       <.input field={@form[:country]} label={gettext("Country")} />
     </div>
     <.input field={@form[:notes]} type="textarea" label={gettext("Notes")} />
+    """
+  end
+
+  attr :form, :map, required: true
+
+  defp document_fields(assigns) do
+    ~H"""
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <.input field={@form[:kind]} label={gettext("Kind")} list="document-kinds" required />
+      <.input
+        field={@form[:owner]}
+        type="select"
+        label={gettext("Holder")}
+        options={Labels.document_owner_options()}
+      />
+      <.input field={@form[:owner_name]} label={gettext("Holder's name")} />
+      <.input field={@form[:valid_until]} type="date" label={gettext("Valid until")} />
+    </div>
+    <.input field={@form[:physical_location]} label={gettext("Where the paper copy is kept")} />
     """
   end
 

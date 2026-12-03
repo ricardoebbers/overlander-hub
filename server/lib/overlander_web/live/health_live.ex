@@ -7,7 +7,9 @@ defmodule OverlanderWeb.HealthLive do
   off on purpose in that state turn grey. Updates at most once a second while
   readings arrive and re-ages tiles every few seconds.
 
-  Below the tiles, the owner sees the ingest tokens (never their secret or
+  Above the tiles, border days still ahead whose required documents are
+  missing or expire too early (read when the board opens). Below the tiles,
+  the owner sees the ingest tokens (never their secret or
   hash) and revokes one (SG-04).
   """
   use OverlanderWeb, :live_view
@@ -15,6 +17,8 @@ defmodule OverlanderWeb.HealthLive do
   alias Overlander.Health
   alias Overlander.Telemetry
   alias Overlander.Telemetry.IngestTokens
+  alias Overlander.Trips
+  alias OverlanderWeb.TripLive.Labels
 
   @reage_every_ms 5_000
   @refresh_window_ms 1_000
@@ -30,6 +34,7 @@ defmodule OverlanderWeb.HealthLive do
      socket
      |> assign(:page_title, gettext("Health"))
      |> assign(:refresh_window, :closed)
+     |> assign(:document_gaps, Trips.document_gaps(socket.assigns.current_scope))
      |> refresh()
      |> load_tokens()}
   end
@@ -103,6 +108,24 @@ defmodule OverlanderWeb.HealthLive do
         <p :if={@band in [:yellow, :red]} class="text-sm">
           {@tiles |> Enum.filter(&(&1.level == @band)) |> Enum.map_join(", ", &label(&1.source))}
         </p>
+      </section>
+
+      <section
+        :if={@document_gaps != []}
+        id="document-gaps"
+        role="alert"
+        class="rounded-lg border-l-8 border-warning bg-warning/15 p-3 mb-4 space-y-1"
+      >
+        <p class="font-semibold">{gettext("Documents for border days ahead")}</p>
+        <ul class="text-sm space-y-1">
+          <li :for={{trip, position, gaps} <- @document_gaps}>
+            <.link navigate={~p"/trips/#{trip.id}"} class="link">{"#{trip.name} · #{Labels.day_heading(trip, position)}"}</.link>: {Enum.map_join(
+              gaps,
+              "; ",
+              &Labels.gap/1
+            )}
+          </li>
+        </ul>
       </section>
 
       <div
