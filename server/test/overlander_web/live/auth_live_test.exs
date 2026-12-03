@@ -115,6 +115,27 @@ defmodule OverlanderWeb.AuthLiveTest do
       assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/health")
     end
 
+    test "each person is offered only the pages they can open", %{conn: conn} do
+      {owner, _} = owner_fixture()
+      {reader, _} = reader_fixture(owner)
+
+      {:ok, view, _} = live(log_in(conn, owner), ~p"/account")
+
+      for path <- ~w(/ /health /alerts /trips /people /account) do
+        assert has_element?(view, "nav a[href='#{path}']")
+      end
+
+      assert has_element?(view, "#account a[href='/people']")
+
+      {:ok, view, _} = live(log_in(conn, reader), ~p"/account")
+      assert has_element?(view, "nav a[href='/']")
+      assert has_element?(view, "nav a[href='/account']")
+
+      for path <- ~w(/health /alerts /trips /people) do
+        refute has_element?(view, "a[href='#{path}']")
+      end
+    end
+
     test "logging out ends the session", %{conn: conn} do
       {owner, _} = owner_fixture()
       conn = conn |> log_in(owner) |> delete(~p"/session")

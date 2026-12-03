@@ -133,6 +133,12 @@
   }
 }
 
+/* The page runs edge to edge (viewport-fit=cover, for the phone's bottom bar):
+   the flash toast keeps clear of a landscape iPhone's notch, as the body does. */
+.toast-end {
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+}
+
 /* Add variants based on LiveView classes */
 @custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
 @custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);

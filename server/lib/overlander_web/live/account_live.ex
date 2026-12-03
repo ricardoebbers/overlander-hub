@@ -258,6 +258,12 @@ defmodule OverlanderWeb.AccountLive do
           </.form>
         </section>
 
+        <%!-- On a phone the bottom bar has no room for people (Layouts.app). --%>
+        <.link :if={Scope.owner?(@current_scope)} navigate={~p"/people"} class="btn">
+          <.icon name="hero-users" class="size-5" />
+          {gettext("People and invites")}
+        </.link>
+
         <section>
           <h2 class="text-lg font-semibold mb-2">Passkeys</h2>
           <ul id="passkeys" class="divide-y">
