@@ -20,7 +20,7 @@ defmodule Overlander.Trips.RouteLegTest do
     trip = trip_fixture(scope)
     {:ok, day} = Trips.add_day(scope, trip)
     {:ok, leg} = Trips.add_leg(scope, day, %{name: "Trecho teste"})
-    %{scope: scope, trip: trip, day: day, leg: leg}
+    %{scope: scope, owner: owner, trip: trip, day: day, leg: leg}
   end
 
   defp add_stops(scope, leg) do
@@ -121,18 +121,54 @@ defmodule Overlander.Trips.RouteLegTest do
     assert road(leg.id) == nil
   end
 
-  test "an outage keeps straight lines and is retried; nothing else breaks",
-       %{scope: scope, leg: leg} do
+  test "an outage keeps straight lines, is kept on the leg and told to the page, and is retried",
+       %{scope: scope, trip: trip, leg: leg} do
     FakeOsrm.start!(fn _ -> {503, "busy"} end)
-    add_stops(scope, leg)
+    RouteLeg.subscribe(trip.id)
+    {a, _b} = add_stops(scope, leg)
 
     assert {:error, :unavailable} = run(leg.id)
     assert road(leg.id) == nil
+    assert drive(leg.id) == :failed
+    assert_received {:routed, leg_id} when leg_id == leg.id
+
+    # Other stops are looked up afresh: the outage was for the old ones.
+    {:ok, _} = Trips.update_item(scope, a, %{coordinates: "-30.6, -20.3"})
     assert drive(leg.id) == :unknown
+    assert {:error, :unavailable} = run(leg.id)
+    assert drive(leg.id) == :failed
 
     FakeOsrm.start!(fn _ -> FakeOsrm.route(@road) end)
     assert :ok = run(leg.id)
     assert road(leg.id) == @road
+    assert drive(leg.id) == {1000, 60}
+  end
+
+  test "after an outage the owner asks again at once, not after Oban's backoff",
+       %{scope: scope, owner: owner, leg: leg} do
+    FakeOsrm.start!(fn _ -> {503, "busy"} end)
+    add_stops(scope, leg)
+    assert {:error, :unavailable} = run(leg.id)
+
+    # The job waits for its next attempt.
+    Repo.update_all(Oban.Job,
+      set: [state: "retryable", scheduled_at: DateTime.add(DateTime.utc_now(), 3600)]
+    )
+
+    {reader, _} = reader_fixture(owner)
+    assert {:error, :forbidden} = Trips.retry_route(Scope.for_user(reader), leg)
+    assert drive(leg.id) == :failed
+
+    assert :ok = Trips.retry_route(scope, leg)
+    assert drive(leg.id) == :unknown
+    assert [job] = all_enqueued(worker: RouteLeg, args: %{leg_id: leg.id})
+    assert job.state == "available"
+    assert DateTime.compare(job.scheduled_at, DateTime.utc_now()) != :gt
+
+    # Without a job waiting (it gave up and was pruned), one is queued.
+    Repo.delete_all(Oban.Job)
+    assert :ok = Trips.retry_route(scope, leg)
+    assert [_] = all_enqueued(worker: RouteLeg, args: %{leg_id: leg.id})
   end
 
   test "OSRM's answer that there is no road is kept, so it is not asked again",

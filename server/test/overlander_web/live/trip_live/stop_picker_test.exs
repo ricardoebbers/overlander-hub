@@ -41,7 +41,7 @@ defmodule OverlanderWeb.TripLive.StopPickerTest do
                ~s([data-form="add-stop-#{leg.id}"][data-field="stop[coordinates]"])
            )
 
-    view |> element("#add-stop-#{leg.id} button", "Cancelar") |> render_click()
+    view |> element("#add-stop-#{leg.id} button", "Fechar") |> render_click()
     refute has_element?(view, "#picker-add-#{leg.id}")
   end
 

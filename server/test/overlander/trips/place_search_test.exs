@@ -80,4 +80,44 @@ defmodule Overlander.Trips.PlaceSearchTest do
     FakeNominatim.start!(reply([FakeNominatim.place("Porto Teste", "-33", "-23")]))
     assert {:ok, [%{name: "Porto Teste"}]} = PlaceSearch.search("porto de teste")
   end
+
+  describe "the name of the place at a point" do
+    defp place_at(name),
+      do: fn {:reverse, _lat, _lon} ->
+        {200, Jason.encode!(FakeNominatim.place(name, "-30", "-20"))}
+      end
+
+    test "comes from Nominatim's reverse search, through the same rules and cache" do
+      FakeNominatim.start!(place_at("Farol Teste, Oceano Atlântico"))
+
+      assert PlaceSearch.reverse(-30.123456, -20.5) == {:ok, "Farol Teste, Oceano Atlântico"}
+      assert_received {:nominatim_request, {:reverse, "-30.12346", "-20.5"}, user_agent, _}
+      assert user_agent =~ "overlander-hub"
+
+      # The same spot (to about a metre) is not asked again.
+      assert PlaceSearch.reverse(-30.123459, -20.500001) == {:ok, "Farol Teste, Oceano Atlântico"}
+      refute_received {:nominatim_request, _, _, _}
+    end
+
+    test "is none where Nominatim knows no place, and unavailable (not cached) on failure" do
+      FakeNominatim.start!(fn _ -> {200, ~s({"error":"Unable to geocode"})} end)
+      assert PlaceSearch.reverse(-40.5, -25.5) == {:error, :none}
+
+      FakeNominatim.start!(fn _ -> {503, "busy"} end)
+      assert PlaceSearch.reverse(-40.75, -25.75) == {:error, :unavailable}
+
+      FakeNominatim.start!(place_at("Boia Teste"))
+      assert PlaceSearch.reverse(-40.75, -25.75) == {:ok, "Boia Teste"}
+    end
+
+    test "refuses what is not a point on the map without a request" do
+      FakeNominatim.start!(place_at("Nada"))
+
+      for {lat, lon} <- [{-91.0, 0.0}, {0.0, 181.0}, {"-30", "-20"}, {nil, 1.0}] do
+        assert PlaceSearch.reverse(lat, lon) == {:error, :invalid_point}
+      end
+
+      refute_received {:nominatim_request, _, _, _}
+    end
+  end
 end

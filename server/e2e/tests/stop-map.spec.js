@@ -144,7 +144,7 @@ test('places a stop by address search, by tapping the map and by typing', async 
   await expect(map.locator('img.leaflet-tile').first()).toHaveCSS('filter', 'none');
 
   await page.fill(`#add-stop-${leg} input[name="stop[name]"]`, 'Ilha Teste');
-  await page.locator(`#add-stop-${leg}`).getByText('Salvar').click();
+  await page.locator(`#add-stop-${leg}`).getByText('Adicionar parada').click();
   await expect(page.locator(`#stops-${leg}`)).toContainText('Ilha Teste');
   const stop = await page.locator(`#stops-${leg} > li`).first().getAttribute('data-id');
 
