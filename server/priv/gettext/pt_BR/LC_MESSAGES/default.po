@@ -3883,8 +3883,8 @@ msgstr "Desfazer"
 
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
-msgid "Undo puts the leg back on the day, beside the split's legs."
-msgstr "Desfazer devolve o trecho ao dia, ao lado dos trechos da divisão."
+msgid "Undo puts the leg back in its old place on the day; the split's legs stay."
+msgstr "Desfazer devolve o trecho ao seu lugar no dia; os trechos da divisão ficam."
 
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format

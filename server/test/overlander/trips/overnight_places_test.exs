@@ -348,7 +348,8 @@ defmodule Overlander.Trips.OvernightPlacesTest do
 
       assert {:error, :forbidden} = Trips.undo_change(reader_scope(owner), first_line)
 
-      # Back in their own places, ahead of the split's legs, which stay.
+      # Each back at its old number among the day's legs (as a removed leg is);
+      # the split's legs stay.
       assert {:ok, _} = Trips.undo_change(scope, first_line)
       assert {:ok, _} = Trips.undo_change(scope, second_line)
       [back, _] = reload(scope, trip).days

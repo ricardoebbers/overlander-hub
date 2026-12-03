@@ -1676,7 +1676,7 @@ defmodule Overlander.Trips do
   driving hours when `refresh_sun?` (its legs, their notes and roads stay);
   the other days are left as they are. Each leg a day loses gets a
   "replaced" history line with what it held, which `undo_change/2` puts back
-  beside the split's legs (#188). Refused with `{:error, :changed}`, and
+  in its old place on the day, the split's legs staying (#188). Refused with `{:error, :changed}`, and
   nothing written, when the split worked out again from the stored trip is no
   longer the one seen. The new legs' roads come from `RouteLeg`, which finds
   them already known from the places'. Returns the number of days written.
@@ -2404,8 +2404,8 @@ defmodule Overlander.Trips do
   @doc """
   Undoes a removal (ADR 0021), or a leg a day split replaced (#188): the item
   comes back as it was, with what it held and its own ids, in its place among
-  its siblings (renumbering them; a replaced leg goes back beside the split's
-  legs, which stay), and the line counts as undone; a new line says it was
+  its siblings (renumbering them; the legs of the split that replaced a leg
+  stay), and the line counts as undone; a new line says it was
   restored. All or nothing, refused with a reason when it cannot be put back
   cleanly:
 

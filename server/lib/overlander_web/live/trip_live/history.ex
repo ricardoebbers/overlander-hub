@@ -6,8 +6,8 @@ defmodule OverlanderWeb.TripLive.History do
   who did it and when (on the trip's clock), and for an edit each field's
   value before and after. A removal, and a leg a day split replaced (#188),
   has "Undo", which puts the item back in its place with all it held
-  (`Trips.undo_change/2`; a replaced leg beside the split's legs), or says why
-  it cannot.
+  (`Trips.undo_change/2`; a replaced leg at its old number on the day, the
+  split's legs staying), or says why it cannot.
   """
   use OverlanderWeb, :live_view
 
@@ -252,7 +252,7 @@ defmodule OverlanderWeb.TripLive.History do
     do: [ngettext("%{count} day planned", "%{count} days planned", days)]
 
   defp details(%Change{action: "replaced", undone_at: nil}),
-    do: [gettext("Undo puts the leg back on the day, beside the split's legs.")]
+    do: [gettext("Undo puts the leg back in its old place on the day; the split's legs stay.")]
 
   defp details(%Change{action: action, diff: diff, item_type: type})
        when action in ~w(edited moved picked) and is_map(diff) do

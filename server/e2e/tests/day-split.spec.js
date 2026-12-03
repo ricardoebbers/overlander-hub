@@ -6,7 +6,7 @@
 // replaces it. When the departure then moves, the days whose hours followed
 // sunrise say so, and applying again moves only their hours when the owner
 // chooses to refresh them (#184). The leg the split replaced on the day shaped
-// by hand comes back from the history, ahead of the split's legs (#188). On desktop and phone. Made-up places on a grid in open ocean;
+// by hand comes back from the history to its old place, the split's legs staying (#188). On desktop and phone. Made-up places on a grid in open ocean;
 // the fake drives a degree of longitude in two hours. Map tiles are a plain
 // sea-blue tile served in the browser.
 const http = require('node:http');
@@ -223,7 +223,7 @@ test('the owner lists overnight places, sets limits, reviews the proposed days a
   await flip.step('sun-refreshed');
 
   // The leg the split replaced on day 2 is in the history, and comes back
-  // with its stops, ahead of the split's legs, which stay (#188).
+  // with its stops, to its old place on the day; the split's legs stay (#188).
   await page.click('#trip-history');
   await expect(page).toHaveURL(/\/trips\/\d+\/history$/);
   await liveReady(page);
@@ -232,7 +232,7 @@ test('the owner lists overnight places, sets limits, reviews the proposed days a
     .filter({ hasText: 'Dia 2 · Trecho “Trecho à mão”' });
   await expect(replaced).toHaveCount(1);
   await expect(replaced).toContainText('Substituição pela divisão em dias');
-  await expect(replaced).toContainText('Desfazer devolve o trecho ao dia, ao lado dos trechos da divisão.');
+  await expect(replaced).toContainText('Desfazer devolve o trecho ao seu lugar no dia; os trechos da divisão ficam.');
   await replaced.scrollIntoViewIfNeeded();
   if (phone) await expectFingerSized(page, 'main');
   await flip.step('history-replaced');

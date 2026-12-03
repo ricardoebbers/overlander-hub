@@ -190,7 +190,7 @@ defmodule OverlanderWeb.TripLive.SplitPlannerTest do
     assert has_element?(view, "#split-same")
   end
 
-  test "a leg the split replaced comes back from the history, beside the split's legs (#188)",
+  test "a leg the split replaced comes back from the history, the split's legs staying (#188)",
        %{conn: conn, scope: scope, trip: trip} do
     for {name, lon} <- [{"Lugar A", -20.0}, {"Lugar B", -21.0}] do
       {:ok, _} =
@@ -213,7 +213,7 @@ defmodule OverlanderWeb.TripLive.SplitPlannerTest do
     assert has_element?(
              view,
              line,
-             "Desfazer devolve o trecho ao dia, ao lado dos trechos da divisão."
+             "Desfazer devolve o trecho ao seu lugar no dia; os trechos da divisão ficam."
            )
 
     view |> element("#undo-#{replaced.id}") |> render_click()
