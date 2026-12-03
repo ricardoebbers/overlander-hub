@@ -11,151 +11,174 @@ msgstr ""
 "Language: es\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "can't be blank"
-msgstr "no puede quedar en blanco"
-
-msgid "has already been taken"
-msgstr "ya está en uso"
-
-msgid "is invalid"
-msgstr "no es válido"
-
-msgid "must be accepted"
-msgstr "debe aceptarse"
-
-msgid "has invalid format"
-msgstr "tiene un formato no válido"
-
-msgid "has an invalid entry"
-msgstr "tiene un elemento no válido"
-
-msgid "is reserved"
-msgstr "está reservado"
-
-msgid "does not match confirmation"
-msgstr "no coincide con la confirmación"
-
-msgid "is still associated with this entry"
-msgstr "todavía está asociado a este registro"
+#: lib/overlander/accounts/user.ex
+#, elixir-autogen, elixir-format
+msgid "already has an owner"
+msgstr "ya tiene un dueño"
 
 msgid "are still associated with this entry"
 msgstr "todavía están asociados a este registro"
 
-msgid "should have %{count} item(s)"
-msgid_plural "should have %{count} item(s)"
-msgstr[0] "debe tener %{count} elemento"
-msgstr[1] "debe tener %{count} elementos"
+msgid "can't be blank"
+msgstr "no puede quedar en blanco"
 
-msgid "should be %{count} character(s)"
-msgid_plural "should be %{count} character(s)"
-msgstr[0] "debe tener %{count} carácter"
-msgstr[1] "debe tener %{count} caracteres"
+msgid "does not match confirmation"
+msgstr "no coincide con la confirmación"
+
+#: lib/overlander/trips/lodging.ex
+#: lib/overlander/trips/stop.ex
+#, elixir-autogen, elixir-format
+msgid "enter coordinates as \"lat, lon\""
+msgstr "escribe las coordenadas como \"lat, lon\""
+
+#: lib/overlander/trips.ex
+#, elixir-autogen, elixir-format
+msgid "expires before day %{day}, a border day that requires it"
+msgstr "vence antes del día %{day}, un día de frontera que lo exige"
+
+#: lib/overlander/notifications/settings.ex
+#, elixir-autogen, elixir-format
+msgid "give both times, and different ones"
+msgstr "indica las dos horas, distintas entre sí"
+
+msgid "has already been taken"
+msgstr "ya está en uso"
+
+msgid "has an invalid entry"
+msgstr "tiene un elemento no válido"
+
+msgid "has invalid format"
+msgstr "tiene un formato no válido"
+
+msgid "is invalid"
+msgstr "no es válido"
+
+#: lib/overlander/notifications/settings.ex
+#: lib/overlander/trips/trip.ex
+#, elixir-autogen, elixir-format
+msgid "is not a known IANA time zone"
+msgstr "no es una zona horaria IANA conocida"
+
+msgid "is reserved"
+msgstr "está reservado"
+
+msgid "is still associated with this entry"
+msgstr "todavía está asociado a este registro"
+
+#: lib/overlander/trips/lodging.ex
+#, elixir-autogen, elixir-format
+msgid "must be a link starting with https:// or http://"
+msgstr "debe ser un enlace que empiece con https:// o http://"
+
+msgid "must be accepted"
+msgstr "debe aceptarse"
+
+#: lib/overlander/trips/day.ex
+#, elixir-autogen, elixir-format
+msgid "must be after the start"
+msgstr "debe ser después del inicio"
+
+msgid "must be equal to %{number}"
+msgstr "debe ser igual a %{number}"
+
+msgid "must be greater than %{number}"
+msgstr "debe ser mayor que %{number}"
+
+msgid "must be greater than or equal to %{number}"
+msgstr "debe ser mayor o igual que %{number}"
+
+#: lib/overlander/alerts/rule.ex
+#, elixir-autogen, elixir-format
+msgid "must be higher than the warning threshold"
+msgstr "debe ser mayor que el umbral de atención"
+
+msgid "must be less than %{number}"
+msgstr "debe ser menor que %{number}"
+
+msgid "must be less than or equal to %{number}"
+msgstr "debe ser menor o igual que %{number}"
+
+#: lib/overlander/alerts/rule.ex
+#, elixir-autogen, elixir-format
+msgid "must be lower than the warning threshold"
+msgstr "debe ser menor que el umbral de atención"
+
+#: lib/overlander/notifications/channel.ex
+#, elixir-autogen, elixir-format
+msgid "must be the 30 letters and digits of a Pushover user key"
+msgstr "debe tener las 30 letras y números de una clave de usuario de Pushover"
+
+#: lib/overlander/trips.ex
+#, elixir-autogen, elixir-format
+msgid "only a border day requires documents"
+msgstr "solo un día de frontera exige documentos"
+
+#: lib/overlander/trips.ex
+#, elixir-autogen, elixir-format
+msgid "overlaps the stay that starts on day %{day}"
+msgstr "comparte noches con el alojamiento que empieza el día %{day}"
+
+#: lib/overlander/trips.ex
+#, elixir-autogen, elixir-format
+msgid "remove the documents this day requires first"
+msgstr "quita primero los documentos que exige este día"
 
 msgid "should be %{count} byte(s)"
 msgid_plural "should be %{count} byte(s)"
 msgstr[0] "debe tener %{count} byte"
 msgstr[1] "debe tener %{count} bytes"
 
-msgid "should have at least %{count} item(s)"
-msgid_plural "should have at least %{count} item(s)"
-msgstr[0] "debe tener al menos %{count} elemento"
-msgstr[1] "debe tener al menos %{count} elementos"
-
-msgid "should be at least %{count} character(s)"
-msgid_plural "should be at least %{count} character(s)"
-msgstr[0] "debe tener al menos %{count} carácter"
-msgstr[1] "debe tener al menos %{count} caracteres"
+msgid "should be %{count} character(s)"
+msgid_plural "should be %{count} character(s)"
+msgstr[0] "debe tener %{count} carácter"
+msgstr[1] "debe tener %{count} caracteres"
 
 msgid "should be at least %{count} byte(s)"
 msgid_plural "should be at least %{count} byte(s)"
 msgstr[0] "debe tener al menos %{count} byte"
 msgstr[1] "debe tener al menos %{count} bytes"
 
-msgid "should have at most %{count} item(s)"
-msgid_plural "should have at most %{count} item(s)"
-msgstr[0] "debe tener como máximo %{count} elemento"
-msgstr[1] "debe tener como máximo %{count} elementos"
-
-msgid "should be at most %{count} character(s)"
-msgid_plural "should be at most %{count} character(s)"
-msgstr[0] "debe tener como máximo %{count} carácter"
-msgstr[1] "debe tener como máximo %{count} caracteres"
+msgid "should be at least %{count} character(s)"
+msgid_plural "should be at least %{count} character(s)"
+msgstr[0] "debe tener al menos %{count} carácter"
+msgstr[1] "debe tener al menos %{count} caracteres"
 
 msgid "should be at most %{count} byte(s)"
 msgid_plural "should be at most %{count} byte(s)"
 msgstr[0] "debe tener como máximo %{count} byte"
 msgstr[1] "debe tener como máximo %{count} bytes"
 
-msgid "must be less than %{number}"
-msgstr "debe ser menor que %{number}"
+msgid "should be at most %{count} character(s)"
+msgid_plural "should be at most %{count} character(s)"
+msgstr[0] "debe tener como máximo %{count} carácter"
+msgstr[1] "debe tener como máximo %{count} caracteres"
 
-msgid "must be greater than %{number}"
-msgstr "debe ser mayor que %{number}"
+msgid "should have %{count} item(s)"
+msgid_plural "should have %{count} item(s)"
+msgstr[0] "debe tener %{count} elemento"
+msgstr[1] "debe tener %{count} elementos"
 
-msgid "must be less than or equal to %{number}"
-msgstr "debe ser menor o igual que %{number}"
+msgid "should have at least %{count} item(s)"
+msgid_plural "should have at least %{count} item(s)"
+msgstr[0] "debe tener al menos %{count} elemento"
+msgstr[1] "debe tener al menos %{count} elementos"
 
-msgid "must be greater than or equal to %{number}"
-msgstr "debe ser mayor o igual que %{number}"
+msgid "should have at most %{count} item(s)"
+msgid_plural "should have at most %{count} item(s)"
+msgstr[0] "debe tener como máximo %{count} elemento"
+msgstr[1] "debe tener como máximo %{count} elementos"
 
-msgid "must be equal to %{number}"
-msgstr "debe ser igual a %{number}"
-
-#: lib/overlander/accounts/user.ex:56
-msgid "already has an owner"
-msgstr "ya tiene un dueño"
-
-#: lib/overlander/trips/stop.ex:45
-msgid "enter coordinates as \"lat, lon\""
-msgstr "escribe las coordenadas como \"lat, lon\""
-
-#: lib/overlander/trips/trip.ex:46
-msgid "is not a known IANA time zone"
-msgstr "no es una zona horaria IANA conocida"
-
-#: lib/overlander/trips/stop.ex:85
-msgid "use \"lat, lon\", e.g. -12.5, -45.25"
-msgstr "usa \"lat, lon\", por ejemplo -12.5, -45.25"
-
-#: lib/overlander/alerts/rule.ex:68
-msgid "must be higher than the warning threshold"
-msgstr "debe ser mayor que el umbral de atención"
-
-#: lib/overlander/alerts/rule.ex:67
-msgid "must be lower than the warning threshold"
-msgstr "debe ser menor que el umbral de atención"
-
-#: lib/overlander/notifications/settings.ex:50
-msgid "give both times, and different ones"
-msgstr "indica las dos horas, distintas entre sí"
-
-#: lib/overlander/notifications/channel.ex:35
-msgid "must be the 30 letters and digits of a Pushover user key"
-msgstr "debe tener las 30 letras y números de una clave de usuario de Pushover"
-
-#: lib/overlander/trips/lodging.ex:75
-msgid "must be a link starting with https:// or http://"
-msgstr "debe ser un enlace que empiece con https:// o http://"
-
-#: lib/overlander/trips.ex:337
-msgid "overlaps the stay that starts on day %{day}"
-msgstr "comparte noches con el alojamiento que empieza el día %{day}"
-
-#: lib/overlander/trips/contact.ex:49
-msgid "use digits, spaces and + ( ) - . only"
-msgstr "usa solo dígitos, espacios y + ( ) - ."
-
-msgid "expires before day %{day}, a border day that requires it"
-msgstr "vence antes del día %{day}, un día de frontera que lo exige"
-
-msgid "only a border day requires documents"
-msgstr "solo un día de frontera exige documentos"
-
-msgid "remove the documents this day requires first"
-msgstr "quita primero los documentos que exige este día"
-
+#: lib/overlander/trips/requirement.ex
+#, elixir-autogen, elixir-format
 msgid "this day already requires it"
 msgstr "este día ya lo exige"
 
-msgid "must be after the start"
-msgstr "debe ser después del inicio"
+#: lib/overlander/trips/stop.ex
+#, elixir-autogen, elixir-format
+msgid "use \"lat, lon\", e.g. -12.5, -45.25"
+msgstr "usa \"lat, lon\", por ejemplo -12.5, -45.25"
+
+#: lib/overlander/trips/contact.ex
+#, elixir-autogen, elixir-format
+msgid "use digits, spaces and + ( ) - . only"
+msgstr "usa solo dígitos, espacios y + ( ) - ."

@@ -11,1370 +11,292 @@ msgstr ""
 "Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/overlander_web/live/trip_live/labels.ex:47
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "%d/%m"
 msgstr "%m/%d"
 
-#: lib/overlander_web/live/health_live.ex:74
-#: lib/overlander_web/live/people_live.ex:189
+#: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
 msgid "%d/%m %H:%M"
 msgstr "%m/%d %H:%M"
 
-#: lib/overlander_web/live/account_live.ex:139
-#: lib/overlander_web/live/trip_live/labels.ex:29
+#: lib/overlander_web/live/account_live.ex
+#: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "%d/%m/%Y"
 msgstr "%m/%d/%Y"
 
-#: lib/overlander_web/live/people_live.ex:129
-msgid "30 min behind"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:113
-msgid "A JSON file exported from a trip page, or its text pasted below, becomes a new trip. If anything in it is wrong, nothing is imported."
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:250
-msgid "Access profile of %{name}"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:86
-msgid "Action not allowed."
-msgstr ""
-
-#: lib/overlander_web/components/core_components.ex:376
-msgid "Actions"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:168
-msgid "Add a passkey on this device"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:269
-msgid "Album"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:20
-msgid "Arrival"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:130
-msgid "At the end of the day"
-msgstr ""
-
-#: lib/overlander_web/components/layouts.ex:107
-#: lib/overlander_web/components/layouts.ex:122
-msgid "Attempting to reconnect"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:17
-msgid "Border"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:147
-msgid "Cabin camera"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:208
-#: lib/overlander_web/live/people_live.ex:194
-#: lib/overlander_web/live/people_live.ex:273
-#: lib/overlander_web/live/trip_live/show.ex:253
-#: lib/overlander_web/live/trip_live/show.ex:473
-msgid "Cancel"
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:20
-msgid "Cancelled or no answer. Try again."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:148
-msgid "Car (OBD)"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:145
-msgid "Car hub"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:249
-msgid "Changing the departure date recalculates the date of every day."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:15
-msgid "Charger"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:270
-msgid "Chat"
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:16
-msgid "Check the name and try again."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:73
-msgid "Choose a .json file."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:74
-msgid "Choose one file."
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:124
-msgid "City only"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:460
-msgid "Coordinates (lat, lon)"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:28
-msgid "Could not create the invite."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:92
-msgid "Could not remove it."
-msgstr ""
-
-#: lib/overlander_web/live/invite_live.ex:83
-msgid "Create a passkey on this device. From now on it opens the dashboard, no password needed."
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:167
-msgid "Create link"
-msgstr ""
-
-#: lib/overlander_web/live/invite_live.ex:99
-msgid "Create passkey"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:60
-msgid "Create trip"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:118
-msgid "Custom"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:391
-msgid "Day"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:41
-msgid "Day %{n}"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:44
-msgid "Day %{n} · %{weekday} %{date}"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:279
-msgid "Day title"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:51
-#: lib/overlander_web/live/trip_live/show.ex:244
-msgid "Departure date"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:26
-msgid "Departure date to be decided"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:52
-#: lib/overlander_web/live/trip_live/show.ex:245
-msgid "Departure time"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:34
-msgid "Departure: %{when} (%{zone})"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:164
-msgid "Device name"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:171
-#: lib/overlander_web/live/trip_live/show.ex:431
-msgid "Edit"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:211
-msgid "Edit trip"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:124
-msgid "Exact position"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:215
-msgid "Export (JSON)"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:55
-msgid "Find a place or address"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:227
-msgid "Finish the trip?"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:230
-msgid "Finish trip"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:10
-msgid "Finished"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:117
-msgid "Friend"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:14
-msgid "Fuel"
-msgstr ""
-
-#: lib/overlander_web/components/layouts.ex:46
-#: lib/overlander_web/live/health_live.ex:28
-msgid "Health"
-msgstr ""
-
-#: lib/overlander_web/live/home_live.ex:15
-msgid "Hello, %{name}"
-msgstr ""
-
-#: lib/overlander_web/live/home_live.ex:8
-msgid "Home"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:137
-msgid "Import"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:111
-msgid "Import a trip"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:9
-msgid "In progress"
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:12
-msgid "Invalid invite."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:43
-msgid "Invalid name."
-msgstr ""
-
-#: lib/overlander_web/live/invite_live.ex:16
-#: lib/overlander_web/live/people_live.ex:151
-msgid "Invite"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:386
-msgid "Leg"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:312
-#: lib/overlander_web/live/trip_live/show.ex:375
-msgid "Leg name"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:171
-msgid "Link created (valid for 72 h, single use). Copy it now; it will not be shown again:"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:213
-msgid "Link for a new device"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:128
-msgid "Live"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:267
-msgid "Live video"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:255
-msgid "Location"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:19
-msgid "Lodging"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:104
-msgid "Map: tap or click to place the stop, drag the marker to move it."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:149
-msgid "Motion sensor"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:420
-msgid "Move down"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:409
-msgid "Move up"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:15
-#: lib/overlander_web/live/account_live.ex:105
-msgid "My account"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:108
-#: lib/overlander_web/live/trip_live/index.ex:49
-#: lib/overlander_web/live/trip_live/show.ex:242
-msgid "Name"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:165
-msgid "Name (optional)"
-msgstr ""
-
-#: lib/overlander_web/live/invite_live.ex:96
-msgid "Name of this device (optional)"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:40
-msgid "Name updated."
-msgstr ""
-
-#: lib/overlander_web/live/invite_live.ex:79
-msgid "New device for %{name}"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:185
-msgid "New device: %{name}"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:47
-msgid "New trip"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:186
-msgid "No name"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:107
-msgid "No places found. Try other words or type the coordinates."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:44
-msgid "No trips yet."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:280
-#: lib/overlander_web/live/trip_live/show.ex:313
-#: lib/overlander_web/live/trip_live/show.ex:465
-msgid "Notes"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:180
-msgid "Open invites"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:146
-msgid "Outside cameras"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:97
-msgid "Owner"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:70
-msgid "Passkey added."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:85
-msgid "Passkey removed."
-msgstr ""
-
-#: lib/overlander_web/components/layouts.ex:55
-#: lib/overlander_web/live/people_live.ex:16
-#: lib/overlander_web/live/people_live.ex:148
-msgid "People"
-msgstr ""
-
-#: lib/overlander_web/live/home_live.ex:21
-msgid "People and invites"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:8
-msgid "Planned"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:216
-msgid "Profile"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:64
-msgid "Profile updated."
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:233
-msgid "Reactivate"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:149
-#: lib/overlander_web/live/people_live.ex:241
-#: lib/overlander_web/live/trip_live/show.ex:440
-msgid "Remove"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:238
-msgid "Remove %{name}? Their passkeys stop working."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:146
-msgid "Remove this passkey?"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:437
-msgid "Remove? Everything inside goes too."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:16
-msgid "Rest"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:110
-#: lib/overlander_web/live/account_live.ex:126
-#: lib/overlander_web/live/alerts_live.ex:206
-#: lib/overlander_web/live/people_live.ex:272
-#: lib/overlander_web/live/trip_live/show.ex:252
-#: lib/overlander_web/live/trip_live/show.ex:472
-msgid "Save"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:61
-msgid "Search"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:85
-msgid "Search by Nominatim, data © OpenStreetMap contributors."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:111
-msgid "Search is unavailable right now. Try again or type the coordinates."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:60
-#: lib/overlander_web/live/trip_live/stop_picker.ex:106
-msgid "Searching…"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:18
-msgid "Sightseeing"
-msgstr ""
-
-#: lib/overlander_web/components/layouts.ex:62
-#: lib/overlander_web/live/login_live.ex:12
-#: lib/overlander_web/live/login_live.ex:47
-msgid "Sign in"
-msgstr ""
-
-#: lib/overlander_web/live/login_live.ex:52
-msgid "Sign in with a passkey"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:173
-msgid "Sign out"
-msgstr ""
-
-#: lib/overlander_web/components/layouts.ex:114
-msgid "Something went wrong!"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:80
-#: lib/overlander_web/live/home_live.ex:20
-msgid "Source health"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:116
-msgid "Spouse"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:13
-msgid "Start"
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:15
-msgid "Start again with the button."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:218
-msgid "Start the trip now? Road alerts become active."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:221
-msgid "Start trip"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:364
-msgid "Stop"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:450
-msgid "Stop name"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:225
-msgid "Suspend"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:161
-msgid "Template"
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:17
-msgid "That did not work. Try again."
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:29
-msgid "The browser refused the passkey. Try again."
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:27
-msgid "The dashboard address does not match. Use the original link."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:56
-msgid "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:72
-msgid "The file is larger than 2 MB."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:63
-msgid "The file is not valid JSON."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:146
-msgid "The trip was not imported. Nothing was changed."
-msgstr ""
-
-#: lib/overlander_web/controllers/session_controller.ex:14
-msgid "The sign-in link expired. Try again."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:63
-msgid "The trip already changed state."
-msgstr ""
-
-#: lib/overlander_web/live/home_live.ex:17
-msgid "The trip dashboard is still being built."
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:21
-msgid "This browser does not support passkeys."
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:24
-msgid "This device already has a passkey for this dashboard."
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:14
-msgid "This invite expired. Ask for a new one."
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:13
-msgid "This invite was already used or cancelled."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:89
-msgid "This is your only passkey. Add another one first."
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:7
-msgid "This passkey does not belong to this dashboard."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:53
-#: lib/overlander_web/live/trip_live/show.ex:246
-msgid "Time zone at the origin"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:126
-msgid "Trip file (JSON)"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/index.ex:34
-msgid "Trip imported."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:25
-msgid "Trip not found."
-msgstr ""
-
-#: lib/overlander_web/components/layouts.ex:52
-#: lib/overlander_web/live/home_live.ex:19
-#: lib/overlander_web/live/trip_live/index.ex:13
-#: lib/overlander_web/live/trip_live/index.ex:35
-#: lib/overlander_web/live/trip_live/show.ex:202
-msgid "Trips"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:455
-msgid "Type"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/stop_picker.ex:108
-msgid "Type at least 3 characters."
-msgstr ""
-
-#: lib/overlander_web/live/invite_live.ex:35
-msgid "Type your name."
-msgstr ""
-
-#: lib/overlander_web/live/login_live.ex:49
-msgid "Use the passkey you created from your invite."
-msgstr ""
-
-#: lib/overlander_web/components/layouts.ex:99
-msgid "We can't find the internet"
-msgstr ""
-
-#: lib/overlander_web/live/invite_live.ex:80
-msgid "Welcome to the trip"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:261
-msgid "When"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:201
-msgid "Who has access"
-msgstr ""
-
-#: lib/overlander_web/live/passkey_messages.ex:10
-msgid "Your access is suspended. Talk to the trip owner."
-msgstr ""
-
-#: lib/overlander_web/live/invite_live.ex:91
-msgid "Your name"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:107
-msgid "album"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:108
-msgid "chat"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:103
-msgid "city only"
-msgstr ""
-
-#: lib/overlander_web/components/core_components.ex:82
-msgid "close"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:102
-msgid "exact position"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:188
-msgid "expires %{when} UTC"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:329
-msgid "map"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:141
-msgid "never used"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:156
-msgid "no data"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:165
-msgid "seen %{n} h ago"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:162
-msgid "seen %{n} min ago"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:159
-msgid "seen %{n} s ago"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:207
-msgid "suspended"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:138
-msgid "used on %{date}"
-msgstr ""
-
-#: lib/overlander_web/live/people_live.ex:106
-msgid "video"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:56
-msgctxt "weekday"
-msgid "Fri"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:52
-msgctxt "weekday"
-msgid "Mon"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:57
-msgctxt "weekday"
-msgid "Sat"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:58
-msgctxt "weekday"
-msgid "Sun"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:55
-msgctxt "weekday"
-msgid "Thu"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:53
-msgctxt "weekday"
-msgid "Tue"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:54
-msgctxt "weekday"
-msgid "Wed"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:122
-msgid "Language"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:123
-msgid "Same as the browser"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:28
-msgid "Unknown language."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:152
-msgid "Phone"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:151
-msgid "Power station"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:150
-msgid "Starlink"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:106
-msgid "Ingest tokens"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:136
-msgid "Revoke"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:132
-msgid "Revoke %{name}? Readings sent with it will be refused."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:119
-msgid "created %{when} UTC"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:120
-msgid "last used %{when} UTC"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:125
-msgid "revoked %{when} UTC"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:121
-msgid "not used yet"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:274
-msgid "%{n} h ago"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:266
-msgid "%{n} min"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:273
-msgid "%{n} min ago"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:268
-msgid "%{n} s"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:272
-msgid "%{n} s ago"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:261
-msgid "Above %{warning} (critical above %{critical}) for %{duration}"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:258
-msgid "Above %{warning} for %{duration}"
-msgstr ""
-
-#: lib/overlander_web/components/layouts.ex:49
-#: lib/overlander_web/live/alerts_live.ex:23
-#: lib/overlander_web/live/alerts_live.ex:91
-msgid "Alerts"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:231
-msgid "Always"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:255
-msgid "Below %{warning} (critical below %{critical}) for %{duration}"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:252
-msgid "Below %{warning} for %{duration}"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:223
-msgid "Car 12 V battery low"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:226
-msgid "Critical"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:194
-msgid "Critical at (%{unit})"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:200
-msgid "For at least (seconds)"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:222
-msgid "Fuel low"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:136
-msgid "I'm fine"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:96
-msgid "No open alerts."
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:162
-msgid "Off"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:204
-msgid "On"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:229
-msgid "On the road"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:94
-msgid "Open alerts"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:230
-msgid "Parked"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:220
-msgid "Phone battery low"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:219
-msgid "Power station battery low"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:122
-msgid "Raised %{ago}"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:144
-msgid "Resolved"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:152
-msgid "Rules"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:221
-msgid "Starlink slow"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:227
-msgid "Warning"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:187
-msgid "Warning at (%{unit})"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:124
-msgid "again %{ago}"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:126
-msgid "marked as fine"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:304
-msgid "Code received on Pushover"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:109
-msgid "Code sent. It arrives in the Pushover app."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:310
-msgid "Confirm"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:264
-msgid "Confirmed, key ending in %{end}"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:323
-msgid "Critical alerts"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:340
-msgid "Critical alerts arrive during quiet hours too; warnings wait until they end."
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:249
-msgid "Failed"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:224
-msgid "No notifications yet."
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:250
-msgid "Not sent"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:149
-msgid "Notification preferences saved."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:253
-msgid "Notifications"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:222
-msgid "Notifications sent"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:127
-msgid "Pushover confirmed."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:255
-msgid "Pushover is not set up on this server yet."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:119
-msgid "Pushover is unreachable. Try again."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:116
-msgid "Pushover refused it: %{reason}"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:140
-msgid "Pushover removed."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:285
-msgid "Pushover user key"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:251
-msgid "Queued"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:334
-msgid "Quiet hours from"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:290
-msgid "Send code"
-msgstr ""
-
-#: lib/overlander_web/live/alerts_live.ex:248
-msgid "Sent"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:269
-msgid "Stop notifications on Pushover?"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:134
-msgid "This code no longer works. Send a new one."
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:337
-msgid "Time zone"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:328
-msgid "Warnings"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:130
-msgid "Wrong code."
-msgstr ""
-
-#: lib/overlander/notifications.ex:64
-msgid "Your confirmation code: %{code}"
-msgstr ""
-
-#: lib/overlander_web/live/account_live.ex:336
-msgid "until"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:232
-msgid "At the hotel"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:220
-msgid "Attention: late sources"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:265
-msgid "Check its power and connection."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:257
-msgid "Check that Starlink has power and a clear view of the sky."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:251
-msgid "Check that the OBD adapter is plugged in and the ignition is on."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:263
-msgid "Check that the camera has power and is connected to the hub."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:260
-msgid "Check that the power station is on and close to the hub."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:242
-msgid "Check the car hub first."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:245
-msgid "Check the hub's power and the car's internet connection."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:254
-msgid "Check the motion sensor's cable to the hub."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:230
-msgid "Driving"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:219
-msgid "Everything that should report is reporting"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:225
-msgid "Late"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:234
-msgid "Later than usual"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:228
-msgid "Never seen"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:222
-msgid "No source is reporting"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:224
-msgid "OK"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:238
-msgid "Off at the hotel"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:237
-msgid "Off while parked"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:248
-msgid "Open Overland on the phone and check that it is tracking and has signal."
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:221
-msgid "Problem: sources stopped sending"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:226
-msgid "Stopped"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:235
-msgid "Stopped sending"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:236
-msgid "The car hub is not sending"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex:114
-msgid "The car is"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:38
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "%{count} night, check-out %{day}"
 msgid_plural "%{count} nights, check-out %{day}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/overlander_web/live/trip_live/show.ex:709
-msgid "Address"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:715
-msgid "Booking link"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:314
-msgid "Border day"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:329
-msgid "Border day (crosses into another country)"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:705
-msgid "Check-in from"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:706
-msgid "Check-out by"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:738
-msgid "City"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:27
-msgid "Consulate"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:602
-msgid "Contact"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:549
-msgid "Contacts"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:739
-msgid "Country"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:29
-msgid "Emergency"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:28
-msgid "Garage"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:25
-msgid "Insurer"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:689
-msgid "Lodging name"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:702
-msgid "Nights"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:551
-msgid "No contacts yet: insurer, vet, consulates, garages."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:30
-msgid "Other"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:371
-#: lib/overlander_web/live/trip_live/show.ex:720
-msgid "Parking"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:370
-#: lib/overlander_web/live/trip_live/show.ex:719
-msgid "Pets"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:378
-msgid "Shares a night with the stay that starts on day %{day}. Change one of them."
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:26
-msgid "Vet"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:367
-msgid "booking"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:45
-msgid "check-in from %{time}"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/labels.ex:47
-msgid "check-out by %{time}"
-msgstr ""
-
-#: lib/overlander_web/live/trip_live/show.ex:716
-#: lib/overlander_web/live/trip_live/show.ex:743
-msgid "Telephone"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex
-msgid "Database backup up to date"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex
-msgid "Database backup: the last attempt failed; it is retried every hour"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex
-msgid "Database backup: none for more than a day"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex
-msgid "Database backup: checking the bucket"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex
-msgid "Database backup is not set up on this server"
-msgstr ""
-
-#: lib/overlander_web/live/health_live.ex
-msgid "Latest backup: %{date} (UTC)"
-msgstr ""
-
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "%{kind} (%{whose}) expires on %{date}, before this day"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "%{kind}: no document of this kind"
 msgstr ""
 
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "%{n} h ago"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "%{n} min"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "%{n} min ago"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "%{n} s"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "%{n} s ago"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "30 min behind"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "A JSON file exported from a trip page, or its text pasted below, becomes a new trip. If anything in it is wrong, nothing is imported."
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Above %{warning} (critical above %{critical}) for %{duration}"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Above %{warning} for %{duration}"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Access profile of %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Action not allowed."
+msgstr ""
+
+#: lib/overlander_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Actions"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Add a passkey on this device"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Address"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Album"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Alerts"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Always"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Arrival"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "At the end of the day"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "At the hotel"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Attempting to reconnect"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Attention: late sources"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Below %{warning} (critical below %{critical}) for %{duration}"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Below %{warning} for %{duration}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Booking link"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Border"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Border day"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Border day (crosses into another country)"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Cabin camera"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#: lib/overlander_web/live/people_live.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Cancel"
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "Cancelled or no answer. Try again."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "Car"
 msgstr ""
 
-msgid "Document"
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Car (OBD)"
 msgstr ""
 
-msgid "Document kind"
+#: lib/overlander_web/alert_labels.ex
+#, elixir-autogen, elixir-format
+msgid "Car 12 V battery low"
 msgstr ""
 
-msgid "Documents"
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Car hub"
 msgstr ""
 
-msgid "Documents for border days ahead"
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Changing the departure date recalculates the date of every day."
 msgstr ""
 
-msgid "Holder"
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Charger"
 msgstr ""
 
-msgid "Kind"
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Chat"
 msgstr ""
 
-msgid "No documents yet: passports, the pet's health papers, the car's papers."
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Check its power and connection."
 msgstr ""
 
-msgid "Person"
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Check that Starlink has power and a clear view of the sky."
 msgstr ""
 
-msgid "Pet"
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Check that the OBD adapter is plugged in and the ignition is on."
 msgstr ""
 
-msgid "Remove %{kind}"
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Check that the camera has power and is connected to the hub."
 msgstr ""
 
-msgid "Required document"
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Check that the power station is on and close to the hub."
 msgstr ""
 
-msgid "Required documents"
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Check the car hub first."
 msgstr ""
 
-msgid "Valid until"
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Check the hub's power and the car's internet connection."
 msgstr ""
 
-msgid "Where the paper copy is kept"
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Check the motion sensor's cable to the hub."
 msgstr ""
 
-msgid "Holder's name"
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "Check the name and try again."
 msgstr ""
 
-msgid "none yet"
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Check-in from"
 msgstr ""
 
-msgid "paper copy: %{place}"
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Check-out by"
 msgstr ""
 
-msgid "valid until %{date}"
-msgstr ""
-
-msgid "On the road all day"
-msgstr ""
-
-msgid "On the road from %{time}"
-msgstr ""
-
-msgid "On the road until %{time}"
-msgstr ""
-
-msgid "On the road %{start}–%{end}"
-msgstr ""
-
-msgid "Driving hours: outside them, alerts treat the car as parked. Blank means all day."
-msgstr ""
-
-msgid "Driving starts"
-msgstr ""
-
-msgid "Driving ends"
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Choose a .json file."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/index.ex
@@ -1389,7 +311,1104 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
+msgid "Choose one file."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "City"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "City only"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Code received on Pushover"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Code sent. It arrives in the Pushover app."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Confirm"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Confirmed, key ending in %{end}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Consulate"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Contact"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Contacts"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Coordinates (lat, lon)"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Could not create the invite."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Could not remove it."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Country"
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex
+#, elixir-autogen, elixir-format
+msgid "Create a passkey on this device. From now on it opens the dashboard, no password needed."
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Create link"
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex
+#, elixir-autogen, elixir-format
+msgid "Create passkey"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Create trip"
+msgstr ""
+
+#: lib/overlander_web/alert_labels.ex
+#, elixir-autogen, elixir-format
+msgid "Critical"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Critical alerts"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Critical alerts arrive during quiet hours too; warnings wait until they end."
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Critical at (%{unit})"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Custom"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Database backup is not set up on this server"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Database backup up to date"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Database backup: checking the bucket"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Database backup: none for more than a day"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Database backup: the last attempt failed; it is retried every hour"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Day"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Day %{n}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Day %{n} · %{weekday} %{date}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Day title"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Departure date"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Departure date to be decided"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Departure time"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Departure: %{when} (%{zone})"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Device name"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Document"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Document kind"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Documents"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Documents for border days ahead"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Driving"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Driving ends"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Driving hours: outside them, alerts treat the car as parked. Blank means all day."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Driving starts"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Edit"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Edit trip"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Emergency"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Everything that should report is reporting"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Exact position"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Export (JSON)"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Failed"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "Find a place or address"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Finish the trip?"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Finish trip"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Finished"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "For at least (seconds)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "weekday"
+msgid "Fri"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Friend"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Fuel"
+msgstr ""
+
+#: lib/overlander_web/alert_labels.ex
+#, elixir-autogen, elixir-format
+msgid "Fuel low"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Garage"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Health"
+msgstr ""
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Hello, %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Holder"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Holder's name"
+msgstr ""
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Home"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "I'm fine"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Import"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Import a trip"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "In progress"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Ingest tokens"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Insurer"
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "Invalid invite."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Invalid name."
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Invite"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Kind"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Language"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Late"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Later than usual"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Latest backup: %{date} (UTC)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Leg"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Leg name"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Link created (valid for 72 h, single use). Copy it now; it will not be shown again:"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Link for a new device"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Live"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Live video"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Location"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Lodging"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Lodging name"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "Map: tap or click to place the stop, drag the marker to move it."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "weekday"
+msgid "Mon"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Motion sensor"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Move down"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Move up"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "My account"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#: lib/overlander_web/live/trip_live/index.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Name"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Name (optional)"
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex
+#, elixir-autogen, elixir-format
+msgid "Name of this device (optional)"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Name updated."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Never seen"
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex
+#, elixir-autogen, elixir-format
+msgid "New device for %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "New device: %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "New trip"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Nights"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "No contacts yet: insurer, vet, consulates, garages."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "No documents yet: passports, the pet's health papers, the car's papers."
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "No name"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "No notifications yet."
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "No open alerts."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "No places found. Try other words or type the coordinates."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "No source is reporting"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "No trips yet."
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Not sent"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Notes"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Notification preferences saved."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Notifications"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Notifications sent"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "OK"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Off"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Off at the hotel"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Off while parked"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "On"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "On the road"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "On the road %{start}–%{end}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "On the road all day"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "On the road from %{time}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "On the road until %{time}"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Open Overland on the phone and check that it is tracking and has signal."
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Open alerts"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Open invites"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
 msgid "Or paste the file's text"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Other"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Outside cameras"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Owner"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Parked"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Parking"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Passkey added."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Passkey removed."
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "People"
+msgstr ""
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "People and invites"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Person"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Pet"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Pets"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Phone"
+msgstr ""
+
+#: lib/overlander_web/alert_labels.ex
+#, elixir-autogen, elixir-format
+msgid "Phone battery low"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Planned"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Power station"
+msgstr ""
+
+#: lib/overlander_web/alert_labels.ex
+#, elixir-autogen, elixir-format
+msgid "Power station battery low"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Problem: sources stopped sending"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Profile"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Profile updated."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Pushover confirmed."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Pushover is not set up on this server yet."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Pushover is unreachable. Try again."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Pushover refused it: %{reason}"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Pushover removed."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Pushover user key"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Queued"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Quiet hours from"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Raised %{ago}"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Reactivate"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#: lib/overlander_web/live/people_live.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Remove"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{kind}"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{name}? Their passkeys stop working."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Remove file"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Remove the file %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Remove this passkey?"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Remove? Everything inside goes too."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Required document"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Required documents"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resolved"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Rest"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Revoke"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Revoke %{name}? Readings sent with it will be refused."
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Rules"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Same as the browser"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "weekday"
+msgid "Sat"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#: lib/overlander_web/live/alerts_live.ex
+#: lib/overlander_web/live/people_live.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Save"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "Search"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "Search by Nominatim, data © OpenStreetMap contributors."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "Search is unavailable right now. Try again or type the coordinates."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "Searching…"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Send code"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Sent"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Shares a night with the stay that starts on day %{day}. Change one of them."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Sightseeing"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex
+#: lib/overlander_web/live/login_live.ex
+#, elixir-autogen, elixir-format
+msgid "Sign in"
+msgstr ""
+
+#: lib/overlander_web/live/login_live.ex
+#, elixir-autogen, elixir-format
+msgid "Sign in with a passkey"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Sign out"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Something went wrong!"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Source health"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Spouse"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Starlink"
+msgstr ""
+
+#: lib/overlander_web/alert_labels.ex
+#, elixir-autogen, elixir-format
+msgid "Starlink slow"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Start"
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "Start again with the button."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Start the trip now? Road alerts become active."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Start trip"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Stop"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Stop name"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Stop notifications on Pushover?"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Stopped"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Stopped sending"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "weekday"
+msgid "Sun"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Suspend"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Telephone"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Template"
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "That did not work. Try again."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "The browser refused the passkey. Try again."
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "The car hub is not sending"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "The car is"
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "The dashboard address does not match. Use the original link."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "The file is larger than 2 MB."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "The file is not valid JSON."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/index.ex
@@ -1402,12 +1421,344 @@ msgstr ""
 msgid "The pasted text is not valid JSON."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex
+#: lib/overlander_web/controllers/session_controller.ex
 #, elixir-autogen, elixir-format
-msgid "Remove file"
+msgid "The sign-in link expired. Try again."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "The trip already changed state."
+msgstr ""
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "The trip dashboard is still being built."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
-msgid "Remove the file %{name}"
+msgid "The trip was not imported. Nothing was changed."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "This browser does not support passkeys."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "This code no longer works. Send a new one."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "This device already has a passkey for this dashboard."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "This invite expired. Ask for a new one."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "This invite was already used or cancelled."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "This is your only passkey. Add another one first."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "This passkey does not belong to this dashboard."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "weekday"
+msgid "Thu"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Time zone"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Time zone at the origin"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Trip file (JSON)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Trip imported."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Trip not found."
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex
+#: lib/overlander_web/live/home_live.ex
+#: lib/overlander_web/live/trip_live/index.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Trips"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "weekday"
+msgid "Tue"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Type"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "Type at least 3 characters."
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex
+#, elixir-autogen, elixir-format
+msgid "Type your name."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Unknown language."
+msgstr ""
+
+#: lib/overlander_web/live/login_live.ex
+#, elixir-autogen, elixir-format
+msgid "Use the passkey you created from your invite."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Valid until"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Vet"
+msgstr ""
+
+#: lib/overlander_web/alert_labels.ex
+#, elixir-autogen, elixir-format
+msgid "Warning"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Warning at (%{unit})"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Warnings"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "We can't find the internet"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgctxt "weekday"
+msgid "Wed"
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex
+#, elixir-autogen, elixir-format
+msgid "Welcome to the trip"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "When"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Where the paper copy is kept"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "Who has access"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Wrong code."
+msgstr ""
+
+#: lib/overlander_web/live/passkey_messages.ex
+#, elixir-autogen, elixir-format
+msgid "Your access is suspended. Talk to the trip owner."
+msgstr ""
+
+#: lib/overlander/notifications.ex
+#, elixir-autogen, elixir-format
+msgid "Your confirmation code: %{code}"
+msgstr ""
+
+#: lib/overlander_web/live/invite_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your name"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "again %{ago}"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "album"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "booking"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "chat"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "check-in from %{time}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "check-out by %{time}"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "city only"
+msgstr ""
+
+#: lib/overlander_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "close"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "created %{when} UTC"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "exact position"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "expires %{when} UTC"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "last used %{when} UTC"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "map"
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "marked as fine"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "never used"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "no data"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "none yet"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "not used yet"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "paper copy: %{place}"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "revoked %{when} UTC"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "seen %{n} h ago"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "seen %{n} min ago"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "seen %{n} s ago"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "suspended"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "until"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "used on %{date}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "valid until %{date}"
+msgstr ""
+
+#: lib/overlander_web/live/people_live.ex
+#, elixir-autogen, elixir-format
+msgid "video"
 msgstr ""

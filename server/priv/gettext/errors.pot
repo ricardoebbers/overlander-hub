@@ -1,3 +1,11 @@
+#: lib/overlander/accounts/user.ex
+#, elixir-autogen, elixir-format
+msgid "already has an owner"
+msgstr ""
+
+msgid "are still associated with this entry"
+msgstr ""
+
 ## This is a PO Template file.
 ##
 ## `msgid`s here are often extracted from source code.
@@ -11,44 +19,118 @@
 msgid "can't be blank"
 msgstr ""
 
+## From Ecto.Changeset.validate_confirmation/3
+msgid "does not match confirmation"
+msgstr ""
+
+#: lib/overlander/trips/lodging.ex
+#: lib/overlander/trips/stop.ex
+#, elixir-autogen, elixir-format
+msgid "enter coordinates as \"lat, lon\""
+msgstr ""
+
+#: lib/overlander/trips.ex
+#, elixir-autogen, elixir-format
+msgid "expires before day %{day}, a border day that requires it"
+msgstr ""
+
+#: lib/overlander/notifications/settings.ex
+#, elixir-autogen, elixir-format
+msgid "give both times, and different ones"
+msgstr ""
+
 ## From Ecto.Changeset.unique_constraint/3
 msgid "has already been taken"
-msgstr ""
-
-## From Ecto.Changeset.put_change/3
-msgid "is invalid"
-msgstr ""
-
-## From Ecto.Changeset.validate_acceptance/3
-msgid "must be accepted"
-msgstr ""
-
-## From Ecto.Changeset.validate_format/3
-msgid "has invalid format"
 msgstr ""
 
 ## From Ecto.Changeset.validate_subset/3
 msgid "has an invalid entry"
 msgstr ""
 
-## From Ecto.Changeset.validate_exclusion/3
-msgid "is reserved"
+## From Ecto.Changeset.validate_format/3
+msgid "has invalid format"
 msgstr ""
 
-## From Ecto.Changeset.validate_confirmation/3
-msgid "does not match confirmation"
+## From Ecto.Changeset.put_change/3
+msgid "is invalid"
+msgstr ""
+
+#: lib/overlander/notifications/settings.ex
+#: lib/overlander/trips/trip.ex
+#, elixir-autogen, elixir-format
+msgid "is not a known IANA time zone"
+msgstr ""
+
+## From Ecto.Changeset.validate_exclusion/3
+msgid "is reserved"
 msgstr ""
 
 ## From Ecto.Changeset.no_assoc_constraint/3
 msgid "is still associated with this entry"
 msgstr ""
 
-msgid "are still associated with this entry"
+#: lib/overlander/trips/lodging.ex
+#, elixir-autogen, elixir-format
+msgid "must be a link starting with https:// or http://"
 msgstr ""
 
-## From Ecto.Changeset.validate_length/3
-msgid "should have %{count} item(s)"
-msgid_plural "should have %{count} item(s)"
+## From Ecto.Changeset.validate_acceptance/3
+msgid "must be accepted"
+msgstr ""
+
+#: lib/overlander/trips/day.ex
+#, elixir-autogen, elixir-format
+msgid "must be after the start"
+msgstr ""
+
+msgid "must be equal to %{number}"
+msgstr ""
+
+msgid "must be greater than %{number}"
+msgstr ""
+
+msgid "must be greater than or equal to %{number}"
+msgstr ""
+
+#: lib/overlander/alerts/rule.ex
+#, elixir-autogen, elixir-format
+msgid "must be higher than the warning threshold"
+msgstr ""
+
+## From Ecto.Changeset.validate_number/3
+msgid "must be less than %{number}"
+msgstr ""
+
+msgid "must be less than or equal to %{number}"
+msgstr ""
+
+#: lib/overlander/alerts/rule.ex
+#, elixir-autogen, elixir-format
+msgid "must be lower than the warning threshold"
+msgstr ""
+
+#: lib/overlander/notifications/channel.ex
+#, elixir-autogen, elixir-format
+msgid "must be the 30 letters and digits of a Pushover user key"
+msgstr ""
+
+#: lib/overlander/trips.ex
+#, elixir-autogen, elixir-format
+msgid "only a border day requires documents"
+msgstr ""
+
+#: lib/overlander/trips.ex
+#, elixir-autogen, elixir-format
+msgid "overlaps the stay that starts on day %{day}"
+msgstr ""
+
+#: lib/overlander/trips.ex
+#, elixir-autogen, elixir-format
+msgid "remove the documents this day requires first"
+msgstr ""
+
+msgid "should be %{count} byte(s)"
+msgid_plural "should be %{count} byte(s)"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -57,13 +139,8 @@ msgid_plural "should be %{count} character(s)"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "should be %{count} byte(s)"
-msgid_plural "should be %{count} byte(s)"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "should have at least %{count} item(s)"
-msgid_plural "should have at least %{count} item(s)"
+msgid "should be at least %{count} byte(s)"
+msgid_plural "should be at least %{count} byte(s)"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -72,13 +149,8 @@ msgid_plural "should be at least %{count} character(s)"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "should be at least %{count} byte(s)"
-msgid_plural "should be at least %{count} byte(s)"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "should have at most %{count} item(s)"
-msgid_plural "should have at most %{count} item(s)"
+msgid "should be at most %{count} byte(s)"
+msgid_plural "should be at most %{count} byte(s)"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -87,105 +159,33 @@ msgid_plural "should be at most %{count} character(s)"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "should be at most %{count} byte(s)"
-msgid_plural "should be at most %{count} byte(s)"
+## From Ecto.Changeset.validate_length/3
+msgid "should have %{count} item(s)"
+msgid_plural "should have %{count} item(s)"
 msgstr[0] ""
 msgstr[1] ""
 
-## From Ecto.Changeset.validate_number/3
-msgid "must be less than %{number}"
-msgstr ""
+msgid "should have at least %{count} item(s)"
+msgid_plural "should have at least %{count} item(s)"
+msgstr[0] ""
+msgstr[1] ""
 
-msgid "must be greater than %{number}"
-msgstr ""
+msgid "should have at most %{count} item(s)"
+msgid_plural "should have at most %{count} item(s)"
+msgstr[0] ""
+msgstr[1] ""
 
-msgid "must be less than or equal to %{number}"
-msgstr ""
-
-msgid "must be greater than or equal to %{number}"
-msgstr ""
-
-msgid "must be equal to %{number}"
-msgstr ""
-
-#: lib/overlander/accounts/user.ex:56
+#: lib/overlander/trips/requirement.ex
 #, elixir-autogen, elixir-format
-msgid "already has an owner"
+msgid "this day already requires it"
 msgstr ""
 
-#: lib/overlander/trips/lodging.ex:63
-#: lib/overlander/trips/stop.ex:46
-#, elixir-autogen, elixir-format
-msgid "enter coordinates as \"lat, lon\""
-msgstr ""
-
-#: lib/overlander/notifications/settings.ex:36
-#: lib/overlander/trips/trip.ex:48
-#, elixir-autogen, elixir-format
-msgid "is not a known IANA time zone"
-msgstr ""
-
-#: lib/overlander/trips/stop.ex:87
+#: lib/overlander/trips/stop.ex
 #, elixir-autogen, elixir-format
 msgid "use \"lat, lon\", e.g. -12.5, -45.25"
 msgstr ""
 
-#: lib/overlander/alerts/rule.ex:68
-#, elixir-autogen, elixir-format
-msgid "must be higher than the warning threshold"
-msgstr ""
-
-#: lib/overlander/alerts/rule.ex:67
-#, elixir-autogen, elixir-format
-msgid "must be lower than the warning threshold"
-msgstr ""
-
-#: lib/overlander/trips/lodging.ex:75
-#, elixir-autogen, elixir-format
-msgid "must be a link starting with https:// or http://"
-msgstr ""
-
-#: lib/overlander/trips.ex:551
-#, elixir-autogen, elixir-format
-msgid "overlaps the stay that starts on day %{day}"
-msgstr ""
-
-#: lib/overlander/trips/contact.ex:50
+#: lib/overlander/trips/contact.ex
 #, elixir-autogen, elixir-format
 msgid "use digits, spaces and + ( ) - . only"
-msgstr ""
-
-#: lib/overlander/notifications/settings.ex:50
-#, elixir-autogen, elixir-format
-msgid "give both times, and different ones"
-msgstr ""
-
-#: lib/overlander/notifications/channel.ex:35
-#, elixir-autogen, elixir-format
-msgid "must be the 30 letters and digits of a Pushover user key"
-msgstr ""
-
-#: lib/overlander/trips/day.ex:50
-#, elixir-autogen, elixir-format
-msgid "must be after the start"
-msgstr ""
-
-#: lib/overlander/trips.ex:488
-#, elixir-autogen, elixir-format
-msgid "expires before day %{day}, a border day that requires it"
-msgstr ""
-
-#: lib/overlander/trips.ex:238
-#, elixir-autogen, elixir-format
-msgid "only a border day requires documents"
-msgstr ""
-
-#: lib/overlander/trips.ex:514
-#, elixir-autogen, elixir-format
-msgid "remove the documents this day requires first"
-msgstr ""
-
-#: lib/overlander/trips/requirement.ex:34
-#, elixir-autogen, elixir-format
-msgid "this day already requires it"
 msgstr ""
