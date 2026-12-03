@@ -86,7 +86,7 @@ mix compile --warnings-as-errors
 | `OverlanderWeb.HealthLive` | Health board: status band, expected state, reasons and next steps; documents lacking for border days ahead; reloads at most once a second while readings arrive; the database backup's state; list and revoke ingest tokens |
 | `Overlander.Alerts`, `Alerts.Rule`, `Alerts.Alert` | Alert rules, evaluation of a reading, open alerts, "Estou bem" / "Resolvido" |
 | `Overlander.Alerts.Evaluator` | Checks every new reading against the rules, outside the ingest path |
-| `Overlander.Backup` | Daily encrypted `pg_dump` to the Tigris bucket, checked hourly (production only; restore in `../infra/README.md`); keeps the last outcome for `/health` (`status/0`, pure `judge/2`) |
+| `Overlander.Backup` | Daily encrypted `pg_dump` to the Tigris bucket, checked hourly (production only; restore in `../infra/README.md`); deletes backups older than the retention except the 7 newest (`expire/2`); keeps the last outcome for `/health` (`status/0`, pure `judge/2`) |
 | `OverlanderWeb.AlertsLive` | Open alerts, rule tuning, latest notifications sent |
 | `OverlanderWeb.AlertLabels` | Alert names, severities and values in the UI language, shared by the alerts page and the notifications |
 | `Overlander.Notifications`, `Notifications.Channel`, `Settings`, `Delivery` | Pushover key with code confirmation, preferences and quiet hours, delivery queueing and log |

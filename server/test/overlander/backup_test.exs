@@ -3,6 +3,8 @@ defmodule Overlander.BackupTest do
   # outside the sandbox and removes it afterwards.
   use Overlander.DataCase, async: false
 
+  import ExUnit.CaptureLog
+
   alias Ecto.Adapters.SQL.Sandbox
   alias Overlander.Backup
   alias Overlander.FakeBucket
@@ -14,16 +16,6 @@ defmodule Overlander.BackupTest do
   # test database server's major version (pg_restore cannot target an older one).
   describe "ensure/2" do
     setup %{tmp_dir: tmp_dir} do
-      {:ok, objects} = start_supervised({Agent, fn -> %{} end})
-
-      bandit =
-        start_supervised!(
-          {Bandit,
-           plug: {FakeBucket, objects}, scheme: :http, ip: :loopback, port: 0, startup_log: false}
-        )
-
-      {:ok, {_ip, port}} = ThousandIsland.listener_info(bandit)
-
       # A throwaway key pair; the owner's is made the same way (infra/README.md).
       {_, 0} =
         System.cmd(
@@ -33,15 +25,9 @@ defmodule Overlander.BackupTest do
           stderr_to_stdout: true
         )
 
-      config = [
-        bucket_url: "http://localhost:#{port}",
-        access_key_id: "test-key-id",
-        secret_access_key: "test-secret",
-        region: "auto",
-        recipient_cert: File.read!(Path.join(tmp_dir, "cert.pem"))
-      ]
-
-      %{objects: objects, config: config, key: Path.join(tmp_dir, "key.pem")}
+      [recipient_cert: File.read!(Path.join(tmp_dir, "cert.pem"))]
+      |> fake_bucket()
+      |> Map.put(:key, Path.join(tmp_dir, "key.pem"))
     end
 
     test "uploads an encrypted dump that restores into a fresh database, once a day", ctx do
@@ -121,30 +107,12 @@ defmodule Overlander.BackupTest do
 
   describe "the hourly ticker" do
     setup do
-      {:ok, objects} = start_supervised({Agent, fn -> %{} end})
-
-      bandit =
-        start_supervised!(
-          {Bandit,
-           plug: {FakeBucket, objects}, scheme: :http, ip: :loopback, port: 0, startup_log: false}
-        )
-
-      {:ok, {_ip, port}} = ThousandIsland.listener_info(bandit)
-
-      config = [
-        bucket_url: "http://localhost:#{port}",
-        access_key_id: "test-key-id",
-        secret_access_key: "test-secret",
-        region: "auto",
-        recipient_cert: "not read: today's object is already there"
-      ]
-
       on_exit(fn ->
         Application.delete_env(:overlander, Backup)
         :persistent_term.erase(Backup)
       end)
 
-      %{objects: objects, config: config}
+      fake_bucket(recipient_cert: "not a certificate", retention_days: 30)
     end
 
     test "keeps the day it found for the health board", ctx do
@@ -168,6 +136,118 @@ defmodule Overlander.BackupTest do
       assert %{latest: nil, error: error} = Backup.status()
       assert error =~ "settings missing: bucket_url"
       assert %{level: :yellow, reason: :failed} = Backup.judge(Backup.status(), Date.utc_today())
+    end
+
+    @tag :capture_log
+    test "expires old backups once today's is there", ctx do
+      today = Date.utc_today()
+      recent = for n <- 0..6, do: backup_key(Date.add(today, -n))
+      old = backup_key(Date.add(today, -400))
+      put_objects(ctx.objects, [old | recent])
+      Application.put_env(:overlander, Backup, ctx.config)
+
+      _ = :sys.get_state(start_supervised!(Backup))
+
+      assert keys(ctx.objects) == Enum.sort(recent)
+    end
+
+    # The certificate is not one, so `openssl` fails after `pg_dump`.
+    @tag :capture_log
+    test "deletes nothing on a day whose backup failed", ctx do
+      today = Date.utc_today()
+      kept = for n <- 1..20, do: backup_key(Date.add(today, -n * 30))
+      put_objects(ctx.objects, kept)
+      Application.put_env(:overlander, Backup, ctx.config)
+
+      _ = :sys.get_state(start_supervised!(Backup))
+
+      assert %{error: "openssl exited" <> _} = Backup.status()
+      assert keys(ctx.objects) == Enum.sort(kept)
+    end
+  end
+
+  describe "expire/2" do
+    @today ~D[2030-06-30]
+
+    setup do
+      fake_bucket(retention_days: 30)
+    end
+
+    test "deletes backups older than the retention and nothing else", ctx do
+      in_retention = for day <- 1..30, do: backup_key(Date.new!(2030, 6, day))
+
+      # Not backups, however old they look.
+      others = [
+        "notes.txt",
+        "2030-01-01.dump",
+        "2030-01-01.dump.cms.part",
+        "2030-01-01.DUMP.CMS",
+        "x2030-01-01.dump.cms",
+        "old/2030-01-01.dump.cms",
+        "2030-02-30.dump.cms",
+        "20300101.dump.cms"
+      ]
+
+      put_objects(
+        ctx.objects,
+        ["2030-05-01.dump.cms", "2030-05-30.dump.cms", "2030-05-31.dump.cms"] ++
+          in_retention ++ others
+      )
+
+      assert {:ok, ["2030-05-30.dump.cms", "2030-05-01.dump.cms"]} =
+               Backup.expire(ctx.config, @today)
+
+      assert keys(ctx.objects) == Enum.sort(["2030-05-31.dump.cms" | in_retention] ++ others)
+    end
+
+    test "keeps the newest 7 however old, when backups stopped long ago", ctx do
+      stopped = for day <- 1..10, do: backup_key(Date.new!(2029, 1, day))
+      put_objects(ctx.objects, ["notes.txt" | stopped])
+
+      assert {:ok, ["2029-01-03.dump.cms", "2029-01-02.dump.cms", "2029-01-01.dump.cms"]} =
+               Backup.expire(ctx.config, @today)
+
+      assert keys(ctx.objects) == Enum.sort(["notes.txt" | Enum.drop(stopped, 3)])
+
+      # Fewer than 7 left: nothing more goes, on any later day.
+      assert {:ok, []} = Backup.expire(ctx.config, Date.add(@today, 3650))
+      assert length(keys(ctx.objects)) == 8
+    end
+
+    test "keeps at least 30 days whatever the setting says, and logs it", ctx do
+      # Newest first: 7 recent ones, then 29 and 31 days old.
+      recent = for day <- 24..30, do: backup_key(Date.new!(2030, 6, day))
+      put_objects(ctx.objects, ["2030-06-01.dump.cms", "2030-05-30.dump.cms" | recent])
+      config = Keyword.put(ctx.config, :retention_days, 10)
+
+      log =
+        capture_log(fn ->
+          assert {:ok, ["2030-05-30.dump.cms"]} = Backup.expire(config, @today)
+        end)
+
+      assert log =~ "retention of 10 days is under the minimum, keeping 30"
+      assert keys(ctx.objects) == Enum.sort(["2030-06-01.dump.cms" | recent])
+    end
+
+    test "deletes nothing without a positive whole retention", ctx do
+      old = for day <- 1..10, do: backup_key(Date.new!(2029, 1, day))
+      put_objects(ctx.objects, old)
+
+      for days <- [nil, 0, -5, "30"] do
+        assert {:error, reason} =
+                 Backup.expire(Keyword.put(ctx.config, :retention_days, days), @today)
+
+        assert reason =~ "BACKUP_RETENTION_DAYS"
+      end
+
+      assert keys(ctx.objects) == old
+    end
+
+    test "a refused listing is an error and deletes nothing", ctx do
+      config = Keyword.put(ctx.config, :bucket_url, "http://localhost:1")
+
+      assert {:error, reason} = Backup.expire(config, @today)
+      assert reason =~ "GET ?list-type=2 failed"
     end
   end
 
@@ -260,6 +340,41 @@ defmodule Overlander.BackupTest do
                "Signature=98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd"
     end
   end
+
+  # A fake bucket on a free port, and a config pointing at it.
+  defp fake_bucket(config) do
+    {:ok, objects} = start_supervised({Agent, fn -> %{} end})
+
+    bandit =
+      start_supervised!(
+        {Bandit,
+         plug: {FakeBucket, objects}, scheme: :http, ip: :loopback, port: 0, startup_log: false}
+      )
+
+    {:ok, {_ip, port}} = ThousandIsland.listener_info(bandit)
+
+    config =
+      Keyword.merge(
+        [
+          bucket_url: "http://localhost:#{port}",
+          access_key_id: "test-key-id",
+          secret_access_key: "test-secret",
+          region: "auto"
+        ],
+        config
+      )
+
+    %{objects: objects, config: config}
+  end
+
+  defp backup_key(date), do: "#{Date.to_iso8601(date)}.dump.cms"
+
+  defp put_objects(objects, keys) do
+    new = Map.new(keys, &{&1, "made earlier"})
+    Agent.update(objects, &Map.merge(&1, new))
+  end
+
+  defp keys(objects), do: objects |> Agent.get(&Map.keys/1) |> Enum.sort()
 
   defp connection, do: Keyword.take(Repo.config(), [:hostname, :port, :username, :password])
 
