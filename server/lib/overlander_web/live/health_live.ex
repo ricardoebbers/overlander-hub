@@ -181,7 +181,7 @@ defmodule OverlanderWeb.HealthLive do
         </button>
       </div>
 
-      <ul id="health-tiles" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <ul :if={@live_tiles != []} id="health-tiles" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <li
           :for={tile <- @live_tiles}
           id={"tile-#{tile.source}"}
