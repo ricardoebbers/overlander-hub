@@ -22,7 +22,7 @@ App `overlander-hub` in `gru`, public at `https://overlander-hub.fly.dev`, with 
 
 ### Secrets
 
-Non-secret settings (`PHX_HOST`, `PORT`, `ECTO_IPV6`, `POOL_SIZE`) are in `server.toml`. Secrets are set in the app's Secrets page (or `fly secrets set`) and kept in the password manager:
+Non-secret settings (`PHX_HOST`, `PORT`, `ECTO_IPV6`, `POOL_SIZE`) are in `server.toml`. `BACKUP_RETENTION_DAYS` (days a database backup is kept, 90 when unset, never less than 30; see [Database backups](#database-backups)) goes there too if the owner wants another number. Secrets are set in the app's Secrets page (or `fly secrets set`) and kept in the password manager:
 
 | Secret | How to create or restore it | Rotating it |
 | --- | --- | --- |
@@ -46,6 +46,8 @@ Restoring the app from nothing: create it, link the repository with the settings
 
 Besides Managed Postgres's own backup (kept one day on the Developer plan), the app makes one encrypted `pg_dump` a day and keeps it in a Tigris bucket ([ADR 0005](../docs/adr/0005-database-backup-to-tigris.md), `Overlander.Backup`). Once an hour it checks whether the bucket has today's (UTC) object, `YYYY-MM-DD.dump.cms`, and makes it if not; a day's object is never overwritten. The dump is encrypted with `openssl cms` for the owner's certificate before it leaves the machine, so only the private key, which never goes to Fly or Tigris, reads it.
 
+**Retention.** Once today's backup is in the bucket, each hourly check deletes the backups more than `BACKUP_RETENTION_DAYS` days old (90 when unset; set it in `server.toml`'s `[env]` to change it; a value under 30 counts as 30, because a trip can last weeks, and logs `database backup retention of N days is under the minimum, keeping 30` every hour), except the 7 newest, which stay however old: if backups stop for longer than the retention, the last ones are still there. Only objects named exactly `YYYY-MM-DD.dump.cms` are ever deleted, so anything else put in the bucket stays. A day whose backup failed deletes nothing. A value that is not a positive whole number deletes nothing and logs `database backup expiry failed: …` every hour; each deletion logs `database backup YYYY-MM-DD.dump.cms expired`. No bucket lifecycle rule is set: Tigris's expire objects by age alone, which would also delete the last backups once backups stopped.
+
 **Set up once** (owner, on the laptop):
 
 1. Create the key pair. The private key is the only way to read any backup: store both files in the password manager entry "Overlander backup key", then delete them from the disk.
@@ -57,7 +59,7 @@ Besides Managed Postgres's own backup (kept one day on the Developer plan), the 
 
 2. Give the app the certificate (the public half): `fly secrets set BACKUP_RECIPIENT_CERT="$(cat backup-cert.pem)" -a overlander-hub`.
 3. Create the bucket, private: `fly storage create -a overlander-hub -n <bucket name>`. It sets `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3` and `BUCKET_NAME` on the app and restarts it; copy the printed credentials to the password manager.
-4. Check: within a minute of the restart `fly logs -a overlander-hub` shows `database backup YYYY-MM-DD.dump.cms uploaded`. `database backup failed: …` says what is wrong (a missing setting, the bucket refusing, `pg_dump` older than the server: the image has PostgreSQL 17's).
+4. Check: within a minute of the restart `/health` says the database backup is up to date with today's (UTC) date, and `fly logs -a overlander-hub` shows `database backup YYYY-MM-DD.dump.cms uploaded`. When an attempt fails, `/health` turns the backup line yellow and shows the same error as the log's `database backup failed: …` (a missing setting, the bucket refusing, `pg_dump` older than the server: the image has PostgreSQL 17's); it turns red when neither today nor yesterday has a backup. After a restart the board knows only what the ticker has seen since, so it says "checking" until the first attempt ends.
 
    If it keeps saying `settings missing: bucket_url, access_key_id, secret_access_key` although `fly secrets list` shows the bucket's variables as Deployed, check whether they reached the machine: `fly ssh console -a overlander-hub -C "printenv BUCKET_NAME"` prints nothing when they did not (seen once, with neither `fly apps restart` nor `fly secrets deploy` helping). Set them again by hand, with the values `fly storage create` printed: `fly secrets unset --stage -a overlander-hub BUCKET_NAME AWS_ENDPOINT_URL_S3 AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION`, then `fly secrets set -a overlander-hub BUCKET_NAME=… AWS_ENDPOINT_URL_S3=… AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… AWS_REGION=auto`. Lost the keys? `fly storage dashboard <bucket name>` creates a new access key for the bucket.
 

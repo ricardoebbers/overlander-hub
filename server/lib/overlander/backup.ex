@@ -8,6 +8,12 @@ defmodule Overlander.Backup do
   backup. The dump is encrypted with `openssl cms` for the owner's certificate
   before it leaves the machine; only the private key, kept outside Fly and
   Tigris, decrypts it. Restore: infra/README.md.
+
+  Once today's backup is there, the backups older than `retention_days` are
+  deleted (`expire/2`), except the newest few, which stay however old.
+
+  Each attempt's outcome is kept for the health board (`status/0`, judged by
+  `judge/2`), so a failure shows on `/health` and not only in the log.
   """
   use GenServer
 
@@ -18,36 +24,192 @@ defmodule Overlander.Backup do
 
   def start_link(_opts), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
 
-  @impl true
-  def init(nil), do: {:ok, nil, {:continue, :tick}}
+  @typedoc """
+  What the ticker knows: the newest day (UTC) whose backup it uploaded or
+  found, the last attempt's error (nil once one works), and the day it
+  started, which stands in for `latest` until it knows one.
+  """
+  @type status :: %{latest: Date.t() | nil, error: String.t() | nil, started_on: Date.t()}
 
-  @impl true
-  def handle_continue(:tick, state), do: tick(state)
+  @doc "The ticker's latest `t:status/0`; nil where backups do not run (dev, test)."
+  @spec status() :: status() | nil
+  def status, do: :persistent_term.get(__MODULE__, nil)
 
-  @impl true
-  def handle_info(:tick, state), do: tick(state)
+  @doc """
+  The health board's view of `status` on `today` (UTC):
 
-  # Failures are logged and retried on the next tick; crashing here would
-  # restart-loop and could stop the whole app.
-  # shortcut: a failure only reaches the log, revisit with alerts (#76).
-  defp tick(state) do
-    try do
-      case ensure(Application.fetch_env!(:overlander, __MODULE__), Date.utc_today()) do
-        {:ok, key} -> Logger.info("database backup #{key} uploaded")
-        :exists -> :ok
-        {:error, reason} -> Logger.error("database backup failed: #{reason}")
+    * `:green` - today's or yesterday's backup is there and no attempt since failed.
+    * `:yellow`, `:failed` - today's attempt failed; it is retried every hour.
+    * `:red`, `:overdue` - no backup for today or yesterday.
+    * `:grey` - backups do not run here (`:not_configured`), or the first
+      attempt since the start is still running (`:checking`).
+  """
+  @spec judge(status() | nil, Date.t()) :: %{
+          level: :green | :yellow | :red | :grey,
+          reason: :failed | :overdue | :not_configured | :checking | nil,
+          latest: Date.t() | nil,
+          error: String.t() | nil
+        }
+  def judge(nil, _today), do: %{level: :grey, reason: :not_configured, latest: nil, error: nil}
+
+  def judge(status, today) do
+    {level, reason} =
+      cond do
+        status.latest == today -> {:green, nil}
+        Date.diff(today, status.latest || status.started_on) > 1 -> {:red, :overdue}
+        status.error -> {:yellow, :failed}
+        status.latest -> {:green, nil}
+        true -> {:grey, :checking}
       end
-    rescue
-      error -> Logger.error("database backup failed: #{Exception.message(error)}")
-    catch
-      # An exit (e.g. from :httpc) would otherwise crash the ticker, and a
-      # restart re-runs the tick at once: enough of those stop the app.
-      kind, reason ->
-        Logger.error("database backup failed: #{Exception.format_banner(kind, reason)}")
-    end
 
+    %{level: level, reason: reason, latest: status.latest, error: status.error}
+  end
+
+  @impl true
+  def init(nil) do
+    status = %{latest: nil, error: nil, started_on: Date.utc_today()}
+    :persistent_term.put(__MODULE__, status)
+    {:ok, status, {:continue, :tick}}
+  end
+
+  @impl true
+  def handle_continue(:tick, status), do: tick(status)
+
+  @impl true
+  def handle_info(:tick, status), do: tick(status)
+
+  # Failures are logged, kept for the health board and retried on the next
+  # tick; crashing here would restart-loop and could stop the whole app.
+  defp tick(status) do
+    today = Date.utc_today()
+
+    status =
+      try do
+        config = Application.fetch_env!(:overlander, __MODULE__)
+
+        case ensure(config, today) do
+          {:ok, key} ->
+            Logger.info("database backup #{key} uploaded")
+            expire_and_log(config, today)
+            %{status | latest: today, error: nil}
+
+          :exists ->
+            expire_and_log(config, today)
+            %{status | latest: today, error: nil}
+
+          {:error, reason} ->
+            failed(status, reason)
+        end
+      rescue
+        error -> failed(status, Exception.message(error))
+      catch
+        # An exit (e.g. from :httpc) would otherwise crash the ticker, and a
+        # restart re-runs the tick at once: enough of those stop the app.
+        kind, reason -> failed(status, Exception.format_banner(kind, reason))
+      end
+
+    # Written once an hour, so the global GC a :persistent_term update costs is negligible.
+    :persistent_term.put(__MODULE__, status)
     Process.send_after(self(), :tick, @every_ms)
-    {:noreply, state}
+    {:noreply, status}
+  end
+
+  defp failed(status, reason) do
+    Logger.error("database backup failed: #{reason}")
+    %{status | error: reason}
+  end
+
+  # Only called once today's backup is there, so a day whose backup failed
+  # never deletes an older one. A failed expiry is retried on the next tick.
+  defp expire_and_log(config, today) do
+    case expire(config, today) do
+      {:ok, keys} -> Enum.each(keys, &Logger.info("database backup #{&1} expired"))
+      {:error, reason} -> Logger.error("database backup expiry failed: #{reason}")
+    end
+  end
+
+  # However old, this many backups (the newest) are never deleted: if backups
+  # stop for longer than the retention, the last ones stay.
+  @always_keep 7
+
+  # A trip can last weeks; a shorter retention could expire the backups from
+  # its start while it is still under way (the owner's call, #77).
+  @min_retention_days 30
+
+  @doc """
+  Deletes the backups more than `config[:retention_days]` days older than
+  `today` (#{@min_retention_days} when it is less, with a log line saying so),
+  except the #{@always_keep} newest, which are kept however old. Only
+  objects named like a backup (`YYYY-MM-DD.dump.cms` with a real date) are
+  ever deleted. Returns `{:ok, deleted_keys}` or `{:error, reason}`, maybe
+  after deleting some.
+  """
+  def expire(config, today) do
+    with {:ok, days} <- retention(config),
+         {:ok, keys} <- list(config) do
+      keys
+      |> Enum.flat_map(&backup_date/1)
+      |> Enum.sort_by(&elem(&1, 1), {:desc, Date})
+      |> Enum.drop(@always_keep)
+      |> Enum.filter(fn {_key, date} -> Date.diff(today, date) > days end)
+      |> Enum.map(&elem(&1, 0))
+      |> delete_all(config, [])
+    end
+  end
+
+  defp retention(config) do
+    case config[:retention_days] do
+      days when is_integer(days) and days >= @min_retention_days ->
+        {:ok, days}
+
+      days when is_integer(days) and days > 0 ->
+        Logger.warning(
+          "database backup retention of #{days} days is under the minimum, " <>
+            "keeping #{@min_retention_days} (BACKUP_RETENTION_DAYS, infra/README.md)"
+        )
+
+        {:ok, @min_retention_days}
+
+      _ ->
+        {:error,
+         "retention_days must be a positive whole number (BACKUP_RETENTION_DAYS, infra/README.md)"}
+    end
+  end
+
+  defp backup_date(key) do
+    with [day] <- Regex.run(~r/\A(\d{4}-\d{2}-\d{2})\.dump\.cms\z/, key, capture: :all_but_first),
+         {:ok, date} <- Date.from_iso8601(day) do
+      [{key, date}]
+    else
+      _ -> []
+    end
+  end
+
+  # One page of ListObjectsV2 holds up to 1000 keys, in key order: the oldest
+  # backups. Expiring within that page alone never deletes one of the newest,
+  # which come after it, and the next ticks see the rest.
+  defp list(config) do
+    case request(config, :get, "?list-type=2") do
+      {:ok, 200, body} ->
+        {:ok,
+         ~r{<Key>([^<]*)</Key>} |> Regex.scan(body, capture: :all_but_first) |> List.flatten()}
+
+      {:ok, status, body} ->
+        {:error, "listing the bucket answered #{status}: #{body}"}
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  defp delete_all([], _config, deleted), do: {:ok, Enum.reverse(deleted)}
+
+  defp delete_all([key | keys], config, deleted) do
+    case request(config, :delete, key) do
+      {:ok, status, _body} when status in [200, 204] -> delete_all(keys, config, [key | deleted])
+      {:ok, status, body} -> {:error, "deleting #{key} answered #{status}: #{body}"}
+      {:error, _reason} = error -> error
+    end
   end
 
   @doc """
@@ -57,7 +219,6 @@ defmodule Overlander.Backup do
   `{:error, reason}`.
   """
   def ensure(config, date) do
-    # shortcut: objects are never deleted, revisit when the bucket's size matters (#77).
     key = "#{Date.to_iso8601(date)}.dump.cms"
 
     with :ok <- check(config),
