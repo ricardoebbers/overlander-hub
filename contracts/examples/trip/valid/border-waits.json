@@ -1,0 +1,20 @@
+{
+  "schema_version": "0.10.0",
+  "trip": {
+    "name": "Viagem teste com fronteiras",
+    "departure_date": "2030-03-04",
+    "time_zone": "Etc/UTC",
+    "holidays_checked_on": "2026-11-20",
+    "state": "planned",
+    "days": [
+      { "index": 1, "legs": [] },
+      { "index": 2, "is_border_day": true, "leaving_country": "País A", "entering_country": "País B", "legs": [] },
+      { "index": 3, "is_border_day": true, "entering_country": "País A", "legs": [] }
+    ],
+    "holidays": [
+      { "country": "País A", "kind": "public", "name": "Feriado Teste", "starts_on": "2030-03-11" },
+      { "country": "País B", "kind": "public", "name": "Carnaval Teste", "starts_on": "2030-03-04", "ends_on": "2030-03-05" },
+      { "country": "País B", "kind": "school", "name": "Férias Teste", "starts_on": "2030-03-01", "ends_on": "2030-03-31" }
+    ]
+  }
+}

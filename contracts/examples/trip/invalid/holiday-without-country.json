@@ -1,0 +1,1 @@
+{"schema_version": "0.10.0", "trip": {"name": "Viagem teste", "time_zone": "Etc/UTC", "state": "planned", "days": [], "holidays": [{"kind": "public", "name": "Feriado Teste", "starts_on": "2030-03-11"}]}}

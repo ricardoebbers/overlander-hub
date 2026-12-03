@@ -11,6 +11,7 @@ defmodule OverlanderWeb.TripLive.Itinerary do
 
   attr :trip, Trip, required: true
   attr :today, Date, required: true, doc: "the date a road's information is aged on"
+  attr :waits, :map, required: true, doc: "the border days' expected waits, `BorderWait.days/1`"
 
   def itinerary(assigns) do
     ~H"""
@@ -31,6 +32,13 @@ defmodule OverlanderWeb.TripLive.Itinerary do
           <span :if={day.is_border_day} class="uppercase">· {gettext("Border day")}</span>
           <span :if={Labels.day_zone(@trip, day)}>· {Labels.day_zone(@trip, day)}</span>
         </h2>
+        <p :if={@waits[day.id]} id={"itinerary-wait-#{day.id}"}>
+          {gettext("Expected wait at the border")}: {Labels.wait(@waits[day.id].level)}
+          <span :if={@waits[day.id].reasons != []}>
+            ({Enum.map_join(@waits[day.id].reasons, "; ", &Labels.wait_reason/1)})
+          </span>
+          · {Labels.wait_as_of(@trip)}
+        </p>
         <p :if={Labels.driving(@trip, day)}>{Labels.driving(@trip, day)}</p>
         <ol :if={day.legs != []} class="list-decimal pl-5">
           <li :for={leg <- day.legs}>

@@ -224,6 +224,9 @@ defmodule OverlanderWeb.TripLive.History do
   defp item(%Change{item_type: "overnight_place", label: name}),
     do: gettext("Overnight place %{name}", name: quoted(name))
 
+  defp item(%Change{item_type: "holiday", label: name}),
+    do: gettext("Holiday %{name}", name: quoted(name))
+
   defp item(%Change{item_type: "checklist_item", label: label}),
     do: gettext("Before departure: %{name}", name: quoted(label))
 
@@ -306,6 +309,9 @@ defmodule OverlanderWeb.TripLive.History do
   defp field("road", "checked_on"), do: gettext("Checked on")
   defp field("stay_candidate", "checked_on"), do: gettext("Figures checked on")
   defp field("stay_candidate", "booking_url"), do: gettext("Link")
+  defp field("holiday", "kind"), do: gettext("Type")
+  defp field("holiday", "starts_on"), do: gettext("From")
+  defp field("holiday", "ends_on"), do: gettext("To (blank: one day)")
   defp field(_type, field), do: field(field)
 
   defp field("name"), do: gettext("Name")
@@ -319,6 +325,9 @@ defmodule OverlanderWeb.TripLive.History do
   defp field("departure_date"), do: gettext("Departure date")
   defp field("departure_time"), do: gettext("Departure time")
   defp field("road_check_days"), do: gettext("Check a road's information again after (days)")
+  defp field("holidays_checked_on"), do: gettext("Calendar checked on")
+  defp field("leaving_country"), do: gettext("Country left")
+  defp field("entering_country"), do: gettext("Country entered")
   defp field("kind"), do: gettext("Type")
   defp field("lat"), do: gettext("Latitude")
   defp field("lon"), do: gettext("Longitude")
@@ -372,6 +381,7 @@ defmodule OverlanderWeb.TripLive.History do
   defp value("contact", "category", category), do: Labels.category(category)
   defp value("road", "state", state), do: Labels.road_state(state)
   defp value("document", "owner", owner), do: Labels.document_owner(owner)
+  defp value("holiday", "kind", kind), do: Labels.holiday_kind(kind)
   defp value("checklist_item", "deadline", "date"), do: gettext("On a date")
   defp value("checklist_item", "deadline", "departure"), do: gettext("Days before departure")
   defp value("checklist_item", "deadline", "day"), do: gettext("Days before a trip day")
