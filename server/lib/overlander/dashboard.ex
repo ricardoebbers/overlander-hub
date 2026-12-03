@@ -28,7 +28,7 @@ defmodule Overlander.Dashboard do
   @card_sources ["obd", "starlink", "bluetti", "iphone"]
 
   # Cells per degree of the city-level grid (0.1°: about 11 km of latitude).
-  # shortcut: a grid cell, not the city's name or outline; revisit if readers need the place named
+  # shortcut: a grid cell, not the city's name or outline; revisit if readers need the place named (#140)
   @cells_per_degree 10
 
   @type point :: %{lat: float(), lon: float()}
