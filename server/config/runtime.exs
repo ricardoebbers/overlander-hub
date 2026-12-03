@@ -124,7 +124,14 @@ if config_env() == :prod do
     access_key_id: System.get_env("AWS_ACCESS_KEY_ID"),
     secret_access_key: System.get_env("AWS_SECRET_ACCESS_KEY"),
     region: System.get_env("AWS_REGION", "auto"),
-    recipient_cert: System.get_env("BACKUP_RECIPIENT_CERT")
+    recipient_cert: System.get_env("BACKUP_RECIPIENT_CERT"),
+    # Days a backup is kept (the newest 7 always are). Not a whole number:
+    # nothing is deleted and each tick logs why, rather than the app not booting.
+    retention_days:
+      (case Integer.parse(System.get_env("BACKUP_RETENTION_DAYS", "90")) do
+         {days, ""} -> days
+         _ -> nil
+       end)
 
   config :overlander, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 

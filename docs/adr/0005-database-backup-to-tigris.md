@@ -40,6 +40,6 @@ Weighed and not chosen:
 - Nothing is backed up until the owner creates the key and the bucket (`infra/README.md`); until then the app logs, every hour, which settings are missing.
 - Losing the private key makes every backup unreadable: it is kept in the password manager like the other secrets, and it is the only secret there that cannot be regenerated.
 - The copy is with Fly's storage partner, under the same Fly account: it survives losing the database, not losing the account.
-- Objects are kept forever; nothing expires them yet.
+- Objects were kept forever until #77: backups more than `BACKUP_RETENTION_DAYS` (90) days old are deleted, except the 7 newest (infra/README.md, Retention).
 - A failed backup shows in the app's log and, since #76, on `/health` (yellow when the day's attempt failed, red when neither today nor yesterday has a backup).
 - `pg_dump` must be at least as new as the cluster and `pg_restore`'s target at least as new as the dump: a cluster on PostgreSQL 18 needs a newer `pg_dump` than Debian trixie's 17, and a restore needs a 17+ server.

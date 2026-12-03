@@ -9,6 +9,9 @@ defmodule Overlander.Backup do
   before it leaves the machine; only the private key, kept outside Fly and
   Tigris, decrypts it. Restore: infra/README.md.
 
+  Once today's backup is there, the backups older than `retention_days` are
+  deleted (`expire/2`), except the newest few, which stay however old.
+
   Each attempt's outcome is kept for the health board (`status/0`, judged by
   `judge/2`), so a failure shows on `/health` and not only in the log.
   """
@@ -82,12 +85,16 @@ defmodule Overlander.Backup do
 
     status =
       try do
-        case ensure(Application.fetch_env!(:overlander, __MODULE__), today) do
+        config = Application.fetch_env!(:overlander, __MODULE__)
+
+        case ensure(config, today) do
           {:ok, key} ->
             Logger.info("database backup #{key} uploaded")
+            expire_and_log(config, today)
             %{status | latest: today, error: nil}
 
           :exists ->
+            expire_and_log(config, today)
             %{status | latest: today, error: nil}
 
           {:error, reason} ->
@@ -112,6 +119,86 @@ defmodule Overlander.Backup do
     %{status | error: reason}
   end
 
+  # Only called once today's backup is there, so a day whose backup failed
+  # never deletes an older one. A failed expiry is retried on the next tick.
+  defp expire_and_log(config, today) do
+    case expire(config, today) do
+      {:ok, keys} -> Enum.each(keys, &Logger.info("database backup #{&1} expired"))
+      {:error, reason} -> Logger.error("database backup expiry failed: #{reason}")
+    end
+  end
+
+  # However old, this many backups (the newest) are never deleted: if backups
+  # stop for longer than the retention, the last ones stay.
+  @always_keep 7
+
+  @doc """
+  Deletes the backups more than `config[:retention_days]` days older than
+  `today`, except the #{@always_keep} newest, which are kept however old. Only
+  objects named like a backup (`YYYY-MM-DD.dump.cms` with a real date) are
+  ever deleted. Returns `{:ok, deleted_keys}` or `{:error, reason}`, maybe
+  after deleting some.
+  """
+  def expire(config, today) do
+    with {:ok, days} <- retention(config),
+         {:ok, keys} <- list(config) do
+      keys
+      |> Enum.flat_map(&backup_date/1)
+      |> Enum.sort_by(&elem(&1, 1), {:desc, Date})
+      |> Enum.drop(@always_keep)
+      |> Enum.filter(fn {_key, date} -> Date.diff(today, date) > days end)
+      |> Enum.map(&elem(&1, 0))
+      |> delete_all(config, [])
+    end
+  end
+
+  defp retention(config) do
+    case config[:retention_days] do
+      days when is_integer(days) and days > 0 ->
+        {:ok, days}
+
+      _ ->
+        {:error,
+         "retention_days must be a positive whole number (BACKUP_RETENTION_DAYS, infra/README.md)"}
+    end
+  end
+
+  defp backup_date(key) do
+    with [day] <- Regex.run(~r/\A(\d{4}-\d{2}-\d{2})\.dump\.cms\z/, key, capture: :all_but_first),
+         {:ok, date} <- Date.from_iso8601(day) do
+      [{key, date}]
+    else
+      _ -> []
+    end
+  end
+
+  # One page of ListObjectsV2 holds up to 1000 keys, in key order: the oldest
+  # backups. Expiring within that page alone never deletes one of the newest,
+  # which come after it, and the next ticks see the rest.
+  defp list(config) do
+    case request(config, :get, "?list-type=2") do
+      {:ok, 200, body} ->
+        {:ok,
+         ~r{<Key>([^<]*)</Key>} |> Regex.scan(body, capture: :all_but_first) |> List.flatten()}
+
+      {:ok, status, body} ->
+        {:error, "listing the bucket answered #{status}: #{body}"}
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  defp delete_all([], _config, deleted), do: {:ok, Enum.reverse(deleted)}
+
+  defp delete_all([key | keys], config, deleted) do
+    case request(config, :delete, key) do
+      {:ok, status, _body} when status in [200, 204] -> delete_all(keys, config, [key | deleted])
+      {:ok, status, body} -> {:error, "deleting #{key} answered #{status}: #{body}"}
+      {:error, _reason} = error -> error
+    end
+  end
+
   @doc """
   Makes the backup for `date` unless the bucket already has it: `pg_dump` of
   `Overlander.Repo`'s database, encrypted for `config[:recipient_cert]`, sent
@@ -119,7 +206,6 @@ defmodule Overlander.Backup do
   `{:error, reason}`.
   """
   def ensure(config, date) do
-    # shortcut: objects are never deleted, revisit when the bucket's size matters (#77).
     key = "#{Date.to_iso8601(date)}.dump.cms"
 
     with :ok <- check(config),
