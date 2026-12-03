@@ -44,6 +44,7 @@ defmodule OverlanderWeb.Router do
       live "/people", PeopleLive
       live "/trips", TripLive.Index
       live "/trips/:id", TripLive.Show
+      live "/trips/:id/history", TripLive.History
     end
   end
 
