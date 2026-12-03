@@ -6,15 +6,16 @@ defmodule OverlanderWeb.TripLive.StopPicker do
   The field stays the source of truth, so typing coordinates still works on
   its own (keyboard and screen readers).
 
-  Assigns: `id`, `form_id` (DOM id of the stop form) and `field` (its
-  coordinates field).
+  Assigns: `id`, `form_id` (DOM id of the stop form), `field` (its
+  coordinates field) and `legs` (the leg or the day's legs the form is in,
+  with their stops: the map draws their route under the marker).
 
   A component because its search state lives and dies with the open form; the
   search runs in `Overlander.Trips.PlaceSearch`, off the LiveView process.
   """
   use OverlanderWeb, :live_component
 
-  alias Overlander.Trips.PlaceSearch
+  alias Overlander.Trips.{Leg, PlaceSearch}
 
   @impl true
   def mount(socket), do: {:ok, assign(socket, query: "", status: nil, places: [])}
@@ -93,6 +94,7 @@ defmodule OverlanderWeb.TripLive.StopPicker do
         phx-update="ignore"
         data-form={@form_id}
         data-field={@field.name}
+        data-route={route_data(@legs)}
         role="region"
         aria-label={map_hint()}
         class="h-64 rounded border isolate"
@@ -101,6 +103,14 @@ defmodule OverlanderWeb.TripLive.StopPicker do
       <p class="text-xs text-zinc-500">{map_hint()}</p>
     </div>
     """
+  end
+
+  # Along the road once it is known (#145), else straight between the stops.
+  defp route_data(legs) do
+    Jason.encode!(%{
+      stops: for(leg <- legs, stop <- leg.stops, do: [stop.lat, stop.lon]),
+      lines: for(leg <- legs, do: Leg.road(leg) || Enum.map(leg.stops, &[&1.lat, &1.lon]))
+    })
   end
 
   defp map_hint,

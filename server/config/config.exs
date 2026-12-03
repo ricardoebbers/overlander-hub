@@ -64,12 +64,19 @@ config :overlander, :webauthn, origin: "http://localhost:4000", rp_id: :auto
 # overrides it at boot; the browser journeys point it at a local fake.
 config :overlander, :nominatim_url, "https://nominatim.openstreetmap.org/search"
 
-# Job queue (ADR 0006): notification deliveries with retries. Pruner drops
-# finished jobs after a minute (the delivery log keeps the history); Lifeline
-# puts back jobs left running by a machine that stopped mid-send.
+# The road between a leg's stops (Overlander.Trips.RoadRoute): the public OSRM
+# demo server. OSRM_URL overrides it at boot; the browser journeys point it at
+# a local fake.
+config :overlander, :osrm_url, "https://router.project-osrm.org"
+
+# Job queue (ADR 0006): notification deliveries with retries, and the road
+# between a leg's stops, one at a time (OSRM's usage policy). Pruner drops
+# finished jobs after a minute (the delivery log and the legs keep the
+# history); Lifeline puts back jobs left running by a machine that stopped
+# mid-send.
 config :overlander, Oban,
   repo: Overlander.Repo,
-  queues: [notifications: 5],
+  queues: [notifications: 5, routes: 1],
   pruner: Oban.Pruner,
   lifeline: [rescue_after: {5, :minutes}]
 

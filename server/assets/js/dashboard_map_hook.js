@@ -1,10 +1,10 @@
 // The dashboard's map: the day's route and the last known position, as the
 // server already filtered them for this person (data-map: {precision,
-// position: {lat, lon} | null, route: [[lat, lon], ...]}). A city-level
+// position: {lat, lon} | null, stops, lines}; see drawRoute). A city-level
 // position is drawn as an area, not a pin. The view only moves when the data
 // changes, so a person's panning survives the periodic reloads.
-import {layerGroup, polyline, circleMarker, circle, marker, latLngBounds} from "../vendor/leaflet/leaflet-src.esm.js"
-import {osmMap, pin} from "./stop_map_hook"
+import {layerGroup, circle, marker, latLngBounds} from "../vendor/leaflet/leaflet-src.esm.js"
+import {osmMap, pin, drawRoute} from "./stop_map_hook"
 
 export const DashboardMap = {
   mounted() {
@@ -20,13 +20,10 @@ export const DashboardMap = {
   draw() {
     if (this.el.dataset.map === this.drawn) return
     this.drawn = this.el.dataset.map
-    const {precision, position, route} = JSON.parse(this.drawn)
+    const {precision, position, stops, lines} = JSON.parse(this.drawn)
     this.layers.clearLayers()
 
-    if (route.length > 1) polyline(route, {weight: 4, opacity: 0.7}).addTo(this.layers)
-    route.forEach((point) => circleMarker(point, {radius: 5}).addTo(this.layers))
-
-    const points = [...route]
+    const points = drawRoute(this.layers, {stops, lines})
     if (position) {
       const here = [position.lat, position.lon]
       points.push(here)

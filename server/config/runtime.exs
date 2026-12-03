@@ -27,6 +27,10 @@ if nominatim_url = System.get_env("NOMINATIM_URL") do
   config :overlander, :nominatim_url, nominatim_url
 end
 
+if osrm_url = System.get_env("OSRM_URL") do
+  config :overlander, :osrm_url, osrm_url
+end
+
 # Notifications (Overlander.Notifications.Pushover): the owner's Pushover
 # application token, a Fly secret. The browser journeys point the URL at a fake.
 if pushover_token = System.get_env("PUSHOVER_APP_TOKEN") do

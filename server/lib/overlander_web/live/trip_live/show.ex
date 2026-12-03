@@ -6,7 +6,8 @@ defmodule OverlanderWeb.TripLive.Show do
   traveller once the trip lists them), and the trip's contacts, travellers and
   documents. Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
-  desktop (the `Sortable` hook). Stop and lodging forms come with a map and an
+  desktop (the `Sortable` hook). Stop and lodging forms come with a map (the
+  leg's or the day's route on it, along the road once it is known) and an
   address search (`StopPicker`). Printing the page gives the itinerary
   (`Itinerary`) instead.
   """
@@ -557,6 +558,7 @@ defmodule OverlanderWeb.TripLive.Show do
               id={"picker-edit-lodging-#{day.lodging.id}"}
               form_id={"edit-lodging-#{day.lodging.id}"}
               field={@edit_form[:coordinates]}
+              legs={day.legs}
             />
             <.form
               :if={editing?(@editing, day.lodging)}
@@ -575,6 +577,7 @@ defmodule OverlanderWeb.TripLive.Show do
             id={"picker-add-lodging-#{day.id}"}
             form_id={"add-lodging-#{day.id}"}
             field={@add_form[:coordinates]}
+            legs={day.legs}
           />
           <.form
             :if={@adding == {:lodging, day.id}}
@@ -641,6 +644,7 @@ defmodule OverlanderWeb.TripLive.Show do
                     id={"picker-edit-#{stop.id}"}
                     form_id={"edit-stop-#{stop.id}"}
                     field={@edit_form[:coordinates]}
+                    legs={[leg]}
                   />
                   <.form
                     :if={editing?(@editing, stop)}
@@ -660,6 +664,7 @@ defmodule OverlanderWeb.TripLive.Show do
                 id={"picker-add-#{leg.id}"}
                 form_id={"add-stop-#{leg.id}"}
                 field={@add_form[:coordinates]}
+                legs={[leg]}
               />
               <.form
                 :if={@adding == {:stop, leg.id}}

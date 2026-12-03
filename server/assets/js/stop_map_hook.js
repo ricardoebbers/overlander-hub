@@ -3,7 +3,9 @@
 // a search result does the same through the "stop-map:pick" event
 // ({lat, lon} in its detail). Typing in the field moves the marker. The field
 // stays the source of truth: the server parses and validates it on save.
-import {map, tileLayer, marker, divIcon, latLng} from "../vendor/leaflet/leaflet-src.esm.js"
+// Under the marker, the route of the leg (or the day) the form is in
+// (data-route: {stops, lines}, see drawRoute).
+import {map, tileLayer, marker, divIcon, latLng, latLngBounds, polyline, circleMarker} from "../vendor/leaflet/leaflet-src.esm.js"
 
 const parse = (text) => {
   const parts = text.trim().split(/\s*[,;]\s*|\s+/).filter(Boolean)
@@ -24,6 +26,17 @@ export const osmMap = (el) => {
   return osm
 }
 
+// A route on a map, the dashboard's too: one line per leg ([[lat, lon], ...],
+// along the road once the server knows it, else straight between the stops)
+// and a dot per stop ([lat, lon]). Returns every point drawn, to fit the view.
+export const drawRoute = (layer, {stops, lines}) => {
+  lines.forEach((line) => {
+    if (line.length > 1) polyline(line, {weight: 4, opacity: 0.7}).addTo(layer)
+  })
+  stops.forEach((point) => circleMarker(point, {radius: 5}).addTo(layer))
+  return [...stops, ...lines.flat()]
+}
+
 export const pin = divIcon({
   className: "rounded-full bg-primary border-2 border-white shadow-md",
   iconSize: [22, 22],
@@ -35,6 +48,7 @@ export const StopMap = {
     const input = form.elements.namedItem(this.el.dataset.field)
 
     this.map = osmMap(this.el)
+    const around = drawRoute(this.map, JSON.parse(this.el.dataset.route))
 
     let pinned = null
     const show = (point) => {
@@ -71,6 +85,8 @@ export const StopMap = {
     if (start) {
       show(start)
       this.map.setView(start, 13)
+    } else if (around.length > 0) {
+      this.map.fitBounds(latLngBounds(around), {padding: [24, 24], maxZoom: 15})
     } else {
       this.map.setView([0, 0], 1)
     }

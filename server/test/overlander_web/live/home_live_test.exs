@@ -90,7 +90,8 @@ defmodule OverlanderWeb.HomeLiveTest do
       assert map_data(view) == %{
                "precision" => "city",
                "position" => %{"lat" => -31.25, "lon" => -21.65},
-               "route" => [[-30.45, -20.15]]
+               "stops" => [[-30.45, -20.15]],
+               "lines" => [[[-30.45, -20.15]]]
              }
 
       # A newer point and a reload still leave the live position out.
