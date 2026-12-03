@@ -68,6 +68,7 @@ docker run --network host -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX_HOST
 | `TELEGRAM_BOT_TOKEN` | for Telegram | Token of the owner's Telegram bot, from BotFather (a Fly secret); without it Telegram is not offered |
 | `TELEGRAM_URL` | no | Bot API base URL, default `https://api.telegram.org`; read only with a token; the browser journeys point it at a fake |
 | `PUSHOVER_URL` | no | Pushover's message endpoint, default `https://api.pushover.net/1/messages.json`; read only with a token; the browser journeys point it at a fake |
+| `ESCALATION_MINUTE_MS` | no | dev only: milliseconds in each minute an unanswered critical alert waits before it moves on (default 60000); the browser journeys set 5000 |
 
 `E2E_IMAGE=overlander-server e2e/run.sh` runs the browser journeys against the image instead of `mix phx.server` (Linux host networking; needs `mix` only to recreate the database). CI builds the image on every PR that touches the server (plain `docker build`, no layer cache), never pushes it, and boots it once against PostgreSQL.
 

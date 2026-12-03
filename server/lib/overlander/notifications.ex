@@ -475,12 +475,16 @@ defmodule Overlander.Notifications do
   # after the person's `escalate_after_min` (`Escalate`), in one transaction.
   # A second fallback of one raise to one channel breaks a unique index and
   # is dropped.
+  # A real minute, except in the browser journeys, which set a few seconds
+  # (`ESCALATION_MINUTE_MS`, read only in dev) so as not to wait for one.
+  defp escalation_minute_ms, do: Application.get_env(:overlander, :escalation_minute_ms, 60_000)
+
   defp queue(%Delivery{} = delivery, channel, wait_until, settings, now) do
     delivery = %{delivery | user_id: channel.user_id, channel_id: channel.id}
 
     escalate_at =
       if delivery.severity == "critical" and settings.escalate_after_min > 0,
-        do: DateTime.add(now, settings.escalate_after_min, :minute)
+        do: DateTime.add(now, settings.escalate_after_min * escalation_minute_ms(), :millisecond)
 
     Multi.new()
     |> Multi.insert(
