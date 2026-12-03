@@ -102,6 +102,19 @@ test('exports a trip and imports it back; a wrong file changes nothing @desktop-
   await shot(page, testInfo, 'trip-imported');
   await flip.step('trip-imported');
 
+  // Same export, pasted as text instead of chosen as a file.
+  await page.goto('/trips');
+  await liveReady(page);
+  await page.fill('#import_text', fs.readFileSync(file, 'utf8'));
+  await shot(page, testInfo, 'text-pasted');
+  await flip.step('text-pasted');
+  await page.click('#import-trip-button');
+  await expect(page).toHaveURL(/\/trips\/\d+$/);
+  await liveReady(page);
+  await expect(page.locator('#flash-info')).toContainText('Viagem importada.');
+  expect(await dayOrder(page)).toEqual(['Dia 1 · dom 10/05 · A', 'Dia 2 · seg 11/05 · B']);
+  await flip.step('pasted-trip-imported');
+
   const bad = testInfo.outputPath('ruim.json');
   fs.writeFileSync(bad, JSON.stringify({ schema_version: '0.3.0', trip: { name: 'Sem fuso', state: 'planned', days: [] } }));
   await page.goto('/trips');

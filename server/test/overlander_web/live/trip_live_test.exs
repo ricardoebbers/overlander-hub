@@ -515,6 +515,70 @@ defmodule OverlanderWeb.TripLiveTest do
       assert Trips.list_trips(scope) == []
     end
 
+    test "pasted export text imports like the file", %{conn: conn, scope: scope} do
+      trip = trip_fixture(scope, %{name: "Viagem colada"})
+      {:ok, _} = Trips.add_day(scope, trip, %{title: "A"})
+      json = scope |> Trips.get_trip(trip.id) |> Trips.export_trip() |> JSON.encode!()
+
+      {:ok, view, _} = live(conn, ~p"/trips")
+      view |> form("#import-trip-form", import: %{text: json}) |> render_submit()
+
+      {path, flash} = assert_redirect(view)
+      assert flash["info"] == "Viagem importada."
+      {:ok, imported, _} = live(conn, path)
+      assert has_element?(imported, "#days h2", "A")
+    end
+
+    test "pasted text that can't be imported changes nothing", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/trips")
+
+      for {text, message} <- [
+            {"not json", "O texto colado não é um JSON válido."},
+            {String.duplicate(" ", 2_000_001) <> "{}", "O texto colado passa de 2 MB."},
+            {"  ", "Escolha um arquivo ou cole o texto dele."},
+            {~s({"schema_version": "0.3.0", "trip": {"name": "X", "state": "planned", "days": []}}),
+             "#/trip: property 'time_zone' is required"}
+          ] do
+        view |> form("#import-trip-form", import: %{text: text}) |> render_submit()
+        assert has_element?(view, "#import-problems", message), "no #{inspect(message)}"
+      end
+
+      # A forged event whose text is not a string counts as nothing pasted, without a crash.
+      render_hook(view, "import", %{"import" => "not a map"})
+      assert has_element?(view, "#import-problems", "Escolha um arquivo ou cole o texto dele.")
+
+      assert Trips.list_trips(scope) == []
+    end
+
+    test "a file and pasted text together are refused", %{conn: conn, scope: scope} do
+      {:ok, view, _} = live(conn, ~p"/trips")
+
+      view
+      |> file_input("#import-trip-form", :trip_file, [
+        %{name: "viagem.json", content: "{}", type: "application/json"}
+      ])
+      |> render_upload("viagem.json")
+
+      view |> form("#import-trip-form", import: %{text: "{}"}) |> render_submit()
+
+      assert has_element?(
+               view,
+               "#import-problems",
+               "Escolha um arquivo ou cole o texto dele, não os dois."
+             )
+
+      assert Trips.list_trips(scope) == []
+
+      # Dropping the file leaves the pasted text to import.
+      view |> element("#import-file-remove") |> render_click()
+      refute has_element?(view, "#import-file-remove")
+      refute has_element?(view, "#import-problems")
+      trip = trip_fixture(scope)
+      json = scope |> Trips.get_trip(trip.id) |> Trips.export_trip() |> JSON.encode!()
+      view |> form("#import-trip-form", import: %{text: json}) |> render_submit()
+      assert {_path, %{"info" => "Viagem importada."}} = assert_redirect(view)
+    end
+
     test "export is for the owner only", %{conn: conn, owner: owner, scope: scope} do
       trip = trip_fixture(scope)
       assert get(conn, "/trips/999999/export").status == 404
