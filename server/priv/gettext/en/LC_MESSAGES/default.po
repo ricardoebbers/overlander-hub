@@ -200,11 +200,6 @@ msgstr ""
 msgid "At the hotel"
 msgstr ""
 
-#: lib/overlander_web/components/layouts.ex
-#, elixir-autogen, elixir-format
-msgid "Attempting to reconnect"
-msgstr ""
-
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Attention: late sources"
@@ -999,6 +994,11 @@ msgstr ""
 msgid "No check for driving in the dark: this day has no driving hours."
 msgstr ""
 
+#: lib/overlander_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "No connection. Reconnecting…"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "No contacts of this type."
@@ -1536,6 +1536,11 @@ msgstr ""
 msgid "Sent"
 msgstr ""
 
+#: lib/overlander_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Server error. Reconnecting…"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Shares a night with the stay that starts on day %{day}. Change one of them."
@@ -1560,11 +1565,6 @@ msgstr ""
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "Sign out"
-msgstr ""
-
-#: lib/overlander_web/components/layouts.ex
-#, elixir-autogen, elixir-format
-msgid "Something went wrong!"
 msgstr ""
 
 #: lib/overlander_web/live/health_live.ex
@@ -1933,11 +1933,6 @@ msgstr ""
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "Warnings"
-msgstr ""
-
-#: lib/overlander_web/components/layouts.ex
-#, elixir-autogen, elixir-format
-msgid "We can't find the internet"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex
