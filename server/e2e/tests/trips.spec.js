@@ -87,7 +87,7 @@ test('exports a trip and imports it back; a wrong file changes nothing @desktop-
   const file = testInfo.outputPath('viagem.json');
   await download.saveAs(file);
   const exported = JSON.parse(fs.readFileSync(file, 'utf8'));
-  expect(exported.schema_version).toBe('0.5.0');
+  expect(exported.schema_version).toBe('0.6.0');
   expect(exported.trip.days.map((d) => d.title)).toEqual(['A', 'B']);
 
   await page.goto('/trips');

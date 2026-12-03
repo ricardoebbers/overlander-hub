@@ -67,6 +67,11 @@ msgstr ""
 msgid "%{kind}: none for %{name}"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{km} km"
+msgstr ""
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "%{n} h ago"
@@ -141,6 +146,11 @@ msgstr ""
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "Alerts"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "All types"
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex
@@ -680,6 +690,11 @@ msgstr ""
 msgid "Home"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Hospital"
+msgstr ""
+
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "I sent it"
@@ -881,6 +896,16 @@ msgstr ""
 msgid "Name updated."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Nearest first, in a straight line from the phone's position %{minutes} min ago (a position counts for %{limit} min). Contacts without a place come last, by city."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Nearest help"
+msgstr ""
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Never seen"
@@ -913,6 +938,11 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
+msgid "No contacts of this type."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
 msgid "No contacts yet: insurer, vet, consulates, garages."
 msgstr ""
 
@@ -939,6 +969,16 @@ msgstr ""
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "No open alerts."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "No phone position in the last %{limit} min and no stops today: contacts listed by city."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "No phone position in the last %{limit} min: nearest first, in a straight line from the closest of today's stops. Contacts without a place come last, by city."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/stop_picker.ex
@@ -1055,6 +1095,11 @@ msgstr ""
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "On the road, by the plan"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open 24 h"
 msgstr ""
 
 #: lib/overlander_web/live/health_live.ex
@@ -1190,6 +1235,11 @@ msgstr ""
 #: lib/overlander_web/alert_labels.ex
 #, elixir-autogen, elixir-format
 msgid "Phone battery low"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Place (lat, lon), to find the nearest help on the road"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex
@@ -2004,6 +2054,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "twilight all night, never dark"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "under 1 km"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex

@@ -384,6 +384,28 @@ defmodule Overlander.TripsTest do
       assert Trips.get_trip(scope, trip.id).contacts == []
     end
 
+    test "a contact may have a place and be open 24 h; clearing the place removes it", %{
+      scope: scope,
+      trip: trip
+    } do
+      assert {:ok, %Contact{lat: nil, lon: nil, open_24h: false} = contact} =
+               Trips.add_contact(scope, trip, %{name: "Hospital Teste", category: "hospital"})
+
+      assert {:ok, %Contact{lat: -30.5, lon: -20.25, open_24h: true} = contact} =
+               Trips.update_item(scope, contact, %{coordinates: "-30.5, -20.25", open_24h: "true"})
+
+      assert Trips.change_contact(contact).data.coordinates == "-30.5, -20.25"
+
+      assert {:error, cs} = Trips.update_item(scope, contact, %{coordinates: "mar aberto"})
+      assert %{coordinates: [_]} = errors_on(cs)
+
+      assert {:ok, %Contact{lat: nil, lon: nil}} =
+               Trips.update_item(scope, contact, %{coordinates: ""})
+
+      assert {:ok, %Contact{category: "charger"}} =
+               Trips.add_contact(scope, trip, %{name: "Carregador Teste", category: "charger"})
+    end
+
     test "only the owner changes them; another trip's are not found", %{
       scope: scope,
       owner: owner,
@@ -790,6 +812,14 @@ defmodule Overlander.TripsTest do
       {:ok, _} =
         Trips.add_contact(scope, trip, %{name: "Pessoa Teste", category: "vet", phone: "+00 0000"})
 
+      {:ok, _} =
+        Trips.add_contact(scope, trip, %{
+          name: "Hospital Teste",
+          category: "hospital",
+          coordinates: "-31, -21",
+          open_24h: true
+        })
+
       # The car is the only one, so its insurance needs no holder's name.
       {:ok, _} = Trips.add_traveller(scope, trip, %{type: "person", name: "Pessoa Teste"})
       {:ok, _} = Trips.add_traveller(scope, trip, %{type: "car", name: "Carro Teste"})
@@ -842,7 +872,11 @@ defmodule Overlander.TripsTest do
              ] =
                imported.days
 
-      assert [%{name: "Pessoa Teste", category: "vet"}] = imported.contacts
+      assert [
+               %{name: "Pessoa Teste", category: "vet", lat: nil, open_24h: false},
+               %{category: "hospital", lat: -31.0, lon: -21.0, open_24h: true}
+             ] = imported.contacts
+
       assert [%{type: "person", name: "Pessoa Teste"}, %{type: "car"}] = imported.travellers
 
       assert [%{kind: "Passaporte", valid_until: ~D[2030-01-31]}, %{owner: "car"}] =
@@ -1013,10 +1047,35 @@ defmodule Overlander.TripsTest do
       refute Map.has_key?(hd(Trips.export_trip(imported)["trip"]["days"]), "time_zone")
     end
 
+    test "carries contact places and still reads a 0.5.0 file, whose contacts have none", %{
+      scope: scope
+    } do
+      export = scope |> built_trip() |> Trips.export_trip()
+
+      assert [
+               %{"category" => "vet"} = vet,
+               %{"location" => %{"lat" => -31.0, "lon" => -21.0}, "open_24h" => true}
+             ] = export["trip"]["contacts"]
+
+      refute Map.has_key?(vet, "location") or Map.has_key?(vet, "open_24h")
+
+      old =
+        export
+        |> Map.put("schema_version", "0.5.0")
+        |> Map.update!("trip", fn data ->
+          Map.update!(data, "contacts", fn contacts ->
+            Enum.map(contacts, &Map.drop(&1, ~w(location open_24h)))
+          end)
+        end)
+
+      assert {:ok, imported} = Trips.import_trip(scope, old)
+      assert [%{lat: nil, open_24h: false}, %{lat: nil, open_24h: false}] = imported.contacts
+    end
+
     test "carries the travellers and still reads a 0.4.0 file, where any document meets a kind",
          %{scope: scope} do
       export = scope |> built_trip() |> Trips.export_trip()
-      assert export["schema_version"] == "0.5.0"
+      assert export["schema_version"] == "0.6.0"
 
       assert [%{"type" => "person", "name" => "Pessoa Teste"}, %{"type" => "car"}] =
                export["trip"]["travellers"]
@@ -1088,6 +1147,92 @@ defmodule Overlander.TripsTest do
 
     test "refuses what is not a JSON object", %{scope: scope} do
       assert {:error, ["#: must be a JSON object"]} = Trips.import_trip(scope, [])
+    end
+  end
+
+  describe "nearest help (#117)" do
+    @now ~U[2026-06-10 12:00:00Z]
+
+    # Made-up places in open ocean. The phone is 0.1° of latitude (about
+    # 11 km) from the near hospital; today's stop sits on the far one.
+    setup %{scope: scope} do
+      trip = trip_fixture(scope, %{departure_date: ~D[2026-06-10]})
+      {:ok, day} = Trips.add_day(scope, trip)
+      {:ok, leg} = Trips.add_leg(scope, day, %{name: "Trecho"})
+      {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{coordinates: "-30.5, -20.25"}))
+
+      add = fn attrs ->
+        {:ok, contact} = Trips.add_contact(scope, trip, attrs)
+        contact
+      end
+
+      far = add.(%{name: "Hospital Longe", category: "hospital", coordinates: "-30.5, -20.25"})
+      near = add.(%{name: "Hospital Perto", category: "hospital", coordinates: "-31.1, -21"})
+      no_city = add.(%{name: "Veterinário Sem Cidade", category: "vet"})
+      city_b = add.(%{name: "Veterinário B", category: "vet", city: "Cidade B"})
+      city_a = add.(%{name: "Veterinário A", category: "vet", city: "Cidade A"})
+
+      %{
+        trip: Trips.get_trip(scope, trip.id),
+        far: far,
+        near: near,
+        unplaced: [city_a, city_b, no_city]
+      }
+    end
+
+    defp phone_at(ts) do
+      {:ok, :inserted, _} =
+        Overlander.Telemetry.ingest(
+          Overlander.EnvelopeFixtures.envelope(%{
+            "source" => "iphone",
+            "type" => "iphone.location",
+            "ts" => DateTime.to_iso8601(ts),
+            "data" => %{"lat" => -31.0, "lon" => -21.0}
+          })
+        )
+    end
+
+    defp ids(help), do: Enum.map(help.contacts, fn {contact, _km} -> contact.id end)
+
+    test "measures from a recent phone position, nearest first, unplaced last by city", %{
+      trip: trip,
+      far: far,
+      near: near,
+      unplaced: unplaced
+    } do
+      phone_at(DateTime.add(@now, -30, :minute))
+      help = Trips.nearest_help(trip, nil, @now)
+
+      assert {:phone, at} = help.from
+      assert DateTime.compare(at, DateTime.add(@now, -30, :minute)) == :eq
+      assert ids(help) == Enum.map([near, far | unplaced], & &1.id)
+      assert [{_, near_km}, {_, far_km}, {_, nil}, {_, nil}, {_, nil}] = help.contacts
+      assert_in_delta near_km, 11.12, 0.01
+      assert_in_delta far_km, 90.7, 0.1
+
+      assert ids(Trips.nearest_help(trip, "hospital", @now)) == [near.id, far.id]
+      assert Trips.nearest_help(trip, "garage", @now).contacts == []
+    end
+
+    test "with no position in the last 30 minutes, measures from today's stops", %{
+      trip: trip,
+      far: far,
+      near: near
+    } do
+      phone_at(DateTime.add(@now, -31, :minute))
+      help = Trips.nearest_help(trip, "hospital", @now)
+
+      assert help.from == :stops
+      assert [{%{id: far_id}, +0.0}, {%{id: near_id}, _}] = help.contacts
+      assert {far_id, near_id} == {far.id, near.id}
+    end
+
+    test "with neither, lists every contact by city", %{trip: trip, unplaced: unplaced} do
+      help = Trips.nearest_help(trip, nil, DateTime.add(@now, 1, :day))
+
+      assert help.from == nil
+      assert Enum.all?(help.contacts, &match?({_, nil}, &1))
+      assert Enum.take(ids(help), 2) == Enum.map(Enum.take(unplaced, 2), & &1.id)
     end
   end
 
