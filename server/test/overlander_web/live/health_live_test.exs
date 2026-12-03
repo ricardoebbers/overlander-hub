@@ -113,13 +113,15 @@ defmodule OverlanderWeb.HealthLiveTest do
     test "red, then yellow, then green; grey sources share one row of outlined statuses", %{
       conn: conn
     } do
-      for {source, type, ago} <- [
-            {"bluetti", "bluetti.status", 1},
-            {"obd", "obd.speed", 600},
-            {"iphone", "iphone.location", 400}
+      for {source, type, ago, data} <- [
+            {"bluetti", "bluetti.status", 1, %{"soc_pct" => 64}},
+            {"obd", "obd.speed", 600, %{"speed_kmh" => 87}},
+            {"iphone", "iphone.location", 400, %{}}
           ] do
         {:ok, :inserted, _} =
-          Telemetry.ingest(envelope(%{"source" => source, "type" => type, "ts" => ts_ago(ago)}))
+          Telemetry.ingest(
+            envelope(%{"source" => source, "type" => type, "ts" => ts_ago(ago), "data" => data})
+          )
       end
 
       {:ok, view, _html} = live(conn, ~p"/health")
@@ -141,6 +143,11 @@ defmodule OverlanderWeb.HealthLiveTest do
       assert has_element?(view, ~s(#health-grey #tile-hub[data-level="grey"] .hero-minus-circle))
       assert has_element?(view, "#health-grey #tile-hub", "Nunca vista")
       refute has_element?(view, "#health-tiles #tile-hub")
+
+      # A source off on purpose that still reports keeps its current value.
+      view |> element("#expected-hotel") |> render_click()
+      assert has_element?(view, "#health-grey #tile-bluetti", "Desligado no hotel")
+      assert has_element?(view, "#health-grey #tile-bluetti", "64 %")
     end
   end
 

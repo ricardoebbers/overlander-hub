@@ -209,9 +209,11 @@ defmodule OverlanderWeb.HealthLive do
           data-status={tile.status}
           data-level={tile.level}
         >
+          <%!-- A source off on purpose may still report: its current value stays. --%>
           <.status level={:grey}>
             {label(tile.source)} ·
             <span class="font-normal">{reason_text(tile.reason, @expected)}</span>
+            <span :if={tile.headline} class="tabular-nums">· {tile.headline}</span>
           </.status>
         </li>
       </ul>
