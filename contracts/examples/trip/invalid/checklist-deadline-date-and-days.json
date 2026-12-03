@@ -1,0 +1,1 @@
+{"schema_version": "0.7.0", "trip": {"name": "Viagem teste", "time_zone": "Etc/UTC", "state": "planned", "days": [{"index": 1, "legs": []}], "checklist_templates": [{"name": "Antes de sair", "applies_to": "before_departure", "items": [{"label": "Revisar o carro", "category": "Carro", "deadline": {"until": {"date": "2030-02-15", "days_before": 7}}}]}]}}

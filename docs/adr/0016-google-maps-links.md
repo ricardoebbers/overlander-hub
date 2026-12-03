@@ -1,4 +1,4 @@
-# 15. A Google Maps link is read, and only Google's short-link host is ever asked
+# 16. A Google Maps link is read, and only Google's short-link host is ever asked
 
 Date: 2026-12-03
 

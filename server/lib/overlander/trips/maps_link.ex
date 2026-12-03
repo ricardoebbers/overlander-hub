@@ -5,7 +5,7 @@ defmodule Overlander.Trips.MapsLink do
   looks up those it gives only by name with the address search
   (`Overlander.Trips.PlaceSearch`).
 
-  The link is a trust boundary ([ADR 0015](../../../../docs/adr/0015-google-maps-links.md)).
+  The link is a trust boundary ([ADR 0016](../docs/adr/0016-google-maps-links.md)).
   Only `https://maps.app.goo.gl/<id>` short links and full
   `https://www.google.com/maps/…` (or `google.com/maps/…`,
   `maps.google.com/…`) links are accepted. A short link is requested without

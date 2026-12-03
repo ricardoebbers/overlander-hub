@@ -58,6 +58,11 @@ msgstr "já está na lista"
 msgid "is invalid"
 msgstr "é inválido"
 
+#: lib/overlander/trips.ex
+#, elixir-autogen, elixir-format
+msgid "is not a day of this trip"
+msgstr "não é um dia desta viagem"
+
 #: lib/overlander/notifications/settings.ex
 #: lib/overlander/trips/trip.ex
 #, elixir-autogen, elixir-format
@@ -112,6 +117,11 @@ msgstr "deve ser menor que o limite de atenção"
 #, elixir-autogen, elixir-format
 msgid "must be the 30 letters and digits of a Pushover user key"
 msgstr "deve ter as 30 letras e números de uma chave de usuário do Pushover"
+
+#: lib/overlander/trips/checklist_item.ex
+#, elixir-autogen, elixir-format
+msgid "must not be after the deadline"
+msgstr "não pode ser depois do prazo"
 
 #: lib/overlander/trips.ex
 #, elixir-autogen, elixir-format
