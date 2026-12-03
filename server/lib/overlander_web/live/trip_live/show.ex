@@ -1,7 +1,8 @@
 defmodule OverlanderWeb.TripLive.Show do
   @moduledoc """
   Owner's editor for one trip: departure and state, then days → legs → stops,
-  each day's border mark, time zones, driving hours and lodging, the document kinds each
+  each day's border mark, time zones, driving hours (with the sun at its
+  first and last stop, `Overlander.Trips.Daylight`) and lodging, the document kinds each
   border day requires (with what the trip's documents lack for it, per
   traveller once the trip lists them), and the trip's contacts, travellers and
   documents. Order changes
@@ -13,7 +14,19 @@ defmodule OverlanderWeb.TripLive.Show do
   use OverlanderWeb, :live_view
 
   alias Overlander.Trips
-  alias Overlander.Trips.{Contact, Day, Document, Leg, Lodging, Requirement, Stop, Traveller}
+
+  alias Overlander.Trips.{
+    Contact,
+    Day,
+    Daylight,
+    Document,
+    Leg,
+    Lodging,
+    Requirement,
+    Stop,
+    Traveller
+  }
+
   alias OverlanderWeb.TripLive.{Itinerary, Labels, StopPicker}
 
   @types %{
@@ -268,6 +281,7 @@ defmodule OverlanderWeb.TripLive.Show do
       page_title: trip.name,
       overlaps: Trips.overlapping_stays(trip),
       gaps: Trips.uncovered_requirements(trip),
+      daylight: Map.new(trip.days, &{&1.id, Daylight.day(trip, &1)}),
       # Suggestions for both kind fields, so a requirement and a document
       # are typed the same way.
       document_kinds:
@@ -438,6 +452,13 @@ defmodule OverlanderWeb.TripLive.Show do
           >
             {Labels.driving(@trip, day)}
           </p>
+          <.daylight
+            :if={@daylight[day.id] && !editing?(@editing, day)}
+            id={"daylight-#{day.id}"}
+            trip={@trip}
+            day={day}
+            daylight={@daylight[day.id]}
+          />
           <p :if={day.notes && !editing?(@editing, day)} class="text-sm whitespace-pre-line">
             {day.notes}
           </p>
@@ -944,6 +965,41 @@ defmodule OverlanderWeb.TripLive.Show do
           {gettext("Part %{part} of %{count}", part: part, count: length(@urls))}
         </a>
       </div>
+    </div>
+    """
+  end
+
+  # Sun at a driving day's first and last stop, and how much of its driving
+  # hours fall in the dark (`Overlander.Trips.Daylight`).
+  attr :id, :string, required: true
+  attr :trip, :any, required: true
+  attr :day, :any, required: true
+  attr :daylight, :any, required: true
+
+  defp daylight(%{daylight: reason} = assigns) when is_atom(reason) do
+    ~H"""
+    <p id={@id} class="text-sm text-zinc-500">{Labels.no_daylight(@daylight)}</p>
+    """
+  end
+
+  defp daylight(assigns) do
+    ~H"""
+    <div id={@id} class="text-sm space-y-1">
+      <p :for={sun <- @daylight.stops}>{Labels.sun_times(@trip, @day, sun)}</p>
+      <p :if={@daylight.dark == :no_hours} class="text-zinc-500">{Labels.no_daylight(:no_hours)}</p>
+      <p
+        :if={@daylight.dark != :no_hours && Labels.dark(@daylight.dark)}
+        id={"#{@id}-dark"}
+        role="alert"
+      >
+        <span class="badge badge-warning badge-sm mr-1">{gettext("Driving in the dark")}</span>
+        {Labels.dark(@daylight.dark)}
+      </p>
+      <p class="text-xs text-zinc-500">
+        {gettext(
+          "Dawn and dusk are civil twilight. Worked out from the date and position, accurate to a minute or two."
+        )}
+      </p>
     </div>
     """
   end

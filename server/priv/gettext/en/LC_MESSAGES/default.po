@@ -33,6 +33,20 @@ msgstr "%m/%d/%Y"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
+msgid "%{count} minute of driving after dark"
+msgid_plural "%{count} minutes of driving after dark"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} minute of driving before first light"
+msgid_plural "%{count} minutes of driving before first light"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "%{count} night, check-out %{day}"
 msgid_plural "%{count} nights, check-out %{day}"
 msgstr[0] ""
@@ -481,6 +495,11 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
+msgid "Dawn and dusk are civil twilight. Worked out from the date and position, accurate to a minute or two."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
 msgid "Day"
 msgstr ""
 
@@ -561,6 +580,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Driving hours: outside them, alerts treat the car as parked. Blank means all day."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Driving in the dark"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex
@@ -918,6 +942,11 @@ msgstr ""
 msgid "Nights"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "No check for driving in the dark: this day has no driving hours."
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "No contacts yet: insurer, vet, consulates, garages."
@@ -961,6 +990,16 @@ msgstr ""
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "No source is reporting"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "No sun times until the departure date is decided."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "No sun times: this day's legs have no stops yet."
 msgstr ""
 
 #: lib/overlander_web/live/home_live.ex
@@ -1877,6 +1916,16 @@ msgstr ""
 msgid "created %{when} UTC"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "dawn %{time}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "dusk %{time}"
+msgstr ""
+
 #: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
@@ -1949,9 +1998,44 @@ msgstr ""
 msgid "seen %{n} s ago"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "sunrise %{time}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "sunset %{time}"
+msgstr ""
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "suspended"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "the sun does not rise (polar night)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "the sun does not rise (polar night), dark all day"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "the sun does not set (polar day)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "twilight %{from}–%{to}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "twilight all night, never dark"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex

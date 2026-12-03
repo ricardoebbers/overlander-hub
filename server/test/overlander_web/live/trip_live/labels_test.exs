@@ -86,4 +86,51 @@ defmodule OverlanderWeb.TripLive.LabelsTest do
       assert Labels.map_url(hd(near_zero)) =~ "mlat=0.00005&mlon=-0.00001#map=14/0.00005/-0.00001"
     end
   end
+
+  describe "sun_times/3 and dark/1" do
+    alias Overlander.Trips.{Day, Stop}
+
+    defp at(time), do: DateTime.new!(~D[2026-03-20], time, "Etc/UTC")
+    defp sun_at(sun), do: {%Stop{name: "Ponto A"}, "Etc/GMT+3", sun}
+
+    test "times in the stop's zone; polar day and night in words" do
+      day = %Day{}
+      spans = {at(~T[06:04:00]), at(~T[18:11:00])}
+      light = {at(~T[05:44:00]), at(~T[18:31:00])}
+
+      assert Labels.sun_times(@trip, day, sun_at(%{sun: spans, light: light})) ==
+               "Ponto A: amanhecer 02:44 · nascer do sol 03:04 · pôr do sol 15:11 · anoitecer 15:31"
+
+      assert Labels.sun_times(@trip, day, sun_at(%{sun: spans, light: :up})) ==
+               "Ponto A: nascer do sol 03:04 · pôr do sol 15:11 · crepúsculo a noite toda, nunca escurece"
+
+      assert Labels.sun_times(@trip, day, sun_at(%{sun: :up, light: :up})) ==
+               "Ponto A: o sol não se põe (dia polar)"
+
+      assert Labels.sun_times(@trip, day, sun_at(%{sun: :down, light: light})) ==
+               "Ponto A: o sol não nasce (noite polar) · crepúsculo 02:44–15:31"
+
+      assert Labels.sun_times(@trip, day, sun_at(%{sun: :down, light: :down})) ==
+               "Ponto A: o sol não nasce (noite polar), escuro o dia todo"
+
+      # A day that crosses zones names the zone at each stop.
+      assert Labels.sun_times(
+               @trip,
+               %Day{end_time_zone: "Etc/GMT+3"},
+               sun_at(%{sun: :up, light: :up})
+             ) ==
+               "Ponto A (Etc/GMT+3): o sol não se põe (dia polar)"
+    end
+
+    test "minutes in the dark, in words" do
+      assert Labels.dark({0, 0}) == nil
+      assert Labels.dark({1, 0}) == "1 minuto de direção antes do amanhecer"
+
+      assert Labels.dark({43, 29}) ==
+               "43 minutos de direção antes do amanhecer · 29 minutos de direção depois de escurecer"
+
+      Gettext.put_locale(OverlanderWeb.Gettext, "es")
+      assert Labels.dark({0, 2}) == "2 minutos de manejo después del anochecer"
+    end
+  end
 end

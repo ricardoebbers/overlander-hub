@@ -361,6 +361,65 @@ defmodule OverlanderWeb.TripLiveTest do
     refute has_element?(view, "#itinerary-day-#{home.id} h2", "Fuso")
   end
 
+  test "a driving day shows the sun at its first and last stop and warns of driving in the dark",
+       %{conn: conn, scope: scope} do
+    trip = trip_fixture(scope)
+    {:ok, road} = Trips.add_day(scope, trip)
+    {:ok, rest} = Trips.add_day(scope, trip)
+    {:ok, leg} = Trips.add_leg(scope, road, %{name: "Trecho"})
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    refute has_element?(view, "#daylight-#{rest.id}")
+    assert has_element?(view, "#daylight-#{road.id}", "ainda não têm paradas")
+
+    {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{name: "Ponto A", coordinates: "0.0, 0.0"}))
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    assert has_element?(view, "#daylight-#{road.id}", "até a data de saída ser definida")
+
+    # 2026-03-20 at 0°, 0°: dawn 05:43:31, sunrise 06:04:10, sunset 18:10:41, dusk 18:31:20 UTC.
+    view |> element("#edit-trip") |> render_click()
+    view |> form("#trip-form", trip: %{departure_date: "2026-03-20"}) |> render_submit()
+
+    assert has_element?(
+             view,
+             "#daylight-#{road.id}",
+             "Ponto A: amanhecer 05:44 · nascer do sol 06:04 · pôr do sol 18:11 · anoitecer 18:31"
+           )
+
+    assert has_element?(view, "#daylight-#{road.id}", "não tem horário de direção")
+    assert has_element?(view, "#daylight-#{road.id}", "precisão de um ou dois minutos")
+
+    view |> element("#actions-day-#{road.id} button", "Editar") |> render_click()
+
+    view
+    |> form("#edit-day-#{road.id}", day: %{drive_start: "05:00", drive_end: "19:00"})
+    |> render_submit()
+
+    assert has_element?(view, "#daylight-#{road.id}-dark", "Direção no escuro")
+
+    assert has_element?(
+             view,
+             "#daylight-#{road.id}-dark",
+             "44 minutos de direção antes do amanhecer · 29 minutos de direção depois de escurecer"
+           )
+
+    # The last stop is the one dusk is read at.
+    {:ok, _} =
+      Trips.add_stop(scope, leg, stop_attrs(%{name: "Ponto B", coordinates: "-30.5, -20.25"}))
+
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    assert has_element?(view, "#daylight-#{road.id}", "Ponto B:")
+    refute has_element?(view, "#daylight-#{road.id}-dark", "depois de escurecer")
+
+    view |> element("#actions-day-#{road.id} button", "Editar") |> render_click()
+
+    view
+    |> form("#edit-day-#{road.id}", day: %{drive_start: "06:00", drive_end: "18:00"})
+    |> render_submit()
+
+    refute has_element?(view, "#daylight-#{road.id}-dark")
+  end
+
   test "keeps the trip's contacts", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
     {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")

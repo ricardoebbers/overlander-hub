@@ -104,10 +104,11 @@ mix compile --warnings-as-errors
 | `Trips.Lodging`, `Trips.Contact` | A day's stay (nights, times, http(s) booking link, phone) and the trip's contacts |
 | `Trips.Document`, `Trips.Requirement` | A paper the trip carries (kind, holder, valid until, where the paper copy is kept) and a document kind a border day requires |
 | `Trips.Traveller` | Who travels (a person, the pet or the car, by name), whose documents a border day checks |
+| `Trips.Daylight` | Dawn, sunrise, sunset and dusk (civil twilight) for a date and position from NOAA's solar equations, polar day and night included, and the minutes of a driving day's hours before first light at its first stop or after dark at its last |
 | `Overlander.Trips.Autostart` | Starts planned trips at their departure, once a minute |
 | `Overlander.Trips.PlaceSearch` | Address search through Nominatim: rate limit, cache, User-Agent, checks on query and reply |
 | `TripLive.Index`, `TripLive.Show` | Trip list with import, and editor |
-| `TripLive.Labels` | Labels and dates in the UI language for the trip pages, and their links: a stop on OpenStreetMap, a leg's Google Maps directions (in parts of at most 5 stops) |
+| `TripLive.Labels` | Labels and dates in the UI language for the trip pages (a stop's sun times, minutes driving in the dark), and their links: a stop on OpenStreetMap, a leg's Google Maps directions (in parts of at most 5 stops) |
 | `TripLive.Itinerary` | The trip as a printed itinerary (days, stays, contacts by kind, documents), shown only in print media while the editor is `print:hidden`: the browser's print or "save as PDF" |
 | `TripLive.StopPicker`, `assets/js/stop_map_hook.js` | Search and map above a stop or lodging form; the map writes "lat, lon" into the form (Leaflet 1.9.4 from npm, vendored in `assets/vendor/leaflet/`); `osmMap` there sets up every map on OpenStreetMap tiles |
 | `OverlanderWeb.TripExportController` | `GET /trips/:id/export`, the trip as a JSON download |
