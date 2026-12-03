@@ -12,6 +12,11 @@ defmodule Overlander.Trips.ChecklistItem do
   the departure or the days moves them (`due/2`). Removing the day an item
   counts from clears `day_id` (the database does it) and keeps the item;
   removing the item sets `removed_at`, and clearing it restores the item.
+
+  The daily lists (#29, ADR 0017) are not edited: `daily_templates/2` gives a
+  day's items, and a row of this table with `applies_to` "every_day" or
+  "border_day" is only that item's tick on that day (`day_id`), its `label`
+  the template's English text.
   """
   use Ecto.Schema
 
@@ -36,6 +41,7 @@ defmodule Overlander.Trips.ChecklistItem do
     field :days_before, :integer
     field :from_days_before, :integer
     field :removed_at, :utc_datetime
+    field :applies_to, :string, default: "before_departure"
 
     belongs_to :trip, Trip
     belongs_to :day, Day
@@ -136,5 +142,68 @@ defmodule Overlander.Trips.ChecklistItem do
   defp before(date, item) do
     {item.from_days_before && Date.add(date, -item.from_days_before),
      Date.add(date, -item.days_before)}
+  end
+
+  # Every day's items, then a border day's. Labels and categories are English
+  # msgids, stored as they are and translated when shown. An item with
+  # `measure` ticks itself when the latest fresh reading of `source` has
+  # `field` at `min` or more (`Overlander.Trips.daily_checklist/4`).
+  # shortcut: minimums guessed without the real car, power station and phone, revisit on the road (#180)
+  @every_day [
+    %{
+      label: gettext_noop("Tank at least half full"),
+      category: gettext_noop("Car"),
+      measure: {"obd", "fuel_pct", 50}
+    },
+    %{
+      label: gettext_noop("Power station at least 80% charged"),
+      category: gettext_noop("Power"),
+      measure: {"bluetti", "soc_pct", 80}
+    },
+    %{
+      label: gettext_noop("Phone at least 80% charged"),
+      category: gettext_noop("Phone"),
+      measure: {"iphone", "battery_pct", 80}
+    },
+    %{label: gettext_noop("Tyres, lights and fluids looked at"), category: gettext_noop("Car")},
+    %{label: gettext_noop("Water and snacks in the car"), category: gettext_noop("Supplies")},
+    %{label: gettext_noop("Today's route and stay read through"), category: gettext_noop("Plan")},
+    %{label: gettext_noop("Nothing left behind where we slept"), category: gettext_noop("Plan")}
+  ]
+
+  @pet %{label: gettext_noop("Pet's water, food and lead at hand"), category: gettext_noop("Pet")}
+
+  @border_day [
+    %{
+      label: gettext_noop("Documents the border requires at hand"),
+      category: gettext_noop("Documents")
+    },
+    %{
+      label: gettext_noop("Car insurance valid in the next country"),
+      category: gettext_noop("Documents")
+    },
+    %{
+      label: gettext_noop("Food that may not cross used up or put aside to declare"),
+      category: gettext_noop("Border")
+    },
+    %{
+      label: gettext_noop("Cash or card for the next country's tolls"),
+      category: gettext_noop("Money")
+    }
+  ]
+
+  @doc """
+  A day's checklist (#29): every day's items (the pet's only when the trip
+  lists a pet), then a border day's. Each is `%{applies_to, label, category,
+  measure}`, `measure` nil unless the item ticks itself. Takes the trip with
+  its travellers loaded.
+  """
+  @spec daily_templates(Trip.t(), Day.t()) :: [map()]
+  def daily_templates(%Trip{travellers: travellers}, %Day{is_border_day: border?}) do
+    pet = if Enum.any?(travellers, &(&1.type == "pet")), do: [@pet], else: []
+    border = if border?, do: @border_day, else: []
+
+    Enum.map(@every_day ++ pet, &Map.merge(%{applies_to: "every_day", measure: nil}, &1)) ++
+      Enum.map(border, &Map.merge(%{applies_to: "border_day", measure: nil}, &1))
   end
 end

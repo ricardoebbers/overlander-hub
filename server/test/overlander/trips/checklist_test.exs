@@ -371,7 +371,7 @@ defmodule Overlander.Trips.ChecklistTest do
         {[item(%{"from" => %{"date" => "2030-01-02"}, "until" => %{"date" => "2030-01-01"}})],
          "#/trip/checklist_templates/0/items/0/deadline/from: is after until"},
         {[%{"label" => "x", "category" => "y", "auto_check" => "fuel_pct"}],
-         "#/trip/checklist_templates/0/items/0/auto_check: this server does not store it yet"},
+         "#/trip/checklist_templates/0/items/0/auto_check: this server does not import it; measured items come from its own templates"},
         {[%{"label" => String.duplicate("x", 201), "category" => "y"}],
          "#/trip/checklist_templates/0/items/0/label: should be at most 200 character(s)"}
       ]

@@ -120,12 +120,15 @@ defmodule OverlanderWeb.TripLive.TripMap do
   def on_map?(%Trip{} = trip, %Day{} = day),
     do: stay_day(trip, day) != nil or Enum.any?(day.legs, &(&1.stops != []))
 
-  # The day whose stay the day sleeps at: its own, else the latest earlier
-  # day's of more than one night (stays sharing a night are flagged in the
-  # editor).
-  defp stay_day(_trip, %Day{lodging: %{}} = day), do: day
+  @doc """
+  The day whose stay the day sleeps at: its own, else the latest earlier
+  day's of more than one night (stays sharing a night are flagged in the
+  editor), or nil.
+  """
+  @spec stay_day(Trip.t(), Day.t()) :: Day.t() | nil
+  def stay_day(_trip, %Day{lodging: %{}} = day), do: day
 
-  defp stay_day(%Trip{days: days}, %Day{position: position}) do
+  def stay_day(%Trip{days: days}, %Day{position: position}) do
     days
     |> Enum.filter(fn day ->
       day.lodging && day.position < position && position < day.position + day.lodging.nights

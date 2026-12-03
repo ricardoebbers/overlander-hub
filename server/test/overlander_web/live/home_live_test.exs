@@ -95,7 +95,7 @@ defmodule OverlanderWeb.HomeLiveTest do
     end
 
     test "still cannot open the owner's pages", %{conn: conn} do
-      for path <- [~p"/health", ~p"/trips", ~p"/people", ~p"/alerts"] do
+      for path <- [~p"/health", ~p"/today", ~p"/trips", ~p"/people", ~p"/alerts"] do
         assert {:error, {:redirect, %{to: "/"}}} = live(conn, path)
       end
     end
