@@ -1,4 +1,4 @@
-// Named screenshots for the PR's "Validation" section: artifacts/shots/<project>-<name>.png
+// Named screenshots for checking a change: artifacts/shots/<project>-<name>.png
 const path = require('path');
 const { expect } = require('@playwright/test');
 
