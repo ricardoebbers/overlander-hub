@@ -1,10 +1,13 @@
 // Stop form map and address search (#39), on desktop and phone. Nothing leaves
 // the machine: map tiles get a plain sea-blue tile in the browser, and the
 // server's searches go to a fake Nominatim on NOMINATIM_URL (run.sh sets it).
+// By night the tiles turn dark and nothing else on the map does, with no new
+// tile requests; with "reduce motion" the map neither zooms nor fades in
+// animated (#162).
 const http = require('node:http');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot } = require('../support/shots');
+const { shot, useLook, nightShot } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
 
@@ -34,12 +37,15 @@ test.afterAll(async () => {
   await new Promise((resolve) => fakeNominatim.close(resolve));
 });
 
-// Tiles the map asked for, as "z/x/y".
+// Tiles the map asked for, as "z/x/y", and how many requests that took.
 let tiles;
+let tileRequests;
 
 test.beforeEach(async ({ page }) => {
   tiles = new Set();
+  tileRequests = 0;
   await page.route('https://tile.openstreetmap.org/**', (route) => {
+    tileRequests += 1;
     tiles.add(new URL(route.request().url()).pathname.replace(/^\/|\.png$/g, ''));
     return route.fulfill({ contentType: 'image/png', body: SEA_TILE });
   });
@@ -80,6 +86,9 @@ test('places a stop by address search, by tapping the map and by typing', async 
   const coordinates = page.locator(`#add-stop-${leg} input[name="stop[coordinates]"]`);
   await expect(page.locator(`${picker}-map.leaflet-container`)).toBeVisible();
   await expect(page.locator(`${picker}-map .leaflet-control-attribution`)).toContainText('OpenStreetMap');
+  // Zoom (Leaflet's .leaflet-proxy) and tiles animate unless the person asked for less motion (below).
+  await expect(page.locator(`${picker}-map`)).toHaveClass(/leaflet-fade-anim/);
+  await expect(page.locator(`${picker}-map .leaflet-proxy`)).toBeAttached();
   if (phone) {
     const width = await page.evaluate(() => ({ inner: window.innerWidth, scroll: document.documentElement.scrollWidth }));
     expect(width.scroll).toBeLessThanOrEqual(width.inner); // the map fits, no sideways scroll
@@ -107,33 +116,53 @@ test('places a stop by address search, by tapping the map and by typing', async 
   await page.locator(`${picker}-places`).getByText('Ilha Teste, Oceano Atlântico').click();
   await expect(coordinates).toHaveValue('-30.50000, -20.25000');
   await expect(page.locator(`${picker}-map .leaflet-marker-icon`)).toBeVisible();
+  // The marker and the zoom buttons take a finger.
+  if (phone) await expectFingerSized(page, `${picker}-map`);
   await page.locator(`${picker}-map`).scrollIntoViewIfNeeded();
   await flip.step('result-picked');
 
+  // By night only the tiles turn dark, from the same tiles: none asked for
+  // again (counted once the tap below, which does not move the map, is done).
   const map = page.locator(`${picker}-map`);
+  await expect(map.locator('img.leaflet-tile:not(.leaflet-tile-loaded)')).toHaveCount(0);
+  const asked = tileRequests;
+  await useLook(page, 'night');
+  await expect(map.locator('img.leaflet-tile').first()).toHaveCSS('filter', /invert/);
+  for (const part of ['.leaflet-marker-icon', '.leaflet-control-zoom', '.leaflet-control-attribution']) {
+    await expect(map.locator(part)).toHaveCSS('filter', 'none');
+  }
+
   const box = await map.boundingBox();
   const spot = { x: Math.round(box.width * 0.75), y: Math.round(box.height * 0.3) };
   if (phone) await map.tap({ position: spot });
   else await map.click({ position: spot });
   await expect(coordinates).not.toHaveValue('-30.50000, -20.25000');
   await expect(coordinates).toHaveValue(/^-?\d+\.\d{5}, -?\d+\.\d{5}$/);
-  await flip.step('map-tapped');
+  await flip.step('map-tapped-night');
+  expect(tileRequests).toBe(asked);
+  await useLook(page, 'day');
+  await expect(map.locator('img.leaflet-tile').first()).toHaveCSS('filter', 'none');
 
   await page.fill(`#add-stop-${leg} input[name="stop[name]"]`, 'Ilha Teste');
   await page.locator(`#add-stop-${leg}`).getByText('Salvar').click();
   await expect(page.locator(`#stops-${leg}`)).toContainText('Ilha Teste');
   const stop = await page.locator(`#stops-${leg} > li`).first().getAttribute('data-id');
 
-  // Typing still works on its own and moves the marker.
+  // Typing still works on its own and moves the marker; with "reduce motion"
+  // the map does not animate the zoom or fade the tiles in.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator(`#actions-stop-${stop}`).getByText('Editar').click();
   const editCoordinates = page.locator(`#edit-stop-${stop} input[name="stop[coordinates]"]`);
   await expect(page.locator(`#picker-edit-${stop}-map .leaflet-marker-icon`)).toBeVisible();
+  await expect(page.locator(`#picker-edit-${stop}-map`)).not.toHaveClass(/leaflet-fade-anim/);
+  await expect(page.locator(`#picker-edit-${stop}-map .leaflet-proxy`)).toHaveCount(0);
   expect(tiles.has(tileOf(-31, -21, 13))).toBe(false);
   await editCoordinates.fill('-31, -21');
   await expect.poll(() => tiles.has(tileOf(-31, -21, 13))).toBe(true);
   await page.locator(`#picker-edit-${stop}-map`).scrollIntoViewIfNeeded();
   await flip.step('typed-coordinates');
   await shot(page, testInfo, 'stop-map');
+  await nightShot(page, testInfo, 'stop-map');
 
   await page.locator(`#edit-stop-${stop}`).getByText('Salvar').click();
   await expect(page.locator(`#stop-${stop} a[href*="mlat=-31.0"]`)).toBeVisible();

@@ -9,7 +9,7 @@
 // ("trip-map:show", detail {id}), not when the data changes, so a road
 // arriving or an edit keeps the person's panning.
 import {layerGroup, marker, divIcon, polyline, circleMarker, latLngBounds} from "../vendor/leaflet/leaflet-src.esm.js"
-import {osmMap} from "./stop_map_hook"
+import {osmMap, casing} from "./stop_map_hook"
 
 // Theme tokens (ADR 0014), so both looks keep their contrast; the legend uses the same.
 const looks = [
@@ -75,6 +75,10 @@ export const TripMap = {
     const sleeps = days.find((d) => d.id === picked)?.end?.at
     // The picked day last, so it is drawn on top.
     const order = [...drawn.filter((d) => d.id !== picked), ...drawn.filter((d) => d.id === picked)]
+    const weight = (day) => (day.id === picked ? 6 : 4)
+    const opacity = (day) => (picked !== null && day.id !== picked ? 0.3 : 0.85)
+    // Every casing first, so none covers another day's line.
+    order.forEach((day) => day.lines.forEach((line) => casing(line, weight(day), opacity(day)).addTo(this.layers)))
     order.forEach((day) => {
       const look = looks[drawn.indexOf(day) % 2]
       const faded = picked !== null && day.id !== picked
@@ -88,7 +92,7 @@ export const TripMap = {
       const points = []
 
       day.lines.forEach((line) => {
-        add(polyline(line, {className: look.line, dashArray: look.dash, weight: day.id === picked ? 6 : 4, opacity: faded ? 0.3 : 0.85}), day.label)
+        add(polyline(line, {className: look.line, dashArray: look.dash, weight: weight(day), opacity: opacity(day)}), day.label)
         points.push(...line)
       })
       day.stops.forEach((stop) => {
