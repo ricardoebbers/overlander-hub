@@ -22,7 +22,7 @@ const SEA_TILE = Buffer.from(
 );
 
 const EARLIER = { lat: -31.2345, lon: -21.6789 }; // 35 min ago: what the reader may see, as a cell
-const LATEST = { lat: -30.5123, lon: -20.2468 }; // now: only the owner sees it
+const LATEST = { lat: -30.5123, lon: -20.2468 }; // now: exact for the owner, a cell for a live city reader
 const STOP = { lat: -30.4321, lon: -20.1234 };
 const EXACT = ['31.2345', '21.6789', '30.5123', '20.2468', '30.4321', '20.1234'];
 // What the fake OSRM answers for any leg: a winding line between the two stops.
@@ -91,7 +91,7 @@ const drawnSegments = (map) =>
     Math.max(0, ...paths.map((p) => (p.getAttribute('d').match(/L/g) || []).length)),
   );
 
-test('a city-level reader 30 min behind sees the trip, never the exact or live position', async ({
+test('a city-level reader never gets the exact position, and 30 min behind not the latest or a trip just started', async ({
   page,
   browser,
   request,
@@ -196,20 +196,43 @@ test('a city-level reader 30 min behind sees the trip, never the exact or live p
   await expect(person).toContainText('com 30 min de atraso');
   await flip.step('reader-profile-saved');
 
-  // The reader's open screen reconnects with the new profile.
+  // The reader's open screen reconnects with the new profile. The trip started
+  // a moment ago, after the moment their view is at: they do not see it yet.
   const readerFlip = flipbook(reader, testInfo, 'reader-dashboard');
+  await reader.goto('/');
+  await liveReady(reader);
+  await expect(reader.locator('#dashboard-band')).not.toContainText(tripName);
+  await expect(reader.locator('#dashboard-view')).toContainText('30 min atrás');
+  await expect(reader.locator('#dashboard-view')).toContainText('nível de cidade');
+  // The earlier point's cell, not the latest point.
+  expect(await mapData(reader)).toEqual({
+    precision: 'city',
+    position: { lat: -31.25, lon: -21.65 },
+    stops: [],
+    lines: [],
+  });
+  await expect(reader.locator('#card-iphone')).toContainText('35 min');
+  let html = await reader.content();
+  for (const value of EXACT) expect(html, `${value} reached the reader`).not.toContain(value);
+  await readerFlip.step('reader-30min-behind');
+
+  // Live but still city level: the trip and its legs, the stops as cells
+  // without their names, the latest point as a cell.
+  await person.getByRole('button', { name: 'Perfil' }).click();
+  await page.selectOption('#profile-form select[name="profile[location_delay]"]', 'live');
+  await page.click('#profile-form button.btn-primary');
+  await expect(person).toContainText('só cidade');
+  await expect(person).not.toContainText('com 30 min de atraso');
   await reader.goto('/');
   await liveReady(reader);
   await expect(reader.locator('#dashboard-band')).toContainText(tripName);
   await expect(reader.locator('#dashboard-band')).toContainText('Dia 1');
-  await expect(reader.locator('#dashboard-band')).toContainText('Na estrada, pelo plano');
-  await expect(reader.locator('#dashboard-view')).toContainText('30 min atrás');
   await expect(reader.locator('#dashboard-view')).toContainText('nível de cidade');
-  // The earlier point's cell; the route's stops as cells too, without their
+  // The latest point's cell; the route's stops as cells too, without their
   // names; the road as the plan has it.
   expect(await mapData(reader)).toEqual({
     precision: 'city',
-    position: { lat: -31.25, lon: -21.65 },
+    position: { lat: -30.55, lon: -20.25 },
     stops: [
       [-30.45, -20.15],
       [-31.65, -22.15],
@@ -219,8 +242,7 @@ test('a city-level reader 30 min behind sees the trip, never the exact or live p
   await expect.poll(() => drawnSegments(reader.locator('#dashboard-map'))).toBeGreaterThanOrEqual(ROAD.length - 1);
   await expect(reader.locator('#dashboard-route')).toContainText('Trecho teste');
   await expect(reader.locator('#dashboard-route')).not.toContainText('Posto Teste');
-  await expect(reader.locator('#card-iphone')).toContainText('35 min');
-  const html = await reader.content();
+  html = await reader.content();
   for (const value of EXACT) expect(html, `${value} reached the reader`).not.toContain(value);
   const overflow = await reader.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

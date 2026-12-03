@@ -1,9 +1,11 @@
 defmodule OverlanderWeb.AccountLive do
   @moduledoc """
-  Own account: name, language and passkeys (US-01, AD-09). The owner also
-  sets up notifications here (#25): a Pushover key confirmed by a code, or a
-  Telegram chat linked by sending the bot a code (#89), which alerts to get,
-  and quiet hours. Each channel is offered only when the server has its token.
+  Own account: name, language and passkeys (US-01, AD-09), and
+  notifications (#25): a Pushover key confirmed by a code, or a Telegram chat
+  linked by sending the bot a code (#89), whether to hear when a trip starts
+  and ends (#144), and quiet hours. The owner also chooses which alerts to
+  get; readers never get alerts (#94), so they are not offered. Each channel
+  is offered only when the server has its token.
   """
   use OverlanderWeb, :live_view
 
@@ -101,13 +103,6 @@ defmodule OverlanderWeb.AccountLive do
         {:noreply, put_flash(socket, :error, gettext("Could not remove it."))}
     end
   end
-
-  # The section is not shown to readers; its events are refused too, so a
-  # reader cannot make the server send Pushover messages.
-  def handle_event(event, _params, %{assigns: %{notifications?: false}} = socket)
-      when event in ~w(send_code confirm_code start_telegram check_telegram remove_channel
-                       save_notifications),
-      do: {:noreply, socket}
 
   def handle_event("send_code", %{"channel" => params}, socket) do
     case Notifications.send_code(socket.assigns.current_scope, params) do
@@ -214,24 +209,19 @@ defmodule OverlanderWeb.AccountLive do
     end
   end
 
-  # Alerts, the only notifications so far, are the owner's (#94).
   defp load_notifications(socket) do
     scope = socket.assigns.current_scope
+    channel = Notifications.get_channel(scope)
 
-    if Scope.owner?(scope) do
-      channel = Notifications.get_channel(scope)
-
-      assign(socket,
-        notifications?: true,
-        pushover?: Pushover.configured?(),
-        telegram?: Telegram.configured?(),
-        channel: channel,
-        channel_form: to_form(Notifications.change_channel(channel || %Channel{})),
-        settings_form: to_form(Notifications.change_settings(Notifications.get_settings(scope)))
-      )
-    else
-      assign(socket, notifications?: false)
-    end
+    assign(socket,
+      # Alerts are the owner's (#94).
+      alerts?: Scope.owner?(scope),
+      pushover?: Pushover.configured?(),
+      telegram?: Telegram.configured?(),
+      channel: channel,
+      channel_form: to_form(Notifications.change_channel(channel || %Channel{})),
+      settings_form: to_form(Notifications.change_settings(Notifications.get_settings(scope)))
+    )
   end
 
   defp load_passkeys(socket),
@@ -311,7 +301,7 @@ defmodule OverlanderWeb.AccountLive do
           <p :if={@error} id="account-error" class="text-sm text-red-600 mt-2">{@error}</p>
         </section>
 
-        <section :if={@notifications?} id="notifications" class="space-y-3">
+        <section id="notifications" class="space-y-3">
           <h2 class="text-lg font-semibold">{gettext("Notifications")}</h2>
           <p :if={!@pushover?} id="pushover-off" class="text-sm text-zinc-500">
             {gettext("Pushover is not set up on this server yet.")}
@@ -429,14 +419,21 @@ defmodule OverlanderWeb.AccountLive do
             class="space-y-2"
           >
             <.input
+              :if={@alerts?}
               field={@settings_form[:alert_critical]}
               type="checkbox"
               label={gettext("Critical alerts")}
             />
             <.input
+              :if={@alerts?}
               field={@settings_form[:alert_warning]}
               type="checkbox"
               label={gettext("Warnings")}
+            />
+            <.input
+              field={@settings_form[:trip_start_end]}
+              type="checkbox"
+              label={gettext("When a trip starts and ends")}
             />
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <.input
@@ -448,7 +445,12 @@ defmodule OverlanderWeb.AccountLive do
               <.input field={@settings_form[:time_zone]} label={gettext("Time zone")} required />
             </div>
             <p class="text-sm text-zinc-500">
-              {gettext("Critical alerts arrive during quiet hours too; warnings wait until they end.")}
+              {if @alerts?,
+                do:
+                  gettext(
+                    "Critical alerts arrive during quiet hours too; everything else waits until they end."
+                  ),
+                else: gettext("Messages wait until quiet hours end.")}
             </p>
             <button class="btn">{gettext("Save")}</button>
           </.form>

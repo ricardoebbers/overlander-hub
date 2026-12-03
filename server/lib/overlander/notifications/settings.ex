@@ -1,9 +1,11 @@
 defmodule Overlander.Notifications.Settings do
   @moduledoc """
-  A person's notification preferences: which kinds of alert they want, and
-  quiet hours in their time zone. Critical alerts arrive during quiet hours
-  too; warnings wait until the quiet hours end. A person without a row gets
-  the defaults: every alert, no quiet hours.
+  A person's notification preferences: which kinds of alert they want (alerts
+  reach the owner only), whether they want to hear when a trip starts and
+  ends (#144), and quiet hours in their time zone. Critical alerts arrive
+  during quiet hours too; warnings and trip messages wait until the quiet
+  hours end. A person without a row gets the defaults: every alert, no trip
+  messages, no quiet hours.
   """
   use Ecto.Schema
 
@@ -16,6 +18,7 @@ defmodule Overlander.Notifications.Settings do
   schema "notification_settings" do
     field :alert_critical, :boolean, default: true
     field :alert_warning, :boolean, default: true
+    field :trip_start_end, :boolean, default: false
     field :quiet_from, :time
     field :quiet_until, :time
     field :time_zone, :string, default: "America/Sao_Paulo"
@@ -27,7 +30,14 @@ defmodule Overlander.Notifications.Settings do
 
   def changeset(settings, attrs) do
     settings
-    |> cast(attrs, [:alert_critical, :alert_warning, :quiet_from, :quiet_until, :time_zone])
+    |> cast(attrs, [
+      :alert_critical,
+      :alert_warning,
+      :trip_start_end,
+      :quiet_from,
+      :quiet_until,
+      :time_zone
+    ])
     |> update_change(:time_zone, &String.trim/1)
     |> validate_required([:time_zone])
     |> validate_change(:time_zone, fn :time_zone, zone ->

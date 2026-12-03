@@ -206,6 +206,19 @@ defmodule Overlander.DashboardTest do
     assert off.(Dashboard.view(delayed, @now)) == []
   end
 
+  test "a delayed reader does not see a trip that started after their view", %{
+    owner: owner,
+    scope: scope
+  } do
+    later = trip_fixture(scope, %{name: "Viagem nova", time_zone: "Etc/UTC"})
+    {:ok, _} = Trips.start_trip(scope, later, DateTime.add(@now, -10, :minute))
+
+    assert Dashboard.view(scope, @now).trip_name == "Viagem nova"
+
+    delayed = reader(owner, %{location_precision: "exact", location_delay: "30min"})
+    assert Dashboard.view(delayed, @now).trip_name == "Viagem teste"
+  end
+
   test "no trip in progress: no day, no route, the position still shows", %{owner: owner} do
     Repo.update_all(Overlander.Trips.Trip, set: [state: "finished"])
 
