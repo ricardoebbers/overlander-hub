@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Added
 
+- Architecture overview and failure runbook (#34): `docs/architecture.md` describes the hub, the phone feed, the server and the contracts as they are, with a diagram and the planned parts by issue; `docs/runbook.md` has the symptoms, first checks and fix for each failure the code detects, and lists what the drills (#32) still have to settle. ADRs 0009 (readings delivered at least once, deduplicated by `(device, stream, seq)`) and 0010 (passkeys only) record two decisions made earlier.
 - Backup restore check (#132): `scripts/backup-restore-test.sh` decrypts a downloaded backup with the private key (a file or a 1Password reference), restores it into a throwaway PostgreSQL 17 in Docker and prints the newest migration and row counts, leaving nothing behind; CI runs it against a made-up backup.
 
 - Monorepo layout, license, leak guards and draft contracts.
