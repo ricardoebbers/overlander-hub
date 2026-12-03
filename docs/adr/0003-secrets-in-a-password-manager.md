@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 ## Status
 
-Accepted. The backup key pair was added by [ADR 0005](0005-database-backup-to-tigris.md). Replaces the "source of truth encrypted in the repo (SOPS + age)" part of [ADR 0002](0002-deploy-on-fly.md); the rest of 0002 stands. The MQTT and Mosquitto entries were replaced by the hub's ingest token when [ADR 0004](0004-hub-uplink-over-websocket.md) dropped MQTT. Since #19 the hub's ingest token is created by Pi provisioning and kept only on the Pi, not in the password manager (see Decision).
+Accepted. The backup key pair was added by [ADR 0005](0005-database-backup-to-tigris.md); the Pushover application token by #25. Replaces the "source of truth encrypted in the repo (SOPS + age)" part of [ADR 0002](0002-deploy-on-fly.md); the rest of 0002 stands. The MQTT and Mosquitto entries were replaced by the hub's ingest token when [ADR 0004](0004-hub-uplink-over-websocket.md) dropped MQTT. Since #19 the hub's ingest token is created by Pi provisioning and kept only on the Pi, not in the password manager (see Decision).
 
 ## Context
 
@@ -22,6 +22,7 @@ What the project actually holds is small and almost all of it can be regenerated
 | Tailscale auth key | Pi, MacBook, if remote access still needs it (telemetry no longer does, ADR 0004) | create a new one in the Tailscale admin |
 | Tigris access key (`fly storage create`, [ADR 0005](0005-database-backup-to-tigris.md)); DNS credentials (OpenTofu) | backups, DNS | create new ones at the provider |
 | Backup private key ([ADR 0005](0005-database-backup-to-tigris.md)) | the owner, to decrypt a backup; never on Fly or Tigris | **cannot be regenerated**: every backup made for it becomes unreadable |
+| Pushover application token (`PUSHOVER_APP_TOKEN`, #25) | Phoenix, to send notifications | regenerate it on the application's page at pushover.net |
 
 Passkeys and ingest tokens are not in this list: the server stores only public keys and SHA-256 hashes, and the raw ingest token lives in the phone's app.
 

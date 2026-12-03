@@ -135,6 +135,14 @@ msgstr ""
 msgid "must be lower than the warning threshold"
 msgstr ""
 
+#: lib/overlander/notifications/settings.ex:50
+msgid "give both times, and different ones"
+msgstr ""
+
+#: lib/overlander/notifications/channel.ex:35
+msgid "must be the 30 letters and digits of a Pushover user key"
+msgstr ""
+
 #: lib/overlander/trips/lodging.ex:75
 msgid "must be a link starting with https:// or http://"
 msgstr ""

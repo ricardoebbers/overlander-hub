@@ -27,6 +27,14 @@ if nominatim_url = System.get_env("NOMINATIM_URL") do
   config :overlander, :nominatim_url, nominatim_url
 end
 
+# Notifications (Overlander.Notifications.Pushover): the owner's Pushover
+# application token, a Fly secret. The browser journeys point the URL at a fake.
+if pushover_token = System.get_env("PUSHOVER_APP_TOKEN") do
+  config :overlander, :pushover,
+    url: System.get_env("PUSHOVER_URL", "https://api.pushover.net/1/messages.json"),
+    app_token: pushover_token
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :overlander, OverlanderWeb.Endpoint,

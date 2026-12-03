@@ -13,14 +13,15 @@ defmodule Overlander.Alerts do
     * "I'm fine" keeps the alert open but quiet until it gets worse;
       "Resolved" closes it.
 
-  Every raise, "I'm fine" and "Resolved" is broadcast as `{:alert, alert}`.
-  Notifications (#25) start from `raised/1`.
+  Every raise, "I'm fine" and "Resolved" is broadcast as `{:alert, alert}`;
+  every raise is also handed to `Overlander.Notifications.alert_raised/2`.
   """
 
   import Ecto.Query
 
   alias Overlander.Accounts.Scope
   alias Overlander.Alerts.{Alert, Rule}
+  alias Overlander.Notifications
   alias Overlander.Repo
   alias Overlander.Telemetry.Reading
   alias Overlander.Trips
@@ -210,7 +211,11 @@ defmodule Overlander.Alerts do
   end
 
   # The one place an alert is raised (new, repeated or worse).
-  defp raised(alert), do: broadcast(alert)
+  # Notifications are queued first, so pages that reload on the broadcast see them.
+  defp raised(alert) do
+    :ok = Notifications.alert_raised(alert)
+    broadcast(alert)
+  end
 
   defp broadcast(alert) do
     alert = Repo.preload(alert, :rule)

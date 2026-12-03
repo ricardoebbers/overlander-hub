@@ -13,6 +13,7 @@ defmodule Overlander.Application do
         Overlander.Repo,
         {DNSCluster, query: Application.get_env(:overlander, :dns_cluster_query) || :ignore},
         {Phoenix.PubSub, name: Overlander.PubSub},
+        {Oban, Application.fetch_env!(:overlander, Oban)},
         Overlander.Trips.PlaceSearch
       ] ++
         autostart_children() ++ alert_children() ++ backup_children() ++ [OverlanderWeb.Endpoint]

@@ -1,0 +1,384 @@
+defmodule Overlander.NotificationsTest do
+  # Not async: FakePushover changes the application's Pushover URL.
+  use Overlander.DataCase, async: false
+  use Oban.Testing, repo: Overlander.Repo
+
+  import Overlander.AccountsFixtures
+
+  alias Overlander.Accounts.Scope
+  alias Overlander.Alerts
+  alias Overlander.Alerts.{Alert, Rule}
+  alias Overlander.FakePushover
+  alias Overlander.Notifications
+  alias Overlander.Notifications.{Channel, Deliver, Delivery, Settings}
+  alias Overlander.Telemetry.Reading
+
+  # Made up, in Pushover's format (30 letters and digits).
+  @key "uTesteTesteTesteTesteTeste1234"
+  @other_key "uOutraOutraOutraOutraOutra5678"
+
+  setup do
+    {owner, _} = owner_fixture("Pessoa Teste")
+    %{owner: owner, scope: Scope.for_user(owner)}
+  end
+
+  defp code_from_pushover do
+    assert_receive {:pushover, %{"message" => message}}
+    [code] = Regex.run(~r/\d{6}/, message)
+    code
+  end
+
+  defp confirmed_channel(scope, key \\ @key) do
+    FakePushover.start!()
+    {:ok, _} = Notifications.send_code(scope, %{"address" => key})
+    {:ok, channel} = Notifications.confirm(scope, code_from_pushover())
+    channel
+  end
+
+  defp alert(key, severity, value \\ 5.0) do
+    rule = Repo.get_by!(Rule, key: key)
+    now = DateTime.utc_now()
+
+    %Alert{rule_id: rule.id, severity: severity, value: value}
+    |> Ecto.Changeset.change(raised_at: now, last_raised_at: now)
+    |> Repo.insert!()
+    |> Repo.preload(:rule)
+  end
+
+  defp deliveries, do: Repo.all(from d in Delivery, order_by: d.id)
+
+  describe "channel confirmation" do
+    test "sends a code to the key and confirms it with that code", %{scope: scope} do
+      FakePushover.start!()
+
+      assert {:ok, %Channel{confirmed_at: nil}} =
+               Notifications.send_code(scope, %{"address" => " #{@key} "})
+
+      assert_receive {:pushover, fields}
+      assert fields["token"] == "test-app-token"
+      assert fields["user"] == @key
+      # The owner's language is the default, Brazilian Portuguese.
+      assert fields["message"] =~ ~r/^Seu código de confirmação: \d{6}$/
+      [code] = Regex.run(~r/\d{6}/, fields["message"])
+
+      wrong = if code == "000000", do: "111111", else: "000000"
+      assert Notifications.confirm(scope, wrong) == {:error, :wrong_code}
+      assert {:ok, %Channel{confirmed_at: %DateTime{}}} = Notifications.confirm(scope, code)
+      # Used up.
+      assert Notifications.confirm(scope, code) == {:error, :expired}
+      refute Repo.reload!(Notifications.get_channel(scope)).code_hash
+    end
+
+    test "refuses a key that is not 30 letters and digits, without sending", %{scope: scope} do
+      FakePushover.start!()
+
+      for bad <- ["", "short", String.duplicate("a", 31), "uTesteTesteTesteTesteTeste12-4"] do
+        assert {:error, %Ecto.Changeset{} = cs} =
+                 Notifications.send_code(scope, %{"address" => bad})
+
+        assert errors_on(cs)[:address]
+      end
+
+      refute_received {:pushover, _}
+      assert Notifications.get_channel(scope) == nil
+    end
+
+    test "a key Pushover refuses is not saved", %{scope: scope} do
+      FakePushover.start!(fn _ ->
+        {400, ~s({"user":"invalid","errors":["user key is invalid"],"status":0})}
+      end)
+
+      assert Notifications.send_code(scope, %{"address" => @key}) ==
+               {:error, {:rejected, "user key is invalid"}}
+
+      assert Notifications.get_channel(scope) == nil
+    end
+
+    test "nothing is sent while the server has no Pushover token", %{scope: scope} do
+      previous = Application.fetch_env!(:overlander, :pushover)
+      Application.put_env(:overlander, :pushover, Keyword.put(previous, :app_token, nil))
+      on_exit(fn -> Application.put_env(:overlander, :pushover, previous) end)
+
+      assert Notifications.send_code(scope, %{"address" => @key}) == {:error, :not_configured}
+    end
+
+    test "a code stops working after 5 tries or 15 minutes", %{scope: scope} do
+      FakePushover.start!()
+      {:ok, _} = Notifications.send_code(scope, %{"address" => @key})
+      code = code_from_pushover()
+      wrong = if code == "000000", do: "111111", else: "000000"
+
+      for _ <- 1..5, do: assert(Notifications.confirm(scope, wrong) == {:error, :wrong_code})
+      assert Notifications.confirm(scope, code) == {:error, :expired}
+
+      {:ok, _} = Notifications.send_code(scope, %{"address" => @key})
+      code = code_from_pushover()
+
+      Repo.update_all(Channel,
+        set: [code_sent_at: DateTime.add(DateTime.utc_now(:second), -16 * 60)]
+      )
+
+      assert Notifications.confirm(scope, code) == {:error, :expired}
+    end
+
+    test "a new key replaces the old one, unconfirmed", %{scope: scope} do
+      confirmed_channel(scope)
+      {:ok, channel} = Notifications.send_code(scope, %{"address" => @other_key})
+      assert channel.address == @other_key
+      assert channel.confirmed_at == nil
+      assert Repo.aggregate(Channel, :count) == 1
+    end
+
+    test "clearing a saved key is a form error, not a crash", %{scope: scope} do
+      confirmed_channel(scope)
+
+      assert {:error, cs} = Notifications.send_code(scope, %{"address" => " "})
+      assert errors_on(cs).address == ["can't be blank"]
+      refute_received {:pushover, _}
+      assert Notifications.get_channel(scope).confirmed_at
+    end
+
+    test "each person sees and removes only their own channel", %{scope: scope, owner: owner} do
+      confirmed_channel(scope)
+      {reader, _} = reader_fixture(owner)
+      rscope = Scope.for_user(reader)
+
+      assert Notifications.get_channel(rscope) == nil
+      assert Notifications.confirm(rscope, "123456") == {:error, :expired}
+      :ok = Notifications.delete_channel(rscope)
+      assert Notifications.get_channel(scope)
+
+      :ok = Notifications.delete_channel(scope)
+      assert Notifications.get_channel(scope) == nil
+    end
+  end
+
+  describe "preferences" do
+    test "default to every alert and no quiet hours", %{scope: scope} do
+      assert %Settings{alert_critical: true, alert_warning: true, quiet_from: nil} =
+               Notifications.get_settings(scope)
+    end
+
+    test "are saved per person and validated", %{scope: scope, owner: owner} do
+      assert {:ok, %Settings{}} =
+               Notifications.update_settings(scope, %{
+                 "alert_warning" => "false",
+                 "quiet_from" => "22:00",
+                 "quiet_until" => "07:00",
+                 "time_zone" => "Etc/UTC"
+               })
+
+      assert %Settings{alert_warning: false, quiet_from: ~T[22:00:00]} =
+               Notifications.get_settings(scope)
+
+      {reader, _} = reader_fixture(owner)
+      assert Notifications.get_settings(Scope.for_user(reader)).alert_warning
+
+      assert {:error, cs} = Notifications.update_settings(scope, %{"time_zone" => "Mars/Base"})
+      assert errors_on(cs).time_zone == ["is not a known IANA time zone"]
+
+      for {from, until} <- [{"22:00", ""}, {"", "07:00"}, {"07:00", "07:00"}] do
+        assert {:error, cs} =
+                 Notifications.update_settings(scope, %{
+                   "quiet_from" => from,
+                   "quiet_until" => until
+                 })
+
+        assert errors_on(cs).quiet_until == ["give both times, and different ones"]
+      end
+    end
+
+    test "quiet hours end at the next quiet_until, over midnight too" do
+      night = %Settings{quiet_from: ~T[22:00:00], quiet_until: ~T[07:00:00], time_zone: "Etc/UTC"}
+      day = %Settings{quiet_from: ~T[13:00:00], quiet_until: ~T[15:00:00], time_zone: "Etc/UTC"}
+
+      assert Settings.quiet_until(night, ~U[2026-03-10 23:30:00Z]) == ~U[2026-03-11 07:00:00Z]
+      assert Settings.quiet_until(night, ~U[2026-03-10 22:00:00Z]) == ~U[2026-03-11 07:00:00Z]
+      assert Settings.quiet_until(night, ~U[2026-03-11 03:00:00Z]) == ~U[2026-03-11 07:00:00Z]
+      assert Settings.quiet_until(night, ~U[2026-03-11 07:00:00Z]) == nil
+      assert Settings.quiet_until(night, ~U[2026-03-11 12:00:00Z]) == nil
+      assert Settings.quiet_until(day, ~U[2026-03-11 14:00:00Z]) == ~U[2026-03-11 15:00:00Z]
+      assert Settings.quiet_until(day, ~U[2026-03-11 12:59:59Z]) == nil
+      assert Settings.quiet_until(day, ~U[2026-03-11 16:00:00Z]) == nil
+      assert Settings.quiet_until(%Settings{}, ~U[2026-03-11 03:00:00Z]) == nil
+
+      # Local time: 22:00-07:00 in São Paulo (UTC-3) is 01:00-10:00 UTC.
+      sp = %{night | time_zone: "America/Sao_Paulo"}
+      assert Settings.quiet_until(sp, ~U[2026-03-11 02:00:00Z]) == ~U[2026-03-11 10:00:00Z]
+      assert Settings.quiet_until(sp, ~U[2026-03-11 00:30:00Z]) == nil
+    end
+  end
+
+  describe "alert_raised/2" do
+    test "queues one delivery per owner with a confirmed channel", %{scope: scope} do
+      channel = confirmed_channel(scope)
+      alert = alert("power_station_low", "critical")
+
+      :ok = Notifications.alert_raised(alert)
+
+      assert [%Delivery{status: "queued", severity: "critical"} = delivery] = deliveries()
+      assert delivery.channel_id == channel.id
+      assert_enqueued(worker: Deliver, args: %{delivery_id: delivery.id}, queue: :notifications)
+    end
+
+    test "skips people without a confirmed channel, and readers", %{scope: scope, owner: owner} do
+      FakePushover.start!()
+      {:ok, _} = Notifications.send_code(scope, %{"address" => @key})
+      assert_receive {:pushover, _owner_code}
+      {reader, _} = reader_fixture(owner, "esposa", "Pessoa Leitora")
+      confirmed_channel(Scope.for_user(reader), @other_key)
+
+      :ok = Notifications.alert_raised(alert("power_station_low", "critical"))
+
+      assert deliveries() == []
+      refute_enqueued(worker: Deliver)
+    end
+
+    test "follows the person's choice of alerts", %{scope: scope} do
+      confirmed_channel(scope)
+      {:ok, _} = Notifications.update_settings(scope, %{"alert_warning" => "false"})
+
+      :ok = Notifications.alert_raised(alert("power_station_low", "warning", 15.0))
+      assert deliveries() == []
+
+      :ok = Notifications.alert_raised(alert("fuel_low", "critical"))
+      assert [%Delivery{severity: "critical"}] = deliveries()
+    end
+
+    test "holds warnings until quiet hours end; critical alerts go at once", %{scope: scope} do
+      confirmed_channel(scope)
+
+      {:ok, _} =
+        Notifications.update_settings(scope, %{
+          "quiet_from" => "22:00",
+          "quiet_until" => "07:00",
+          "time_zone" => "Etc/UTC"
+        })
+
+      night = ~U[2026-03-10 23:30:00Z]
+      :ok = Notifications.alert_raised(alert("power_station_low", "warning", 15.0), night)
+      :ok = Notifications.alert_raised(alert("fuel_low", "critical"), night)
+
+      [warning, critical] = deliveries()
+
+      assert_enqueued(
+        worker: Deliver,
+        args: %{delivery_id: warning.id},
+        scheduled_at: ~U[2026-03-11 07:00:00Z]
+      )
+
+      [job] = all_enqueued(worker: Deliver, args: %{delivery_id: critical.id})
+      assert DateTime.diff(job.scheduled_at, DateTime.utc_now()) <= 1
+    end
+
+    test "is called when the alert engine raises an alert", %{scope: scope} do
+      confirmed_channel(scope)
+      # The power station rule needs 120 s below its threshold.
+      t0 = DateTime.utc_now()
+      t1 = DateTime.add(t0, 120)
+
+      streaks =
+        Alerts.evaluate(%Reading{source: "bluetti", data: %{"soc_pct" => 5}, ts: t0}, %{}, t0)
+
+      Alerts.evaluate(%Reading{source: "bluetti", data: %{"soc_pct" => 5}, ts: t1}, streaks, t1)
+
+      assert [%Delivery{severity: "critical"} = delivery] = deliveries()
+      assert_enqueued(worker: Deliver, args: %{delivery_id: delivery.id})
+    end
+  end
+
+  describe "Deliver" do
+    setup %{scope: scope} do
+      channel = confirmed_channel(scope)
+      %{channel: channel}
+    end
+
+    defp queued(severity \\ "critical", key \\ "power_station_low") do
+      :ok = Notifications.alert_raised(alert(key, severity, 5.0))
+      deliveries() |> List.last()
+    end
+
+    test "sends the alert in the person's language and logs it" do
+      delivery = queued()
+
+      assert :ok = perform_job(Deliver, %{delivery_id: delivery.id})
+
+      assert_receive {:pushover, fields}
+      assert fields["user"] == @key
+      assert fields["title"] == "Bateria da estação de energia baixa"
+      assert fields["message"] == "Crítico: 5 %"
+      assert fields["priority"] == "1"
+      assert fields["timestamp"]
+
+      assert %Delivery{status: "sent", sent_at: %DateTime{}, error: nil} = Repo.reload!(delivery)
+    end
+
+    test "warnings go with normal priority", %{scope: scope, owner: owner} do
+      {:ok, _} = Overlander.Accounts.update_locale(scope, owner, %{"locale" => "en"})
+      delivery = queued("warning", "fuel_low")
+
+      assert :ok = perform_job(Deliver, %{delivery_id: delivery.id})
+
+      assert_receive {:pushover,
+                      %{"priority" => "0", "title" => "Fuel low", "message" => "Warning: 5 %"}}
+    end
+
+    test "is cancelled when the alert was answered first", %{scope: scope} do
+      delivery = queued()
+      {:ok, _} = Alerts.acknowledge(scope, delivery.alert_id)
+
+      assert :ok = perform_job(Deliver, %{delivery_id: delivery.id})
+      refute_received {:pushover, _}
+      assert Repo.reload!(delivery).status == "cancelled"
+    end
+
+    test "is cancelled when the channel was removed or the alert raised again", %{scope: scope} do
+      first = queued()
+      :ok = Notifications.alert_raised(Repo.preload(Repo.get!(Alert, first.alert_id), :rule))
+
+      assert :ok = perform_job(Deliver, %{delivery_id: first.id})
+      assert Repo.reload!(first).status == "cancelled"
+
+      second = List.last(deliveries())
+      :ok = Notifications.delete_channel(scope)
+      assert :ok = perform_job(Deliver, %{delivery_id: second.id})
+      assert Repo.reload!(second).status == "cancelled"
+      refute_received {:pushover, _}
+    end
+
+    test "retries while Pushover is down and gives up after the last attempt" do
+      FakePushover.start!(fn _ -> {500, "down"} end)
+      delivery = queued()
+
+      assert {:error, :unavailable} =
+               perform_job(Deliver, %{delivery_id: delivery.id}, attempt: 1)
+
+      assert %Delivery{status: "queued", error: "Pushover unreachable"} = Repo.reload!(delivery)
+
+      assert {:error, :unavailable} =
+               perform_job(Deliver, %{delivery_id: delivery.id}, attempt: 10)
+
+      assert %Delivery{status: "failed"} = Repo.reload!(delivery)
+    end
+
+    test "does not repeat a request Pushover refused" do
+      FakePushover.start!(fn _ -> {400, ~s({"errors":["user key is invalid"],"status":0})} end)
+      delivery = queued()
+
+      assert {:cancel, "user key is invalid"} = perform_job(Deliver, %{delivery_id: delivery.id})
+      assert %Delivery{status: "failed", error: "user key is invalid"} = Repo.reload!(delivery)
+    end
+
+    test "the log is the owner's", %{scope: scope, owner: owner} do
+      delivery = queued()
+
+      assert [%Delivery{id: id, user: %{name: "Pessoa Teste"}}] =
+               Notifications.list_deliveries(scope)
+
+      assert id == delivery.id
+
+      {reader, _} = reader_fixture(owner)
+      assert Notifications.list_deliveries(Scope.for_user(reader)) == []
+    end
+  end
+end

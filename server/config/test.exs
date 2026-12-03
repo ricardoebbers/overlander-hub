@@ -43,3 +43,12 @@ config :overlander, :alert_evaluator, false
 # Searches never leave the machine: tests that search start a fake Nominatim
 # (Overlander.FakeNominatim) and point this at it; anything else is refused.
 config :overlander, :nominatim_url, "http://127.0.0.1:9/search"
+
+# Jobs are only inserted; tests run them with Oban.Testing.
+config :overlander, Oban, testing: :manual
+
+# Pushover is never reached: tests that send start Overlander.FakePushover,
+# which points this at itself; anything else is refused.
+config :overlander, :pushover,
+  url: "http://127.0.0.1:9/1/messages.json",
+  app_token: "test-app-token"

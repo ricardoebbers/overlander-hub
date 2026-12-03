@@ -1,13 +1,17 @@
 defmodule OverlanderWeb.AlertsLive do
   @moduledoc """
   Owner's alerts page: open alerts with "I'm fine" and "Resolved" (AL-03),
-  then the rules with their thresholds, minimum duration and on/off (AL-01).
-  Updates when an alert is raised or answered, and re-ages every 30 s.
+  then the rules with their thresholds, minimum duration and on/off (AL-01),
+  then the latest notifications sent (#25). Updates when an alert is raised
+  or answered, and re-ages every 30 s.
   """
   use OverlanderWeb, :live_view
 
+  import OverlanderWeb.AlertLabels
+
   alias Overlander.Alerts
   alias Overlander.Alerts.Rule
+  alias Overlander.Notifications
 
   @reage_every_ms 30_000
 
@@ -80,6 +84,7 @@ defmodule OverlanderWeb.AlertsLive do
     assign(socket,
       alerts: Alerts.list_open(scope),
       rules: Alerts.list_rules(scope),
+      deliveries: Notifications.list_deliveries(scope),
       now: DateTime.utc_now()
     )
   end
@@ -212,32 +217,46 @@ defmodule OverlanderWeb.AlertsLive do
           </li>
         </ul>
       </section>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold">{gettext("Notifications sent")}</h2>
+        <p :if={@deliveries == []} id="no-deliveries" class="text-zinc-500">
+          {gettext("No notifications yet.")}
+        </p>
+        <ul id="deliveries" class="divide-y text-sm">
+          <li
+            :for={delivery <- @deliveries}
+            id={"delivery-#{delivery.id}"}
+            data-status={delivery.status}
+            class="flex flex-wrap items-center gap-2 py-2"
+          >
+            <span class={["badge badge-sm", status_class(delivery.status)]}>
+              {status(delivery.status)}
+            </span>
+            <span class="flex-1">
+              {rule_name(delivery.alert.rule.key)} · {severity(delivery.severity)} → {delivery.user.name}
+            </span>
+            <span class="text-zinc-500">{ago(@now, delivery.sent_at || delivery.inserted_at)}</span>
+            <span :if={delivery.error} class="w-full text-red-600">{delivery.error}</span>
+          </li>
+        </ul>
+      </section>
     </Layouts.app>
     """
   end
 
-  defp rule_name("power_station_low"), do: gettext("Power station battery low")
-  defp rule_name("phone_battery_low"), do: gettext("Phone battery low")
-  defp rule_name("starlink_latency_high"), do: gettext("Starlink slow")
-  defp rule_name("fuel_low"), do: gettext("Fuel low")
-  defp rule_name("car_battery_low"), do: gettext("Car 12 V battery low")
-  defp rule_name(key), do: key
+  defp status("sent"), do: gettext("Sent")
+  defp status("failed"), do: gettext("Failed")
+  defp status("cancelled"), do: gettext("Not sent")
+  defp status(_queued), do: gettext("Queued")
 
-  defp severity("critical"), do: gettext("Critical")
-  defp severity(_warning), do: gettext("Warning")
+  defp status_class("sent"), do: "badge-success"
+  defp status_class("failed"), do: "badge-error"
+  defp status_class(_other), do: "badge-ghost"
 
   defp mode("road"), do: gettext("On the road")
   defp mode("parked"), do: gettext("Parked")
   defp mode(_any), do: gettext("Always")
-
-  defp unit("voltage_v"), do: "V"
-  defp unit("latency_ms"), do: "ms"
-  defp unit(_percent), do: "%"
-
-  defp number(value, field) do
-    text = if value == Float.round(value), do: Integer.to_string(round(value)), else: "#{value}"
-    "#{text} #{unit(field)}"
-  end
 
   @doc false
   def condition(%Rule{} = rule) do

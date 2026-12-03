@@ -74,6 +74,7 @@ defmodule Overlander.MixProject do
       {:jsv, "~> 0.28"},
       {:wax_, "~> 0.7.1"},
       {:tz, "~> 0.28"},
+      {:oban, "~> 2.24"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
     ]

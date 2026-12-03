@@ -2,7 +2,7 @@
 
 Phoenix LiveView app (`:overlander`) with PostgreSQL.
 
-Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Accounts, Trips, Telemetry, Health and Alerts.
+Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Accounts, Trips, Telemetry, Health, Alerts and Notifications (Pushover only).
 
 ## What works today
 
@@ -15,7 +15,8 @@ Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notification
 - Languages: Brazilian Portuguese (default), Spanish and English through Gettext (`priv/gettext`, English msgids). The UI follows the person's choice on `/account`, else the browser's `Accept-Language`. A test fails if a pt_BR or es entry is missing, fuzzy, or has different placeholders.
 - Daily database backup (production): `pg_dump`, encrypted with `openssl cms` for the owner's certificate, uploaded to a Tigris bucket; restore steps in `../infra/README.md` ([ADR 0005](../docs/adr/0005-database-backup-to-tigris.md)). The test restores a dump made by this code into a fresh database, so it needs `pg_dump`, `pg_restore`, `createdb`, `dropdb` (of the local PostgreSQL server's major version) and `openssl` on the PATH.
 - Trip admin (`/trips`, owner only): trips with a departure date, time and IANA time zone; days numbered from the departure, so moving it moves every date (AD-10); border days; the stay that starts on a day, checked out a number of nights later, refused when it shares a night with another stay and flagged when moving days makes two overlap (AD-01); the trip's contacts (AD-08); legs per day and stops per leg, placed (like a lodging) by tapping a map (OpenStreetMap tiles), by address search (Nominatim, one request per second at most, cached) or by typing "lat, lon"; reorder with ↑/↓ or drag and drop; "Iniciar viagem" / "Encerrar viagem", and a ticker that starts a planned trip at its departure (AD-11). Each trip downloads as JSON in `../contracts/trip.schema.json`, and the trip list imports such a file as a new trip, all or nothing (AD-07; see `contracts/README.md`).
-- Alerts (`/alerts`, owner only; AL-01..AL-04): rules stored in the database, shipped by a migration; the owner tunes each rule's warning and critical thresholds, minimum duration and on/off. Each new reading is checked against its source's rules: a value must stay bad for the rule's duration, a rule keeps at most one open alert, raised again at most every 30 min unless it gets worse (warning → critical). "Estou bem" keeps it open and quiet until it gets worse; "Resolvido" closes it. Rules apply on the road, parked or always: on the road on a day of the trip in progress that has legs, parked otherwise (driving hours within a day are #74). Notifications are #25.
+- Alerts (`/alerts`, owner only; AL-01..AL-04): rules stored in the database, shipped by a migration; the owner tunes each rule's warning and critical thresholds, minimum duration and on/off. Each new reading is checked against its source's rules: a value must stay bad for the rule's duration, a rule keeps at most one open alert, raised again at most every 30 min unless it gets worse (warning → critical). "Estou bem" keeps it open and quiet until it gets worse; "Resolvido" closes it. Rules apply on the road, parked or always: on the road on a day of the trip in progress that has legs, parked otherwise (driving hours within a day are #74). The page ends with the latest notifications sent and their status.
+- Notifications (#25, owner only for now, since alerts are): on `/account` the owner gives a Pushover user key and types back the 6-digit code sent to it (15 min, 5 tries; only its hash is stored); chooses critical alerts and/or warnings; and sets quiet hours in a time zone. Each raised alert queues a delivery per person through Oban ([ADR 0006](../docs/adr/0006-job-queue-oban.md)); a warning raised during quiet hours waits until they end, a critical one goes at once with Pushover's high priority. An outage is retried 10 times over about 20 minutes; a request Pushover refuses is not repeated; a delivery whose alert was answered, whose channel was removed, or that a later raise of the same alert superseded is not sent. Messages go in the person's language. Without `PUSHOVER_APP_TOKEN` nothing is sent.
 - Accounts (US-01..US-03, SG-01): no passwords. A person joins through a single-use invite link (72 h) and creates a passkey; after that the passkey signs them in. The owner invites with a template (Esposa, Amigo, Personalizado), edits access profiles, suspends or removes people (their sessions end and open screens disconnect at once), and can issue a link that adds a passkey on a new device.
 
 ## Run locally
@@ -58,6 +59,8 @@ docker run --network host -e DATABASE_URL=... -e SECRET_KEY_BASE=... -e PHX_HOST
 | `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` (`auto`) | for backups | the backup bucket, as `fly storage create` sets them (virtual-hosted style: `https://$BUCKET_NAME.<endpoint host>`) |
 | `BACKUP_RECIPIENT_CERT` | for backups | PEM certificate the daily dump is encrypted for; without it and the bucket, the app logs once an hour that backups are off |
 | `NOMINATIM_URL` | no | address search endpoint, default `https://nominatim.openstreetmap.org/search`; the browser journeys point it at a fake |
+| `PUSHOVER_APP_TOKEN` | for notifications | API token of the owner's Pushover application (a Fly secret); without it nothing is sent |
+| `PUSHOVER_URL` | no | Pushover's message endpoint, default `https://api.pushover.net/1/messages.json`; read only with a token; the browser journeys point it at a fake |
 
 `E2E_IMAGE=overlander-server e2e/run.sh` runs the browser journeys against the image instead of `mix phx.server` (Linux host networking; needs `mix` only to recreate the database). CI builds the image on every PR that touches the server (plain `docker build`, no layer cache), never pushes it, and boots it once against PostgreSQL.
 
@@ -84,7 +87,11 @@ mix compile --warnings-as-errors
 | `Overlander.Alerts`, `Alerts.Rule`, `Alerts.Alert` | Alert rules, evaluation of a reading, open alerts, "Estou bem" / "Resolvido" |
 | `Overlander.Alerts.Evaluator` | Checks every new reading against the rules, outside the ingest path |
 | `Overlander.Backup` | Daily encrypted `pg_dump` to the Tigris bucket, checked hourly (production only; restore in `../infra/README.md`) |
-| `OverlanderWeb.AlertsLive` | Open alerts and rule tuning |
+| `OverlanderWeb.AlertsLive` | Open alerts, rule tuning, latest notifications sent |
+| `OverlanderWeb.AlertLabels` | Alert names, severities and values in the UI language, shared by the alerts page and the notifications |
+| `Overlander.Notifications`, `Notifications.Channel`, `Settings`, `Delivery` | Pushover key with code confirmation, preferences and quiet hours, delivery queueing and log |
+| `Overlander.Notifications.Deliver` | Oban job: sends one delivery, retries outages, cancels what is no longer due |
+| `Overlander.Notifications.Pushover` | Pushover's Message API over `:httpc` |
 | `Overlander.Telemetry.Overland`, `IngestTokens` | Phone feed and its tokens |
 | `Overlander.Trips` | Trips, days, legs, stops, lodgings, contacts, ordering, state, road or parked from the day plan, export and import |
 | `Trips.Lodging`, `Trips.Contact` | A day's stay (nights, times, http(s) booking link, phone) and the trip's contacts |
@@ -97,8 +104,8 @@ mix compile --warnings-as-errors
 | `OverlanderWeb.Locale` | Picks the UI language (plug and LiveView hook) |
 | `Overlander.Accounts.WebAuthn` | Passkey ceremonies on top of Wax |
 | `OverlanderWeb.UserAuth` | Session cookie, route guards, LiveView hooks |
-| `LoginLive`, `InviteLive`, `AccountLive`, `PeopleLive` | Sign-in, invite, own account, owner's people page |
+| `LoginLive`, `InviteLive`, `AccountLive`, `PeopleLive` | Sign-in, invite, own account (with notification setup for the owner), owner's people page |
 
-Browser journeys live in `e2e/` (Playwright Test, desktop and phone, passkeys through Chromium's virtual authenticator). `e2e/run.sh` starts a throwaway server (database `overlander_e2e`, port 4100, no hub, address search pointed at a fake Nominatim on the port 1000 above, which the journeys start) and runs them; journeys record flipbook steps that `node e2e/support/flipbook.js` stitches into animated PNGs, and the CI comment compares screenshots against the latest `main` build. Unit tests use `Overlander.FakeAuthenticator`, which signs real WebAuthn responses.
+Browser journeys live in `e2e/` (Playwright Test, desktop and phone, passkeys through Chromium's virtual authenticator). `e2e/run.sh` starts a throwaway server (database `overlander_e2e`, port 4100, no hub, address search pointed at a fake Nominatim on the port 1000 above and Pushover at a fake on the port 1001 above, which the journeys start) and runs them; journeys record flipbook steps that `node e2e/support/flipbook.js` stitches into animated PNGs, and the CI comment compares screenshots against the latest `main` build. Unit tests use `Overlander.FakeAuthenticator`, which signs real WebAuthn responses.
 
 `AGENTS.md` is the Phoenix generator's guide for coding agents; kept as-is.
