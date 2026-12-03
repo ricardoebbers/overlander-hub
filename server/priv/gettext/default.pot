@@ -244,6 +244,11 @@ msgstr ""
 msgid "%{minutes} min"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "%{name} added. Pick the next stop, or close."
+msgstr ""
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "%{n} h ago"
@@ -422,6 +427,16 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
 msgid "Add at least two places: where the trip starts and where it ends."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Add one more stop to find the road."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Add stop"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/history.ex
@@ -901,6 +916,11 @@ msgstr ""
 msgid "City"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Close"
+msgstr ""
+
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "Code received on Pushover"
@@ -1105,6 +1125,7 @@ msgid_plural "Days %{days} have the proposal's legs, but their driving hours are
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/overlander/trips.ex
 #: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/history.ex
@@ -1462,6 +1483,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/stop_picker.ex
 #, elixir-autogen, elixir-format
 msgid "Find a place or address"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "Finding the name of this place…"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/plan.ex
@@ -1941,6 +1967,11 @@ msgstr ""
 msgid "Longitude"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Looking up the road between these stops…"
+msgstr ""
+
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "Make first"
@@ -2226,6 +2257,11 @@ msgstr ""
 msgid "No name"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "No name found for this place: type one."
+msgstr ""
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "No notifications yet."
@@ -2283,7 +2319,7 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
-msgid "No road found between these stops: no road distance or driving time."
+msgid "No road found between these stops: one may be away from any road. Move or remove it and the road is looked up again."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/trip_map.ex
@@ -3262,11 +3298,6 @@ msgstr ""
 msgid "Road %{name}"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/labels.ex
-#, elixir-autogen, elixir-format
-msgid "Road distance and driving time not known yet."
-msgstr ""
-
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Road name or number"
@@ -3862,6 +3893,11 @@ msgstr ""
 msgid "The road service (OSRM) did not answer. Nothing was saved; try again in a moment."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "The road service could not be reached."
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
 msgid "The road: %{distance} · %{time} driving · %{good}"
@@ -4175,6 +4211,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
 msgid "Try again"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Try again now"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex

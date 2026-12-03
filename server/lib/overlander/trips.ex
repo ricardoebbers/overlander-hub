@@ -303,6 +303,57 @@ defmodule Overlander.Trips do
     end
   end
 
+  @doc """
+  Appends a stop to a day's last leg, or to a new leg named after the day when
+  it has none (#205), all or nothing: the owner adds stops to a day without
+  making a leg first.
+  """
+  @spec add_day_stop(Scope.t(), Day.t(), map()) :: {:ok, Stop.t()} | {:error, term()}
+  def add_day_stop(%Scope{} = scope, %Day{id: day_id} = day, attrs) do
+    Repo.transact(fn ->
+      # Two first stops at once (two tabs) must not each make a leg.
+      from(d in Day, where: d.id == ^day_id, lock: "FOR UPDATE") |> Repo.one()
+      last_leg = from(l in Leg, where: l.day_id == ^day_id, order_by: [desc: :position], limit: 1)
+
+      with {:ok, leg} <- last_leg_or_new(scope, day, Repo.one(last_leg)),
+           do: add_stop(scope, leg, attrs)
+    end)
+  end
+
+  defp last_leg_or_new(scope, day, nil),
+    do: add_leg(scope, day, %{name: day.title || gettext("Day %{n}", n: day.position)})
+
+  defp last_leg_or_new(_scope, _day, leg), do: {:ok, leg}
+
+  @doc """
+  Asks for a leg's road again at once after its last request got no answer
+  (#205), rather than at the job's next attempt: the leg shows "being looked
+  up" again.
+  """
+  @spec retry_route(Scope.t(), Leg.t()) :: :ok | {:error, :forbidden}
+  def retry_route(%Scope{} = scope, %Leg{id: leg_id}) do
+    with :ok <- require_owner(scope) do
+      from(l in Leg, where: l.id == ^leg_id) |> Repo.update_all(set: [route_failed_key: nil])
+
+      # The job waiting for its next attempt runs now; without one, a new one
+      # is queued, unless one is already queued or asking.
+      from(j in Oban.Job,
+        where:
+          j.worker == ^inspect(RouteLeg) and j.state == "retryable" and
+            fragment("?->>'leg_id' = ?", j.args, ^Integer.to_string(leg_id))
+      )
+      |> Oban.retry_all_jobs()
+
+      %{leg_id: leg_id}
+      |> RouteLeg.new(
+        unique: [keys: [:leg_id], states: [:available, :scheduled, :executing], period: :infinity]
+      )
+      |> Oban.insert()
+
+      :ok
+    end
+  end
+
   @doc "Appends a road to the roads a day uses (#122)."
   @spec add_road(Scope.t(), Day.t(), map()) :: {:ok, Road.t()} | {:error, term()}
   def add_road(%Scope{} = scope, %Day{id: day_id}, attrs) do

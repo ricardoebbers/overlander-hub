@@ -85,7 +85,7 @@ defmodule OverlanderWeb.TripLive.Labels do
 
   @doc """
   A leg's road figures from `Overlander.Trips.Leg.drive/1`: "123 km · 2 h 05
-  min by road", or why there are none.
+  min by road", or that they are being looked up, or why there are none.
   """
   def leg_drive({metres, seconds}),
     do:
@@ -95,9 +95,19 @@ defmodule OverlanderWeb.TripLive.Labels do
       )
 
   def leg_drive(:no_road),
-    do: gettext("No road found between these stops: no road distance or driving time.")
+    do:
+      gettext(
+        "No road found between these stops: one may be away from any road. Move or remove it and the road is looked up again."
+      )
 
-  def leg_drive(:unknown), do: gettext("Road distance and driving time not known yet.")
+  def leg_drive(:failed), do: gettext("The road service could not be reached.")
+
+  def leg_drive(:unknown), do: gettext("Looking up the road between these stops…")
+
+  @doc "A leg's road level for `<.status>`, from `Overlander.Trips.Leg.drive/1`."
+  def leg_drive_level({_metres, _seconds}), do: :green
+  def leg_drive_level(:no_road), do: :red
+  def leg_drive_level(:failed), do: :yellow
 
   @doc ~s|A day's road figures from `Overlander.Trips.road_figures/1`: "By road: 246 km · 4 h 10 min".|
   def day_drive(%{metres: metres, seconds: seconds}),

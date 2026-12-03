@@ -105,7 +105,7 @@ defmodule Overlander.Trips.Change do
 
   # Bookkeeping, links, and what the routing job derives: not the owner's edit.
   @not_edits ~w(id inserted_at updated_at position trip_id day_id leg_id stay_candidate_id
-                route route_key route_metres route_seconds started_at finished_at
+                route route_key route_metres route_seconds route_failed_key started_at finished_at
                 split_limits applies_to removed_at)
 
   @doc "`field => [before, after]` for the fields that differ between two versions of an item."
