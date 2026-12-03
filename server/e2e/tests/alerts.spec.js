@@ -365,6 +365,8 @@ test('an open alert comes first and its buttons fit a finger @phone-only', async
     await statusShots(page, testInfo, 'alert-worse');
 
     // Pushover delivers it, nobody answers: a minute later it goes to Telegram too.
+    // run.sh makes that minute 5 s; the long timeout is for a run against the
+    // production image, which waits a real one.
     await expect.poll(() => pushed.some((fields) => fields.priority === '1')).toBe(true);
     await expect
       .poll(() => telegrammed, { timeout: 120_000 })
@@ -392,9 +394,9 @@ test('an open alert comes first and its buttons fit a finger @phone-only', async
     await page.fill('#notification-settings-form input[name="settings[escalate_after_min]"]', '10');
     await page.locator('#notification-settings-form').getByText('Salvar').click();
     await expect(page.getByText('Preferências de notificação salvas.')).toBeVisible();
-    // A fresh, healthy power station after the minute's wait, for the reader
+    // A fresh, healthy power station after the wait, for the reader
     // dashboard journey that expects it fresh. On a new uplink: the helper
-    // sends no heartbeats, so the server dropped the first one meanwhile.
+    // sends no heartbeats, so the server may have dropped the first one meanwhile.
     const again = await hubUplink(baseURL, hubToken, 'e2e-hub-alerts');
     try {
       await again.send('bluetti', 'bluetti.status', { soc_pct: 85 });

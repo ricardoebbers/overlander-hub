@@ -23,6 +23,9 @@ export TELEGRAM_URL="http://127.0.0.1:$((PORT + 1002))" TELEGRAM_BOT_TOKEN=e2e-f
 export OSRM_URL="http://127.0.0.1:$((PORT + 1003))"
 # And Google Maps short links to a fake short-link host that the Maps link journey starts on the next.
 export MAPS_SHORT_LINK_URL="http://127.0.0.1:$((PORT + 1004))"
+# An unanswered critical alert moves on after "a minute" of 5 seconds (dev only:
+# an E2E_IMAGE run waits real minutes).
+export ESCALATION_MINUTE_MS=5000
 if [[ "$DB_NAME" == "overlander_dev" ]]; then
   echo "refusing to run e2e against the dev database" >&2
   exit 1

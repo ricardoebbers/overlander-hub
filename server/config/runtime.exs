@@ -52,6 +52,12 @@ if telegram_token = System.get_env("TELEGRAM_BOT_TOKEN") do
 end
 
 if config_env() == :dev do
+  # The browser journeys (e2e/run.sh) shorten the minute a critical alert waits
+  # for an answer before it moves on; production always waits real minutes.
+  if escalation_minute_ms = System.get_env("ESCALATION_MINUTE_MS") do
+    config :overlander, :escalation_minute_ms, String.to_integer(escalation_minute_ms)
+  end
+
   # Reload browser tabs when matching files change.
   config :overlander, OverlanderWeb.Endpoint,
     live_reload: [
