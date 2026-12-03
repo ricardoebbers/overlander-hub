@@ -4,8 +4,10 @@ defmodule OverlanderWeb.TripLive.History do
   a page at a time with "Show older changes". Each line says
   in words what was done to which item (named and numbered as it was then),
   who did it and when (on the trip's clock), and for an edit each field's
-  value before and after. A removal has "Undo", which puts the item back in
-  its place with all it held (`Trips.undo_change/2`), or says why it cannot.
+  value before and after. A removal, and a leg a day split replaced (#188),
+  has "Undo", which puts the item back in its place with all it held
+  (`Trips.undo_change/2`; a replaced leg at its old number on the day, the
+  split's legs staying), or says why it cannot.
   """
   use OverlanderWeb, :live_view
 
@@ -144,7 +146,7 @@ defmodule OverlanderWeb.TripLive.History do
             </p>
           </div>
           <button
-            :if={change.action == "removed" and is_nil(change.undone_at)}
+            :if={change.action in ~w(removed replaced) and is_nil(change.undone_at)}
             id={"undo-#{change.id}"}
             phx-click="undo"
             phx-value-id={change.id}
@@ -171,6 +173,7 @@ defmodule OverlanderWeb.TripLive.History do
   defp action("edited"), do: pgettext("history", "Edited")
   defp action("moved"), do: pgettext("history", "Moved")
   defp action("removed"), do: pgettext("history", "Removed")
+  defp action("replaced"), do: pgettext("history", "Replaced by the split into days")
   defp action("restored"), do: pgettext("history", "Put back")
   defp action("picked"), do: pgettext("history", "Picked from the candidates")
   defp action("started"), do: pgettext("history", "Trip started")
@@ -247,6 +250,9 @@ defmodule OverlanderWeb.TripLive.History do
 
   defp details(%Change{action: "applied", diff: %{"days" => days}}),
     do: [ngettext("%{count} day planned", "%{count} days planned", days)]
+
+  defp details(%Change{action: "replaced", undone_at: nil}),
+    do: [gettext("Undo puts the leg back in its old place on the day; the split's legs stay.")]
 
   defp details(%Change{action: action, diff: diff, item_type: type})
        when action in ~w(edited moved picked) and is_map(diff) do
