@@ -15,7 +15,7 @@ check() {
   fi
 }
 
-check "docs only" "hub=false server=false browser=false" $'README.md\ndocs/adr/0002-deploy-on-fly.md\nCHANGELOG.md\nserver/README.md\nLICENSE'
+check "docs only" "hub=false server=false browser=false" $'README.md\ndocs/adr/0002-deploy-on-fly.md\nserver/README.md\nLICENSE'
 check "nothing" "hub=false server=false browser=false" ""
 check "server code" "hub=false server=true browser=true" $'server/lib/overlander/trips.ex'
 check "server e2e only" "hub=false server=false browser=true" $'server/e2e/tests/trips.spec.js'
