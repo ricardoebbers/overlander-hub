@@ -164,7 +164,7 @@ msgstr ""
 msgid "Create passkey"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:144
+#: lib/overlander_web/live/trip_live/index.ex:148
 #, elixir-autogen, elixir-format
 msgid "Create trip"
 msgstr ""
@@ -194,7 +194,7 @@ msgstr ""
 msgid "Day title"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:135
+#: lib/overlander_web/live/trip_live/index.ex:139
 #: lib/overlander_web/live/trip_live/show.ex:332
 #, elixir-autogen, elixir-format
 msgid "Departure date"
@@ -205,7 +205,7 @@ msgstr ""
 msgid "Departure date to be decided"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:136
+#: lib/overlander_web/live/trip_live/index.ex:140
 #: lib/overlander_web/live/trip_live/show.ex:333
 #, elixir-autogen, elixir-format
 msgid "Departure time"
@@ -364,7 +364,7 @@ msgid "My account"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex:193
-#: lib/overlander_web/live/trip_live/index.ex:133
+#: lib/overlander_web/live/trip_live/index.ex:137
 #: lib/overlander_web/live/trip_live/show.ex:330
 #: lib/overlander_web/live/trip_live/show.ex:930
 #, elixir-autogen, elixir-format
@@ -396,7 +396,7 @@ msgstr ""
 msgid "New device: %{name}"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:131
+#: lib/overlander_web/live/trip_live/index.ex:135
 #, elixir-autogen, elixir-format
 msgid "New trip"
 msgstr ""
@@ -406,7 +406,7 @@ msgstr ""
 msgid "No name"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:128
+#: lib/overlander_web/live/trip_live/index.ex:132
 #, elixir-autogen, elixir-format
 msgid "No trips yet."
 msgstr ""
@@ -608,7 +608,7 @@ msgstr ""
 msgid "The dashboard address does not match. Use the original link."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:140
+#: lib/overlander_web/live/trip_live/index.ex:144
 #, elixir-autogen, elixir-format
 msgid "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
 msgstr ""
@@ -658,7 +658,7 @@ msgstr ""
 msgid "This passkey does not belong to this dashboard."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:137
+#: lib/overlander_web/live/trip_live/index.ex:141
 #: lib/overlander_web/live/trip_live/show.ex:334
 #, elixir-autogen, elixir-format
 msgid "Time zone at the origin"
@@ -672,7 +672,7 @@ msgstr ""
 #: lib/overlander_web/components/layouts.ex:52
 #: lib/overlander_web/live/home_live.ex:19
 #: lib/overlander_web/live/trip_live/index.ex:16
-#: lib/overlander_web/live/trip_live/index.ex:119
+#: lib/overlander_web/live/trip_live/index.ex:123
 #: lib/overlander_web/live/trip_live/show.ex:287
 #, elixir-autogen, elixir-format
 msgid "Trips"
@@ -1117,12 +1117,12 @@ msgstr ""
 msgid "Type at least 3 characters."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:111
+#: lib/overlander_web/live/trip_live/index.ex:115
 #, elixir-autogen, elixir-format
 msgid "Choose a .json file."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:112
+#: lib/overlander_web/live/trip_live/index.ex:116
 #, elixir-autogen, elixir-format
 msgid "Choose one file."
 msgstr ""
@@ -1132,32 +1132,32 @@ msgstr ""
 msgid "Export (JSON)"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:182
+#: lib/overlander_web/live/trip_live/index.ex:197
 #, elixir-autogen, elixir-format
 msgid "Import"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:149
+#: lib/overlander_web/live/trip_live/index.ex:153
 #, elixir-autogen, elixir-format
 msgid "Import a trip"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:110
+#: lib/overlander_web/live/trip_live/index.ex:114
 #, elixir-autogen, elixir-format
 msgid "The file is larger than 2 MB."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:47
+#: lib/overlander_web/live/trip_live/index.ex:51
 #, elixir-autogen, elixir-format
 msgid "The file is not valid JSON."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:164
+#: lib/overlander_web/live/trip_live/index.ex:168
 #, elixir-autogen, elixir-format
 msgid "Trip file (JSON)"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:68
+#: lib/overlander_web/live/trip_live/index.ex:72
 #, elixir-autogen, elixir-format
 msgid "Trip imported."
 msgstr ""
@@ -1712,37 +1712,47 @@ msgstr ""
 msgid "valid until %{date}"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:151
+#: lib/overlander_web/live/trip_live/index.ex:155
 #, elixir-autogen, elixir-format
 msgid "A JSON file exported from a trip page, or its text pasted below, becomes a new trip. If anything in it is wrong, nothing is imported."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:38
+#: lib/overlander_web/live/trip_live/index.ex:42
 #, elixir-autogen, elixir-format
 msgid "Choose a file or paste its text, not both."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:35
+#: lib/overlander_web/live/trip_live/index.ex:39
 #, elixir-autogen, elixir-format
 msgid "Choose a file or paste its text."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:173
+#: lib/overlander_web/live/trip_live/index.ex:188
 #, elixir-autogen, elixir-format
 msgid "Or paste the file's text"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:93
+#: lib/overlander_web/live/trip_live/index.ex:97
 #, elixir-autogen, elixir-format
 msgid "The pasted text is larger than 2 MB."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:96
+#: lib/overlander_web/live/trip_live/index.ex:100
 #, elixir-autogen, elixir-format
 msgid "The pasted text is not valid JSON."
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/index.ex:191
+#: lib/overlander_web/live/trip_live/index.ex:206
 #, elixir-autogen, elixir-format
 msgid "The trip was not imported. Nothing was changed."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:183
+#, elixir-autogen, elixir-format
+msgid "Remove file"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex:181
+#, elixir-autogen, elixir-format
+msgid "Remove the file %{name}"
 msgstr ""

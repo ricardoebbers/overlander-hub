@@ -568,6 +568,15 @@ defmodule OverlanderWeb.TripLiveTest do
              )
 
       assert Trips.list_trips(scope) == []
+
+      # Dropping the file leaves the pasted text to import.
+      view |> element("#import-file-remove") |> render_click()
+      refute has_element?(view, "#import-file-remove")
+      refute has_element?(view, "#import-problems")
+      trip = trip_fixture(scope)
+      json = scope |> Trips.get_trip(trip.id) |> Trips.export_trip() |> JSON.encode!()
+      view |> form("#import-trip-form", import: %{text: json}) |> render_submit()
+      assert {_path, %{"info" => "Viagem importada."}} = assert_redirect(view)
     end
 
     test "export is for the owner only", %{conn: conn, owner: owner, scope: scope} do

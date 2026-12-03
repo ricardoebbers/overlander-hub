@@ -1377,3 +1377,13 @@ msgstr "El texto pegado supera los 2 MB."
 #, elixir-autogen, elixir-format
 msgid "The pasted text is not valid JSON."
 msgstr "El texto pegado no es un JSON válido."
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Remove file"
+msgstr "Quitar archivo"
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Remove the file %{name}"
+msgstr "Quitar el archivo %{name}"

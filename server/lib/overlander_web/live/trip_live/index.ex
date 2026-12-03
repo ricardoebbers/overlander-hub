@@ -24,6 +24,10 @@ defmodule OverlanderWeb.TripLive.Index do
   def handle_event("validate_import", params, socket),
     do: {:noreply, assign(socket, import_form: import_form(params), import_problems: [])}
 
+  # Lets the owner switch from a chosen file to pasted text.
+  def handle_event("remove_import_file", %{"ref" => ref}, socket),
+    do: {:noreply, socket |> cancel_upload(:trip_file, ref) |> assign(import_problems: [])}
+
   # A chosen file or pasted text, never both, so the one imported is never a guess.
   def handle_event("import", params, socket) do
     scope = socket.assigns.current_scope
@@ -167,6 +171,17 @@ defmodule OverlanderWeb.TripLive.Index do
           <p :for={message <- upload_messages(@uploads.trip_file)} class="text-sm text-red-600">
             {message}
           </p>
+          <button
+            :for={entry <- @uploads.trip_file.entries}
+            type="button"
+            id="import-file-remove"
+            class="btn btn-sm"
+            phx-click="remove_import_file"
+            phx-value-ref={entry.ref}
+            aria-label={gettext("Remove the file %{name}", name: entry.client_name)}
+          >
+            {gettext("Remove file")}
+          </button>
           <.input
             field={@import_form[:text]}
             type="textarea"

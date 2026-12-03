@@ -1377,3 +1377,13 @@ msgstr "O texto colado passa de 2 MB."
 #, elixir-autogen, elixir-format
 msgid "The pasted text is not valid JSON."
 msgstr "O texto colado não é um JSON válido."
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Remove file"
+msgstr "Remover arquivo"
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Remove the file %{name}"
+msgstr "Remover o arquivo %{name}"

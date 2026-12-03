@@ -1377,3 +1377,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "The pasted text is not valid JSON."
 msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Remove file"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Remove the file %{name}"
+msgstr ""
