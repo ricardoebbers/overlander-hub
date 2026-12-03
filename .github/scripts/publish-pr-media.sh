@@ -21,21 +21,31 @@ flips=("$src"/flipbooks/*.png)
 git config --global user.name "github-actions[bot]"
 git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+if [[ -z "${PR_NUMBER:-}" ]]; then dest="main"; else dest="pr-$PR_NUMBER/$short"; fi
+
+# The branch holds every PR's images (thousands of files): fetch only trees,
+# and check out only the folder this run writes.
 if git ls-remote --exit-code --heads "$remote" pr-media >/dev/null 2>&1; then
-  git clone --quiet --depth 1 --branch pr-media "$remote" "$work"
+  git clone --quiet --depth 1 --filter=blob:none --no-checkout --branch pr-media "$remote" "$work"
+  git -C "$work" sparse-checkout set --no-cone "/$dest/"
+  git -C "$work" checkout --quiet pr-media
 else
   git init --quiet "$work"
   git -C "$work" checkout --quiet --orphan pr-media
   printf '# pr-media\n\nScreenshots and flipbooks from e2e runs, shown in PR comments. main/ is the baseline from the latest main build. Safe to prune.\n' >"$work/README.md"
 fi
 
+# Baseline names, read from the tree since main/ is not checked out on PR runs.
+declare -A baseline=()
+if git -C "$work" rev-parse --verify --quiet HEAD >/dev/null; then
+  while IFS= read -r path; do baseline["${path#main/}"]=1; done < <(git -C "$work" ls-tree --name-only HEAD main/)
+fi
+
 if [[ -z "${PR_NUMBER:-}" ]]; then
-  dest="main"
   rm -rf "${work:?}/$dest"
   mkdir -p "$work/$dest"
   for f in "${shots[@]}"; do cp "$f" "$work/$dest/"; done
 else
-  dest="pr-$PR_NUMBER/$short"
   mkdir -p "$work/$dest/flipbooks"
   for f in "${shots[@]}"; do cp "$f" "$work/$dest/"; done
   for f in "${flips[@]}"; do cp "$f" "$work/$dest/flipbooks/"; done
@@ -49,7 +59,8 @@ if ! git -C "$work" diff --cached --quiet; then
     git -C "$work" push --quiet "$remote" HEAD:pr-media && break
     [[ $attempt == 3 ]] && exit 1
     # The clone is shallow; deepen it so the rebase can find a merge base.
-    git -C "$work" fetch --quiet --deepen=50 "$remote" pr-media
+    # Through origin, so the fetch keeps the clone's no-blobs filter.
+    git -C "$work" fetch --quiet --deepen=50 origin pr-media
     git -C "$work" rebase --quiet FETCH_HEAD
   done
 fi
@@ -83,7 +94,7 @@ status_line="✅ journeys passed"
     echo
     for f in "${shots[@]}"; do
       name="$(basename "$f" .png)"
-      if [[ -f "$work/main/$name.png" ]]; then
+      if [[ -n "${baseline[$name.png]:-}" ]]; then
         before="![main]($raw_base/main/$name.png)"
       else
         before="_new screen_"
