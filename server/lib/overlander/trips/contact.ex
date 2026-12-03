@@ -1,17 +1,22 @@
 defmodule Overlander.Trips.Contact do
-  @moduledoc "Someone to call during the trip: insurer, vet, consulate, garage (AD-08)."
+  @moduledoc """
+  Someone to call during the trip: insurer, vet, consulate, garage, hospital
+  (AD-08). It may have a place, entered as "lat, lon" with the same map and
+  search as a stop, so the nearest help can be found on the road
+  (`Overlander.Trips.nearest_help/3`).
+  """
   use Ecto.Schema
 
   use Gettext, backend: OverlanderWeb.Gettext
 
   import Ecto.Changeset
 
-  alias Overlander.Trips.Trip
+  alias Overlander.Trips.{Stop, Trip}
 
   @type t :: %__MODULE__{}
 
   # Same list as contracts/trip.schema.json.
-  @categories ~w(insurer vet consulate garage emergency other)
+  @categories ~w(insurer vet consulate garage hospital charger emergency other)
 
   schema "trip_contacts" do
     field :name, :string
@@ -20,6 +25,10 @@ defmodule Overlander.Trips.Contact do
     field :city, :string
     field :phone, :string
     field :notes, :string
+    field :lat, :float
+    field :lon, :float
+    field :open_24h, :boolean, default: false
+    field :coordinates, :string, virtual: true
 
     belongs_to :trip, Trip
 
@@ -31,7 +40,7 @@ defmodule Overlander.Trips.Contact do
   @doc false
   def changeset(contact, attrs) do
     contact
-    |> cast(attrs, [:name, :category, :country, :city, :phone, :notes])
+    |> cast(attrs, [:name, :category, :country, :city, :phone, :notes, :open_24h, :coordinates])
     # A cleared field is cast to nil; String.trim/1 alone would crash on it.
     |> update_change(:name, &(&1 && String.trim(&1)))
     |> validate_required([:name, :category])
@@ -40,6 +49,15 @@ defmodule Overlander.Trips.Contact do
     |> validate_length(:city, max: 120)
     |> validate_inclusion(:category, @categories)
     |> validate_phone()
+    |> put_place()
+  end
+
+  # The place is optional: clearing the coordinates removes it.
+  defp put_place(changeset) do
+    case fetch_change(changeset, :coordinates) do
+      {:ok, nil} -> changeset |> put_change(:lat, nil) |> put_change(:lon, nil)
+      _ -> Stop.put_coordinates(changeset)
+    end
   end
 
   @doc "Phone numbers become tel: links: digits, spaces and + ( ) - . only."

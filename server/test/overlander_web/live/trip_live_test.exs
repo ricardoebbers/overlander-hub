@@ -403,6 +403,116 @@ defmodule OverlanderWeb.TripLiveTest do
     refute has_element?(view, "#contact-#{contact.id}")
   end
 
+  test "a contact gets a place like a stop and can be marked open 24 h", %{
+    conn: conn,
+    scope: scope
+  } do
+    trip = trip_fixture(scope)
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    view |> element("#show-add-contact") |> render_click()
+    assert has_element?(view, "#picker-add-contact [phx-hook=StopMap][data-form=add-contact]")
+
+    view
+    |> form("#add-contact",
+      contact: %{
+        name: "Hospital Teste",
+        category: "hospital",
+        coordinates: "-30.5, -20.25",
+        open_24h: "true"
+      }
+    )
+    |> render_submit()
+
+    [contact] = Trips.get_trip(scope, trip.id).contacts
+    assert %{lat: -30.5, lon: -20.25, open_24h: true} = contact
+    assert has_element?(view, "#contact-#{contact.id}", "Hospital")
+    assert has_element?(view, "#contact-24h-#{contact.id}", "Aberto 24 h")
+    # Distances only on a trip in progress.
+    refute has_element?(view, "#nearest-help")
+    refute has_element?(view, "#contact-distance-#{contact.id}")
+
+    view |> element("#actions-contact-#{contact.id} button", "Editar") |> render_click()
+    assert has_element?(view, "#picker-edit-contact-#{contact.id}")
+    assert has_element?(view, ~s(#edit-contact-#{contact.id} input[value="-30.5, -20.25"]))
+  end
+
+  test "on a trip in progress, contacts of a chosen type come nearest first", %{
+    conn: conn,
+    scope: scope
+  } do
+    now = DateTime.utc_now()
+    trip = trip_fixture(scope, %{departure_date: DateTime.to_date(now)})
+    {:ok, day} = Trips.add_day(scope, trip)
+    {:ok, leg} = Trips.add_leg(scope, day, %{name: "Trecho"})
+    {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{coordinates: "-30.5, -20.25"}))
+    {:ok, _} = Trips.start_trip(scope, trip, now)
+
+    add = fn attrs ->
+      {:ok, contact} = Trips.add_contact(scope, trip, attrs)
+      contact
+    end
+
+    far = add.(%{name: "Hospital Longe", category: "hospital", coordinates: "-30.5, -20.25"})
+
+    near =
+      add.(%{
+        name: "Hospital Perto",
+        category: "hospital",
+        coordinates: "-31.1, -21",
+        open_24h: true,
+        phone: "+00 00 0000-0000"
+      })
+
+    vet = add.(%{name: "Veterinário Teste", category: "vet", city: "Cidade Teste"})
+
+    # No phone position yet: from today's stop, on which the far one sits.
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    assert has_element?(view, "#help-from", "parada de hoje mais próxima")
+    assert has_element?(view, "#help-from", "30 min")
+    assert has_element?(view, "#contact-distance-#{far.id}", "menos de 1 km")
+
+    {:ok, :inserted, _} =
+      Overlander.Telemetry.ingest(
+        Overlander.EnvelopeFixtures.envelope(%{
+          "source" => "iphone",
+          "type" => "iphone.location",
+          "ts" => Overlander.EnvelopeFixtures.ts_ago(5 * 60),
+          "data" => %{"lat" => -31.0, "lon" => -21.0}
+        })
+      )
+
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    assert has_element?(view, "#help-from", "posição do celular de 5 min atrás")
+
+    assert contact_ids(view) == [near.id, far.id, vet.id]
+    assert has_element?(view, "#contact-distance-#{near.id}", "11 km")
+    assert has_element?(view, "#contact-distance-#{far.id}", "91 km")
+    refute has_element?(view, "#contact-distance-#{vet.id}")
+    assert has_element?(view, "#contact-24h-#{near.id}")
+    assert has_element?(view, ~s(#contact-#{near.id} a[href="tel:+000000000000"]))
+
+    view |> form("#help-form", help: %{category: "hospital"}) |> render_change()
+    assert contact_ids(view) == [near.id, far.id]
+
+    view |> form("#help-form", help: %{category: "garage"}) |> render_change()
+    assert contact_ids(view) == []
+    assert has_element?(view, "#help-none")
+
+    # Anything but a known type shows them all.
+    render_change(view, "help_category", %{"help" => %{"category" => "x"}})
+    assert contact_ids(view) == [near.id, far.id, vet.id]
+  end
+
+  defp contact_ids(view) do
+    view
+    |> render()
+    |> LazyHTML.from_document()
+    |> LazyHTML.query("#contact-list > li")
+    |> LazyHTML.attribute("id")
+    |> Enum.map(&(&1 |> String.replace_prefix("contact-", "") |> String.to_integer()))
+  end
+
   test "keeps documents and what a border day requires; shows what is missing or short", %{
     conn: conn,
     scope: scope

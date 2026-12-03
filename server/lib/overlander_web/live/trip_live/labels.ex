@@ -3,6 +3,7 @@ defmodule OverlanderWeb.TripLive.Labels do
 
   use Gettext, backend: OverlanderWeb.Gettext
 
+  alias Overlander.Trips
   alias Overlander.Trips.{Contact, Day, Document, Lodging, Stop, Traveller, Trip}
 
   def state("planned"), do: gettext("Planned")
@@ -26,11 +27,43 @@ defmodule OverlanderWeb.TripLive.Labels do
   def category("vet"), do: gettext("Vet")
   def category("consulate"), do: gettext("Consulate")
   def category("garage"), do: gettext("Garage")
+  def category("hospital"), do: gettext("Hospital")
+  def category("charger"), do: gettext("Charger")
   def category("emergency"), do: gettext("Emergency")
   def category("other"), do: gettext("Other")
   def category(other), do: other
 
   def category_options, do: Enum.map(Contact.categories(), &{category(&1), &1})
+
+  @doc """
+  What the nearest help's distances are measured from
+  (`Overlander.Trips.nearest_help/3`), naming the age limit of a position.
+  """
+  def help_from({:phone, at}, now) do
+    gettext(
+      "Nearest first, in a straight line from the phone's position %{minutes} min ago (a position counts for %{limit} min). Contacts without a place come last, by city.",
+      minutes: max(DateTime.diff(now, at, :minute), 0),
+      limit: Trips.recent_position_minutes()
+    )
+  end
+
+  def help_from(:stops, _now) do
+    gettext(
+      "No phone position in the last %{limit} min: nearest first, in a straight line from the closest of today's stops. Contacts without a place come last, by city.",
+      limit: Trips.recent_position_minutes()
+    )
+  end
+
+  def help_from(nil, _now) do
+    gettext(
+      "No phone position in the last %{limit} min and no stops today: contacts listed by city.",
+      limit: Trips.recent_position_minutes()
+    )
+  end
+
+  @doc ~s|A straight-line distance: "12 km", or "under 1 km".|
+  def distance(km) when km < 1, do: gettext("under 1 km")
+  def distance(km), do: gettext("%{km} km", km: round(km))
 
   def document_owner("person"), do: gettext("Person")
   def document_owner("pet"), do: gettext("Pet")

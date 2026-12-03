@@ -4,7 +4,8 @@ defmodule OverlanderWeb.TripLive.Show do
   each day's border mark, time zones, driving hours and lodging, the document kinds each
   border day requires (with what the trip's documents lack for it, per
   traveller once the trip lists them), and the trip's contacts, travellers and
-  documents. Order changes
+  documents. On a trip in progress the contacts of a chosen type come nearest
+  first (`Trips.nearest_help/3`). Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
   desktop (the `Sortable` hook). Stop and lodging forms come with a map and an
   address search (`StopPicker`). Printing the page gives the itinerary
@@ -43,6 +44,7 @@ defmodule OverlanderWeb.TripLive.Show do
       trip ->
         {:ok,
          socket
+         |> assign_help_category(nil)
          |> assign_trip(trip)
          |> assign(trip_form: nil, editing: nil, edit_form: nil, adding: nil, add_form: nil)}
     end
@@ -77,6 +79,13 @@ defmodule OverlanderWeb.TripLive.Show do
         {:noreply,
          socket |> put_flash(:error, gettext("The trip already changed state.")) |> reload()}
     end
+  end
+
+  # ── Nearest help ───────────────────────────────────────────────────────
+
+  def handle_event("help_category", %{"help" => %{"category" => category}}, socket) do
+    category = if category in Contact.categories(), do: category
+    {:noreply, socket |> assign_help_category(category) |> reload()}
   end
 
   # ── Adding ─────────────────────────────────────────────────────────────
@@ -262,9 +271,25 @@ defmodule OverlanderWeb.TripLive.Show do
   defp reload(socket),
     do: assign_trip(socket, Trips.get_trip(socket.assigns.current_scope, socket.assigns.trip.id))
 
+  defp assign_help_category(socket, category) do
+    assign(socket,
+      help_category: category,
+      help_form: to_form(%{"category" => category || ""}, as: :help)
+    )
+  end
+
   defp assign_trip(socket, trip) do
+    now = DateTime.utc_now()
+
+    help =
+      if trip.state == "in_progress",
+        do: Trips.nearest_help(trip, socket.assigns.help_category, now)
+
     assign(socket,
       trip: trip,
+      help: help,
+      help_from: help && Labels.help_from(help.from, now),
+      contact_rows: if(help, do: help.contacts, else: Enum.map(trip.contacts, &{&1, nil})),
       page_title: trip.name,
       overlaps: Trips.overlapping_stays(trip),
       gaps: Trips.uncovered_requirements(trip),
@@ -723,15 +748,39 @@ defmodule OverlanderWeb.TripLive.Show do
         <p :if={@trip.contacts == []} class="text-sm text-zinc-500">
           {gettext("No contacts yet: insurer, vet, consulates, garages.")}
         </p>
+        <div :if={@help} id="nearest-help" class="rounded bg-base-200 p-2 text-sm space-y-1">
+          <.form for={@help_form} id="help-form" phx-change="help_category">
+            <.input
+              field={@help_form[:category]}
+              type="select"
+              label={gettext("Nearest help")}
+              options={[{gettext("All types"), ""} | Labels.category_options()]}
+            />
+          </.form>
+          <p id="help-from">{@help_from}</p>
+          <p :if={@contact_rows == [] && @trip.contacts != []} id="help-none">
+            {gettext("No contacts of this type.")}
+          </p>
+        </div>
         <ul id="contact-list" class="space-y-2">
           <li
-            :for={contact <- @trip.contacts}
+            :for={{contact, km} <- @contact_rows}
             id={"contact-#{contact.id}"}
             class="rounded border p-2 text-sm space-y-1"
           >
             <div class="flex flex-wrap items-center gap-2">
               <span class="badge badge-xs">{Labels.category(contact.category)}</span>
               <span class="font-medium flex-1">{contact.name}</span>
+              <span :if={km} id={"contact-distance-#{contact.id}"} class="font-medium">
+                {Labels.distance(km)}
+              </span>
+              <span
+                :if={contact.open_24h}
+                id={"contact-24h-#{contact.id}"}
+                class="badge badge-success badge-xs"
+              >
+                {gettext("Open 24 h")}
+              </span>
               <.item_actions type="contact" item={contact} movable={false} />
             </div>
             <p :if={contact.phone || contact.city || contact.country} class="flex flex-wrap gap-x-3">
@@ -743,6 +792,13 @@ defmodule OverlanderWeb.TripLive.Show do
               </span>
             </p>
             <p :if={contact.notes} class="whitespace-pre-line">{contact.notes}</p>
+            <.live_component
+              :if={editing?(@editing, contact)}
+              module={StopPicker}
+              id={"picker-edit-contact-#{contact.id}"}
+              form_id={"edit-contact-#{contact.id}"}
+              field={@edit_form[:coordinates]}
+            />
             <.form
               :if={editing?(@editing, contact)}
               for={@edit_form}
@@ -755,6 +811,13 @@ defmodule OverlanderWeb.TripLive.Show do
             </.form>
           </li>
         </ul>
+        <.live_component
+          :if={match?({:contact, _}, @adding)}
+          module={StopPicker}
+          id="picker-add-contact"
+          form_id="add-contact"
+          field={@add_form[:coordinates]}
+        />
         <.form
           :if={match?({:contact, _}, @adding)}
           for={@add_form}
@@ -1080,6 +1143,12 @@ defmodule OverlanderWeb.TripLive.Show do
       <.input field={@form[:city]} label={gettext("City")} />
       <.input field={@form[:country]} label={gettext("Country")} />
     </div>
+    <.input
+      field={@form[:coordinates]}
+      label={gettext("Place (lat, lon), to find the nearest help on the road")}
+      placeholder="-12.5, -45.25"
+    />
+    <.input field={@form[:open_24h]} type="checkbox" label={gettext("Open 24 h")} />
     <.input field={@form[:notes]} type="textarea" label={gettext("Notes")} />
     """
   end

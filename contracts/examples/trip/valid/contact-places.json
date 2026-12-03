@@ -1,0 +1,21 @@
+{
+  "schema_version": "0.6.0",
+  "trip": {
+    "name": "Viagem teste com ajuda por perto",
+    "departure_date": "2026-05-10",
+    "time_zone": "Etc/UTC",
+    "state": "planned",
+    "days": [{ "index": 1, "legs": [] }],
+    "contacts": [
+      {
+        "name": "Hospital Teste",
+        "category": "hospital",
+        "phone": "+00 00 0000-0000",
+        "location": { "lat": -30.5, "lon": -20.25 },
+        "open_24h": true
+      },
+      { "name": "Carregador Teste", "category": "charger", "location": { "lat": -31, "lon": -21 } },
+      { "name": "Veterinário Teste", "category": "vet", "city": "Cidade Teste", "open_24h": false }
+    ]
+  }
+}

@@ -3,7 +3,8 @@ defmodule Overlander.Trips do
   Trip admin (AD-01, AD-02, AD-03, AD-07, AD-08, AD-10, AD-11): trips, their
   days (border days and the document kinds each requires, the stay that
   starts on each), the legs of each day and the stops of each leg, the trip's
-  contacts, travellers and documents, and the whole trip as a JSON file. Only the owner
+  contacts (and the nearest of them on the road), travellers and documents,
+  and the whole trip as a JSON file. Only the owner
   changes them; readers see the trip in progress through the dashboard's
   filtered view (`Overlander.Dashboard`).
 
@@ -20,6 +21,7 @@ defmodule Overlander.Trips do
   alias Overlander.Accounts.Scope
   alias Overlander.Contracts.Trip, as: TripContract
   alias Overlander.Repo
+  alias Overlander.Telemetry
 
   alias Overlander.Trips.{
     Contact,
@@ -432,7 +434,8 @@ defmodule Overlander.Trips do
   def change_lodging(%Lodging{} = lodging, attrs \\ %{}),
     do: Lodging.changeset(%{lodging | coordinates: Stop.coordinates_text(lodging)}, attrs)
 
-  def change_contact(%Contact{} = contact, attrs \\ %{}), do: Contact.changeset(contact, attrs)
+  def change_contact(%Contact{} = contact, attrs \\ %{}),
+    do: Contact.changeset(%{contact | coordinates: Stop.coordinates_text(contact)}, attrs)
 
   def change_document(%Document{} = document, attrs \\ %{}),
     do: Document.changeset(document, attrs)
@@ -681,6 +684,89 @@ defmodule Overlander.Trips do
     end)
   end
 
+  # ── Nearest help (#117) ────────────────────────────────────────────────
+
+  # A phone position older than this no longer says where the car is.
+  @recent_position_minutes 30
+  @earth_radius_km 6371.0
+
+  def recent_position_minutes, do: @recent_position_minutes
+
+  @doc """
+  The trip's contacts of `category` (every category when nil), nearest first,
+  each with its straight-line distance in km: from the phone's latest position
+  when it is at most #{@recent_position_minutes} minutes old at `now`, else
+  from the closest of today's stops. Contacts without a place come after the
+  placed ones, by city. `from` says what the distances are measured from:
+  `{:phone, reading time}`, `:stops`, or nil when there is neither (then every
+  contact is listed by city). Takes a trip from `get_trip/2`, which already
+  checked the owner.
+  """
+  @spec nearest_help(Trip.t(), String.t() | nil, DateTime.t()) :: %{
+          from: {:phone, DateTime.t()} | :stops | nil,
+          contacts: [{Contact.t(), float() | nil}]
+        }
+  def nearest_help(%Trip{} = trip, category, now \\ DateTime.utc_now()) do
+    {from, points} = help_origin(trip, now)
+
+    measured =
+      for contact <- trip.contacts,
+          category in [nil, contact.category],
+          do: {contact, distance_km(contact, points)}
+
+    {placed, unplaced} = Enum.split_with(measured, fn {_contact, km} -> km end)
+
+    %{
+      from: from,
+      contacts:
+        Enum.sort_by(placed, fn {_contact, km} -> km end) ++
+          Enum.sort_by(unplaced, fn {c, _km} -> {is_nil(c.city), c.city, c.name} end)
+    }
+  end
+
+  # The phone's latest position if recent, else today's stops (the day on
+  # today's date in the trip's zone, as the dashboard picks it).
+  defp help_origin(trip, now) do
+    case Telemetry.latest_by_source(now)["iphone"] do
+      %{data: %{"lat" => lat, "lon" => lon}, ts: ts} when is_number(lat) and is_number(lon) ->
+        if DateTime.diff(now, ts, :second) <= @recent_position_minutes * 60,
+          do: {{:phone, ts}, [{lat, lon}]},
+          else: stops_origin(trip, now)
+
+      _ ->
+        stops_origin(trip, now)
+    end
+  end
+
+  defp stops_origin(trip, now) do
+    date = now |> DateTime.shift_zone!(trip.time_zone) |> DateTime.to_date()
+    day = day_on(trip, date)
+
+    points =
+      if day, do: for(leg <- day.legs, stop <- leg.stops, do: {stop.lat, stop.lon}), else: []
+
+    if points == [], do: {nil, []}, else: {:stops, points}
+  end
+
+  defp distance_km(%Contact{lat: lat, lon: lon}, [_ | _] = points) when is_float(lat),
+    do: points |> Enum.map(&haversine_km({lat, lon}, &1)) |> Enum.min()
+
+  defp distance_km(_contact, _points), do: nil
+
+  defp haversine_km({lat1, lon1}, {lat2, lon2}) do
+    {phi1, phi2} = {radians(lat1), radians(lat2)}
+    dphi = radians(lat2 - lat1)
+    dlambda = radians(lon2 - lon1)
+
+    a =
+      :math.pow(:math.sin(dphi / 2), 2) +
+        :math.cos(phi1) * :math.cos(phi2) * :math.pow(:math.sin(dlambda / 2), 2)
+
+    2 * @earth_radius_km * :math.asin(min(1.0, :math.sqrt(a)))
+  end
+
+  defp radians(degrees), do: degrees * :math.pi() / 180
+
   # ── Export and import (AD-07) ──────────────────────────────────────────
 
   @doc """
@@ -729,22 +815,26 @@ defmodule Overlander.Trips do
                 end
             })
           end,
-        "contacts" =>
-          for contact <- trip.contacts do
-            compact(%{
-              "name" => contact.name,
-              "category" => contact.category,
-              "country" => contact.country,
-              "city" => contact.city,
-              "phone" => contact.phone,
-              "notes" => contact.notes
-            })
-          end,
+        "contacts" => Enum.map(trip.contacts, &export_contact/1),
         "travellers" => Enum.map(trip.travellers, &export_traveller/1),
         "documents" => Enum.map(trip.documents, &export_document/1),
         "requirements" => export_requirements(trip.days)
       }
     }
+  end
+
+  # Unplaced and not open 24 h: left out, as in a 0.5.0 file.
+  defp export_contact(%Contact{} = contact) do
+    compact(%{
+      "name" => contact.name,
+      "category" => contact.category,
+      "country" => contact.country,
+      "city" => contact.city,
+      "phone" => contact.phone,
+      "notes" => contact.notes,
+      "location" => contact.lat && %{"lat" => contact.lat, "lon" => contact.lon},
+      "open_24h" => contact.open_24h || nil
+    })
   end
 
   defp export_traveller(%Traveller{} = traveller),
@@ -883,7 +973,7 @@ defmodule Overlander.Trips do
     )
     |> Ecto.Changeset.put_assoc(
       :contacts,
-      Enum.map(data["contacts"] || [], &Contact.changeset(%Contact{}, &1))
+      Enum.map(data["contacts"] || [], &contact_changeset/1)
     )
     |> Ecto.Changeset.put_assoc(
       :travellers,
@@ -908,6 +998,11 @@ defmodule Overlander.Trips do
 
   defp lodging_changeset(%{"location" => %{"lat" => lat, "lon" => lon}} = lodging),
     do: Lodging.changeset(%Lodging{lat: lat / 1, lon: lon / 1}, lodging)
+
+  defp contact_changeset(%{"location" => %{"lat" => lat, "lon" => lon}} = contact),
+    do: Contact.changeset(%Contact{lat: lat / 1, lon: lon / 1}, contact)
+
+  defp contact_changeset(contact), do: Contact.changeset(%Contact{}, contact)
 
   defp leg_changeset(leg) do
     %Leg{}
