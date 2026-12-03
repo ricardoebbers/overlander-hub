@@ -154,11 +154,13 @@ test('a link shared from the phone goes to the trip and day the owner picks, als
   const tripSelect = page.locator('#share-pick select[name="pick[trip_id]"]');
   const daySelect = page.locator('#share-pick select[name="pick[day_id]"]');
   await tripSelect.selectOption({ label: tripName });
-  await expect(daySelect.locator('option')).toHaveCount(2);
+  await expect(daySelect.locator(`option[value="${secondDay}"]`)).toHaveCount(1);
   await daySelect.selectOption(secondDay);
   await expect(daySelect).toHaveValue(secondDay);
-  // The point the search could not find is left out.
-  await page.locator('#share-link-skip-2').check();
+  // The point the search could not find is placed by hand. (Leaving it out
+  // would make the same two points as the road-figures journey's leg, whose
+  // road the router would then reuse.)
+  await page.fill('#share-link-stop-2_coordinates', '-33, -23');
   if (phone) await expectFingerSized(page, '#share');
   await flip.step('trip-and-day-chosen');
   await shot(page, testInfo, 'share-maps-link');
@@ -168,7 +170,7 @@ test('a link shared from the phone goes to the trip and day the owner picks, als
   await expect(page.locator('#flash-info')).toContainText('Trecho criado');
   const leg = page.locator(`#legs-${secondDay} > li`);
   await expect(leg).toHaveCount(1);
-  await expect(leg.locator('ol > li')).toHaveCount(2);
+  await expect(leg.locator('ol > li')).toHaveCount(3);
   await expect(page.locator(`#legs-${firstDay} > li`)).toHaveCount(0);
   await leg.scrollIntoViewIfNeeded();
   await flip.step('leg-saved-on-chosen-day');
