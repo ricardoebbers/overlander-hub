@@ -263,31 +263,32 @@ defmodule OverlanderWeb.TripLive.Labels do
           [
             gettext("the sun does not rise (polar night)"),
             gettext("twilight %{from}–%{to}",
-              from: sun_clock(dawn, zone),
-              to: sun_clock(dusk, zone)
+              from: clock_at(dawn, zone),
+              to: clock_at(dusk, zone)
             )
           ]
 
         {{rise, set}, :up} ->
           [
-            gettext("sunrise %{time}", time: sun_clock(rise, zone)),
-            gettext("sunset %{time}", time: sun_clock(set, zone)),
+            gettext("sunrise %{time}", time: clock_at(rise, zone)),
+            gettext("sunset %{time}", time: clock_at(set, zone)),
             gettext("twilight all night, never dark")
           ]
 
         {{rise, set}, {dawn, dusk}} ->
           [
-            gettext("dawn %{time}", time: sun_clock(dawn, zone)),
-            gettext("sunrise %{time}", time: sun_clock(rise, zone)),
-            gettext("sunset %{time}", time: sun_clock(set, zone)),
-            gettext("dusk %{time}", time: sun_clock(dusk, zone))
+            gettext("dawn %{time}", time: clock_at(dawn, zone)),
+            gettext("sunrise %{time}", time: clock_at(rise, zone)),
+            gettext("sunset %{time}", time: clock_at(set, zone)),
+            gettext("dusk %{time}", time: clock_at(dusk, zone))
           ]
       end
 
     place <> ": " <> Enum.join(times, " · ")
   end
 
-  defp sun_clock(%DateTime{} = at, zone),
+  @doc ~s|An instant as "HH:MM" on the wall clock of `zone`.|
+  def clock_at(%DateTime{} = at, zone),
     do: at |> DateTime.shift_zone!(zone) |> Calendar.strftime("%H:%M")
 
   @doc """
