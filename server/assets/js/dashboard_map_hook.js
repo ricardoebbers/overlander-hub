@@ -2,7 +2,7 @@
 // (data-map: {position: {lat, lon} | null, stops, lines}; see drawRoute). The
 // view only moves when the data changes, so a person's panning survives the
 // periodic reloads.
-import {layerGroup, marker, latLngBounds} from "../vendor/leaflet/leaflet-src.esm.js"
+import {layerGroup, marker, latLngBounds} from "leaflet/src/Leaflet.js"
 import {osmMap, pin, drawRoute, still} from "./stop_map_hook"
 
 export const DashboardMap = {

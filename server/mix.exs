@@ -62,6 +62,9 @@ defmodule Overlander.MixProject do
        app: false,
        compile: false,
        depth: 1},
+      # esbuild bundles src/ (the built dist/*.js is not in git), Tailwind dist/leaflet.css.
+      # A new tag also goes in the licence banner in assets/js/stop_map_hook.js.
+      {:leaflet, github: "Leaflet/Leaflet", tag: "v1.9.4", app: false, compile: false, depth: 1},
       {:daisyui,
        github: "saadeghi/daisyui",
        tag: "v5.5.20",

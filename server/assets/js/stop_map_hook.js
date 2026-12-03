@@ -12,7 +12,12 @@
 // while that field is empty or holds a name filled in this way: a name the
 // owner typed is never replaced. Fields written here send a "change" event,
 // so the form's phx-change keeps them through a re-render.
-import {map, tileLayer, marker, divIcon, latLng, latLngBounds, polyline, circleMarker, layerGroup} from "../vendor/leaflet/leaflet-src.esm.js"
+// Leaflet comes from deps/leaflet (mix.exs). Its source has no licence banner
+// (Leaflet's own build adds one), so the bundle keeps this copy:
+/*! Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
+ * (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
+ * BSD-2-Clause: https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE */
+import {map, tileLayer, marker, divIcon, latLng, latLngBounds, polyline, circleMarker, layerGroup} from "leaflet/src/Leaflet.js"
 
 const parse = (text) => {
   const parts = text.trim().split(/\s*[,;]\s*|\s+/).filter(Boolean)

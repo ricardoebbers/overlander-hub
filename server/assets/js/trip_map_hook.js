@@ -12,7 +12,7 @@
 // asks for it ("trip-map:show", detail {id}), not when the data, the colours
 // or the layers change, so a road arriving or an edit keeps the person's
 // panning.
-import {layerGroup, marker, divIcon, polyline, circleMarker, latLngBounds} from "../vendor/leaflet/leaflet-src.esm.js"
+import {layerGroup, marker, divIcon, polyline, circleMarker, latLngBounds} from "leaflet/src/Leaflet.js"
 import {osmMap, casing} from "./stop_map_hook"
 
 // Theme tokens (ADR 0014), so both looks keep their contrast; the legend uses the same.
