@@ -99,6 +99,7 @@ mix compile --warnings-as-errors
 | `Overlander.Trips.Autostart` | Starts planned trips at their departure, once a minute |
 | `Overlander.Trips.PlaceSearch` | Address search through Nominatim: rate limit, cache, User-Agent, checks on query and reply |
 | `TripLive.Index`, `TripLive.Show` | Trip list with import, and editor |
+| `TripLive.Labels` | Labels and dates in the UI language for the trip pages, and their links: a stop on OpenStreetMap, a leg's Google Maps directions (in parts of at most 5 stops) |
 | `TripLive.Itinerary` | The trip as a printed itinerary (days, stays, contacts by kind, documents), shown only in print media while the editor is `print:hidden`: the browser's print or "save as PDF" |
 | `TripLive.StopPicker`, `assets/js/stop_map_hook.js` | Search and map above a stop or lodging form; the map writes "lat, lon" into the form (Leaflet 1.9.4 from npm, vendored in `assets/vendor/leaflet/`) |
 | `OverlanderWeb.TripExportController` | `GET /trips/:id/export`, the trip as a JSON download |
