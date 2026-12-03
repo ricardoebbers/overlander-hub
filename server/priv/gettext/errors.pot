@@ -24,6 +24,7 @@ msgid "does not match confirmation"
 msgstr ""
 
 #: lib/overlander/trips/lodging.ex
+#: lib/overlander/trips/stay_candidate.ex
 #: lib/overlander/trips/stop.ex
 #, elixir-autogen, elixir-format
 msgid "enter coordinates as \"lat, lon\""
@@ -188,6 +189,11 @@ msgstr ""
 #: lib/overlander/trips/stop.ex
 #, elixir-autogen, elixir-format
 msgid "use \"lat, lon\", e.g. -12.5, -45.25"
+msgstr ""
+
+#: lib/overlander/trips/stay_candidate.ex
+#, elixir-autogen, elixir-format
+msgid "use a 3-letter code, e.g. BRL"
 msgstr ""
 
 #: lib/overlander/trips/contact.ex

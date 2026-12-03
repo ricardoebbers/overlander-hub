@@ -2,7 +2,7 @@ defmodule Overlander.Trips do
   @moduledoc """
   Trip admin (AD-01, AD-02, AD-03, AD-07, AD-08, AD-10, AD-11): trips, their
   days (border days and the document kinds each requires, the stay that
-  starts on each), the legs of each day and the stops of each leg, the trip's
+  starts on each and the candidates compared for it), the legs of each day and the stops of each leg, the trip's
   contacts (and the nearest of them on the road), travellers and documents,
   and the whole trip as a JSON file. Only the owner
   changes them; readers see the trip in progress on the dashboard
@@ -35,6 +35,7 @@ defmodule Overlander.Trips do
     Lodging,
     Requirement,
     RouteLeg,
+    StayCandidate,
     Stop,
     Traveller,
     Trip
@@ -49,6 +50,7 @@ defmodule Overlander.Trips do
           | Document.t()
           | Requirement.t()
           | Traveller.t()
+          | StayCandidate.t()
 
   # ── Trips ──────────────────────────────────────────────────────────────
 
@@ -61,8 +63,9 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  A trip with its contacts, travellers, documents, days (with their lodging
-  and requirements), legs and stops in order, or nil.
+  A trip with its contacts, travellers, documents, days (with their lodging,
+  requirements and stay candidates, favourites first), legs and stops in
+  order, or nil.
   """
   @spec get_trip(Scope.t(), integer() | String.t()) :: Trip.t() | nil
   def get_trip(%Scope{} = scope, id) do
@@ -73,7 +76,7 @@ defmodule Overlander.Trips do
         :contacts,
         :travellers,
         :documents,
-        days: [:lodging, :requirements, legs: :stops]
+        days: [:lodging, :requirements, :stay_candidates, legs: :stops]
       ])
     end
   end
@@ -267,6 +270,15 @@ defmodule Overlander.Trips do
       |> Ecto.Changeset.unique_constraint(:day_id)
       |> check_stay(day)
       |> Repo.insert()
+    end
+  end
+
+  @doc "Adds a place to compare for the stay that starts on a day (#120)."
+  @spec add_stay_candidate(Scope.t(), Day.t(), map()) ::
+          {:ok, StayCandidate.t()} | {:error, term()}
+  def add_stay_candidate(%Scope{} = scope, %Day{id: day_id}, attrs) do
+    with :ok <- require_owner(scope) do
+      %StayCandidate{day_id: day_id} |> StayCandidate.changeset(attrs) |> Repo.insert()
     end
   end
 
@@ -501,6 +513,17 @@ defmodule Overlander.Trips do
   def change_contact(%Contact{} = contact, attrs \\ %{}),
     do: Contact.changeset(%{contact | coordinates: Stop.coordinates_text(contact)}, attrs)
 
+  def change_stay_candidate(%StayCandidate{} = candidate, attrs \\ %{}) do
+    supermarkets =
+      for market <- candidate.supermarkets,
+          do: %{market | coordinates: Stop.coordinates_text(market)}
+
+    StayCandidate.changeset(
+      %{candidate | coordinates: Stop.coordinates_text(candidate), supermarkets: supermarkets},
+      attrs
+    )
+  end
+
   def change_document(%Document{} = document, attrs \\ %{}),
     do: Document.changeset(document, attrs)
 
@@ -510,7 +533,7 @@ defmodule Overlander.Trips do
   def change_requirement(%Requirement{} = requirement, attrs \\ %{}),
     do: Requirement.changeset(requirement, attrs)
 
-  @doc "Edits a day, leg, stop, lodging, contact or document."
+  @doc "Edits a day, leg, stop, lodging, stay candidate, contact or document."
   @spec update_item(Scope.t(), item(), map()) :: {:ok, item()} | {:error, term()}
   def update_item(%Scope{} = scope, %Day{} = day, attrs) do
     with :ok <- require_owner(scope) do
@@ -553,11 +576,12 @@ defmodule Overlander.Trips do
 
   @doc """
   Deletes a day, leg or stop (and what it holds) and closes the gap; or a
-  lodging, contact, traveller, document or requirement.
+  lodging, stay candidate (a stay picked from it stays), contact, traveller,
+  document or requirement.
   """
   @spec delete_item(Scope.t(), item()) :: {:ok, item()} | {:error, term()}
   def delete_item(%Scope{} = scope, %schema{} = item)
-      when schema in [Lodging, Contact, Traveller, Document, Requirement] do
+      when schema in [Lodging, StayCandidate, Contact, Traveller, Document, Requirement] do
     with :ok <- require_owner(scope), do: Repo.delete(item)
   end
 
@@ -610,7 +634,15 @@ defmodule Overlander.Trips do
   @doc "An item of a trip by type and id, or nil when it belongs elsewhere."
   @spec get_item(
           Trip.t(),
-          :day | :leg | :stop | :lodging | :contact | :traveller | :document | :requirement,
+          :day
+          | :leg
+          | :stop
+          | :lodging
+          | :stay_candidate
+          | :contact
+          | :traveller
+          | :document
+          | :requirement,
           integer() | String.t()
         ) :: item() | nil
   def get_item(%Trip{id: trip_id}, :day, id),
@@ -639,6 +671,14 @@ defmodule Overlander.Trips do
         from l in Lodging,
           join: d in assoc(l, :day),
           where: l.id == ^id and d.trip_id == ^trip_id
+      )
+
+  def get_item(%Trip{id: trip_id}, :stay_candidate, id),
+    do:
+      Repo.one(
+        from c in StayCandidate,
+          join: d in assoc(c, :day),
+          where: c.id == ^id and d.trip_id == ^trip_id
       )
 
   def get_item(%Trip{id: trip_id}, :contact, id),
@@ -706,6 +746,40 @@ defmodule Overlander.Trips do
   end
 
   # ── Stays ──────────────────────────────────────────────────────────────
+
+  @doc """
+  Makes a candidate its day's stay (#120), under the lodging's rules (nights,
+  no night shared with another stay). A stay already on the day is replaced
+  by the candidate's name, place, nights, address, phone, link, pets and
+  parking; its check-in and check-out times are cleared, since they were the
+  other place's. The candidates stay as they are, so another can be picked
+  later.
+  """
+  @spec pick_stay_candidate(Scope.t(), StayCandidate.t()) ::
+          {:ok, Lodging.t()} | {:error, term()}
+  def pick_stay_candidate(%Scope{} = scope, %StayCandidate{} = candidate) do
+    with :ok <- require_owner(scope) do
+      day = Repo.get!(Day, candidate.day_id)
+
+      (Repo.get_by(Lodging, day_id: day.id) || %Lodging{day_id: day.id})
+      |> Lodging.changeset(%{
+        name: candidate.name,
+        coordinates: Stop.coordinates_text(candidate),
+        nights: candidate.nights,
+        check_in: nil,
+        check_out: nil,
+        address: candidate.address,
+        phone: candidate.phone,
+        booking_url: candidate.booking_url,
+        pet_policy: candidate.pet_policy,
+        parking: candidate.parking
+      })
+      |> Ecto.Changeset.put_change(:stay_candidate_id, candidate.id)
+      |> Ecto.Changeset.unique_constraint(:day_id)
+      |> check_stay(day)
+      |> Repo.insert_or_update()
+    end
+  end
 
   defp check_stay(changeset, %Day{id: day_id, trip_id: trip_id, position: position}) do
     case Ecto.Changeset.get_field(changeset, :nights) do
@@ -1190,6 +1264,9 @@ defmodule Overlander.Trips do
 
   defp changeset_for(%Leg{} = leg, attrs), do: Leg.changeset(leg, attrs)
   defp changeset_for(%Contact{} = contact, attrs), do: change_contact(contact, attrs)
+
+  defp changeset_for(%StayCandidate{} = candidate, attrs),
+    do: change_stay_candidate(candidate, attrs)
 
   defp clamp(_position, 0), do: 1
   defp clamp(position, count), do: position |> max(1) |> min(count)

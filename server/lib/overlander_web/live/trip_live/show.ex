@@ -14,8 +14,9 @@ defmodule OverlanderWeb.TripLive.Show do
   desktop (the `Sortable` hook). Above the days, the whole trip on one map
   (`TripMap`); a day picked on it or by its card's button is zoomed to. Stop
   and lodging forms come with a map (the leg's or the day's route on it, along
-  the road once it is known) and an address search (`StopPicker`). Printing
-  the page gives the itinerary (`Itinerary`) instead.
+  the road once it is known) and an address search (`StopPicker`). After the
+  days, the places compared for each day's stay (`StayCandidates`, #120).
+  Printing the page gives the itinerary (`Itinerary`) instead.
   """
   use OverlanderWeb, :live_view
 
@@ -34,7 +35,7 @@ defmodule OverlanderWeb.TripLive.Show do
     Traveller
   }
 
-  alias OverlanderWeb.TripLive.{Itinerary, Labels, StopPicker, TripMap}
+  alias OverlanderWeb.TripLive.{Itinerary, Labels, StayCandidates, StopPicker, TripMap}
 
   @types %{
     "day" => :day,
@@ -87,6 +88,9 @@ defmodule OverlanderWeb.TripLive.Show do
       do: {:noreply, reload(socket)}
 
   def handle_info({:routed, _leg_id}, socket), do: {:noreply, socket}
+
+  # A candidate stay changed or was picked (#120): the day's stay may have too.
+  def handle_info(:stay_candidates_changed, socket), do: {:noreply, reload(socket)}
 
   # ── Trip ───────────────────────────────────────────────────────────────
 
@@ -888,6 +892,13 @@ defmodule OverlanderWeb.TripLive.Show do
       </ol>
 
       <button id="add-day" phx-click="add_day" class="btn print:hidden">+ {gettext("Day")}</button>
+
+      <.live_component
+        module={StayCandidates}
+        id="stay-candidates"
+        trip={@trip}
+        scope={@current_scope}
+      />
 
       <section id="contacts" class="space-y-2 print:hidden">
         <h2 class="text-lg font-semibold">{gettext("Contacts")}</h2>
