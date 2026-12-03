@@ -32,7 +32,8 @@ defmodule OverlanderWeb.HomeLiveTest do
         stop_attrs(%{name: "Posto Teste", coordinates: "-30.4321, -20.1234"})
       )
 
-    {:ok, _} = Trips.start_trip(scope, trip)
+    # Started before a reader 30 min behind looks, so they see it too.
+    {:ok, _} = Trips.start_trip(scope, trip, DateTime.add(DateTime.utc_now(), -1, :hour))
 
     phone(-31.2345, -21.6789, 40 * 60)
     phone(-30.5123, -20.2468, 5 * 60)

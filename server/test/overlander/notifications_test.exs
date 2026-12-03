@@ -4,6 +4,7 @@ defmodule Overlander.NotificationsTest do
   use Oban.Testing, repo: Overlander.Repo
 
   import Overlander.AccountsFixtures
+  import Overlander.TripsFixtures
 
   alias Overlander.Accounts
   alias Overlander.Accounts.Scope
@@ -14,6 +15,7 @@ defmodule Overlander.NotificationsTest do
   alias Overlander.Notifications
   alias Overlander.Notifications.{Channel, Deliver, Delivery, Settings}
   alias Overlander.Telemetry.Reading
+  alias Overlander.Trips
 
   # A made-up Telegram chat id.
   @chat 100_200_300
@@ -579,6 +581,211 @@ defmodule Overlander.NotificationsTest do
 
       {reader, _} = reader_fixture(owner)
       assert Notifications.list_deliveries(Scope.for_user(reader)) == []
+    end
+  end
+
+  # Trip start and end (#144): the first notification readers may get.
+  describe "trip_changed/2" do
+    setup do
+      %{updates: FakeTelegram.start!()}
+    end
+
+    defp wants_trips(scope, attrs \\ %{}) do
+      {:ok, _} = Notifications.update_settings(scope, Map.put(attrs, "trip_start_end", "true"))
+    end
+
+    test "queues it for everyone who chose it, readers included", %{
+      scope: scope,
+      owner: owner,
+      updates: updates
+    } do
+      confirmed_channel(scope)
+      wants_trips(scope)
+      {reader, _} = reader_fixture(owner, "amigo", "Pessoa Leitora")
+      rscope = Scope.for_user(reader)
+      linked_telegram(rscope, updates)
+      wants_trips(rscope)
+
+      # Not chosen (the default), no confirmed channel, suspended: nothing.
+      {quiet, _} = reader_fixture(owner, "amigo", "Pessoa Calada")
+      linked_telegram(Scope.for_user(quiet), updates)
+      {unlinked, _} = reader_fixture(owner, "amigo", "Pessoa Sem Canal")
+      wants_trips(Scope.for_user(unlinked))
+      {suspended, _} = reader_fixture(owner, "amigo", "Pessoa Suspensa")
+      linked_telegram(Scope.for_user(suspended), updates)
+      wants_trips(Scope.for_user(suspended))
+      {:ok, _} = Accounts.suspend_user(scope, suspended)
+
+      trip = trip_fixture(scope)
+      {:ok, started} = Trips.start_trip(scope, trip)
+
+      assert [%{kind: "trip_started"}, %{kind: "trip_started"}] = queued = deliveries()
+      assert Enum.map(queued, & &1.user_id) |> Enum.sort() == Enum.sort([owner.id, reader.id])
+      assert Enum.all?(queued, &(&1.trip_id == trip.id and &1.alert_id == nil))
+
+      for delivery <- queued,
+          do: assert_enqueued(worker: Deliver, args: %{delivery_id: delivery.id})
+
+      {:ok, _} = Trips.finish_trip(scope, started)
+      assert [_, _, %{kind: "trip_finished"}, %{kind: "trip_finished"}] = deliveries()
+    end
+
+    test "a trip started at its departure time is announced too", %{scope: scope} do
+      confirmed_channel(scope)
+      wants_trips(scope)
+      trip = trip_fixture(scope, %{departure_date: ~D[2026-03-10]})
+      later = ~U[2026-03-12 12:00:00Z]
+      trip |> Ecto.Changeset.change(inserted_at: ~U[2026-03-01 00:00:00Z]) |> Repo.update!()
+
+      assert [_] = Trips.start_due_trips(later)
+      assert [%Delivery{kind: "trip_started"}] = deliveries()
+    end
+
+    test "nothing is queued when the state does not change", %{scope: scope} do
+      confirmed_channel(scope)
+      wants_trips(scope)
+      trip = trip_fixture(scope)
+
+      assert {:error, :invalid_state} = Trips.finish_trip(scope, trip)
+      assert deliveries() == []
+    end
+
+    test "waits for quiet hours, as a warning does", %{scope: scope} do
+      confirmed_channel(scope)
+
+      wants_trips(scope, %{
+        "quiet_from" => "22:00",
+        "quiet_until" => "07:00",
+        "time_zone" => "Etc/UTC"
+      })
+
+      {:ok, _} = Trips.start_trip(scope, trip_fixture(scope), ~U[2026-03-10 23:30:00Z])
+
+      [delivery] = deliveries()
+
+      assert_enqueued(
+        worker: Deliver,
+        args: %{delivery_id: delivery.id},
+        scheduled_at: ~U[2026-03-11 07:00:00Z]
+      )
+    end
+
+    test "a reader whose view is delayed hears it when their dashboard shows it", %{
+      scope: scope,
+      owner: owner,
+      updates: updates
+    } do
+      delayed = fn delay, name ->
+        {reader, _} = reader_fixture(owner, "custom", name)
+        {:ok, reader} = Accounts.update_profile(scope, reader, %{location_delay: delay})
+        linked_telegram(Scope.for_user(reader), updates)
+        wants_trips(Scope.for_user(reader))
+        reader
+      end
+
+      half_hour = delayed.("30min", "Pessoa Meia Hora")
+      end_of_day = delayed.("end_of_day", "Pessoa Fim do Dia")
+      trip = trip_fixture(scope, %{time_zone: "Etc/UTC"})
+      {:ok, _} = Trips.start_trip(scope, trip, ~U[2026-03-10 09:00:00Z])
+
+      to = fn reader -> Enum.find(deliveries(), &(&1.user_id == reader.id)) end
+
+      assert_enqueued(
+        worker: Deliver,
+        args: %{delivery_id: to.(half_hour).id},
+        scheduled_at: ~U[2026-03-10 09:30:00Z]
+      )
+
+      assert_enqueued(
+        worker: Deliver,
+        args: %{delivery_id: to.(end_of_day).id},
+        scheduled_at: ~U[2026-03-11 00:00:00Z]
+      )
+    end
+
+    test "says the trip's name and that it started or ended, nothing more", %{
+      scope: scope,
+      owner: owner,
+      updates: updates
+    } do
+      confirmed_channel(scope)
+      wants_trips(scope)
+      {:ok, _} = Accounts.update_locale(scope, owner, %{"locale" => "en"})
+      {reader, _} = reader_fixture(owner, "amigo", "Pessoa Leitora")
+      rscope = Scope.for_user(reader)
+      linked_telegram(rscope, updates)
+      wants_trips(rscope)
+
+      {:ok, trip} = Trips.start_trip(scope, trip_fixture(scope, %{name: "Viagem teste"}))
+      to_owner = Enum.find(deliveries(), &(&1.user_id == owner.id))
+      to_reader = Enum.find(deliveries(), &(&1.user_id == reader.id))
+
+      assert :ok = perform_job(Deliver, %{delivery_id: to_owner.id})
+
+      assert_receive {:pushover, fields}
+
+      assert Map.take(fields, ~w(title message priority timestamp)) == %{
+               "title" => "Viagem teste",
+               "message" => "The trip started.",
+               "priority" => "0"
+             }
+
+      assert :ok = perform_job(Deliver, %{delivery_id: to_reader.id})
+
+      assert_receive {:telegram, "sendMessage",
+                      %{"chat_id" => "100200300", "text" => "Viagem teste\nA viagem começou."}}
+
+      assert %Delivery{status: "sent"} = Repo.reload!(to_reader)
+
+      {:ok, _} = Trips.finish_trip(scope, trip)
+      ended = deliveries() |> Enum.filter(&(&1.user_id == reader.id)) |> List.last()
+      assert :ok = perform_job(Deliver, %{delivery_id: ended.id})
+
+      assert_receive {:telegram, "sendMessage", %{"text" => "Viagem teste\nA viagem terminou."}}
+    end
+
+    test "a start still waiting when the trip ends gives way to the end", %{scope: scope} do
+      confirmed_channel(scope)
+      wants_trips(scope)
+      {:ok, trip} = Trips.start_trip(scope, trip_fixture(scope))
+      {:ok, _} = Trips.finish_trip(scope, trip)
+      [started, finished] = deliveries()
+
+      assert :ok = perform_job(Deliver, %{delivery_id: started.id})
+      assert Repo.reload!(started).status == "cancelled"
+      refute_received {:pushover, _}
+
+      assert :ok = perform_job(Deliver, %{delivery_id: finished.id})
+      assert Repo.reload!(finished).status == "sent"
+    end
+
+    test "is cancelled for a reader suspended before it went out", %{
+      scope: scope,
+      owner: owner,
+      updates: updates
+    } do
+      {reader, _} = reader_fixture(owner, "amigo", "Pessoa Leitora")
+      rscope = Scope.for_user(reader)
+      linked_telegram(rscope, updates)
+      wants_trips(rscope)
+      {:ok, _} = Trips.start_trip(scope, trip_fixture(scope))
+      [delivery] = deliveries()
+
+      {:ok, _} = Accounts.suspend_user(scope, reader)
+
+      assert :ok = perform_job(Deliver, %{delivery_id: delivery.id})
+      assert Repo.reload!(delivery).status == "cancelled"
+      refute_received {:telegram, "sendMessage", _}
+    end
+
+    test "the owner's log names the trip", %{scope: scope} do
+      confirmed_channel(scope)
+      wants_trips(scope)
+      trip = trip_fixture(scope)
+      {:ok, _} = Trips.start_trip(scope, trip)
+
+      assert [%Delivery{kind: "trip_started", trip: %{name: "Viagem teste"}}] =
+               Notifications.list_deliveries(scope)
     end
   end
 end

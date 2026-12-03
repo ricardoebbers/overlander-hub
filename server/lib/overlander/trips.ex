@@ -19,6 +19,7 @@ defmodule Overlander.Trips do
   alias Ecto.Multi
   alias Overlander.Accounts.Scope
   alias Overlander.Contracts.Trip, as: TripContract
+  alias Overlander.Notifications
   alias Overlander.Repo
 
   alias Overlander.Trips.{
@@ -158,15 +159,17 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  The trip in progress (the latest started, should there be more than one),
-  or nil. Not filtered: callers that show it to a reader filter it
+  The trip that was in progress at `at`: started by then and not yet finished
+  (the latest started, should there be more than one), or nil. With `at` in
+  the past it answers for a delayed reader, who must not see a later start.
+  Not filtered: callers that show it to a reader filter it
   (`Overlander.Dashboard`).
   """
-  @spec trip_in_progress() :: Trip.t() | nil
-  def trip_in_progress do
+  @spec trip_at(DateTime.t()) :: Trip.t() | nil
+  def trip_at(%DateTime{} = at) do
     Repo.one(
       from t in Trip,
-        where: t.state == "in_progress",
+        where: t.started_at <= ^at and (t.state == "in_progress" or t.finished_at > ^at),
         order_by: [desc: t.started_at, desc: t.id],
         limit: 1
     )
@@ -204,19 +207,25 @@ defmodule Overlander.Trips do
 
   defp local(now, zone), do: now |> DateTime.shift_zone!(zone) |> DateTime.to_naive()
 
-  # Conditional update so a button press and the autostart tick cannot both win.
+  # Conditional update so a button press and the autostart tick cannot both
+  # win. The trip start/end notifications (#144) are queued in the same
+  # transaction: a state change never goes unannounced, nor the reverse.
   defp transition(%Trip{id: id}, from, to, now) do
     stamp = if to == "in_progress", do: :started_at, else: :finished_at
     at = DateTime.truncate(now, :second)
 
-    {count, rows} =
+    Repo.transact(fn ->
       from(t in Trip, where: t.id == ^id and t.state == ^from, select: t)
       |> Repo.update_all(set: [{:state, to}, {stamp, at}, {:updated_at, at}])
+      |> case do
+        {1, [trip]} ->
+          :ok = Notifications.trip_changed(trip, now)
+          {:ok, trip}
 
-    case {count, rows} do
-      {1, [trip]} -> {:ok, trip}
-      _ -> {:error, :invalid_state}
-    end
+        _ ->
+          {:error, :invalid_state}
+      end
+    end)
   end
 
   # ── Days, legs, stops ──────────────────────────────────────────────────

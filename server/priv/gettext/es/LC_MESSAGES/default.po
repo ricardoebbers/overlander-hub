@@ -436,8 +436,8 @@ msgstr "Alertas críticas"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
-msgid "Critical alerts arrive during quiet hours too; warnings wait until they end."
-msgstr "Las alertas críticas llegan también en el horario de silencio; las de atención esperan a que termine."
+msgid "Critical alerts arrive during quiet hours too; everything else waits until they end."
+msgstr "Las alertas críticas llegan también en el horario de silencio; lo demás espera a que termine."
 
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
@@ -844,6 +844,11 @@ msgstr "Mapa de la ruta del día y de la última posición conocida"
 #, elixir-autogen, elixir-format
 msgid "Map: tap or click to place the stop, drag the marker to move it."
 msgstr "Mapa: toca o haz clic para marcar la parada y arrastra el marcador para moverla."
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Messages wait until quiet hours end."
+msgstr "Los mensajes esperan a que termine el horario de silencio."
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
@@ -1609,6 +1614,16 @@ msgstr "El enlace de acceso expiró. Inténtalo de nuevo."
 msgid "The trip already changed state."
 msgstr "El viaje ya cambió de estado."
 
+#: lib/overlander/notifications/deliver.ex
+#, elixir-autogen, elixir-format
+msgid "The trip ended."
+msgstr "El viaje terminó."
+
+#: lib/overlander/notifications/deliver.ex
+#, elixir-autogen, elixir-format
+msgid "The trip started."
+msgstr "El viaje empezó."
+
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "The trip was not imported. Nothing was changed."
@@ -1697,6 +1712,11 @@ msgstr "Viajero"
 msgid "Travellers"
 msgstr "Viajeros"
 
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Trip ended"
+msgstr "Viaje terminado"
+
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "Trip file (JSON)"
@@ -1711,6 +1731,11 @@ msgstr "Viaje importado."
 #, elixir-autogen, elixir-format
 msgid "Trip not found."
 msgstr "Viaje no encontrado."
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Trip started"
+msgstr "Viaje iniciado"
 
 #: lib/overlander_web/components/layouts.ex
 #: lib/overlander_web/live/home_live.ex
@@ -1796,6 +1821,11 @@ msgstr "Bienvenido al viaje"
 #, elixir-autogen, elixir-format
 msgid "When"
 msgstr "Cuándo"
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "When a trip starts and ends"
+msgstr "Cuando un viaje empieza y termina"
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
