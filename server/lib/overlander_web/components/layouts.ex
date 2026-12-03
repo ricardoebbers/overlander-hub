@@ -36,39 +36,48 @@ defmodule OverlanderWeb.Layouts do
   slot :inner_block, required: true
 
   def app(assigns) do
+    assigns = assign(assigns, :dock?, Scope.owner?(assigns.current_scope))
+
     ~H"""
-    <header class="navbar print:hidden gap-2 px-4 sm:px-6 lg:px-8 border-b">
+    <header class="navbar print:hidden flex-wrap gap-2 px-4 sm:px-6 lg:px-8 border-b">
       <div class="flex-1">
         <.link navigate={~p"/"} class="inline-flex min-h-11 items-center font-semibold">
           Overlander
         </.link>
       </div>
       <%!-- One <nav> for every width. On a phone the owner's pages sit in a bar at the
-        bottom (daisyUI dock), above Leaflet's controls (z-index 1000). The script in
-        the root layout marks the current page. --%>
-      <nav class={[
-        "flex items-center gap-1",
-        Scope.owner?(@current_scope) && "max-lg:dock max-lg:z-1001 max-lg:border-base-300"
-      ]}>
-        <.link
-          :for={{path, icon, label, class} <- destinations(@current_scope)}
-          navigate={path}
-          class={[
-            "flex min-h-11 items-center gap-2 max-lg:gap-0.5 rounded-field px-3 text-sm max-lg:text-xs hover:bg-base-200",
-            "aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary",
-            class
-          ]}
-        >
-          <.icon name={icon} class="size-5" />
-          {label}
-        </.link>
+        bottom (daisyUI dock), above Leaflet's controls (z-index 1000) and clear of a
+        landscape iPhone's notch. The script in the root layout marks the current page. --%>
+      <nav>
+        <ul class={[
+          "flex items-center gap-1",
+          @dock? &&
+            "max-lg:dock max-lg:z-1001 max-lg:border-base-300 max-lg:pl-[max(0.5rem,env(safe-area-inset-left))] max-lg:pr-[max(0.5rem,env(safe-area-inset-right))]"
+        ]}>
+          <li :for={{path, icon, label, class} <- destinations(@current_scope)} class={class}>
+            <%!-- The script's mark survives LiveView re-sending the links. --%>
+            <.link
+              navigate={path}
+              phx-mounted={JS.ignore_attributes("aria-current")}
+              class={[
+                "flex min-h-11 items-center gap-2 rounded-field px-3 text-sm hover:bg-base-200",
+                "aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary",
+                @dock? &&
+                  "max-lg:size-full max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:text-xs"
+              ]}
+            >
+              <.icon name={icon} class="size-5" />
+              {label}
+            </.link>
+          </li>
+        </ul>
       </nav>
       <.theme_toggle />
     </header>
 
     <main class={[
       "px-4 py-8 sm:px-6 lg:px-8",
-      Scope.owner?(@current_scope) && "max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]"
+      @dock? && "max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]"
     ]}>
       <div class="mx-auto max-w-2xl space-y-4">
         {render_slot(@inner_block)}
@@ -79,8 +88,8 @@ defmodule OverlanderWeb.Layouts do
     """
   end
 
-  # Where each kind of visitor can go. Below `lg` the brand already leads home
-  # and people is reached from the account page, so those links hide there.
+  # Where each kind of visitor can go. Below `lg` the owner's people link hides
+  # (account leads there) and so does a reader's home link (the brand leads there).
   defp destinations(nil), do: [{~p"/sign-in", "hero-key", gettext("Sign in"), nil}]
 
   defp destinations(scope) do

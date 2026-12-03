@@ -33,7 +33,7 @@ test('the owner reaches every page from the navigation', async ({ page }, testIn
 
   // A long page scrolls clear of the bar: its last control ends above it.
   const header = await page.locator('header').boundingBox();
-  const bar = await nav.boundingBox();
+  const bar = await nav.locator('ul').boundingBox();
   if (phone) {
     // On the bottom edge (innerHeight: a page wider than the phone zooms out).
     expect(Math.round(bar.y + bar.height)).toBe(await page.evaluate(() => window.innerHeight));
@@ -86,8 +86,9 @@ test('the owner reaches every page from the navigation', async ({ page }, testIn
     await shot(page, testInfo, 'navigation-health-day');
   }
 
-  // The chosen theme and the current page stay announced when LiveView
-  // re-renders the layout (a new name does) and on the next page.
+  // The chosen theme and the current page stay announced while LiveView
+  // patches the page (a new name changes the scope the layout reads) and on
+  // the next page.
   await page.goto('/account');
   await liveReady(page);
   await expect(page.getByRole('button', { name: 'Tema do sistema', pressed: true })).toBeVisible();

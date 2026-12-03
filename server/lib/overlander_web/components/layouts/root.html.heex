@@ -13,8 +13,10 @@
         const systemTheme = () => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 
         // Which theme button is pressed and which link is the current page, for
-        // screen readers too. LiveView's updates leave unchanged elements alone;
-        // a page it (re)joins or navigates to is marked on page-loading-stop.
+        // screen readers too. LiveView's updates leave the static theme buttons
+        // alone and keep aria-current on the links (JS.ignore_attributes in
+        // Layouts); a page it (re)joins or navigates to is marked again on
+        // page-loading-stop.
         const mark = () => {
           const theme = localStorage.getItem("phx:theme") || "system";
           document.querySelectorAll("[data-phx-theme]").forEach((button) => {
@@ -44,6 +46,7 @@
         }
         window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
         window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
+        document.addEventListener("DOMContentLoaded", mark);
         window.addEventListener("phx:page-loading-stop", mark);
 
         matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {

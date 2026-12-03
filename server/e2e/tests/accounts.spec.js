@@ -38,8 +38,14 @@ test('a reader joins by invite and signs in again with the passkey', async ({ pa
   // bottom of a phone, where the brand already leads home.
   const nav = reader.locator('nav');
   await expect(nav.getByRole('link')).toHaveText(testInfo.project.name === 'phone' ? ['Conta'] : ['Início', 'Conta']);
-  expect(await nav.evaluate((el) => getComputedStyle(el).position)).not.toBe('fixed');
+  expect(await nav.locator('ul').evaluate((el) => getComputedStyle(el).position)).not.toBe('fixed');
   await shot(reader, testInfo, 'reader-home');
+  // On the narrowest phones the header wraps rather than run off the screen.
+  if (testInfo.project.name === 'phone') {
+    await reader.setViewportSize({ width: 320, height: 568 });
+    expect(await reader.locator('header').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await reader.setViewportSize(viewport);
+  }
 
   // Readers stay out of owner pages.
   await reader.goto('/trips');
