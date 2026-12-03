@@ -52,3 +52,8 @@ config :overlander, Oban, testing: :manual
 config :overlander, :pushover,
   url: "http://127.0.0.1:9/1/messages.json",
   app_token: "test-app-token"
+
+# Telegram likewise: tests that talk to it start Overlander.FakeTelegram.
+config :overlander, :telegram,
+  url: "http://127.0.0.1:9",
+  bot_token: "test-bot-token"

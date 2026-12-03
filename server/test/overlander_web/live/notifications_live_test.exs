@@ -10,6 +10,7 @@ defmodule OverlanderWeb.NotificationsLiveTest do
   alias Overlander.Alerts
   alias Overlander.Alerts.Rule
   alias Overlander.FakePushover
+  alias Overlander.FakeTelegram
   alias Overlander.Notifications
   alias Overlander.Notifications.Deliver
   alias Overlander.Repo
@@ -63,6 +64,47 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     refute has_element?(view, "#channel-form")
   end
 
+  test "the owner links Telegram by sending the bot the code shown", %{conn: conn} do
+    updates = FakeTelegram.start!()
+    {:ok, view, _} = live(conn, ~p"/account")
+    refute has_element?(view, "#telegram-link")
+
+    view |> element("#start-telegram") |> render_click()
+
+    code =
+      view |> element("#telegram-code") |> render() |> LazyHTML.from_fragment() |> LazyHTML.text()
+
+    assert code =~ ~r/\A[A-Za-z0-9_-]{22}\z/
+
+    assert has_element?(
+             view,
+             ~s(#open-telegram[href="https://t.me/TesteOverlanderBot?start=#{code}"])
+           )
+
+    view |> element("#check-telegram") |> render_click()
+    assert render(view) =~ "O bot ainda não recebeu o código."
+    assert has_element?(view, "#telegram-code")
+
+    FakeTelegram.message(updates, 100_200_300, "/start " <> code)
+    view |> element("#check-telegram") |> render_click()
+    assert has_element?(view, "#telegram-confirmed", "Vinculado")
+    refute has_element?(view, "#channel-form")
+
+    view |> element("#remove-telegram") |> render_click()
+    assert render(view) =~ "Telegram removido."
+    assert has_element?(view, "#start-telegram")
+  end
+
+  test "without a bot token Telegram is not offered", %{conn: conn} do
+    previous = Application.fetch_env!(:overlander, :telegram)
+    Application.put_env(:overlander, :telegram, Keyword.put(previous, :bot_token, nil))
+    on_exit(fn -> Application.put_env(:overlander, :telegram, previous) end)
+
+    {:ok, view, _} = live(conn, ~p"/account")
+    assert has_element?(view, "#channel-form")
+    refute has_element?(view, "#telegram")
+  end
+
   test "the owner saves preferences and quiet hours", %{conn: conn, owner: owner} do
     {:ok, view, _} = live(conn, ~p"/account")
 
@@ -91,8 +133,11 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     {:ok, view, _} = live(log_in(recycle(conn), reader), ~p"/account")
     refute has_element?(view, "#notifications")
 
+    FakeTelegram.start!()
     render_hook(view, "send_code", %{"channel" => %{"address" => @key}})
+    render_hook(view, "start_telegram", %{})
     refute_received {:pushover, _}
+    refute_received {:telegram, _, _}
     assert Notifications.get_channel(Scope.for_user(reader)) == nil
   end
 

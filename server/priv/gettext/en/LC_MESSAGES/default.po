@@ -649,6 +649,11 @@ msgstr ""
 msgid "Home"
 msgstr ""
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "I sent it"
+msgstr ""
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "I'm fine"
@@ -730,6 +735,11 @@ msgstr ""
 msgid "Leg name"
 msgstr ""
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Link Telegram"
+msgstr ""
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Link created (valid for 72 h, single use). Copy it now; it will not be shown again:"
@@ -738,6 +748,11 @@ msgstr ""
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Link for a new device"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Linked"
 msgstr ""
 
 #: lib/overlander_web/live/people_live.ex
@@ -963,6 +978,16 @@ msgstr ""
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Open Overland on the phone and check that it is tracking and has signal."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Open Telegram"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Open Telegram and press Start, or send @%{bot} this code. Then come back here. The code works for 15 minutes."
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex
@@ -1340,6 +1365,11 @@ msgstr ""
 msgid "Stop notifications on Pushover?"
 msgstr ""
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Stop notifications on Telegram?"
+msgstr ""
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Stopped"
@@ -1361,6 +1391,26 @@ msgstr ""
 msgid "Suspend"
 msgstr ""
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Telegram is unreachable. Try again."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Telegram linked."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Telegram refused it: %{reason}"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Telegram removed."
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Telephone"
@@ -1374,6 +1424,11 @@ msgstr ""
 #: lib/overlander_web/live/passkey_messages.ex
 #, elixir-autogen, elixir-format
 msgid "That did not work. Try again."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "The bot has not received the code yet."
 msgstr ""
 
 #: lib/overlander_web/live/passkey_messages.ex
@@ -1444,6 +1499,11 @@ msgstr ""
 #: lib/overlander_web/live/passkey_messages.ex
 #, elixir-autogen, elixir-format
 msgid "This browser does not support passkeys."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "This code no longer works. Link Telegram again."
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex
