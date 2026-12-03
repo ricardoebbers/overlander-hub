@@ -1,0 +1,114 @@
+// The day and night looks (#156): sign-in, account, health, alerts and a
+// made-up trip, shot by day and by night on desktop and phone, and health once
+// more as someone with deuteranopia sees it. On the phone every control on
+// sign-in and account is finger-sized. The theme buttons have spoken names.
+const { test, expect } = require('@playwright/test');
+const { liveReady } = require('../support/passkey');
+const { shot } = require('../support/shots');
+const { flipbook } = require('../support/flipbook');
+const { expectFingerSized } = require('../support/targets');
+
+const ocean = { lat: -30.5, lon: -20.25 };
+
+function sampleTrip(name) {
+  return {
+    schema_version: '0.3.0',
+    trip: {
+      name,
+      departure_date: '2030-05-10',
+      time_zone: 'Etc/UTC',
+      state: 'planned',
+      days: [
+        {
+          index: 1,
+          title: 'Saída',
+          legs: [
+            {
+              name: 'Trecho 1',
+              stops: [
+                { name: 'Ponto A', kind: 'start', location: ocean },
+                { name: 'Ponto B', kind: 'end', location: ocean },
+              ],
+            },
+          ],
+          lodging: { name: 'Pousada Teste', location: ocean },
+        },
+        { index: 2, title: 'Descanso', legs: [] },
+      ],
+      contacts: [{ name: 'Pessoa Teste', category: 'vet', phone: '+00 1111 1111' }],
+    },
+  };
+}
+
+// The theme script follows the system's dark mode while the choice is "system".
+async function useLook(page, look) {
+  await page.emulateMedia({ colorScheme: look === 'night' ? 'dark' : 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', look === 'night' ? 'dark' : 'light');
+  // Buttons fade to the new colours; shoot once they got there.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))),
+  );
+}
+
+test('every page has a day look and a night look', async ({ page, browser }, testInfo) => {
+  const phone = testInfo.project.name === 'phone';
+
+  // Sign-in, as a visitor with no session.
+  const { baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor, locale } = testInfo.project.use;
+  const visitorContext = await browser.newContext({
+    baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor, locale,
+    storageState: { cookies: [], origins: [] },
+  });
+  const visitor = await visitorContext.newPage();
+  const visitorFlip = flipbook(visitor, testInfo, 'look-sign-in');
+  await visitor.goto('/sign-in');
+  await liveReady(visitor);
+  // Sizes do not depend on the look; measured first, as Chromium can drop the
+  // emulated touch pointer once the colour scheme is emulated.
+  if (phone) await expectFingerSized(visitor);
+  for (const look of ['day', 'night']) {
+    await useLook(visitor, look);
+    await shot(visitor, testInfo, `look-sign-in-${look}`);
+    await visitorFlip.step(`sign-in-${look}`);
+  }
+  await visitorContext.close();
+
+  await page.goto('/trips');
+  await liveReady(page);
+  await page.fill('#import_text', JSON.stringify(sampleTrip(`Viagem do visual (${testInfo.project.name})`)));
+  await page.click('#import-trip-button');
+  await expect(page).toHaveURL(/\/trips\/\d+$/);
+  const trip = new URL(page.url()).pathname;
+
+  const flip = flipbook(page, testInfo, 'look');
+  for (const [name, path] of [['account', '/account'], ['health', '/health'], ['alerts', '/alerts'], ['trip', trip]]) {
+    await page.goto(path);
+    await liveReady(page);
+    if (phone && name === 'account') await expectFingerSized(page);
+    for (const look of ['day', 'night']) {
+      await useLook(page, look);
+      await shot(page, testInfo, `look-${name}-${look}`);
+      await flip.step(`${name}-${look}`);
+    }
+  }
+
+  // Status colours as someone with deuteranopia sees them.
+  await page.goto('/health');
+  await liveReady(page);
+  await useLook(page, 'day');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setEmulatedVisionDeficiency', { type: 'deuteranopia' });
+  await shot(page, testInfo, 'look-health-deuteranopia');
+  await flip.step('health-deuteranopia');
+  await cdp.send('Emulation.setEmulatedVisionDeficiency', { type: 'none' });
+
+  // The theme buttons have spoken names; a pick wins over the system until "system" again.
+  await page.goto('/account');
+  await liveReady(page);
+  await page.getByRole('button', { name: 'Tema noturno' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await flip.step('night-picked');
+  await page.getByRole('button', { name: 'Tema do sistema' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await flip.step('system-again');
+});
