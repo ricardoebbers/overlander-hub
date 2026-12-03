@@ -1,8 +1,7 @@
 defmodule OverlanderWeb.TripLive.NightLookupTest do
   # A night's searches and its lookup on OpenStreetMap on the trip page (#204),
-  # through a fake Overpass API. Made-up places in open ocean only. The
-  # Overpass process is shared, so these run one at a time.
-  use OverlanderWeb.ConnCase, async: false
+  # through a fake Overpass API. Made-up places in open ocean only.
+  use OverlanderWeb.ConnCase, async: true
 
   import Overlander.TripsFixtures
   import Phoenix.LiveViewTest

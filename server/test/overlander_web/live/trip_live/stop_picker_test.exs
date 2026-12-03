@@ -1,6 +1,5 @@
 defmodule OverlanderWeb.TripLive.StopPickerTest do
-  # Not async: the fake Nominatim changes shared config.
-  use OverlanderWeb.ConnCase, async: false
+  use OverlanderWeb.ConnCase, async: true
 
   import Overlander.TripsFixtures
   import Phoenix.LiveViewTest

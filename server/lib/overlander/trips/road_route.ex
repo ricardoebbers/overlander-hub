@@ -22,6 +22,8 @@ defmodule Overlander.Trips.RoadRoute do
   """
   use GenServer
 
+  alias Overlander.Config
+
   @user_agent ~c"overlander-hub (+https://github.com/ricardoebbers/overlander-hub)"
   @http_timeout_ms 10_000
   # One leg at a time (the `routes` queue runs one job), but a planned trip's
@@ -82,7 +84,16 @@ defmodule Overlander.Trips.RoadRoute do
           {:ok, %{line: [point()], metres: non_neg_integer(), seconds: non_neg_integer()}}
           | {:error, :no_route | :unavailable}
   def route([_, _ | _] = stops),
-    do: GenServer.call(__MODULE__, {:route, path(stops)}, @call_timeout_ms)
+    do: GenServer.call(__MODULE__, {:route, path(stops), service()}, @call_timeout_ms)
+
+  # Read by the caller, where a test may have set its own (Overlander.Config).
+  defp service do
+    %{
+      url: Config.fetch!(:osrm_url),
+      # A second between requests (the public services' policy); tests set none.
+      interval_ms: Config.get(:request_interval_ms, 1_000)
+    }
+  end
 
   @doc """
   The roads OSRM offers through `points` (2 to #{@max_plan_points}, in order):
@@ -102,27 +113,33 @@ defmodule Overlander.Trips.RoadRoute do
            ]}
           | {:error, :no_route | :unavailable}
   def routes([_, _ | _] = points) when length(points) <= @max_plan_points,
-    do: GenServer.call(__MODULE__, {:routes, path(points)}, @plan_call_timeout_ms)
+    do: GenServer.call(__MODULE__, {:routes, path(points), service()}, @plan_call_timeout_ms)
 
   @impl true
   def init(:ok), do: {:ok, %{last_request: nil}}
 
   @impl true
-  def handle_call({:route, path}, _from, state) do
-    wait_for_turn(state.last_request)
+  def handle_call({:route, path, service}, _from, state) do
+    wait_for_turn(state.last_request, service.interval_ms)
 
     result =
-      request(path <> "?overview=simplified&geometries=geojson", @http_timeout_ms, &parse/1)
+      request(
+        service.url,
+        path <> "?overview=simplified&geometries=geojson",
+        @http_timeout_ms,
+        &parse/1
+      )
 
     # Counted from the end of this request, as in PlaceSearch.
     {:reply, result, %{state | last_request: System.monotonic_time(:millisecond)}}
   end
 
-  def handle_call({:routes, path}, _from, state) do
-    wait_for_turn(state.last_request)
+  def handle_call({:routes, path, service}, _from, state) do
+    wait_for_turn(state.last_request, service.interval_ms)
 
     result =
       request(
+        service.url,
         path <>
           "?alternatives=#{@max_alternatives}&steps=true&overview=simplified&geometries=polyline",
         @plan_http_timeout_ms,
@@ -132,11 +149,9 @@ defmodule Overlander.Trips.RoadRoute do
     {:reply, result, %{state | last_request: System.monotonic_time(:millisecond)}}
   end
 
-  defp wait_for_turn(nil), do: :ok
+  defp wait_for_turn(nil, _interval_ms), do: :ok
 
-  defp wait_for_turn(last_request) do
-    # A second between requests (the public services' policy); tests set none.
-    interval_ms = Application.get_env(:overlander, :request_interval_ms, 1_000)
+  defp wait_for_turn(last_request, interval_ms) do
     wait = last_request + interval_ms - System.monotonic_time(:millisecond)
     if wait > 0, do: Process.sleep(wait)
     :ok
@@ -147,9 +162,8 @@ defmodule Overlander.Trips.RoadRoute do
 
   defp number(value), do: :erlang.float_to_binary(value / 1, [:compact, decimals: 6])
 
-  defp request(path_and_query, timeout, parse) do
-    url =
-      Application.fetch_env!(:overlander, :osrm_url) <> "/route/v1/driving/" <> path_and_query
+  defp request(url, path_and_query, timeout, parse) do
+    url = url <> "/route/v1/driving/" <> path_and_query
 
     headers = [{~c"user-agent", @user_agent}, {~c"accept", ~c"application/json"}]
 

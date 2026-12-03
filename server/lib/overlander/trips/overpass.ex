@@ -23,6 +23,8 @@ defmodule Overlander.Trips.Overpass do
   """
   use GenServer
 
+  alias Overlander.Config
+
   @user_agent ~c"overlander-hub (+https://github.com/ricardoebbers/overlander-hub)"
   # Overpass stops the query after this; the HTTP wait is a little longer.
   @query_timeout_s 50
@@ -108,7 +110,11 @@ defmodule Overlander.Trips.Overpass do
     out;
     """
 
-    GenServer.call(__MODULE__, {:query, query, &parse_towns(&1, kinds)}, @call_timeout_ms)
+    GenServer.call(
+      __MODULE__,
+      {:query, query, &parse_towns(&1, kinds), service()},
+      @call_timeout_ms
+    )
   end
 
   @doc """
@@ -129,7 +135,7 @@ defmodule Overlander.Trips.Overpass do
 
     GenServer.call(
       __MODULE__,
-      {:query, query, &parse_counts(&1, length(points))},
+      {:query, query, &parse_counts(&1, length(points)), service()},
       @call_timeout_ms
     )
   end
@@ -175,26 +181,39 @@ defmodule Overlander.Trips.Overpass do
     out tags center;
     """
 
-    GenServer.call(__MODULE__, {:uncached, query, &parse_night/1}, @call_timeout_ms)
+    GenServer.call(__MODULE__, {:uncached, query, &parse_night/1, service()}, @call_timeout_ms)
   end
 
   defp number(value), do: :erlang.float_to_binary(value / 1, [:compact, decimals: 5])
+
+  # Read by the caller, where a test may have set its own (Overlander.Config).
+  defp service do
+    %{
+      url: Config.fetch!(:overpass_url),
+      # A second between queries, as in PlaceSearch and RoadRoute (tests set none).
+      interval_ms: Config.get(:request_interval_ms, 1_000)
+    }
+  end
 
   @impl true
   def init(:ok), do: {:ok, %{last_request: nil, cache: %{}}}
 
   @impl true
-  def handle_call({:query, query, parse}, _from, state) do
-    case Map.fetch(state.cache, query) do
+  def handle_call({:query, query, parse, service}, _from, state) do
+    # Keyed by the URL too, which never changes outside tests: a test's own
+    # fake is never answered from another's.
+    key = {service.url, query}
+
+    case Map.fetch(state.cache, key) do
       {:ok, result} ->
         {:reply, result, state}
 
       :error ->
-        {result, state} = ask(query, parse, state)
+        {result, state} = ask(service, query, parse, state)
 
         cache =
           case result do
-            {:ok, _} -> cache_put(state.cache, query, result)
+            {:ok, _} -> cache_put(state.cache, key, result)
             _ -> state.cache
           end
 
@@ -204,24 +223,22 @@ defmodule Overlander.Trips.Overpass do
 
   # A night's places can be thousands and are asked for by the owner's click,
   # one night at a time, so they are not kept: asking again reads OSM again.
-  def handle_call({:uncached, query, parse}, _from, state) do
-    {result, state} = ask(query, parse, state)
+  def handle_call({:uncached, query, parse, service}, _from, state) do
+    {result, state} = ask(service, query, parse, state)
     {:reply, result, state}
   end
 
-  defp ask(query, parse, state) do
-    wait_for_turn(state.last_request)
-    result = with {:ok, body} <- request(query), do: parse.(body)
+  defp ask(service, query, parse, state) do
+    wait_for_turn(state.last_request, service.interval_ms)
+    result = with {:ok, body} <- request(service.url, query), do: parse.(body)
     # Counted from the end of this query, as in PlaceSearch.
     {result, %{state | last_request: System.monotonic_time(:millisecond)}}
   end
 
-  defp wait_for_turn(nil), do: :ok
+  defp wait_for_turn(nil, _interval_ms), do: :ok
 
-  # A second between queries, as in PlaceSearch and RoadRoute (tests set none).
-  defp wait_for_turn(last_request) do
-    interval = Application.get_env(:overlander, :request_interval_ms, 1_000)
-    wait = last_request + interval - System.monotonic_time(:millisecond)
+  defp wait_for_turn(last_request, interval_ms) do
+    wait = last_request + interval_ms - System.monotonic_time(:millisecond)
     if wait > 0, do: Process.sleep(wait)
     :ok
   end
@@ -231,8 +248,8 @@ defmodule Overlander.Trips.Overpass do
   defp cache_put(cache, key, result) when map_size(cache) >= @max_cached, do: %{key => result}
   defp cache_put(cache, key, result), do: Map.put(cache, key, result)
 
-  defp request(query) do
-    url = String.to_charlist(Application.fetch_env!(:overlander, :overpass_url))
+  defp request(url, query) do
+    url = String.to_charlist(url)
     headers = [{~c"user-agent", @user_agent}, {~c"accept", ~c"application/json"}]
     body = URI.encode_query(%{"data" => query})
 

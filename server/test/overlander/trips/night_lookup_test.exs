@@ -1,8 +1,7 @@
 defmodule Overlander.Trips.NightLookupTest do
   # A night's stays and help from OpenStreetMap (#204), through a fake
-  # Overpass API. Made-up places in open ocean only. The Overpass process is
-  # shared, so these run one at a time.
-  use Overlander.DataCase, async: false
+  # Overpass API. Made-up places in open ocean only.
+  use Overlander.DataCase, async: true
 
   import Overlander.AccountsFixtures
   import Overlander.TripsFixtures

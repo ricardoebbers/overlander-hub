@@ -1,8 +1,7 @@
 defmodule Overlander.Trips.OverpassTest do
-  # The Overpass process and its config are shared, so these run one at a time;
-  # each fake starts it again with an empty cache.
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
+  alias Overlander.Config
   alias Overlander.FakeOverpass
   alias Overlander.Trips.Overpass
 
@@ -113,21 +112,14 @@ defmodule Overlander.Trips.OverpassTest do
   end
 
   test "queries are a second apart" do
-    previous = Application.get_env(:overlander, :request_interval_ms)
-    Application.put_env(:overlander, :request_interval_ms, 1_000)
-
-    on_exit(fn ->
-      if previous,
-        do: Application.put_env(:overlander, :request_interval_ms, previous),
-        else: Application.delete_env(:overlander, :request_interval_ms)
-    end)
-
+    # A second in production; a tenth here proves the same wait.
+    Config.put(:request_interval_ms, 100)
     FakeOverpass.start!(fn _query -> FakeOverpass.towns([]) end)
     {:ok, _} = Overpass.towns(road(3), 5_000)
     {:ok, _} = Overpass.towns(road(4), 5_000)
     assert_received {:overpass_request, _, _, first}
     assert_received {:overpass_request, _, _, second}
-    assert second - first >= 1_000
+    assert second - first >= 100
   end
 
   test "an outage, a partial answer or a reply that fails the checks is no answer" do
@@ -155,7 +147,7 @@ defmodule Overlander.Trips.OverpassTest do
       assert Overpass.lodgings(points, 3_000) == {:error, :unavailable}
     end
 
-    Application.put_env(:overlander, :overpass_url, "http://127.0.0.1:9/api/interpreter")
+    Config.put(:overpass_url, "http://127.0.0.1:9/api/interpreter")
     assert Overpass.towns(road(9), 5_000) == {:error, :unavailable}
   end
 

@@ -1,7 +1,7 @@
 defmodule Overlander.Trips.RoadRouteTest do
-  # The route process and its config are shared, so these run one at a time.
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
+  alias Overlander.Config
   alias Overlander.FakeOsrm
   alias Overlander.Trips.RoadRoute
 
@@ -39,7 +39,7 @@ defmodule Overlander.Trips.RoadRouteTest do
       assert RoadRoute.route(@stops) == {:error, :unavailable}
     end
 
-    Application.put_env(:overlander, :osrm_url, "http://127.0.0.1:9")
+    Config.put(:osrm_url, "http://127.0.0.1:9")
     assert RoadRoute.route(@stops) == {:error, :unavailable}
   end
 
@@ -90,15 +90,15 @@ defmodule Overlander.Trips.RoadRouteTest do
   end
 
   test "sends at most one request per second" do
-    Application.put_env(:overlander, :request_interval_ms, 1_000)
-    on_exit(fn -> Application.put_env(:overlander, :request_interval_ms, 0) end)
+    # A second in production; a tenth here proves the same wait.
+    Config.put(:request_interval_ms, 100)
     FakeOsrm.start!(fn _ -> FakeOsrm.route(@line) end)
 
     assert {:ok, _} = RoadRoute.route(@stops)
     assert {:ok, _} = RoadRoute.route(Enum.reverse(@stops))
     assert_received {:osrm_request, _, _, _, first}
     assert_received {:osrm_request, _, _, _, second}
-    assert second - first >= 1_000
+    assert second - first >= 100
   end
 
   describe "a planned trip's roads (#203)" do

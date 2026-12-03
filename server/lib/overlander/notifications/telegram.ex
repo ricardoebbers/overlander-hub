@@ -125,5 +125,5 @@ defmodule Overlander.Notifications.Telegram do
     {:error, {:rejected, reason}}
   end
 
-  defp config, do: Application.fetch_env!(:overlander, :telegram)
+  defp config, do: Overlander.Config.fetch!(:telegram)
 end

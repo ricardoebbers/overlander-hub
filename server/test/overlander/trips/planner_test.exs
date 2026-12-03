@@ -1,8 +1,7 @@
 defmodule Overlander.Trips.PlannerTest do
-  # Planning a trip from an origin and a destination (#203). Not async: the
-  # fake OSRM and Overpass change shared config. The road and its towns are
-  # made up, in open ocean (`Overlander.PlanFixtures`).
-  use Overlander.DataCase, async: false
+  # Planning a trip from an origin and a destination (#203). The road and its
+  # towns are made up, in open ocean (`Overlander.PlanFixtures`).
+  use Overlander.DataCase, async: true
   use Oban.Testing, repo: Overlander.Repo
 
   import Overlander.AccountsFixtures
