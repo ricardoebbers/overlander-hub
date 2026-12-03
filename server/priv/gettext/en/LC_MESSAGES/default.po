@@ -2954,6 +2954,12 @@ msgstr ""
 msgid "Replace the stay %{current} with %{name}? Its check-in and check-out times are cleared."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/history.ex
+#, elixir-autogen, elixir-format
+msgctxt "history"
+msgid "Replaced by the split into days"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Required document"
@@ -3883,6 +3889,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "Undo"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/history.ex
+#, elixir-autogen, elixir-format
+msgid "Undo puts the leg back in its old place on the day; the split's legs stay."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/history.ex

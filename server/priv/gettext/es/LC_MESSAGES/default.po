@@ -2954,6 +2954,12 @@ msgstr "Reemplazar los días que armé"
 msgid "Replace the stay %{current} with %{name}? Its check-in and check-out times are cleared."
 msgstr "¿Reemplazar el alojamiento %{current} por %{name}? Se borran los horarios de check-in y check-out."
 
+#: lib/overlander_web/live/trip_live/history.ex
+#, elixir-autogen, elixir-format
+msgctxt "history"
+msgid "Replaced by the split into days"
+msgstr "Reemplazo por la división en días"
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Required document"
@@ -3884,6 +3890,11 @@ msgstr "Neumáticos, luces y fluidos revisados"
 #, elixir-autogen, elixir-format
 msgid "Undo"
 msgstr "Deshacer"
+
+#: lib/overlander_web/live/trip_live/history.ex
+#, elixir-autogen, elixir-format
+msgid "Undo puts the leg back in its old place on the day; the split's legs stay."
+msgstr "Deshacer devuelve el tramo a su lugar en el día; los tramos de la división se quedan."
 
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
