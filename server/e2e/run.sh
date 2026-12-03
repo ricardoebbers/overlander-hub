@@ -17,6 +17,8 @@ export DB_NAME="${E2E_DB_NAME:-overlander_e2e}" PORT="${E2E_PORT:-4100}"
 export NOMINATIM_URL="http://127.0.0.1:$((PORT + 1000))/search"
 # Notifications go to a fake Pushover that the alerts journey starts on the next port.
 export PUSHOVER_URL="http://127.0.0.1:$((PORT + 1001))/1/messages.json" PUSHOVER_APP_TOKEN=e2e-fake-token
+# And Telegram to a fake Bot API that the Telegram journey starts on the one after.
+export TELEGRAM_URL="http://127.0.0.1:$((PORT + 1002))" TELEGRAM_BOT_TOKEN=e2e-fake-token
 if [[ "$DB_NAME" == "overlander_dev" ]]; then
   echo "refusing to run e2e against the dev database" >&2
   exit 1
@@ -49,6 +51,8 @@ else
     -e "NOMINATIM_URL=$NOMINATIM_URL"
     -e "PUSHOVER_URL=$PUSHOVER_URL"
     -e "PUSHOVER_APP_TOKEN=$PUSHOVER_APP_TOKEN"
+    -e "TELEGRAM_URL=$TELEGRAM_URL"
+    -e "TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN"
   )
   # shortcut: host networking reaches localhost PostgreSQL on Linux only, revisit if the image must run e2e on macOS (#54)
   docker run --rm --network host "${run_env[@]}" "$image" /app/bin/migrate >/dev/null

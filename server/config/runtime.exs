@@ -35,6 +35,14 @@ if pushover_token = System.get_env("PUSHOVER_APP_TOKEN") do
     app_token: pushover_token
 end
 
+# Notifications (Overlander.Notifications.Telegram): the owner's bot token from
+# BotFather, a Fly secret. The browser journeys point the URL at a fake.
+if telegram_token = System.get_env("TELEGRAM_BOT_TOKEN") do
+  config :overlander, :telegram,
+    url: System.get_env("TELEGRAM_URL", "https://api.telegram.org"),
+    bot_token: telegram_token
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :overlander, OverlanderWeb.Endpoint,

@@ -1,15 +1,16 @@
 defmodule OverlanderWeb.AccountLive do
   @moduledoc """
   Own account: name, language and passkeys (US-01, AD-09). The owner also
-  sets up notifications here (#25): a Pushover key confirmed by a code, which
-  alerts to get, and quiet hours.
+  sets up notifications here (#25): a Pushover key confirmed by a code, or a
+  Telegram chat linked by sending the bot a code (#89), which alerts to get,
+  and quiet hours. Each channel is offered only when the server has its token.
   """
   use OverlanderWeb, :live_view
 
   alias Overlander.Accounts
   alias Overlander.Accounts.{Scope, WebAuthn}
   alias Overlander.Notifications
-  alias Overlander.Notifications.{Channel, Pushover}
+  alias Overlander.Notifications.{Channel, Pushover, Telegram}
   alias OverlanderWeb.PasskeyMessages
 
   @impl true
@@ -19,6 +20,7 @@ defmodule OverlanderWeb.AccountLive do
     {:ok,
      socket
      |> assign(page_title: gettext("My account"), challenge: nil, error: nil, label: nil)
+     |> assign(telegram_link: nil)
      |> assign(name_form: to_form(%{"name" => user.name}, as: :account))
      |> assign(locale_form: to_form(%{"locale" => user.locale || ""}, as: :preferences))
      |> load_passkeys()
@@ -103,7 +105,8 @@ defmodule OverlanderWeb.AccountLive do
   # The section is not shown to readers; its events are refused too, so a
   # reader cannot make the server send Pushover messages.
   def handle_event(event, _params, %{assigns: %{notifications?: false}} = socket)
-      when event in ~w(send_code confirm_code remove_channel save_notifications),
+      when event in ~w(send_code confirm_code start_telegram check_telegram remove_channel
+                       save_notifications),
       do: {:noreply, socket}
 
   def handle_event("send_code", %{"channel" => params}, socket) do
@@ -112,6 +115,8 @@ defmodule OverlanderWeb.AccountLive do
         {:noreply,
          socket
          |> load_notifications()
+         # Pushover took the place of a waiting Telegram link; its code is void.
+         |> assign(telegram_link: nil)
          |> put_flash(:info, gettext("Code sent. It arrives in the Pushover app."))}
 
       {:error, %Ecto.Changeset{} = changeset} ->
@@ -141,9 +146,59 @@ defmodule OverlanderWeb.AccountLive do
     end
   end
 
+  # The code is kept in the page only: the server stores its hash.
+  def handle_event("start_telegram", _params, socket) do
+    case Notifications.start_telegram(socket.assigns.current_scope) do
+      {:ok, link} ->
+        {:noreply, socket |> load_notifications() |> assign(telegram_link: link)}
+
+      {:error, {:rejected, reason}} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("Telegram refused it: %{reason}", reason: reason))}
+
+      {:error, _unavailable} ->
+        {:noreply, put_flash(socket, :error, gettext("Telegram is unreachable. Try again."))}
+    end
+  end
+
+  def handle_event("check_telegram", _params, socket) do
+    case Notifications.check_telegram(socket.assigns.current_scope) do
+      {:ok, _channel} ->
+        {:noreply,
+         socket
+         |> load_notifications()
+         |> assign(telegram_link: nil)
+         |> put_flash(:info, gettext("Telegram linked."))}
+
+      {:error, :waiting} ->
+        {:noreply, put_flash(socket, :error, gettext("The bot has not received the code yet."))}
+
+      {:error, :expired} ->
+        {:noreply,
+         socket
+         |> assign(telegram_link: nil)
+         |> put_flash(:error, gettext("This code no longer works. Link Telegram again."))}
+
+      {:error, {:rejected, reason}} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("Telegram refused it: %{reason}", reason: reason))}
+
+      {:error, _unavailable} ->
+        {:noreply, put_flash(socket, :error, gettext("Telegram is unreachable. Try again."))}
+    end
+  end
+
   def handle_event("remove_channel", _params, socket) do
-    :ok = Notifications.delete_channel(socket.assigns.current_scope)
-    {:noreply, socket |> load_notifications() |> put_flash(:info, gettext("Pushover removed."))}
+    scope = socket.assigns.current_scope
+
+    message =
+      case Notifications.get_channel(scope) do
+        %Channel{kind: "telegram"} -> gettext("Telegram removed.")
+        _ -> gettext("Pushover removed.")
+      end
+
+    :ok = Notifications.delete_channel(scope)
+    {:noreply, socket |> load_notifications() |> put_flash(:info, message)}
   end
 
   def handle_event("save_notifications", %{"settings" => params}, socket) do
@@ -169,6 +224,7 @@ defmodule OverlanderWeb.AccountLive do
       assign(socket,
         notifications?: true,
         pushover?: Pushover.configured?(),
+        telegram?: Telegram.configured?(),
         channel: channel,
         channel_form: to_form(Notifications.change_channel(channel || %Channel{})),
         settings_form: to_form(Notifications.change_settings(Notifications.get_settings(scope)))
@@ -261,7 +317,7 @@ defmodule OverlanderWeb.AccountLive do
             {gettext("Pushover is not set up on this server yet.")}
           </p>
           <div
-            :if={@pushover? && @channel && @channel.confirmed_at}
+            :if={@pushover? && @channel && @channel.confirmed_at && @channel.kind == "pushover"}
             id="pushover-confirmed"
             class="flex items-center gap-2"
           >
@@ -273,6 +329,22 @@ defmodule OverlanderWeb.AccountLive do
               id="remove-channel"
               phx-click="remove_channel"
               data-confirm={gettext("Stop notifications on Pushover?")}
+              class="btn btn-ghost btn-sm"
+            >
+              {gettext("Remove")}
+            </button>
+          </div>
+          <div
+            :if={@channel && @channel.confirmed_at && @channel.kind == "telegram"}
+            id="telegram-confirmed"
+            class="flex items-center gap-2"
+          >
+            <span class="badge badge-success">Telegram</span>
+            <span class="flex-1 text-sm">{gettext("Linked")}</span>
+            <button
+              id="remove-telegram"
+              phx-click="remove_channel"
+              data-confirm={gettext("Stop notifications on Telegram?")}
               class="btn btn-ghost btn-sm"
             >
               {gettext("Remove")}
@@ -296,7 +368,7 @@ defmodule OverlanderWeb.AccountLive do
               <button class="btn">{gettext("Send code")}</button>
             </.form>
             <.form
-              :if={@channel && @channel.code_hash}
+              :if={@channel && @channel.kind == "pushover" && @channel.code_hash}
               for={%{}}
               as={:confirm}
               id="confirm-form"
@@ -315,6 +387,39 @@ defmodule OverlanderWeb.AccountLive do
               </div>
               <button class="btn btn-primary">{gettext("Confirm")}</button>
             </.form>
+          </div>
+
+          <div
+            :if={@telegram? && !(@channel && @channel.confirmed_at)}
+            id="telegram"
+            class="space-y-2"
+          >
+            <button :if={!@telegram_link} id="start-telegram" phx-click="start_telegram" class="btn">
+              {gettext("Link Telegram")}
+            </button>
+            <div :if={@telegram_link} id="telegram-link" class="space-y-2">
+              <p class="text-sm">
+                {gettext(
+                  "Open Telegram and press Start, or send @%{bot} this code. Then come back here. The code works for 15 minutes.",
+                  bot: @telegram_link.bot
+                )}
+              </p>
+              <code id="telegram-code" class="block break-all select-all">{@telegram_link.code}</code>
+              <div class="flex flex-wrap gap-2">
+                <a
+                  id="open-telegram"
+                  href={"https://t.me/#{@telegram_link.bot}?start=#{@telegram_link.code}"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn"
+                >
+                  {gettext("Open Telegram")}
+                </a>
+                <button id="check-telegram" phx-click="check_telegram" class="btn btn-primary">
+                  {gettext("I sent it")}
+                </button>
+              </div>
+            </div>
           </div>
 
           <.form
