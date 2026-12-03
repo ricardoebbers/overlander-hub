@@ -1,0 +1,29 @@
+// Touch targets: on a phone every visible control is at least 44 × 44 CSS px.
+// A link inside a sentence is exempt (WCAG 2.5.8's inline exception); a
+// checkbox or radio counts with the <label> around it, which is what a finger hits.
+const { expect } = require('@playwright/test');
+
+const MIN = 44;
+
+async function expectFingerSized(page) {
+  const small = await page.evaluate((min) => {
+    const controls = document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, [role=button]');
+    return [...controls].flatMap((el) => {
+      if (!el.checkVisibility()) return [];
+      const inSentence =
+        el.tagName === 'A' &&
+        getComputedStyle(el).display === 'inline' &&
+        el.parentElement.textContent.trim() !== el.textContent.trim();
+      if (inSentence) return [];
+      const target = ['checkbox', 'radio'].includes(el.type) ? el.closest('label') ?? el : el;
+      const { width, height } = target.getBoundingClientRect();
+      // Half a pixel of slack for sub-pixel layout (2.75rem is exactly 44 px).
+      if (width + 0.5 >= min && height + 0.5 >= min) return [];
+      const name = (el.getAttribute('aria-label') || el.textContent || el.name || '').trim().slice(0, 40);
+      return [`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''} "${name}" ${Math.round(width)}×${Math.round(height)}`];
+    });
+  }, MIN);
+  expect(small, `controls under ${MIN} × ${MIN} px`).toEqual([]);
+}
+
+module.exports = { expectFingerSized };

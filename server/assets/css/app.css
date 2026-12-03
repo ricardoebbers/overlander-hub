@@ -20,41 +20,44 @@
   themes: false;
 }
 
-/* daisyUI theme plugin.
-  We ship with two themes, a light one inspired on Phoenix colors and a dark one inspired
-  on Elixir colors. Build your own at: https://daisyui.com/theme-generator/ */
+/* The app's two looks (ADR 0014): Day (`light`, the default) and Night (`dark`,
+   chosen by the system's dark mode unless the person picks one). daisyUI is the
+   plumbing; these tokens are ours. Every text pair is at least 4.5:1 (WCAG 2),
+   base-content and primary at least 7:1. Status colours (success = ok,
+   warning = late, error = stopped/critical) stay apart with red-green colour
+   blindness; the brand colour (primary) is for actions, never for "ok". */
 @plugin "daisyui/packages/bundle/daisyui-theme" {
   name: "dark";
   default: false;
   prefersdark: true;
   color-scheme: "dark";
-  --color-base-100: oklch(30.33% 0.016 252.42);
-  --color-base-200: oklch(25.26% 0.014 253.1);
-  --color-base-300: oklch(20.15% 0.012 254.09);
-  --color-base-content: oklch(97.807% 0.029 256.847);
-  --color-primary: oklch(58% 0.233 277.117);
-  --color-primary-content: oklch(96% 0.018 272.314);
-  --color-secondary: oklch(58% 0.233 277.117);
-  --color-secondary-content: oklch(96% 0.018 272.314);
-  --color-accent: oklch(60% 0.25 292.717);
-  --color-accent-content: oklch(96% 0.016 293.756);
-  --color-neutral: oklch(37% 0.044 257.287);
-  --color-neutral-content: oklch(98% 0.003 247.858);
-  --color-info: oklch(58% 0.158 241.966);
-  --color-info-content: oklch(97% 0.013 236.62);
-  --color-success: oklch(60% 0.118 184.704);
-  --color-success-content: oklch(98% 0.014 180.72);
-  --color-warning: oklch(66% 0.179 58.318);
-  --color-warning-content: oklch(98% 0.022 95.277);
-  --color-error: oklch(58% 0.253 17.585);
-  --color-error-content: oklch(96% 0.015 12.422);
-  --radius-selector: 0.25rem;
-  --radius-field: 0.25rem;
-  --radius-box: 0.5rem;
-  --size-selector: 0.21875rem;
-  --size-field: 0.21875rem;
-  --border: 1.5px;
-  --depth: 1;
+  --color-base-100: oklch(17% 0.012 250);
+  --color-base-200: oklch(21% 0.014 250);
+  --color-base-300: oklch(30% 0.012 250);
+  --color-base-content: oklch(90% 0.01 250);
+  --color-primary: oklch(74% 0.12 245);
+  --color-primary-content: oklch(17% 0.012 250);
+  --color-secondary: oklch(90% 0.01 250);
+  --color-secondary-content: oklch(17% 0.012 250);
+  --color-accent: oklch(90% 0.01 250);
+  --color-accent-content: oklch(17% 0.012 250);
+  --color-neutral: oklch(90% 0.01 250);
+  --color-neutral-content: oklch(17% 0.012 250);
+  --color-info: oklch(74% 0.12 245);
+  --color-info-content: oklch(17% 0.012 250);
+  --color-success: oklch(75% 0.12 175);
+  --color-success-content: oklch(17% 0.012 250);
+  --color-warning: oklch(83% 0.15 85);
+  --color-warning-content: oklch(17% 0.012 250);
+  --color-error: oklch(70% 0.17 35);
+  --color-error-content: oklch(17% 0.012 250);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.275rem;
+  --border: 1px;
+  --depth: 0;
   --noise: 0;
 }
 
@@ -63,34 +66,71 @@
   default: true;
   prefersdark: false;
   color-scheme: "light";
-  --color-base-100: oklch(98% 0 0);
-  --color-base-200: oklch(96% 0.001 286.375);
-  --color-base-300: oklch(92% 0.004 286.32);
-  --color-base-content: oklch(21% 0.006 285.885);
-  --color-primary: oklch(70% 0.213 47.604);
-  --color-primary-content: oklch(98% 0.016 73.684);
-  --color-secondary: oklch(55% 0.027 264.364);
-  --color-secondary-content: oklch(98% 0.002 247.839);
-  --color-accent: oklch(0% 0 0);
-  --color-accent-content: oklch(100% 0 0);
-  --color-neutral: oklch(44% 0.017 285.786);
-  --color-neutral-content: oklch(98% 0 0);
-  --color-info: oklch(62% 0.214 259.815);
-  --color-info-content: oklch(97% 0.014 254.604);
-  --color-success: oklch(70% 0.14 182.503);
-  --color-success-content: oklch(98% 0.014 180.72);
-  --color-warning: oklch(66% 0.179 58.318);
-  --color-warning-content: oklch(98% 0.022 95.277);
-  --color-error: oklch(58% 0.253 17.585);
-  --color-error-content: oklch(96% 0.015 12.422);
-  --radius-selector: 0.25rem;
-  --radius-field: 0.25rem;
-  --radius-box: 0.5rem;
-  --size-selector: 0.21875rem;
-  --size-field: 0.21875rem;
-  --border: 1.5px;
-  --depth: 1;
+  --color-base-100: oklch(99% 0.002 250);
+  --color-base-200: oklch(96.5% 0.004 250);
+  --color-base-300: oklch(88% 0.008 250);
+  --color-base-content: oklch(20% 0.012 250);
+  --color-primary: oklch(45% 0.15 252);
+  --color-primary-content: oklch(99% 0.002 250);
+  --color-secondary: oklch(20% 0.012 250);
+  --color-secondary-content: oklch(99% 0.002 250);
+  --color-accent: oklch(20% 0.012 250);
+  --color-accent-content: oklch(99% 0.002 250);
+  --color-neutral: oklch(20% 0.012 250);
+  --color-neutral-content: oklch(99% 0.002 250);
+  --color-info: oklch(45% 0.15 252);
+  --color-info-content: oklch(99% 0.002 250);
+  --color-success: oklch(52% 0.1 175);
+  --color-success-content: oklch(99% 0.002 250);
+  --color-warning: oklch(82% 0.16 80);
+  --color-warning-content: oklch(20% 0.012 250);
+  --color-error: oklch(52% 0.19 35);
+  --color-error-content: oklch(99% 0.002 250);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.275rem;
+  --border: 1px;
+  --depth: 0;
   --noise: 0;
+}
+
+/* A bare `border` is a soft neutral, not Tailwind v4's currentColor (black):
+   the shim from Tailwind's v4 upgrade guide, with the theme's base-300.
+   Placeholders at 60% ink reach 4.5:1 (Tailwind's 50% is about 3.4:1). */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-base-300, currentColor);
+  }
+  ::placeholder {
+    color: color-mix(in oklab, currentcolor 60%, transparent);
+  }
+}
+
+/* Fields: 16 px text, so iOS does not zoom in on focus, and a border of at least
+   3:1 (daisyUI draws it at 20% ink, about 1.5:1). Unlayered, so these beat every
+   daisyUI rule: focus and the -error variants are left out to keep daisyUI's
+   colours, and a colour variant a page starts using (`input-primary`,
+   `checkbox-error`) has to be left out here too. */
+:is(.input, .select, .textarea) {
+  font-size: 1rem;
+}
+:is(.input, .select, .textarea, .file-input):not(:focus, :focus-within, .input-error, .select-error, .textarea-error, .file-input-error) {
+  --input-color: color-mix(in oklab, var(--color-base-content) 50%, #0000);
+}
+.checkbox {
+  border-color: color-mix(in oklab, var(--color-base-content) 50%, #0000);
+}
+
+/* On a touch screen or a phone-width window every button and field is at least
+   44 px tall (--size-field gives `btn` 44 px); the small sizes are for a mouse on
+   a wide screen. Width counts too because Chromium reports a fine pointer while it
+   takes a full-page screenshot, and the journeys' phone shots must show phone sizes. */
+@media (pointer: coarse), (width < 40rem) {
+  :is(.btn-sm, .btn-xs, .file-input-sm) {
+    --size: calc(var(--size-field) * 10);
+  }
 }
 
 /* Add variants based on LiveView classes */

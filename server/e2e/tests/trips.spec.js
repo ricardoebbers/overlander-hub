@@ -62,6 +62,9 @@ test('builds a trip and reorders by drag and drop @desktop-only', async ({ page 
   // Both days on screen at once: a drag does not scroll the page under the mouse.
   await page.evaluate(() => window.scrollTo(0, 0));
   const days = page.locator('#days > li');
+  // Both days in view before the drag: dragTo presses on the source, then
+  // scrolls to the target, and the press would start on whatever slid under it.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await days.nth(2).dragTo(days.nth(0), { targetPosition: { x: 40, y: 10 } });
   await expect(page.locator('#days > li h2').first()).toContainText('C');
   expect(await dayOrder(page)).toEqual(['Dia 1 · dom 10/05 · C', 'Dia 2 · seg 11/05 · A', 'Dia 3 · ter 12/05 · B']);

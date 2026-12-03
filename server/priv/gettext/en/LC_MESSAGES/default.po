@@ -499,6 +499,11 @@ msgstr ""
 msgid "Day %{n} · %{weekday} %{date}"
 msgstr ""
 
+#: lib/overlander_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Day theme"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Day title"
@@ -924,6 +929,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "New trip"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Night theme"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex
@@ -1564,6 +1574,11 @@ msgstr ""
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Suspend"
+msgstr ""
+
+#: lib/overlander_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "System theme"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex
