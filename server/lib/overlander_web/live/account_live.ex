@@ -1,11 +1,14 @@
 defmodule OverlanderWeb.AccountLive do
   @moduledoc """
   Own account: name, language and passkeys (US-01, AD-09), and
-  notifications (#25): a Pushover key confirmed by a code, or a Telegram chat
-  linked by sending the bot a code (#89), whether to hear when a trip starts
-  and ends (#144), and quiet hours. The owner also chooses which alerts to
-  get; readers never get alerts (#94), so they are not offered. Each channel
-  is offered only when the server has its token.
+  notifications (#25): a Pushover key confirmed by a code and a Telegram chat
+  linked by sending the bot a code (#89), one or both, in the order the
+  person chooses (#88), whether to hear when a trip starts and ends (#144),
+  and quiet hours. The owner also chooses which alerts to get and how long an
+  unanswered critical alert waits before it goes to the next channel; readers
+  never get alerts (#94), so they are not offered. Each channel is offered
+  only when the server has its token; a confirmed one stays listed, and
+  removable, without it.
   """
   use OverlanderWeb, :live_view
 
@@ -110,8 +113,6 @@ defmodule OverlanderWeb.AccountLive do
         {:noreply,
          socket
          |> load_notifications()
-         # Pushover took the place of a waiting Telegram link; its code is void.
-         |> assign(telegram_link: nil)
          |> put_flash(:info, gettext("Code sent. It arrives in the Pushover app."))}
 
       {:error, %Ecto.Changeset{} = changeset} ->
@@ -183,17 +184,18 @@ defmodule OverlanderWeb.AccountLive do
     end
   end
 
-  def handle_event("remove_channel", _params, socket) do
-    scope = socket.assigns.current_scope
+  def handle_event("remove_channel", %{"kind" => kind}, socket) do
+    :ok = Notifications.delete_channel(socket.assigns.current_scope, kind)
 
     message =
-      case Notifications.get_channel(scope) do
-        %Channel{kind: "telegram"} -> gettext("Telegram removed.")
-        _ -> gettext("Pushover removed.")
-      end
+      if kind == "telegram", do: gettext("Telegram removed."), else: gettext("Pushover removed.")
 
-    :ok = Notifications.delete_channel(scope)
     {:noreply, socket |> load_notifications() |> put_flash(:info, message)}
+  end
+
+  def handle_event("put_first", %{"kind" => kind}, socket) do
+    :ok = Notifications.put_channel_first(socket.assigns.current_scope, kind)
+    {:noreply, load_notifications(socket)}
   end
 
   def handle_event("save_notifications", %{"settings" => params}, socket) do
@@ -211,15 +213,19 @@ defmodule OverlanderWeb.AccountLive do
 
   defp load_notifications(socket) do
     scope = socket.assigns.current_scope
-    channel = Notifications.get_channel(scope)
+    channels = Notifications.list_channels(scope)
+    pushover = Enum.find(channels, &(&1.kind == "pushover"))
+    telegram = Enum.find(channels, &(&1.kind == "telegram"))
 
     assign(socket,
       # Alerts are the owner's (#94).
       alerts?: Scope.owner?(scope),
       pushover?: Pushover.configured?(),
       telegram?: Telegram.configured?(),
-      channel: channel,
-      channel_form: to_form(Notifications.change_channel(channel || %Channel{})),
+      confirmed: Enum.filter(channels, & &1.confirmed_at),
+      pushover: pushover,
+      telegram: telegram,
+      channel_form: to_form(Notifications.change_channel(pushover || %Channel{})),
       settings_form: to_form(Notifications.change_settings(Notifications.get_settings(scope)))
     )
   end
@@ -313,43 +319,58 @@ defmodule OverlanderWeb.AccountLive do
           <p :if={!@pushover?} id="pushover-off" class="text-sm text-base-content/70">
             {gettext("Pushover is not set up on this server yet.")}
           </p>
-          <div
-            :if={@pushover? && @channel && @channel.confirmed_at && @channel.kind == "pushover"}
-            id="pushover-confirmed"
-            class="flex items-center gap-2"
-          >
-            <.status level={:green}>Pushover</.status>
-            <span class="flex-1 text-sm">
-              {gettext("Confirmed, key ending in %{end}", end: String.slice(@channel.address, -4, 4))}
-            </span>
-            <button
-              id="remove-channel"
-              phx-click="remove_channel"
-              data-confirm={gettext("Stop notifications on Pushover?")}
-              class="btn btn-ghost btn-sm text-error"
+          <%!-- The person's order: messages go to the first. --%>
+          <ol :if={@confirmed != []} id="channels" class="space-y-2">
+            <li
+              :for={{channel, i} <- Enum.with_index(@confirmed, 1)}
+              id={"#{channel.kind}-confirmed"}
+              class="flex flex-wrap items-center gap-2"
             >
-              <.icon name="hero-trash" class="size-4" />
-              {gettext("Remove")}
-            </button>
-          </div>
-          <div
-            :if={@channel && @channel.confirmed_at && @channel.kind == "telegram"}
-            id="telegram-confirmed"
-            class="flex items-center gap-2"
-          >
-            <.status level={:green}>Telegram</.status>
-            <span class="flex-1 text-sm">{gettext("Linked")}</span>
-            <button
-              id="remove-telegram"
-              phx-click="remove_channel"
-              data-confirm={gettext("Stop notifications on Telegram?")}
-              class="btn btn-ghost btn-sm text-error"
-            >
-              <.icon name="hero-trash" class="size-4" />
-              {gettext("Remove")}
-            </button>
-          </div>
-          <div :if={@pushover? && !(@channel && @channel.confirmed_at)} class="space-y-2">
+              <span class="font-semibold tabular-nums">{i}.</span>
+              <.status level={:green}>{Channel.kind_name(channel.kind)}</.status>
+              <span class="flex-1 text-sm">
+                {if channel.kind == "pushover",
+                  do:
+                    gettext("Confirmed, key ending in %{end}",
+                      end: String.slice(channel.address, -4, 4)
+                    ),
+                  else: gettext("Linked")}
+              </span>
+              <button
+                :if={i > 1}
+                id={"first-#{channel.kind}"}
+                phx-click="put_first"
+                phx-value-kind={channel.kind}
+                class="btn btn-ghost btn-sm"
+              >
+                <.icon name="hero-arrow-up" class="size-4" />
+                {gettext("Make first")}
+              </button>
+              <button
+                id={"remove-#{channel.kind}"}
+                phx-click="remove_channel"
+                phx-value-kind={channel.kind}
+                data-confirm={
+                  if channel.kind == "pushover",
+                    do: gettext("Stop notifications on Pushover?"),
+                    else: gettext("Stop notifications on Telegram?")
+                }
+                class="btn btn-ghost btn-sm text-error"
+              >
+                <.icon name="hero-trash" class="size-4" />
+                {gettext("Remove")}
+              </button>
+            </li>
+          </ol>
+          <p :if={length(@confirmed) > 1} id="channel-order" class="text-sm text-base-content/70">
+            {if @alerts?,
+              do:
+                gettext(
+                  "Messages go to the first channel. A critical alert also goes to the next one when the first does not deliver it, or when it is not answered on the alerts page in the time set below."
+                ),
+              else: gettext("Messages go to the first channel.")}
+          </p>
+          <div :if={@pushover? && !(@pushover && @pushover.confirmed_at)} class="space-y-2">
             <.form
               for={@channel_form}
               id="channel-form"
@@ -367,7 +388,7 @@ defmodule OverlanderWeb.AccountLive do
               <button class="btn">{gettext("Send code")}</button>
             </.form>
             <.form
-              :if={@channel && @channel.kind == "pushover" && @channel.code_hash}
+              :if={@pushover && @pushover.code_hash}
               for={%{}}
               as={:confirm}
               id="confirm-form"
@@ -389,7 +410,7 @@ defmodule OverlanderWeb.AccountLive do
           </div>
 
           <div
-            :if={@telegram? && !(@channel && @channel.confirmed_at)}
+            :if={@telegram? && !(@telegram && @telegram.confirmed_at)}
             id="telegram"
             class="space-y-2"
           >
@@ -453,6 +474,20 @@ defmodule OverlanderWeb.AccountLive do
               <.input field={@settings_form[:quiet_until]} type="time" label={gettext("until")} />
               <.input field={@settings_form[:time_zone]} label={gettext("Time zone")} required />
             </div>
+            <.input
+              :if={@alerts?}
+              field={@settings_form[:escalate_after_min]}
+              type="number"
+              min="0"
+              max="1440"
+              label={gettext("Minutes to the next channel")}
+              required
+            />
+            <p :if={@alerts?} class="text-sm text-base-content/70">
+              {gettext(
+                "A critical alert nobody answers on the alerts page goes to your next channel after these minutes; 0: never."
+              )}
+            </p>
             <p class="text-sm text-base-content/70">
               {if @alerts?,
                 do:

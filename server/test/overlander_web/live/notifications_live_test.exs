@@ -44,7 +44,7 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     assert has_element?(view, "#pushover-confirmed", "1234")
     refute has_element?(view, "#channel-form")
 
-    view |> element("#remove-channel") |> render_click()
+    view |> element("#remove-pushover") |> render_click()
     assert has_element?(view, "#channel-form")
   end
 
@@ -91,7 +91,9 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     FakeTelegram.message(updates, 100_200_300, "/start " <> code)
     view |> element("#check-telegram") |> render_click()
     assert has_element?(view, "#telegram-confirmed", "Vinculado")
-    refute has_element?(view, "#channel-form")
+    # Pushover can still be added next to it.
+    assert has_element?(view, "#channel-form")
+    refute has_element?(view, "#start-telegram")
 
     view |> element("#remove-telegram") |> render_click()
     assert render(view) =~ "Telegram removido."
@@ -108,7 +110,7 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     refute has_element?(view, "#telegram")
   end
 
-  test "sending a Pushover code drops a waiting Telegram code from the page", %{conn: conn} do
+  test "a waiting Telegram code stays on the page while Pushover is confirmed", %{conn: conn} do
     FakeTelegram.start!()
     FakePushover.start!()
     {:ok, view, _} = live(conn, ~p"/account")
@@ -117,8 +119,73 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     assert has_element?(view, "#telegram-code")
 
     view |> form("#channel-form", channel: %{address: @key}) |> render_submit()
-    refute has_element?(view, "#telegram-code")
-    assert has_element?(view, "#start-telegram")
+    assert has_element?(view, "#telegram-code")
+    assert has_element?(view, "#confirm-form")
+  end
+
+  # #88: one channel of each kind, in the person's order.
+  test "the owner orders two channels and picks when an unanswered alert moves on", %{
+    conn: conn,
+    owner: owner
+  } do
+    scope = Scope.for_user(owner)
+    confirm_pushover(scope)
+    link_telegram(scope)
+    {:ok, view, _} = live(conn, ~p"/account")
+
+    assert has_element?(view, "#channels li:first-child#pushover-confirmed", "1.")
+    assert has_element?(view, "#channels li:last-child#telegram-confirmed", "2.")
+    assert has_element?(view, "#channel-order", "alerta crítico")
+    refute has_element?(view, "#first-pushover")
+
+    view |> element("#first-telegram") |> render_click()
+    assert has_element?(view, "#channels li:first-child#telegram-confirmed", "1.")
+    assert has_element?(view, "#first-pushover")
+    refute has_element?(view, "#first-telegram")
+
+    view
+    |> form("#notification-settings-form", settings: %{escalate_after_min: "-1"})
+    |> render_submit()
+
+    assert has_element?(view, "#notification-settings-form", "deve ser maior ou igual a 0")
+
+    view
+    |> form("#notification-settings-form", settings: %{escalate_after_min: "0"})
+    |> render_submit()
+
+    assert Notifications.get_settings(scope).escalate_after_min == 0
+
+    view |> element("#remove-telegram") |> render_click()
+    refute has_element?(view, "#channel-order")
+    assert has_element?(view, "#channels li:first-child#pushover-confirmed", "1.")
+  end
+
+  test "a reader orders channels too, and is not offered the alert wait", %{
+    conn: conn,
+    owner: owner
+  } do
+    {reader, _} = reader_fixture(owner)
+    rscope = Scope.for_user(reader)
+    confirm_pushover(rscope)
+    link_telegram(rscope)
+    {:ok, view, _} = live(log_in(recycle(conn), reader), ~p"/account")
+
+    assert has_element?(view, "#channel-order", "As mensagens vão para o primeiro canal.")
+    refute has_element?(view, ~s(input[name="settings[escalate_after_min]"]))
+  end
+
+  defp confirm_pushover(scope) do
+    FakePushover.start!()
+    {:ok, _} = Notifications.send_code(scope, %{"address" => @key})
+    assert_receive {:pushover, %{"message" => message}}
+    {:ok, _} = Notifications.confirm(scope, hd(Regex.run(~r/\d{6}/, message)))
+  end
+
+  defp link_telegram(scope) do
+    updates = FakeTelegram.start!()
+    {:ok, %{code: code}} = Notifications.start_telegram(scope)
+    FakeTelegram.message(updates, 100_200_300, code)
+    {:ok, _} = Notifications.check_telegram(scope)
   end
 
   test "a linked Telegram stays removable after the bot token is unset", %{conn: conn} do
@@ -226,6 +293,55 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     send(view.pid, :reage)
     assert has_element?(view, ~s(#delivery-#{delivery.id}[data-status="sent"]), "Enviada")
     assert has_element?(view, "#delivery-#{delivery.id} .hero-check-circle-mini")
+  end
+
+  test "the log shows each step of a critical alert's fallback, with its channel", %{
+    conn: conn,
+    owner: owner
+  } do
+    scope = Scope.for_user(owner)
+    confirm_pushover(scope)
+    link_telegram(scope)
+    rule = Repo.get_by!(Rule, key: "power_station_low")
+    {:ok, _} = Alerts.update_rule(scope, rule, %{min_duration_s: 0})
+    now = DateTime.utc_now()
+    Alerts.evaluate(%Reading{source: "bluetti", data: %{"soc_pct" => 5}, ts: now}, %{}, now)
+
+    # Pushover refuses it: Telegram gets it at once.
+    FakePushover.start!(fn _ -> {400, ~s({"errors":["user key is invalid"],"status":0})} end)
+    [first] = Notifications.list_deliveries(scope)
+    {:cancel, _} = perform_job(Deliver, %{delivery_id: first.id})
+    [next, _first] = Notifications.list_deliveries(scope)
+    :ok = perform_job(Deliver, %{delivery_id: next.id})
+
+    {:ok, view, _} = live(conn, ~p"/alerts")
+
+    assert has_element?(
+             view,
+             ~s(#delivery-#{first.id}[data-status="refused"]),
+             "Recusada"
+           )
+
+    assert has_element?(view, "#delivery-#{first.id}", "Pushover")
+    assert has_element?(view, "#delivery-#{first.id} .hero-x-circle-mini")
+    assert has_element?(view, "#delivery-#{first.id}", "user key is invalid")
+    assert has_element?(view, ~s(#delivery-#{next.id}[data-status="sent"]), "Telegram")
+
+    assert has_element?(
+             view,
+             ~s(#delivery-#{next.id} [data-escalation="undelivered"]),
+             "o canal anterior não a entregou"
+           )
+
+    # Not answered in time, as `Escalate` logs it.
+    unanswered = Repo.update!(Ecto.Changeset.change(next, escalation: "unanswered"))
+    send(view.pid, :reage)
+
+    assert has_element?(
+             view,
+             ~s(#delivery-#{unanswered.id} [data-escalation="unanswered"]),
+             "sem resposta a tempo"
+           )
   end
 
   test "the log names the trip of a trip message", %{conn: conn, owner: owner} do

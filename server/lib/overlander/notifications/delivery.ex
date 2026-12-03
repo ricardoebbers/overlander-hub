@@ -2,9 +2,15 @@ defmodule Overlander.Notifications.Delivery do
   @moduledoc """
   Delivery log: one alert (`kind` "alert", with its `severity`), or one trip
   starting or ending (`kind` "trip_started" or "trip_finished", #144),
-  notified to one person. `queued` until it is sent (`sent`), given up on
-  (`failed`, with Pushover's, Telegram's or the network's `error`), or dropped
-  before it went out (`cancelled`, see `Overlander.Notifications.Deliver`).
+  notified to one person on one channel. `queued` until it is sent (`sent`),
+  refused by Pushover or Telegram (`refused`, with their `error`), given up on
+  after the retries (`failed`, with the last `error`), or dropped before it
+  went out (`cancelled`, see `Overlander.Notifications.Deliver`).
+
+  A critical alert sent on to the person's next channel (#88) names the
+  raise's first delivery (`escalated_from`) and says why in `escalation`:
+  "undelivered" (the channel before refused it, gave up or was removed) or
+  "unanswered" (it was delivered and nobody answered it in time).
   """
   use Ecto.Schema
 
@@ -21,11 +27,13 @@ defmodule Overlander.Notifications.Delivery do
     field :status, :string, default: "queued"
     field :error, :string
     field :sent_at, :utc_datetime
+    field :escalation, :string
 
     belongs_to :user, User
     belongs_to :alert, Alert
     belongs_to :trip, Trip
     belongs_to :channel, Channel
+    belongs_to :escalated_from, __MODULE__
 
     timestamps(type: :utc_datetime)
   end
