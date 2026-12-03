@@ -31,6 +31,7 @@ flowchart LR
     pg[("Managed Postgres")]
     pubsub(["PubSub"])
     health["/health"]
+    dashboard["/ dashboard<br/>access profile applied"]
     alerts["Alerts.Evaluator"]
     notify["Notifications<br/>(Oban)"]
     backup["Overlander.Backup"]
@@ -43,6 +44,7 @@ flowchart LR
     pubsub --> alerts
     alerts --> notify
     trips --> pg
+    dashboard --> pg
     backup --> pg
   end
 
@@ -51,7 +53,8 @@ flowchart LR
   notify --> pushover["Pushover"]
   notify -.-> other["Telegram #89, e-mail #92,<br/>web push #90, SMS #93"]
   backup --> tigris[("Tigris bucket<br/>encrypted dumps")]
-  browser["Browser<br/>(owner today; readers #11)"] --> health
+  browser["Browser<br/>(owner and readers)"] --> health
+  browser --> dashboard
   browser --> trips
   uplink -.->|"video #17, #47"| fly
 ```
@@ -81,7 +84,7 @@ A Phoenix LiveView app (`server/`, `:overlander`) on one Fly.io machine with Fly
 - **Alerts** (`/alerts`, owner only). `Overlander.Alerts.Evaluator` subscribes to new readings, outside the ingest path, and checks them against rules stored in the database (thresholds, minimum duration, road or parked from the trip in progress, [ADR 0007](adr/0007-driving-hours-per-day.md)).
 - **Notifications.** A raised alert queues one delivery per person in an Oban job ([ADR 0006](adr/0006-job-queue-oban.md)); `Overlander.Notifications.Deliver` sends it through Pushover, retries outages, respects quiet hours, and logs the outcome that `/alerts` lists. Pushover is the only channel today, and only the owner receives alerts.
 - **Trips** (`/trips`, owner only). Trips, days, legs, stops, lodgings, contacts, travellers, documents and border-day requirements (checked per traveller, [ADR 0012](adr/0012-trip-travellers.md)); `Overlander.Trips.Autostart` starts a planned trip at its departure, once a minute. A trip exports to and imports from `contracts/trip.schema.json` ([ADR 0008](adr/0008-trip-requirements-name-a-border-day.md)). Stops are placed on an OpenStreetMap map or found through Nominatim (`Overlander.Trips.PlaceSearch`, at most one request per second, cached).
-- **Accounts.** No passwords: single-use invite links and passkeys ([ADR 0011](adr/0011-passkeys-only.md)). The owner invites people and manages their access profiles on `/people`. People who are not the owner see the home page and `/account` today; the reader dashboard is planned. The UI speaks pt_BR (default), es and en through Gettext.
+- **Accounts.** No passwords: single-use invite links and passkeys ([ADR 0011](adr/0011-passkeys-only.md)). The owner invites people and manages their access profiles on `/people`. People who are not the owner see the dashboard on `/` and `/account`; `Overlander.Dashboard` applies their access profile on the server (city-level position as a 0.1° grid cell, a view 30 min behind or as of the previous day's end) before anything reaches the page. The UI speaks pt_BR (default), es and en through Gettext.
 - **Backups.** `Overlander.Backup` (production only) checks once an hour that the bucket has today's (UTC) encrypted `pg_dump`, makes it if not, and expires old ones ([ADR 0005](adr/0005-database-backup-to-tigris.md)). The restore and the restore check are in [`infra/README.md`](../infra/README.md#database-backups).
 - **Deploy.** CI deploys every push to `main` that touches the server's area once its jobs pass; Fly runs `/app/bin/migrate` as the release command and switches traffic once `GET /sign-in` answers 200. That check needs neither a session nor the database. See [`infra/README.md`](../infra/README.md#server-on-flyio).
 
@@ -105,7 +108,7 @@ Not on `main` yet. Each line is an open issue, not a description of existing cod
 | Pi hardening and device setup | #64 read-only system, #65 devices and networks, #22 hardware unknowns |
 | Restarting a stuck hub source from the health board | #82 |
 | Which sources are off when parked or at the hotel (guessed today) | #81 |
-| Reader dashboard and what readers may receive | #11, #94, #107 |
+| What readers may receive beyond the dashboard; ETA against sunset; place names for city-level readers | #94, #107, #140 |
 | More notification channels and a fallback for red alerts | #89 Telegram, #92 e-mail, #90 web push, #93 SMS or call, #88 fallback |
 | Trip planning: time zones per day, maps, roads, directions, printing, entry rules | #125, #104, #105, #112–#124, #126 |
 | Daily checklist, album, chat | #29, #27, #26 |

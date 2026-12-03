@@ -5,13 +5,18 @@ defmodule Overlander.NotificationsTest do
 
   import Overlander.AccountsFixtures
 
+  alias Overlander.Accounts
   alias Overlander.Accounts.Scope
   alias Overlander.Alerts
   alias Overlander.Alerts.{Alert, Rule}
   alias Overlander.FakePushover
+  alias Overlander.FakeTelegram
   alias Overlander.Notifications
   alias Overlander.Notifications.{Channel, Deliver, Delivery, Settings}
   alias Overlander.Telemetry.Reading
+
+  # A made-up Telegram chat id.
+  @chat 100_200_300
 
   # Made up, in Pushover's format (30 letters and digits).
   @key "uTesteTesteTesteTesteTeste1234"
@@ -153,6 +158,168 @@ defmodule Overlander.NotificationsTest do
     end
   end
 
+  describe "Telegram link" do
+    setup do
+      %{updates: FakeTelegram.start!()}
+    end
+
+    defp linked_telegram(scope, updates) do
+      {:ok, %{code: code}} = Notifications.start_telegram(scope)
+      FakeTelegram.message(updates, @chat, "/start " <> code)
+      {:ok, channel} = Notifications.check_telegram(scope)
+      channel
+    end
+
+    test "links the private chat that sends the bot the code", %{scope: scope, updates: updates} do
+      assert {:ok, %{code: code, bot: "TesteOverlanderBot"}} = Notifications.start_telegram(scope)
+      assert code =~ ~r/\A[A-Za-z0-9_-]{22}\z/
+
+      assert %Channel{kind: "telegram", address: nil, confirmed_at: nil} =
+               channel = Notifications.get_channel(scope)
+
+      refute channel.code_hash == code
+      assert Notifications.check_telegram(scope) == {:error, :waiting}
+
+      # The t.me link sends "/start CODE"; the code typed on its own works too.
+      FakeTelegram.message(updates, @chat, "  #{code}\n")
+
+      assert {:ok, %Channel{kind: "telegram", address: "100200300", code_hash: nil} = linked} =
+               Notifications.check_telegram(scope)
+
+      assert linked.confirmed_at
+      # What was read is confirmed to Telegram (offset past the last update).
+      assert_received {:telegram, "getUpdates", %{"offset" => "2"}}
+    end
+
+    test "skips groups, other codes and updates of another shape", %{
+      scope: scope,
+      updates: updates
+    } do
+      {:ok, %{code: code}} = Notifications.start_telegram(scope)
+      FakeTelegram.message(updates, @chat, "/start " <> code, "group")
+      FakeTelegram.message(updates, @chat, "/start " <> String.duplicate("A", 22))
+      FakeTelegram.message(updates, @chat, "/start " <> code <> " extra")
+
+      assert Notifications.check_telegram(scope) == {:error, :waiting}
+
+      FakeTelegram.start!(fn
+        "getUpdates", %{"offset" => "0"} ->
+          {200,
+           ~s({"ok":true,"result":[{"update_id":"x"},{"update_id":7,"message":{"chat":{"id":"1","type":"private"},"text":"#{code}"}},{"update_id":8,"message":{"chat":{"id":1,"type":"private"},"text":5}},"junk"]})}
+
+        _method, _fields ->
+          nil
+      end)
+
+      assert Notifications.check_telegram(scope) == {:error, :waiting}
+      assert_received {:telegram, "getUpdates", %{"offset" => "9"}}
+
+      FakeTelegram.start!(fn _method, _fields -> {200, ~s({"ok":true,"result":{"a":1}})} end)
+      assert Notifications.check_telegram(scope) == {:error, :unavailable}
+      assert Notifications.get_channel(scope).confirmed_at == nil
+    end
+
+    test "a code works for 15 minutes", %{scope: scope, updates: updates} do
+      {:ok, %{code: code}} = Notifications.start_telegram(scope)
+
+      Repo.update_all(Channel,
+        set: [code_sent_at: DateTime.add(DateTime.utc_now(:second), -16 * 60)]
+      )
+
+      FakeTelegram.message(updates, @chat, code)
+      assert Notifications.check_telegram(scope) == {:error, :expired}
+      assert Notifications.get_channel(scope).confirmed_at == nil
+    end
+
+    test "links every waiting code it reads, not only the asker's", %{
+      scope: scope,
+      owner: owner,
+      updates: updates
+    } do
+      {reader, _} = reader_fixture(owner)
+      reader_scope = Scope.for_user(reader)
+      {:ok, %{code: reader_code}} = Notifications.start_telegram(reader_scope)
+      {:ok, _} = Notifications.start_telegram(scope)
+      FakeTelegram.message(updates, 555, "/start " <> reader_code)
+
+      assert Notifications.check_telegram(scope) == {:error, :waiting}
+
+      assert %Channel{address: "555", confirmed_at: %DateTime{}} =
+               Notifications.get_channel(reader_scope)
+    end
+
+    test "replaces Pushover, and the Pushover code form cannot confirm it", %{scope: scope} do
+      confirmed_channel(scope)
+      {:ok, %{code: code}} = Notifications.start_telegram(scope)
+
+      assert %Channel{kind: "telegram", confirmed_at: nil} = Notifications.get_channel(scope)
+      assert Notifications.confirm(scope, code) == {:error, :expired}
+      assert Notifications.get_channel(scope).confirmed_at == nil
+    end
+
+    test "a refused or missing bot token starts nothing", %{scope: scope} do
+      FakeTelegram.start!(fn "getMe", _ ->
+        {401, ~s({"ok":false,"error_code":401,"description":"Unauthorized"})}
+      end)
+
+      assert Notifications.start_telegram(scope) == {:error, {:rejected, "Unauthorized"}}
+
+      previous = Application.fetch_env!(:overlander, :telegram)
+      Application.put_env(:overlander, :telegram, Keyword.put(previous, :bot_token, nil))
+      on_exit(fn -> Application.put_env(:overlander, :telegram, previous) end)
+
+      assert Notifications.start_telegram(scope) == {:error, :not_configured}
+      assert Notifications.check_telegram(scope) == {:error, :not_configured}
+      assert Notifications.get_channel(scope) == nil
+    end
+
+    test "a linked chat gets the alerts, logged like Pushover's", %{
+      scope: scope,
+      updates: updates
+    } do
+      linked_telegram(scope, updates)
+      :ok = Notifications.alert_raised(alert("power_station_low", "critical"))
+      [delivery] = deliveries()
+
+      assert :ok = perform_job(Deliver, %{delivery_id: delivery.id})
+
+      assert_received {:telegram, "sendMessage",
+                       %{
+                         "chat_id" => "100200300",
+                         "text" => "Bateria da estação de energia baixa\nCrítico: 5 %"
+                       } = fields}
+
+      refute Map.has_key?(fields, "parse_mode")
+      assert %Delivery{status: "sent", error: nil} = Repo.reload!(delivery)
+    end
+
+    test "a bot the person blocked is not retried; an outage is", %{
+      scope: scope,
+      updates: updates
+    } do
+      linked_telegram(scope, updates)
+      :ok = Notifications.alert_raised(alert("fuel_low", "critical"))
+      [delivery] = deliveries()
+
+      FakeTelegram.start!(fn "sendMessage", _ -> {500, "down"} end)
+
+      assert {:error, :unavailable} =
+               perform_job(Deliver, %{delivery_id: delivery.id}, attempt: 1)
+
+      assert %Delivery{status: "queued", error: "Telegram unreachable"} = Repo.reload!(delivery)
+
+      FakeTelegram.start!(fn "sendMessage", _ ->
+        {403,
+         ~s({"ok":false,"error_code":403,"description":"Forbidden: bot was blocked by the user"})}
+      end)
+
+      assert {:cancel, "Forbidden: bot was blocked by the user"} =
+               perform_job(Deliver, %{delivery_id: delivery.id}, attempt: 2)
+
+      assert %Delivery{status: "failed"} = Repo.reload!(delivery)
+    end
+  end
+
   describe "preferences" do
     test "default to every alert and no quiet hours", %{scope: scope} do
       assert %Settings{alert_critical: true, alert_warning: true, quiet_from: nil} =
@@ -232,6 +399,39 @@ defmodule Overlander.NotificationsTest do
 
       assert deliveries() == []
       refute_enqueued(worker: Deliver)
+    end
+
+    # Alerts are about the car and the hub: owner only, whatever the profile (#94).
+    test "a reader never gets an alert, even with the widest profile", %{
+      scope: scope,
+      owner: owner
+    } do
+      {reader, _} = reader_fixture(owner, "custom", "Pessoa Leitora")
+
+      {:ok, reader} =
+        Accounts.update_profile(scope, reader, %{
+          location_precision: "exact",
+          location_delay: "live",
+          can_live_video: true,
+          can_album: true,
+          can_chat: true
+        })
+
+      # The reader's defaults want every alert.
+      confirmed_channel(Scope.for_user(reader), @other_key)
+      confirmed_channel(scope)
+
+      # Each rule's alert, raised as a warning and then again as critical.
+      for %Rule{key: key} <- Repo.all(Rule) do
+        warning = alert(key, "warning")
+        :ok = Notifications.alert_raised(warning)
+        critical = warning |> Ecto.Changeset.change(severity: "critical") |> Repo.update!()
+        :ok = Notifications.alert_raised(critical)
+      end
+
+      assert [_ | _] = sent = deliveries()
+      assert length(sent) == 2 * Repo.aggregate(Rule, :count)
+      assert Enum.all?(sent, &(&1.user_id == owner.id))
     end
 
     test "follows the person's choice of alerts", %{scope: scope} do

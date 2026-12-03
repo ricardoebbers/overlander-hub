@@ -142,12 +142,16 @@ defmodule Overlander.Health do
     Enum.find([:red, :yellow, :green], :grey, &(&1 in levels))
   end
 
-  @doc "The state the owner last said the car is in; driving until they say otherwise."
-  @spec expected_state() :: String.t()
-  def expected_state do
-    Repo.one(
-      from e in "health_expected_states", order_by: [desc: e.id], limit: 1, select: e.state
-    ) || "driving"
+  @doc """
+  The state the owner last said the car is in; driving until they say
+  otherwise. With `until`, the one they had said by then (a delayed reader's
+  dashboard must not show that the car was parked since).
+  """
+  @spec expected_state(DateTime.t() | nil) :: String.t()
+  def expected_state(until \\ nil) do
+    from(e in "health_expected_states", order_by: [desc: e.id], limit: 1, select: e.state)
+    |> then(&if(until, do: where(&1, [e], e.inserted_at <= ^until), else: &1))
+    |> Repo.one() || "driving"
   end
 
   @doc "The owner says which state the car is in."

@@ -13,7 +13,18 @@ const parse = (text) => {
   return latLng(lat, lon)
 }
 
-const pin = divIcon({
+// A map on OpenStreetMap tiles; the dashboard's map uses it too.
+// OSM tile policy: attribution shown, light use (one map at a time).
+export const osmMap = (el) => {
+  const osm = map(el, {worldCopyJump: true})
+  tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(osm)
+  return osm
+}
+
+export const pin = divIcon({
   className: "rounded-full bg-primary border-2 border-white shadow-md",
   iconSize: [22, 22],
 })
@@ -23,12 +34,7 @@ export const StopMap = {
     const form = document.getElementById(this.el.dataset.form)
     const input = form.elements.namedItem(this.el.dataset.field)
 
-    this.map = map(this.el, {worldCopyJump: true})
-    // OSM tile policy: attribution shown, light use (one map at a time).
-    tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(this.map)
+    this.map = osmMap(this.el)
 
     let pinned = null
     const show = (point) => {

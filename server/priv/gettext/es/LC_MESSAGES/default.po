@@ -17,6 +17,7 @@ msgid "%d/%m"
 msgstr "%d/%m"
 
 #: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "%d/%m %H:%M"
@@ -24,6 +25,7 @@ msgstr "%d/%m %H:%M"
 
 #: lib/overlander_web/live/account_live.ex
 #: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "%d/%m/%Y"
@@ -80,6 +82,11 @@ msgstr "hace %{n} s"
 #, elixir-autogen, elixir-format
 msgid "30 min behind"
 msgstr "Con 30 min de retraso"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "30 min behind: as of %{time}"
+msgstr "30 min de retraso: como estaba a las %{time}"
 
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
@@ -141,6 +148,11 @@ msgstr "Siempre"
 #, elixir-autogen, elixir-format
 msgid "Arrival"
 msgstr "Llegada"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "As of the end of %{date}"
+msgstr "Como estaba al final del %{date}"
 
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
@@ -215,6 +227,7 @@ msgstr "Cancelar"
 msgid "Cancelled or no answer. Try again."
 msgstr "Cancelado o sin respuesta. Inténtalo de nuevo."
 
+#: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "Car"
@@ -471,6 +484,7 @@ msgstr "Copia de seguridad de la base: el último intento falló; se repite cada
 msgid "Day"
 msgstr "Día"
 
+#: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "Day %{n}"
@@ -672,6 +686,11 @@ msgstr "Nombre del titular"
 msgid "Home"
 msgstr "Inicio"
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "I sent it"
+msgstr "Ya lo envié"
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "I'm fine"
@@ -701,6 +720,11 @@ msgstr "Tokens de envío"
 #, elixir-autogen, elixir-format
 msgid "Insurer"
 msgstr "Aseguradora"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Internet"
+msgstr "Internet"
 
 #: lib/overlander_web/live/passkey_messages.ex
 #, elixir-autogen, elixir-format
@@ -733,6 +757,11 @@ msgstr "Tipo"
 msgid "Language"
 msgstr "Idioma"
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Last known position at %{time}"
+msgstr "Última posición conocida a las %{time}"
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Late"
@@ -758,6 +787,11 @@ msgstr "Tramo"
 msgid "Leg name"
 msgstr "Nombre del tramo"
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Link Telegram"
+msgstr "Vincular Telegram"
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Link created (valid for 72 h, single use). Copy it now; it will not be shown again:"
@@ -768,6 +802,12 @@ msgstr "Enlace creado (válido 72 h, un solo uso). Cópialo ahora; no se mostrar
 msgid "Link for a new device"
 msgstr "Enlace para un nuevo dispositivo"
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Linked"
+msgstr "Vinculado"
+
+#: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Live"
@@ -794,6 +834,11 @@ msgstr "Alojamiento"
 #, elixir-autogen, elixir-format
 msgid "Lodging name"
 msgstr "Nombre del alojamiento"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Map of the day's route and the last known position"
+msgstr "Mapa de la ruta del día y de la última posición conocida"
 
 #: lib/overlander_web/live/trip_live/stop_picker.ex
 #, elixir-autogen, elixir-format
@@ -908,10 +953,20 @@ msgstr "No hay alertas abiertas."
 msgid "No places found. Try other words or type the coordinates."
 msgstr "No se encontró ningún lugar. Prueba otras palabras o escribe las coordenadas."
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "No position yet"
+msgstr "Todavía no hay posición"
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "No source is reporting"
 msgstr "Ninguna fuente está enviando"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "No trip in progress"
+msgstr "Ningún viaje en curso"
 
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
@@ -994,10 +1049,25 @@ msgstr "En la carretera desde las %{time}"
 msgid "On the road until %{time}"
 msgstr "En la carretera hasta las %{time}"
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "On the road, by the plan"
+msgstr "En la carretera, según el plan"
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Open Overland on the phone and check that it is tracking and has signal."
 msgstr "Abre Overland en el teléfono y revisa que esté rastreando y tenga señal."
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Open Telegram"
+msgstr "Abrir Telegram"
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Open Telegram and press Start, or send @%{bot} this code. Then come back here. The code works for 15 minutes."
+msgstr "Abre Telegram y toca Iniciar, o envía este código a @%{bot}. Luego vuelve aquí. El código vale 15 minutos."
 
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
@@ -1039,6 +1109,11 @@ msgstr "Otro"
 msgid "Outside cameras"
 msgstr "Cámaras exteriores"
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Outside the planned days"
+msgstr "Fuera de los días planificados"
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Owner"
@@ -1049,6 +1124,11 @@ msgstr "Dueño"
 #, elixir-autogen, elixir-format
 msgid "Parked"
 msgstr "Estacionado"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Parked, by the plan"
+msgstr "Estacionado, según el plan"
 
 #: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
@@ -1099,6 +1179,7 @@ msgid "Pets"
 msgstr "Mascotas"
 
 #: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "Phone"
 msgstr "Teléfono"
@@ -1112,6 +1193,11 @@ msgstr "Batería del teléfono baja"
 #, elixir-autogen, elixir-format
 msgid "Planned"
 msgstr "Planificado"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Power"
+msgstr "Energía"
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
@@ -1401,6 +1487,11 @@ msgstr "Nombre de la parada"
 msgid "Stop notifications on Pushover?"
 msgstr "¿Dejar de recibir notificaciones en Pushover?"
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Stop notifications on Telegram?"
+msgstr "¿Dejar de recibir notificaciones en Telegram?"
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Stopped"
@@ -1422,6 +1513,26 @@ msgstr "dom"
 msgid "Suspend"
 msgstr "Suspender"
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Telegram is unreachable. Try again."
+msgstr "Telegram no responde. Inténtalo de nuevo."
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Telegram linked."
+msgstr "Telegram vinculado."
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Telegram refused it: %{reason}"
+msgstr "Telegram lo rechazó: %{reason}"
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Telegram removed."
+msgstr "Telegram eliminado."
+
 #: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -1437,6 +1548,11 @@ msgstr "Plantilla"
 #, elixir-autogen, elixir-format
 msgid "That did not work. Try again."
 msgstr "No funcionó. Inténtalo de nuevo."
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "The bot has not received the code yet."
+msgstr "El bot todavía no recibió el código."
 
 #: lib/overlander_web/live/passkey_messages.ex
 #, elixir-autogen, elixir-format
@@ -1493,11 +1609,6 @@ msgstr "El enlace de acceso expiró. Inténtalo de nuevo."
 msgid "The trip already changed state."
 msgstr "El viaje ya cambió de estado."
 
-#: lib/overlander_web/live/home_live.ex
-#, elixir-autogen, elixir-format
-msgid "The trip dashboard is still being built."
-msgstr "El panel del viaje todavía está en construcción."
-
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "The trip was not imported. Nothing was changed."
@@ -1507,6 +1618,11 @@ msgstr "El viaje no se importó. No se cambió nada."
 #, elixir-autogen, elixir-format
 msgid "This browser does not support passkeys."
 msgstr "Este navegador no admite passkeys."
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "This code no longer works. Link Telegram again."
+msgstr "Este código ya no sirve. Vuelve a vincular Telegram."
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
@@ -1575,6 +1691,10 @@ msgstr "Viajero"
 #, elixir-autogen, elixir-format
 msgid "Travellers"
 msgstr "Viajeros"
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Today's route"
+msgstr "Ruta del día"
 
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
@@ -1741,6 +1861,11 @@ msgstr "check-out hasta las %{time}"
 msgid "city only"
 msgstr "solo ciudad"
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "city-level position (about 11 km)"
+msgstr "posición a nivel de ciudad (unos 11 km)"
+
 #: lib/overlander_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "close"
@@ -1751,6 +1876,7 @@ msgstr "cerrar"
 msgid "created %{when} UTC"
 msgstr "creado el %{when} UTC"
 
+#: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "exact position"
