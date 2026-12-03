@@ -17,6 +17,9 @@ defmodule Hub.Publisher.Channel do
     gets `{:error, :disconnected}` or `{:error, :channel_closed}` at once,
     and the client reconnects and rejoins with a backoff.
   * Pushes go out on one connection in call order.
+  * A `"restart"` push from the server goes to `Hub.Restart`, and its reply
+    goes back as a `"restart_reply"` push (ADR 0023). The server's answer
+    to that push needs nothing from the hub.
 
   Options (from `config :hub, :server`): `:url`, e.g.
   `"wss://example.fly.dev/hub/websocket"`, and `:token`, the device's
@@ -110,6 +113,24 @@ defmodule Hub.Publisher.Channel do
         send(pid, {@tag, ref, result(reply)})
         {:ok, assign(socket, :waiting, waiting)}
     end
+  end
+
+  @impl Slipstream
+  def handle_message(@topic, "restart", request, socket) do
+    case Hub.Restart.run(request) do
+      {:ok, reply} ->
+        # Not in `waiting`: the server's answer to it is ignored like any late reply.
+        _ = push(socket, @topic, "restart_reply", reply)
+        {:ok, socket}
+
+      :error ->
+        {:ok, socket}
+    end
+  end
+
+  def handle_message(topic, event, _message, socket) do
+    Logger.debug("server: ignoring #{inspect(event)} on #{inspect(topic)}")
+    {:ok, socket}
   end
 
   @impl Slipstream
