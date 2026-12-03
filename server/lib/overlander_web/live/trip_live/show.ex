@@ -520,7 +520,7 @@ defmodule OverlanderWeb.TripLive.Show do
             :if={@road.days[day.id] && @road.days[day.id].short}
             id={"day-short-#{day.id}"}
             role="alert"
-            class="text-sm text-red-600"
+            class="text-sm text-error"
           >
             {Labels.shortfall(@road.days[day.id])}
           </p>
