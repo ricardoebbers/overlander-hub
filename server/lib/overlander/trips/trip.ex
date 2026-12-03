@@ -3,6 +3,7 @@ defmodule Overlander.Trips.Trip do
   A trip: its departure (local date and time at the origin, with the origin's
   time zone) and its state (AD-10, AD-11). Day dates are never stored; they
   follow from the departure date, so moving the departure moves every day.
+  The trip's time zone is also every day's, unless a day has its own (ADR 0009).
   """
   use Ecto.Schema
 
@@ -42,10 +43,15 @@ defmodule Overlander.Trips.Trip do
     |> update_change(:time_zone, &String.trim/1)
     |> validate_required([:name, :time_zone])
     |> validate_length(:name, max: 120)
-    |> validate_change(:time_zone, fn :time_zone, zone ->
-      if known_zone?(zone),
+    |> validate_zone(:time_zone)
+  end
+
+  @doc "Refuses a `field` that is not a known IANA time zone."
+  def validate_zone(changeset, field) do
+    validate_change(changeset, field, fn ^field, zone ->
+      if match?({:ok, _}, DateTime.now(zone)),
         do: [],
-        else: [time_zone: dgettext_noop("errors", "is not a known IANA time zone")]
+        else: [{field, dgettext_noop("errors", "is not a known IANA time zone")}]
     end)
   end
 
@@ -57,10 +63,17 @@ defmodule Overlander.Trips.Trip do
   @spec departs_at(t()) :: DateTime.t() | nil
   def departs_at(%__MODULE__{departure_date: nil}), do: nil
 
-  def departs_at(%__MODULE__{} = trip) do
-    local_time = trip.departure_time || ~T[00:00:00]
+  def departs_at(%__MODULE__{} = trip),
+    do: instant(trip.departure_date, trip.departure_time || ~T[00:00:00], trip.time_zone)
 
-    case DateTime.new(trip.departure_date, local_time, trip.time_zone) do
+  @doc """
+  A local date and time in `zone` as an instant in UTC, or nil for an unknown
+  zone. A time skipped by a DST change resolves to the first valid instant
+  after it; a repeated one to the first.
+  """
+  @spec instant(Date.t(), Time.t(), String.t()) :: DateTime.t() | nil
+  def instant(date, time, zone) do
+    case DateTime.new(date, time, zone) do
       {:ok, dt} -> dt
       {:gap, _before, just_after} -> just_after
       {:ambiguous, first, _second} -> first
@@ -73,8 +86,4 @@ defmodule Overlander.Trips.Trip do
   @spec day_date(t(), pos_integer()) :: Date.t() | nil
   def day_date(%__MODULE__{departure_date: nil}, _position), do: nil
   def day_date(%__MODULE__{departure_date: date}, position), do: Date.add(date, position - 1)
-
-  defp known_zone?(zone) do
-    match?({:ok, _}, DateTime.now(zone))
-  end
 end

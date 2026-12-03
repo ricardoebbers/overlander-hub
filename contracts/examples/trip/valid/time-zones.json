@@ -1,0 +1,38 @@
+{
+  "schema_version": "0.4.0",
+  "trip": {
+    "name": "Viagem teste",
+    "departure_date": "2027-06-10",
+    "departure_time": "07:00",
+    "time_zone": "Pacific/Auckland",
+    "state": "planned",
+    "days": [
+      {
+        "index": 1,
+        "title": "Crosses into another time zone",
+        "drive_start": "08:00",
+        "drive_end": "17:30",
+        "end_time_zone": "Pacific/Chatham",
+        "legs": [{ "name": "Trecho 1", "stops": [] }],
+        "lodging": {
+          "name": "Hotel Teste",
+          "location": { "lat": -40.5, "lon": -170.25 },
+          "nights": 2,
+          "check_in": "15:00",
+          "check_out": "10:00"
+        }
+      },
+      { "index": 2, "title": "A rest day in that zone", "time_zone": "Pacific/Chatham", "legs": [] },
+      {
+        "index": 3,
+        "title": "Back to the trip's time zone",
+        "time_zone": "Pacific/Chatham",
+        "end_time_zone": "Pacific/Auckland",
+        "drive_start": "08:00",
+        "drive_end": "07:50",
+        "legs": [{ "name": "Trecho 2", "stops": [] }]
+      },
+      { "index": 4, "legs": [{ "name": "Trecho 3", "stops": [] }] }
+    ]
+  }
+}

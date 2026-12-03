@@ -83,6 +83,45 @@ defmodule OverlanderWeb.TripLiveTest do
     assert has_element?(view, "#day-#{day2.id}", "Dia 2 · ter 02/06")
   end
 
+  test "a leg with two stops or more opens in Google Maps, in parts when long", %{
+    conn: conn,
+    scope: scope
+  } do
+    trip = trip_fixture(scope)
+    {:ok, day} = Trips.add_day(scope, trip)
+    {:ok, short} = Trips.add_leg(scope, day, %{name: "Curto"})
+    {:ok, long} = Trips.add_leg(scope, day, %{name: "Longo"})
+    {:ok, _} = Trips.add_stop(scope, short, stop_attrs(%{coordinates: "-30.5, -20.25"}))
+
+    for i <- 1..6,
+        do: {:ok, _} = Trips.add_stop(scope, long, stop_attrs(%{coordinates: "-31, -2#{i}"}))
+
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    refute has_element?(view, "#directions-#{short.id}")
+    assert has_element?(view, "#directions-#{long.id}", "abra em partes")
+
+    assert has_element?(
+             view,
+             ~s|#directions-#{long.id} a[aria-label="Abrir no Google Maps: Longo, parte 1 de 2"][target=_blank][rel=noopener][href^="https://www.google.com/maps/dir/?api=1&origin=-31.0%2C-21.0&destination=-31.0%2C-25.0&waypoints="]|,
+             "Parte 1 de 2"
+           )
+
+    assert has_element?(
+             view,
+             ~s|#directions-#{long.id} a[aria-label$="parte 2 de 2"][href*="origin=-31.0%2C-25.0&destination=-31.0%2C-26.0&travelmode"]|
+           )
+
+    {:ok, _} = Trips.add_stop(scope, short, stop_attrs(%{coordinates: "-30.75, -20.5"}))
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    assert has_element?(
+             view,
+             ~s|#directions-#{short.id} a[aria-label="Abrir no Google Maps: Curto"][href*="destination=-30.75%2C-20.5"]|,
+             "Abrir no Google Maps"
+           )
+  end
+
   test "bad coordinates keep the form open with an error", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
     {:ok, day} = Trips.add_day(scope, trip)
@@ -239,6 +278,87 @@ defmodule OverlanderWeb.TripLiveTest do
     view |> element("#actions-day-#{rest.id} button", "Editar") |> render_click()
     assert has_element?(view, "#edit-day-#{rest.id}")
     refute has_element?(view, "#edit-day-#{rest.id} input[name='day[drive_start]']")
+  end
+
+  test "sets a day's time zones and shows which days are in another one", %{
+    conn: conn,
+    scope: scope
+  } do
+    trip =
+      trip_fixture(scope, %{departure_date: ~D[2027-06-10], time_zone: "Pacific/Auckland"})
+
+    {:ok, crossing} = Trips.add_day(scope, trip, %{drive_start: "08:00", drive_end: "17:30"})
+    {:ok, away} = Trips.add_day(scope, trip)
+    {:ok, home} = Trips.add_day(scope, trip)
+    {:ok, _} = Trips.add_leg(scope, crossing, %{name: "Trecho"})
+
+    {:ok, _} =
+      Trips.add_lodging(scope, crossing, lodging_attrs(%{check_in: "15:00", check_out: "10:00"}))
+
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    refute has_element?(view, "#day-zone-#{crossing.id}")
+    assert has_element?(view, "#driving-#{crossing.id}", "Na estrada 08:00–17:30")
+
+    view |> element("#actions-day-#{crossing.id} button", "Editar") |> render_click()
+    assert has_element?(view, "#edit-day-#{crossing.id} input[placeholder='Pacific/Auckland']")
+
+    view
+    |> form("#edit-day-#{crossing.id}", day: %{end_time_zone: "Pacific/Nowhere"})
+    |> render_submit()
+
+    assert has_element?(view, "#edit-day-#{crossing.id}", "não é um fuso IANA conhecido")
+
+    view
+    |> form("#edit-day-#{crossing.id}", day: %{end_time_zone: "Pacific/Chatham"})
+    |> render_submit()
+
+    assert has_element?(
+             view,
+             "#day-zone-#{crossing.id}",
+             "Cruza fusos horários: Pacific/Auckland → Pacific/Chatham"
+           )
+
+    assert has_element?(
+             view,
+             "#driving-#{crossing.id}",
+             "Na estrada 08:00 (Pacific/Auckland)–17:30 (Pacific/Chatham)"
+           )
+
+    # Check-in where the day ends; check-out where day 2 starts, still the trip's zone.
+    assert has_element?(
+             view,
+             "#day-#{crossing.id}",
+             "check-in a partir das 15:00 (Pacific/Chatham)"
+           )
+
+    assert has_element?(view, "#day-#{crossing.id}", "check-out até 10:00 (Pacific/Auckland)")
+
+    view |> element("#actions-day-#{away.id} button", "Editar") |> render_click()
+
+    view
+    |> form("#edit-day-#{away.id}", day: %{time_zone: "Pacific/Chatham"})
+    |> render_submit()
+
+    assert has_element?(view, "#day-zone-#{away.id}", "Fuso horário: Pacific/Chatham")
+    refute has_element?(view, "#day-zone-#{home.id}")
+    assert has_element?(view, "#day-#{crossing.id}", "check-out até 10:00 (Pacific/Chatham)")
+
+    # The printout names the zones too, so its hours are not read in the wrong one.
+    assert has_element?(
+             view,
+             "#itinerary-day-#{crossing.id} h2",
+             "Cruza fusos horários: Pacific/Auckland → Pacific/Chatham"
+           )
+
+    assert has_element?(
+             view,
+             "#itinerary-day-#{crossing.id}",
+             "Na estrada 08:00 (Pacific/Auckland)–17:30 (Pacific/Chatham)"
+           )
+
+    assert has_element?(view, "#itinerary-day-#{away.id} h2", "Fuso horário: Pacific/Chatham")
+    refute has_element?(view, "#itinerary-day-#{home.id} h2", "Fuso")
   end
 
   test "keeps the trip's contacts", %{conn: conn, scope: scope} do

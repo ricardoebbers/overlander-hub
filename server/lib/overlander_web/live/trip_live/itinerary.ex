@@ -28,8 +28,9 @@ defmodule OverlanderWeb.TripLive.Itinerary do
         <h2 class="font-semibold">
           {Labels.day_heading(@trip, day.position)}<span :if={day.title}> · {day.title}</span>
           <span :if={day.is_border_day} class="uppercase">· {gettext("Border day")}</span>
+          <span :if={Labels.day_zone(@trip, day)}>· {Labels.day_zone(@trip, day)}</span>
         </h2>
-        <p :if={Labels.driving(day)}>{Labels.driving(day)}</p>
+        <p :if={Labels.driving(@trip, day)}>{Labels.driving(@trip, day)}</p>
         <ol :if={day.legs != []} class="list-decimal pl-5">
           <li :for={leg <- day.legs}>
             {leg.name}

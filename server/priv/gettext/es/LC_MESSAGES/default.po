@@ -181,6 +181,11 @@ msgstr "Por debajo de %{warning} durante %{duration}"
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
+msgid "Blank time zone: the trip's. Fill in where the day ends only when it crosses into another time zone: driving ends and check-in are in that one."
+msgstr "Zona en blanco: la del viaje. Completa dónde termina el día solo cuando cruza a otra zona horaria: el fin del manejo y el check-in valen en esa zona."
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
 msgid "Booking link"
 msgstr "Enlace de la reserva"
 
@@ -434,6 +439,11 @@ msgstr "Las alertas críticas llegan también en el horario de silencio; las de 
 msgid "Critical at (%{unit})"
 msgstr "Crítico en (%{unit})"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Crosses time zones: %{from} → %{to}"
+msgstr "Cruza zonas horarias: %{from} → %{to}"
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Custom"
@@ -639,6 +649,11 @@ msgstr "Combustible bajo"
 #, elixir-autogen, elixir-format
 msgid "Garage"
 msgstr "Taller"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Google Maps takes up to %{count} stops per link on a phone; open it in parts:"
+msgstr "Google Maps acepta hasta %{count} paradas por enlace en el móvil; ábrelo por partes:"
 
 #: lib/overlander_web/components/layouts.ex
 #: lib/overlander_web/live/health_live.ex
@@ -1024,6 +1039,21 @@ msgstr "Abre Overland en el teléfono y revisa que esté rastreando y tenga señ
 msgid "Open alerts"
 msgstr "Alertas abiertas"
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open in Google Maps"
+msgstr "Abrir en Google Maps"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open in Google Maps: %{leg}"
+msgstr "Abrir en Google Maps: %{leg}"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open in Google Maps: %{leg}, part %{part} of %{count}"
+msgstr "Abrir en Google Maps: %{leg}, parte %{part} de %{count}"
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Open invites"
@@ -1070,6 +1100,11 @@ msgstr "Estacionado, según el plan"
 #, elixir-autogen, elixir-format
 msgid "Parking"
 msgstr "Estacionamiento"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Part %{part} of %{count}"
+msgstr "Parte %{part} de %{count}"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
@@ -1551,6 +1586,7 @@ msgid "Thu"
 msgstr "jue"
 
 #: lib/overlander_web/live/account_live.ex
+#: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Time zone"
 msgstr "Zona horaria"
@@ -1560,6 +1596,16 @@ msgstr "Zona horaria"
 #, elixir-autogen, elixir-format
 msgid "Time zone at the origin"
 msgstr "Zona horaria del origen"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Time zone where the day ends"
+msgstr "Zona horaria donde termina el día"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Time zone: %{zone}"
+msgstr "Zona horaria: %{zone}"
 
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format

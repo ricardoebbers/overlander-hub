@@ -138,6 +138,23 @@ defmodule Overlander.DashboardTest do
     assert view.position == nil
   end
 
+  test "the end of the day follows the zone today's day starts in", %{owner: owner, scope: scope} do
+    [trip] = Trips.list_trips(scope)
+
+    {:ok, _} =
+      Trips.update_item(scope, Trips.day_on(trip, ~D[2026-06-10]), %{time_zone: "Asia/Tokyo"})
+
+    delayed = reader(owner, %{location_precision: "exact", location_delay: "end_of_day"})
+
+    # 14:00 UTC is 23:00 on the 10th in Tokyo (UTC+9): the view stops at the
+    # end of the 9th there, which is day 1.
+    view = Dashboard.view(delayed, ~U[2026-06-10 14:00:00Z])
+
+    assert view.as_of == ~U[2026-06-09 14:59:59.999999Z]
+    assert view.zone == "Asia/Tokyo"
+    assert view.day.position == 1
+  end
+
   test "cards carry no reading, so no coordinates; they are aged from now", %{owner: owner} do
     view =
       Dashboard.view(reader(owner, %{location_precision: "city", location_delay: "30min"}), @now)

@@ -8,9 +8,10 @@ defmodule Overlander.Dashboard do
   The profile is applied here, before anything reaches a screen:
 
     * Delay: `30min` sees everything as it was 30 minutes ago; `end_of_day`
-      as it was at the end of the previous day in the trip's time zone (UTC
-      with no trip in progress). Readings taken after that moment are not
-      read at all, and the route is that moment's day.
+      as it was at the end of the previous day, on the wall clock of the zone
+      today's day of the trip starts in (`Day.zones/2`; the trip's zone
+      outside its days, UTC with no trip in progress). Readings taken after
+      that moment are not read at all, and the route is that moment's day.
     * Precision: `city` gets the position and the route's stops snapped to
       the centre of a 0.1° grid cell (about 11 km), and the stops without
       their names.
@@ -23,6 +24,7 @@ defmodule Overlander.Dashboard do
   alias Overlander.Health
   alias Overlander.Telemetry
   alias Overlander.Trips
+  alias Overlander.Trips.{Day, Trip}
 
   # Health sources behind the cards: car, internet, power, phone.
   @card_sources ["obd", "starlink", "bluetti", "iphone"]
@@ -50,7 +52,7 @@ defmodule Overlander.Dashboard do
   def view(%Scope{} = scope, now \\ DateTime.utc_now()) do
     {precision, delay} = profile(scope)
     trip = Trips.trip_in_progress()
-    zone = if trip, do: trip.time_zone, else: "Etc/UTC"
+    zone = zone_at(trip, now)
     as_of = as_of(delay, now, zone)
     date = as_of |> DateTime.shift_zone!(zone) |> DateTime.to_date()
     day = trip && Trips.day_on(trip, date)
@@ -77,19 +79,28 @@ defmodule Overlander.Dashboard do
     end
   end
 
+  # The zone the day `now` falls on starts in. Which day that is comes from
+  # the trip's zone, so it can be off by the zones' difference around midnight.
+  defp zone_at(nil, _now), do: "Etc/UTC"
+
+  defp zone_at(trip, now) do
+    date = now |> DateTime.shift_zone!(trip.time_zone) |> DateTime.to_date()
+
+    case Trips.day_on(trip, date) do
+      nil -> trip.time_zone
+      day -> day |> Day.zones(trip) |> elem(0)
+    end
+  end
+
   defp as_of("live", now, _zone), do: now
   defp as_of("30min", now, _zone), do: DateTime.add(now, -30, :minute)
 
   # The last instant of the previous local day.
   defp as_of("end_of_day", now, zone) do
-    today = now |> DateTime.shift_zone!(zone) |> DateTime.to_date()
-
-    case DateTime.new(today, ~T[00:00:00], zone) do
-      {:ok, midnight} -> midnight
-      {:gap, _before, just_after} -> just_after
-      {:ambiguous, first, _second} -> first
-    end
-    |> DateTime.shift_zone!("Etc/UTC")
+    now
+    |> DateTime.shift_zone!(zone)
+    |> DateTime.to_date()
+    |> Trip.instant(~T[00:00:00], zone)
     |> DateTime.add(-1, :microsecond)
   end
 

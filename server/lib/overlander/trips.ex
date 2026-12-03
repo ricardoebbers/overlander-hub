@@ -122,8 +122,9 @@ defmodule Overlander.Trips do
   the road on a day, of a trip in progress, that has at least one leg, within
   its driving hours (all day when it has none); parked at any other time (no
   trip in progress, a rest day without legs, outside the planned days, before
-  the day's driving starts or after it ends). Dates and hours follow the
-  trip's time zone, like the day headings, as wall-clock times.
+  the day's driving starts or after it ends). Dates and hours are wall-clock
+  times: the date and the start in the zone the day starts in, the end in the
+  zone it ends in (`Day.zones/2`).
   """
   @spec mode_at(DateTime.t()) :: :road | :parked
   def mode_at(now \\ DateTime.utc_now()) do
@@ -135,12 +136,7 @@ defmodule Overlander.Trips do
       select: {t, d}
     )
     |> Repo.all()
-    |> Enum.any?(fn {trip, day} ->
-      local = DateTime.shift_zone!(now, trip.time_zone)
-
-      Trip.day_date(trip, day.position) == DateTime.to_date(local) and
-        driving_hours?(day, DateTime.to_time(local))
-    end)
+    |> Enum.any?(fn {trip, day} -> driving_hours?(trip, day, now) end)
     |> if(do: :road, else: :parked)
   end
 
@@ -171,10 +167,25 @@ defmodule Overlander.Trips do
     |> Repo.preload(legs: :stops)
   end
 
-  defp driving_hours?(%Day{drive_start: start, drive_end: finish}, time) do
-    (start == nil or Time.compare(time, start) != :lt) and
-      (finish == nil or Time.compare(time, finish) == :lt)
+  # From the start (or midnight) until the end (or the next midnight) of the
+  # day's date, each read on the wall clock of the zone it is in.
+  defp driving_hours?(trip, %Day{} = day, now) do
+    date = Trip.day_date(trip, day.position)
+    {start_zone, end_zone} = Day.zones(day, trip)
+
+    until =
+      if day.drive_end,
+        do: NaiveDateTime.new!(date, day.drive_end),
+        else: NaiveDateTime.new!(Date.add(date, 1), ~T[00:00:00])
+
+    NaiveDateTime.compare(local(now, start_zone), date_time(date, day.drive_start)) != :lt and
+      NaiveDateTime.compare(local(now, end_zone), until) == :lt
   end
+
+  defp date_time(date, nil), do: NaiveDateTime.new!(date, ~T[00:00:00])
+  defp date_time(date, time), do: NaiveDateTime.new!(date, time)
+
+  defp local(now, zone), do: now |> DateTime.shift_zone!(zone) |> DateTime.to_naive()
 
   # Conditional update so a button press and the autostart tick cannot both win.
   defp transition(%Trip{id: id}, from, to, now) do
@@ -195,9 +206,10 @@ defmodule Overlander.Trips do
 
   @doc "Appends a day to the trip."
   @spec add_day(Scope.t(), Trip.t(), map()) :: {:ok, Day.t()} | {:error, term()}
-  def add_day(%Scope{} = scope, %Trip{id: trip_id}, attrs \\ %{}) do
+  def add_day(%Scope{} = scope, %Trip{id: trip_id} = trip, attrs \\ %{}) do
     with :ok <- require_owner(scope) do
-      insert_last(%Day{trip_id: trip_id}, Day.changeset(%Day{}, attrs), :trip_id, trip_id)
+      changeset = %Day{} |> Day.changeset(attrs) |> Day.validate_driving_hours(trip)
+      insert_last(%Day{trip_id: trip_id}, changeset, :trip_id, trip_id)
     end
   end
 
@@ -309,8 +321,8 @@ defmodule Overlander.Trips do
   Border days still ahead whose requirements lack a document (see
   `uncovered_requirements/1`), for the health board: `{trip, day position,
   gaps}` for every trip not finished, in day order. A day is ahead until its
-  date has passed in the trip's time zone, or while the departure is
-  undecided. Owner only.
+  date has passed in the zone it ends in (`Day.zones/2`), or while the
+  departure is undecided. Owner only.
   """
   @spec document_gaps(Scope.t(), DateTime.t()) :: [{Trip.t(), pos_integer(), list()}]
   def document_gaps(%Scope{} = scope, now \\ DateTime.utc_now()) do
@@ -325,14 +337,18 @@ defmodule Overlander.Trips do
   end
 
   defp upcoming_gaps(trip, now) do
-    today = now |> DateTime.shift_zone!(trip.time_zone) |> DateTime.to_date()
     gaps = uncovered_requirements(trip)
 
     for day <- trip.days,
         Map.has_key?(gaps, day.id),
         date = Trip.day_date(trip, day.position),
-        date == nil or Date.compare(date, today) != :lt,
+        date == nil or Date.compare(date, today(now, day, trip)) != :lt,
         do: {trip, day.position, gaps[day.id]}
+  end
+
+  defp today(now, day, trip) do
+    {_start, end_zone} = Day.zones(day, trip)
+    now |> DateTime.shift_zone!(end_zone) |> DateTime.to_date()
   end
 
   defp requirement_gaps(requirements, documents, date),
@@ -374,7 +390,11 @@ defmodule Overlander.Trips do
   @spec update_item(Scope.t(), item(), map()) :: {:ok, item()} | {:error, term()}
   def update_item(%Scope{} = scope, %Day{} = day, attrs) do
     with :ok <- require_owner(scope) do
-      day |> Day.changeset(attrs) |> keep_requirements() |> Repo.update()
+      day
+      |> Day.changeset(attrs)
+      |> Day.validate_driving_hours(Repo.get!(Trip, day.trip_id))
+      |> keep_requirements()
+      |> Repo.update()
     end
   end
 
@@ -628,6 +648,8 @@ defmodule Overlander.Trips do
               "is_border_day" => day.is_border_day,
               "drive_start" => time_text(day.drive_start),
               "drive_end" => time_text(day.drive_end),
+              "time_zone" => day.time_zone,
+              "end_time_zone" => day.end_time_zone,
               "lodging" => export_lodging(day.lodging),
               "legs" =>
                 for leg <- day.legs do
@@ -783,11 +805,17 @@ defmodule Overlander.Trips do
   defp trip_changeset(data) do
     requirements = Enum.group_by(data["requirements"] || [], & &1["day"])
 
-    %Trip{}
-    |> Trip.changeset(Map.take(data, ~w(name departure_date departure_time time_zone)))
+    changeset =
+      Trip.changeset(%Trip{}, Map.take(data, ~w(name departure_date departure_time time_zone)))
+
+    trip = Ecto.Changeset.apply_changes(changeset)
+
+    changeset
     |> Ecto.Changeset.put_assoc(
       :days,
-      positioned(data["days"], &day_changeset(&1, Map.get(requirements, &1["index"], [])))
+      data["days"]
+      |> positioned(&day_changeset(&1, Map.get(requirements, &1["index"], [])))
+      |> Enum.map(&Day.validate_driving_hours(&1, trip))
     )
     |> Ecto.Changeset.put_assoc(
       :contacts,
