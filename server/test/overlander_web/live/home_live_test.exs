@@ -112,6 +112,37 @@ defmodule OverlanderWeb.HomeLiveTest do
     assert has_element?(view, "a[href='/health']")
   end
 
+  test "the band says whether anything is wrong, by icon and word, and what", %{
+    conn: conn,
+    owner: owner
+  } do
+    {:ok, view, _html} = live(log_in(conn, owner), ~p"/")
+
+    # The phone reported 30 s ago; the other cards were never seen.
+    assert has_element?(view, "#dashboard-band[data-level=green] .hero-check-circle-mini")
+
+    assert has_element?(
+             view,
+             "#dashboard-band",
+             "Nada errado com carro, internet, energia ou celular"
+           )
+
+    # The power station, silent for far longer than its limit.
+    {:ok, :inserted, _} =
+      Telemetry.ingest(
+        envelope(%{
+          "source" => "bluetti",
+          "type" => "bluetti.status",
+          "ts" => ts_ago(3600),
+          "data" => %{"soc_pct" => 64}
+        })
+      )
+
+    send(view.pid, :refresh)
+    assert has_element?(view, "#dashboard-band[data-level=red] .hero-x-circle-mini")
+    assert has_element?(view, "#dashboard-band", "Sem enviar: Energia")
+  end
+
   test "without a trip in progress the band says so", %{conn: conn, owner: owner} do
     Overlander.Repo.update_all(Overlander.Trips.Trip, set: [state: "finished"])
 

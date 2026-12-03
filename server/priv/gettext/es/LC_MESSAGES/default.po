@@ -159,6 +159,11 @@ msgstr "Por encima de %{warning} durante %{duration}"
 msgid "Access profile of %{name}"
 msgstr "Perfil de acceso de %{name}"
 
+#: lib/overlander_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Account"
+msgstr "Cuenta"
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Action not allowed."
@@ -298,6 +303,11 @@ msgstr "Batería de 12 V del coche baja"
 #, elixir-autogen, elixir-format
 msgid "Car hub"
 msgstr "Centro del coche"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Car, internet, power and phone are not reporting"
+msgstr "Auto, internet, energía y teléfono no están enviando"
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -752,6 +762,7 @@ msgstr "Titular"
 msgid "Holder's name"
 msgstr "Nombre del titular"
 
+#: lib/overlander_web/components/layouts.ex
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "Home"
@@ -842,6 +853,11 @@ msgstr "Última posición conocida a las %{time}"
 #, elixir-autogen, elixir-format
 msgid "Late"
 msgstr "Atrasada"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Late: %{names}"
+msgstr "Con retraso: %{names}"
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
@@ -1109,6 +1125,11 @@ msgstr "Todavía no hay viajes."
 msgid "Not on the map"
 msgstr "Fuera del mapa"
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Not sending: %{names}"
+msgstr "Sin enviar: %{names}"
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "Not sent"
@@ -1118,6 +1139,11 @@ msgstr "No enviada"
 #, elixir-autogen, elixir-format
 msgid "Notes"
 msgstr "Notas"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing wrong with the car, internet, power or phone"
+msgstr "Nada anda mal con el auto, internet, energía o teléfono"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
@@ -1313,7 +1339,7 @@ msgstr "Passkey eliminada."
 msgid "People"
 msgstr "Personas"
 
-#: lib/overlander_web/live/home_live.ex
+#: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "People and invites"
 msgstr "Personas e invitaciones"
@@ -1603,7 +1629,6 @@ msgid "Something went wrong!"
 msgstr "¡Algo salió mal!"
 
 #: lib/overlander_web/live/health_live.ex
-#: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "Source health"
 msgstr "Salud de las fuentes"
@@ -1914,7 +1939,6 @@ msgid "Trip started"
 msgstr "Viaje iniciado"
 
 #: lib/overlander_web/components/layouts.ex
-#: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/trip_live/index.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format

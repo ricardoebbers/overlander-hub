@@ -218,12 +218,14 @@ defmodule OverlanderWeb.NotificationsLiveTest do
 
     [delivery] = Notifications.list_deliveries(scope)
     assert has_element?(view, ~s(#delivery-#{delivery.id}[data-status="queued"]), "Dono")
+    assert has_element?(view, "#delivery-#{delivery.id} .hero-clock-mini")
 
     :ok = perform_job(Deliver, %{delivery_id: delivery.id})
     assert_receive {:pushover, %{"title" => "Bateria da estação de energia baixa"}}
 
     send(view.pid, :reage)
     assert has_element?(view, ~s(#delivery-#{delivery.id}[data-status="sent"]), "Enviada")
+    assert has_element?(view, "#delivery-#{delivery.id} .hero-check-circle-mini")
   end
 
   test "the log names the trip of a trip message", %{conn: conn, owner: owner} do

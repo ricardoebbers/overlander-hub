@@ -5,7 +5,7 @@
 const http = require('node:http');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot } = require('../support/shots');
+const { shot, nightShot } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 
 const BOT = 'TesteOverlanderBot';
@@ -68,6 +68,7 @@ test('links Telegram with a code sent to the bot, and removes it', async ({ page
   await expect(page.locator('#open-telegram')).toHaveAttribute('href', `https://t.me/${BOT}?start=${code}`);
   await expect(section).toContainText(`@${BOT}`);
   await shot(page, testInfo, 'telegram-code');
+  await nightShot(page, testInfo, 'telegram-code');
   await flip.step('telegram-code');
 
   // Pressed before sending anything: the page says the bot has not got it.
@@ -83,6 +84,7 @@ test('links Telegram with a code sent to the bot, and removes it', async ({ page
   // The server confirmed what it read, so Telegram would drop it.
   expect(calls.some((c) => c.method === 'getUpdates' && c.fields.offset === '2')).toBeTruthy();
   await shot(page, testInfo, 'telegram-linked');
+  await nightShot(page, testInfo, 'telegram-linked');
   await flip.step('telegram-linked');
 
   await page.click('#remove-telegram');

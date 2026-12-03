@@ -49,6 +49,27 @@ defmodule OverlanderWeb.AlertsLiveTest do
     assert has_element?(view, "#no-open-alerts")
   end
 
+  test "an alert's severity is an icon and a word as well as a colour", %{
+    conn: conn,
+    scope: scope
+  } do
+    {:ok, view, _} = live(conn, ~p"/alerts")
+
+    low_power_station(15)
+    [alert] = Alerts.list_open(scope)
+    assert has_element?(view, ~s(#alert-#{alert.id}[data-severity="warning"] .hero-clock-mini))
+    assert has_element?(view, "#alert-#{alert.id} .badge-warning", "Atenção")
+
+    low_power_station(8)
+
+    assert has_element?(
+             view,
+             ~s(#alert-#{alert.id}[data-severity="critical"] .hero-x-circle-mini)
+           )
+
+    assert has_element?(view, "#alert-#{alert.id} .badge-error", "Crítico")
+  end
+
   test "the owner tunes a rule", %{conn: conn, rule: rule} do
     {:ok, view, _} = live(conn, ~p"/alerts")
 

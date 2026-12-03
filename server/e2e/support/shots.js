@@ -1,5 +1,6 @@
 // Named screenshots for the PR's "Validation" section: artifacts/shots/<project>-<name>.png
 const path = require('path');
+const { expect } = require('@playwright/test');
 
 async function shot(page, testInfo, name) {
   const file = path.join(__dirname, '..', 'artifacts', 'shots', `${testInfo.project.name}-${name}.png`);
@@ -7,4 +8,32 @@ async function shot(page, testInfo, name) {
   await testInfo.attach(name, { path: file, contentType: 'image/png' });
 }
 
-module.exports = { shot };
+// The theme script follows the system's dark mode while the choice is "system".
+async function useLook(page, look) {
+  await page.emulateMedia({ colorScheme: look === 'night' ? 'dark' : 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', look === 'night' ? 'dark' : 'light');
+  // Buttons fade to the new colours; shoot once they got there.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))),
+  );
+}
+
+// A page by night (`<name>-night`); the page is back to the day look after.
+async function nightShot(page, testInfo, name) {
+  await useLook(page, 'night');
+  await shot(page, testInfo, `${name}-night`);
+  await useLook(page, 'day');
+}
+
+// A status page by night (`<name>-night`) and as someone with deuteranopia sees
+// it by day (`<name>-deuteranopia`); the page is back to the day look after.
+async function statusShots(page, testInfo, name) {
+  await nightShot(page, testInfo, name);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setEmulatedVisionDeficiency', { type: 'deuteranopia' });
+  await shot(page, testInfo, `${name}-deuteranopia`);
+  await cdp.send('Emulation.setEmulatedVisionDeficiency', { type: 'none' });
+  await cdp.detach();
+}
+
+module.exports = { shot, useLook, nightShot, statusShots };

@@ -43,15 +43,15 @@ defmodule OverlanderWeb.LoginLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <div id="login" phx-hook="Passkey" class="mx-auto max-w-sm space-y-4 text-center">
-        <h1 class="text-2xl font-semibold">{gettext("Sign in")}</h1>
-        <p class="text-sm text-zinc-500">
-          {gettext("Use the passkey you created from your invite.")}
-        </p>
+      <div id="login" phx-hook="Passkey" class="mx-auto max-w-sm space-y-4">
+        <.header>
+          {gettext("Sign in")}
+          <:subtitle>{gettext("Use the passkey you created from your invite.")}</:subtitle>
+        </.header>
         <button id="login-button" phx-click="start" class="btn btn-primary w-full">
           {gettext("Sign in with a passkey")}
         </button>
-        <p :if={@error} id="login-error" class="text-sm text-red-600">{@error}</p>
+        <.error :if={@error} id="login-error" role="alert">{@error}</.error>
       </div>
     </Layouts.app>
     """
