@@ -592,6 +592,7 @@ defmodule OverlanderWeb.TripLive.Show do
                 <span class="font-medium flex-1">{leg.name}</span>
                 <.item_actions type="leg" item={leg} count={length(day.legs)} />
               </div>
+              <.directions leg={leg} />
               <.form
                 :if={editing?(@editing, leg)}
                 for={@edit_form}
@@ -830,6 +831,52 @@ defmodule OverlanderWeb.TripLive.Show do
 
       <Itinerary.itinerary trip={@trip} />
     </Layouts.app>
+    """
+  end
+
+  attr :leg, Leg, required: true
+
+  # Google Maps directions through the leg's stops, in parts when they are more
+  # than one link takes (`Labels.directions_urls/1`).
+  defp directions(assigns) do
+    assigns = assign(assigns, :urls, Labels.directions_urls(assigns.leg.stops))
+
+    ~H"""
+    <div :if={@urls != []} id={"directions-#{@leg.id}"} class="pl-3 text-xs">
+      <a
+        :if={length(@urls) == 1}
+        href={hd(@urls)}
+        target="_blank"
+        rel="noopener"
+        aria-label={gettext("Open in Google Maps: %{leg}", leg: @leg.name)}
+        class="link inline-block py-1"
+      >
+        {gettext("Open in Google Maps")}
+      </a>
+      <div :if={length(@urls) > 1} class="flex flex-wrap items-center gap-x-2">
+        <span>
+          {gettext("Google Maps takes up to %{count} stops per link on a phone; open it in parts:",
+            count: Labels.directions_stops()
+          )}
+        </span>
+        <a
+          :for={{url, part} <- Enum.with_index(@urls, 1)}
+          href={url}
+          target="_blank"
+          rel="noopener"
+          aria-label={
+            gettext("Open in Google Maps: %{leg}, part %{part} of %{count}",
+              leg: @leg.name,
+              part: part,
+              count: length(@urls)
+            )
+          }
+          class="link inline-block py-1"
+        >
+          {gettext("Part %{part} of %{count}", part: part, count: length(@urls))}
+        </a>
+      </div>
+    </div>
     """
   end
 

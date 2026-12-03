@@ -636,6 +636,11 @@ msgstr "Combustível baixo"
 msgid "Garage"
 msgstr "Oficina"
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Google Maps takes up to %{count} stops per link on a phone; open it in parts:"
+msgstr "O Google Maps aceita até %{count} paradas por link no celular; abra em partes:"
+
 #: lib/overlander_web/components/layouts.ex
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
@@ -989,6 +994,21 @@ msgstr "Abra o Overland no celular e confira se está rastreando e tem sinal."
 msgid "Open alerts"
 msgstr "Alertas abertos"
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open in Google Maps"
+msgstr "Abrir no Google Maps"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open in Google Maps: %{leg}"
+msgstr "Abrir no Google Maps: %{leg}"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open in Google Maps: %{leg}, part %{part} of %{count}"
+msgstr "Abrir no Google Maps: %{leg}, parte %{part} de %{count}"
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Open invites"
@@ -1025,6 +1045,11 @@ msgstr "Estacionado"
 #, elixir-autogen, elixir-format
 msgid "Parking"
 msgstr "Estacionamento"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Part %{part} of %{count}"
+msgstr "Parte %{part} de %{count}"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
