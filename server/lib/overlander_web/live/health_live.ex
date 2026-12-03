@@ -258,10 +258,13 @@ defmodule OverlanderWeb.HealthLive do
   defp tile_class(:red), do: "border-error border-2"
   defp tile_class(:grey), do: "border-base-300 text-base-content/60"
 
-  defp dot_class(:green), do: "bg-success"
-  defp dot_class(:yellow), do: "bg-warning"
-  defp dot_class(:red), do: "bg-error"
-  defp dot_class(:grey), do: "bg-base-content/40"
+  # dot_class/1, level_word/1 and age_text/1 also draw the dashboard's cards
+  # (`OverlanderWeb.HomeLive`).
+  @doc false
+  def dot_class(:green), do: "bg-success"
+  def dot_class(:yellow), do: "bg-warning"
+  def dot_class(:red), do: "bg-error"
+  def dot_class(:grey), do: "bg-base-content/40"
 
   defp band_title(:green), do: gettext("Everything that should report is reporting")
   defp band_title(:yellow), do: gettext("Attention: late sources")
@@ -277,11 +280,12 @@ defmodule OverlanderWeb.HealthLive do
   defp backup_title(:checking), do: gettext("Database backup: checking the bucket")
   defp backup_title(:not_configured), do: gettext("Database backup is not set up on this server")
 
-  defp level_word(%Health.Tile{level: :green}), do: gettext("OK")
-  defp level_word(%Health.Tile{level: :yellow}), do: gettext("Late")
-  defp level_word(%Health.Tile{level: :red}), do: gettext("Stopped")
-  defp level_word(%Health.Tile{reason: :off}), do: gettext("Off")
-  defp level_word(%Health.Tile{reason: :no_data}), do: gettext("Never seen")
+  @doc false
+  def level_word(%Health.Tile{level: :green}), do: gettext("OK")
+  def level_word(%Health.Tile{level: :yellow}), do: gettext("Late")
+  def level_word(%Health.Tile{level: :red}), do: gettext("Stopped")
+  def level_word(%Health.Tile{reason: :off}), do: gettext("Off")
+  def level_word(%Health.Tile{reason: :no_data}), do: gettext("Never seen")
 
   defp state_label("driving"), do: gettext("Driving")
   defp state_label("parked"), do: gettext("Parked")

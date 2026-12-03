@@ -73,7 +73,7 @@ defmodule Overlander.TelemetryTest do
     end
   end
 
-  describe "latest_by_source/0" do
+  describe "latest_by_source/1" do
     test "keeps only the newest reading per source" do
       for {source, ts} <- [{"obd", ts_ago(30)}, {"obd", ts_ago(5)}, {"bluetti", ts_ago(60)}] do
         {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"source" => source, "ts" => ts}))
@@ -83,6 +83,17 @@ defmodule Overlander.TelemetryTest do
 
       assert Map.keys(latest) |> Enum.sort() == ["bluetti", "obd"]
       assert DateTime.diff(DateTime.utc_now(), latest["obd"].ts) in 4..7
+    end
+
+    test "with a moment, ignores readings taken after it" do
+      for {source, ts} <- [{"obd", ts_ago(30)}, {"obd", ts_ago(5)}, {"bluetti", ts_ago(2)}] do
+        {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"source" => source, "ts" => ts}))
+      end
+
+      latest = Telemetry.latest_by_source(DateTime.add(DateTime.utc_now(), -20, :second))
+
+      assert Map.keys(latest) == ["obd"]
+      assert DateTime.diff(DateTime.utc_now(), latest["obd"].ts) in 29..32
     end
   end
 end

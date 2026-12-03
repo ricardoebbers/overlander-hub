@@ -2,7 +2,7 @@
 
 Phoenix LiveView app (`:overlander`) with PostgreSQL.
 
-Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Accounts, Trips, Telemetry, Health, Alerts and Notifications (Pushover and Telegram).
+Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notifications. Built so far: Accounts, Trips, Telemetry, Health, Dashboard, Alerts and Notifications (Pushover and Telegram).
 
 ## What works today
 
@@ -10,6 +10,7 @@ Planned contexts: Trip, Telemetry, Health, Alerts, Media, Accounts, Notification
 - Every envelope is checked against `../contracts/message.schema.json`, and its `device` must be the ingest token's.
 - Duplicates are dropped by `(device, stream, seq)` (TR-03); `stream` changes when a device is reinstalled.
 - `/health` (owner only) shows one tile per source with its main value and age. A stale source hides its last value (PL-01). A status band and each tile say green (reporting), yellow (stale), red (silent for 5 times its stale limit) or grey (never seen, or off on purpose), in words as well as colour; a yellow or red tile gives a one-line reason and the next thing to check, and a car source points at the car hub when the hub is silent too. Above the tiles, border days still ahead (of trips not finished) whose required documents are missing or expire too early, with a link to the trip. The owner says whether the car is driving, parked or at the hotel; sources off on purpose in that state turn grey (which ones is a guess until #81).
+- Dashboard (`/`, everyone signed in; PL-01, PL-02, US-02): a status band (the trip in progress, its day, on the road or parked by the plan, and how far behind and how precise this person's view is), a map (Leaflet) of the day's route and the last known phone position, the day's legs, and cards for the car, the internet, the power station and the phone (value hidden when stale, like `/health`). The access profile is applied on the server before anything reaches the page: "city only" gets the position and the stops snapped to the centre of a 0.1° grid cell (about 11 km), without stop names; "30 min behind" and "at the end of the day" (the previous day's end, in the zone today's day of the trip starts in) read only readings taken before that moment and show that moment's day. The owner sees exact and live. Reloads every 5 s.
 - Phone feed: `POST /api/overland` takes Overland batches with a revocable ingest token (Bearer header or `?token=`). See `contracts/README.md`.
 - Ingest tokens (SG-04): `/health` lists every token (name, device, created, last used, revoked; never the token or its hash) and the owner revokes one there; revoking refuses the device's next request and closes its open hub socket.
 - Languages: Brazilian Portuguese (default), Spanish and English through Gettext (`priv/gettext`, English msgids). The UI follows the person's choice on `/account`, else the browser's `Accept-Language`. A test fails if a pt_BR or es entry is missing, fuzzy, or has different placeholders. The `.pot`/`.po` files name the source file but not the line and are sorted by msgid (`gettext:` in `mix.exs`), so only a change to the text itself changes them.
@@ -81,8 +82,10 @@ mix compile --warnings-as-errors
 | --- | --- |
 | `Overlander.Contracts.Message` | Validates envelopes against the shared JSON Schema |
 | `Overlander.Contracts.Trip` | Validates trip exports against `trip.schema.json` |
-| `Overlander.Telemetry` | Ingest, dedupe, latest reading per source, PubSub broadcast |
+| `Overlander.Telemetry` | Ingest, dedupe, latest reading per source (optionally up to a moment), PubSub broadcast |
 | `OverlanderWeb.HubSocket`, `ReadingsChannel` | The hub's uplink: ingest token at connect, one reply per stored reading |
+| `Overlander.Dashboard` | The dashboard's data for a person: trip in progress, day, route, position and cards, with the access profile (precision, delay) applied |
+| `OverlanderWeb.HomeLive`, `assets/js/dashboard_map_hook.js` | The dashboard page and its map |
 | `Overlander.Health` | Fresh / stale / never per source; band level and reason (pure `judge/2`, `band/1`); the expected state |
 | `Overlander.Release` | Migrations from the release, without Mix |
 | `OverlanderWeb.HealthLive` | Health board: status band, expected state, reasons and next steps; documents lacking for border days ahead; reloads at most once a second while readings arrive; the database backup's state; list and revoke ingest tokens |
@@ -105,7 +108,7 @@ mix compile --warnings-as-errors
 | `TripLive.Index`, `TripLive.Show` | Trip list with import, and editor |
 | `TripLive.Labels` | Labels and dates in the UI language for the trip pages, and their links: a stop on OpenStreetMap, a leg's Google Maps directions (in parts of at most 5 stops) |
 | `TripLive.Itinerary` | The trip as a printed itinerary (days, stays, contacts by kind, documents), shown only in print media while the editor is `print:hidden`: the browser's print or "save as PDF" |
-| `TripLive.StopPicker`, `assets/js/stop_map_hook.js` | Search and map above a stop or lodging form; the map writes "lat, lon" into the form (Leaflet 1.9.4 from npm, vendored in `assets/vendor/leaflet/`) |
+| `TripLive.StopPicker`, `assets/js/stop_map_hook.js` | Search and map above a stop or lodging form; the map writes "lat, lon" into the form (Leaflet 1.9.4 from npm, vendored in `assets/vendor/leaflet/`); `osmMap` there sets up every map on OpenStreetMap tiles |
 | `OverlanderWeb.TripExportController` | `GET /trips/:id/export`, the trip as a JSON download |
 | `Overlander.Accounts` | People, invites, passkeys, sessions |
 | `OverlanderWeb.Locale` | Picks the UI language (plug and LiveView hook) |
