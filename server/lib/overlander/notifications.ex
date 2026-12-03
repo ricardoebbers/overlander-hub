@@ -186,16 +186,17 @@ defmodule Overlander.Notifications do
     )
     |> Repo.update_all([])
     |> case do
-      {1, [channel]} ->
-        cond do
-          DateTime.diff(now, channel.code_sent_at) > @code_ttl_s -> {:error, :expired}
-          Plug.Crypto.secure_compare(typed, channel.code_hash) -> confirm_compared(channel, now)
-          replaced?(channel, typed) -> {:error, :replaced}
-          true -> {:error, :wrong_code}
-        end
+      {1, [channel]} -> compare_code(channel, typed, now)
+      {0, []} -> {:error, :expired}
+    end
+  end
 
-      {0, []} ->
-        {:error, :expired}
+  defp compare_code(%Channel{} = channel, typed, now) do
+    cond do
+      DateTime.diff(now, channel.code_sent_at) > @code_ttl_s -> {:error, :expired}
+      Plug.Crypto.secure_compare(typed, channel.code_hash) -> confirm_compared(channel, now)
+      replaced?(channel, typed) -> {:error, :replaced}
+      true -> {:error, :wrong_code}
     end
   end
 
