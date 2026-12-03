@@ -94,6 +94,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
+- A channel link started in two places tells the person which code works (#195): on `/account`, a Pushover code replaced by a later "Send code" (another tab, or pushes arriving out of order) answers that it was replaced and to type the other code, without using one of the 5 tries; any other wrong code still uses one. "I sent it" on a Telegram code that "Link Telegram" in another tab or device replaced says so and offers to link again, instead of saying the bot has not received it until the code expires. Only the replaced code's hash is stored.
 - A Pushover key is confirmed only with a code sent to that key (#196): when "Send code" for another key (another tab) lands while a code is being checked, the check answers that the code expired and the new key stays unconfirmed until its own code is typed.
 - After the departure moves, a day whose driving hours a split into days set from sunrise or dawn is no longer shown as "You shaped this day": the proposal says its hours no longer match the sun, and the review offers "Refresh their hours from the sun", which moves only its hours to the sun of its new date, keeping its legs and their notes (#184).
 - On `/account`, "Link Telegram" or "Send code" (Pushover) tapped twice at once (two tabs, or a slow connection) no longer crashes the page when the person has no channel of that kind yet (#190): the second tap replaces the first, as tapping again later does, and the code it stores is the one that works.

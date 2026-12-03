@@ -2,6 +2,8 @@
 // bot the code shown there, then removes it. Nothing leaves the machine: the
 // server talks to a fake Bot API on TELEGRAM_URL (run.sh sets it), which
 // answers getUpdates with the message the journey queues as if typed in Telegram.
+// A link started again in a second tab replaces the first tab's code, and the
+// first tab says so (#195).
 const http = require('node:http');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
@@ -63,7 +65,7 @@ test('links Telegram with a code sent to the bot, and removes it', async ({ page
   await flip.step('telegram-offered');
 
   await page.getByText('Vincular o Telegram').click();
-  const code = (await page.locator('#telegram-code').innerText()).trim();
+  let code = (await page.locator('#telegram-code').innerText()).trim();
   expect(code).toMatch(/^[A-Za-z0-9_-]{22}$/);
   await expect(page.locator('#open-telegram')).toHaveAttribute('href', `https://t.me/${BOT}?start=${code}`);
   await expect(section).toContainText(`@${BOT}`);
@@ -75,6 +77,28 @@ test('links Telegram with a code sent to the bot, and removes it', async ({ page
   await page.getByText('Já enviei').click();
   await expect(page.getByText('O bot ainda não recebeu o código.')).toBeVisible();
   await flip.step('telegram-not-received-yet');
+
+  // Two tabs (#195): "Vincular o Telegram" in another tab makes a newer code,
+  // so this page says its code was replaced instead of waiting for it.
+  const other = await page.context().newPage();
+  await other.goto('/account');
+  await liveReady(other);
+  await other.click('#start-telegram');
+  await expect(other.locator('#telegram-code')).toHaveText(/^[A-Za-z0-9_-]{22}$/);
+  expect((await other.locator('#telegram-code').innerText()).trim()).not.toBe(code);
+  await other.locator('#notifications').scrollIntoViewIfNeeded();
+  await flip.step('telegram-other-tab-code', other);
+  await page.getByText('Já enviei').click();
+  await expect(page.getByText('Um código mais novo foi criado em outra aba ou dispositivo')).toBeVisible();
+  await expect(page.locator('#telegram-code')).toBeHidden();
+  await shot(page, testInfo, 'telegram-code-replaced');
+  await flip.step('telegram-code-replaced');
+  await other.close();
+
+  // Linked again here: this page's new code is the one the bot gets.
+  await page.click('#start-telegram');
+  code = (await page.locator('#telegram-code').innerText()).trim();
+  await flip.step('telegram-code-again');
 
   // What Telegram delivers when the person presses Start on the t.me link.
   updates.push({ update_id: 1, message: { chat: { id: CHAT, type: 'private' }, text: `/start ${code}` } });

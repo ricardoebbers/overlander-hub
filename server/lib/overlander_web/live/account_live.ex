@@ -136,6 +136,15 @@ defmodule OverlanderWeb.AccountLive do
       {:error, :wrong_code} ->
         {:noreply, put_flash(socket, :error, gettext("Wrong code."))}
 
+      # Two "Send code" (two tabs, #195): either push may arrive last.
+      {:error, :replaced} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("This code was replaced by a newer one. Type the other code you received.")
+         )}
+
       {:error, _expired_or_too_many} ->
         {:noreply,
          put_flash(socket, :error, gettext("This code no longer works. Send a new one."))}
@@ -157,8 +166,14 @@ defmodule OverlanderWeb.AccountLive do
     end
   end
 
+  # No code on the page (a stale tap after the link closed): nothing to check.
+  def handle_event("check_telegram", _params, %{assigns: %{telegram_link: nil}} = socket),
+    do: {:noreply, socket}
+
   def handle_event("check_telegram", _params, socket) do
-    case Notifications.check_telegram(socket.assigns.current_scope) do
+    %{current_scope: scope, telegram_link: %{code: code}} = socket.assigns
+
+    case Notifications.check_telegram(scope, code) do
       {:ok, _channel} ->
         {:noreply,
          socket
@@ -168,6 +183,18 @@ defmodule OverlanderWeb.AccountLive do
 
       {:error, :waiting} ->
         {:noreply, put_flash(socket, :error, gettext("The bot has not received the code yet."))}
+
+      # "Link Telegram" in another tab or device since (#195).
+      {:error, :replaced} ->
+        {:noreply,
+         socket
+         |> assign(telegram_link: nil)
+         |> put_flash(
+           :error,
+           gettext(
+             "A newer code was made in another tab or device, so this one no longer works. Use the code shown there, or link Telegram again here."
+           )
+         )}
 
       {:error, :expired} ->
         {:noreply,

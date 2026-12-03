@@ -110,12 +110,28 @@ defmodule Overlander.Notifications do
   # The person's one channel of the changeset's kind, inserted or replaced in
   # one statement, so two taps at once (two tabs, #190) cannot both insert:
   # the last to write wins, and its code is the one that works. The row keeps
-  # its id and its place in the person's order.
-  # shortcut: across two tabs the code pushed or shown last may be the one
-  # replaced, and the person is not told, revisit with #195
+  # its id and its place in the person's order. A Pushover row also keeps the
+  # hash of the code it replaced, read in the same statement: across two tabs
+  # the code pushed last may be the one replaced, and typed it is answered so
+  # (#195). A Telegram page holds its own code, so Telegram keeps none. The
+  # list is every field the two changesets set.
   defp put_channel(changeset) do
     Repo.insert(changeset,
-      on_conflict: {:replace_all_except, [:id, :user_id, :kind, :position, :inserted_at]},
+      on_conflict:
+        from(c in Channel,
+          update: [
+            set: [
+              replaced_code_hash:
+                fragment("CASE WHEN ? = 'pushover' THEN ? END", c.kind, c.code_hash),
+              address: fragment("EXCLUDED.address"),
+              code_hash: fragment("EXCLUDED.code_hash"),
+              code_sent_at: fragment("EXCLUDED.code_sent_at"),
+              code_attempts: fragment("EXCLUDED.code_attempts"),
+              confirmed_at: fragment("EXCLUDED.confirmed_at"),
+              updated_at: fragment("EXCLUDED.updated_at")
+            ]
+          ]
+        ),
       conflict_target: [:user_id, :kind],
       returning: true
     )
@@ -135,38 +151,56 @@ defmodule Overlander.Notifications do
   Confirms the person's channel with the code sent to it. A code works for 15
   minutes and #{@max_code_attempts} tries; after that, with no code sent, or
   when another key's code replaced it while it was checked, the answer is
-  `:expired`.
+  `:expired`. The code the last send replaced (another tab, #195) is answered
+  `:replaced` and uses no try: it can never confirm, so it is no guess.
   """
-  @spec confirm(Scope.t(), String.t()) :: {:ok, Channel.t()} | {:error, :expired | :wrong_code}
+  @spec confirm(Scope.t(), String.t()) ::
+          {:ok, Channel.t()} | {:error, :expired | :replaced | :wrong_code}
   def confirm(%Scope{user: %User{id: user_id}}, code) when is_binary(code) do
     now = DateTime.utc_now(:second)
+    typed = hash(String.trim(code))
 
     # The try is counted first, in one statement, so parallel guesses cannot
-    # get past the limit.
+    # get past the limit; only the replaced code, and not the current one,
+    # counts none.
     from(c in Channel,
       where:
         c.user_id == ^user_id and c.kind == "pushover" and not is_nil(c.code_hash) and
           c.code_attempts < ^@max_code_attempts,
-      select: c
+      select: c,
+      update: [
+        set: [
+          code_attempts:
+            fragment(
+              "? + CASE WHEN ? = ? AND ? <> ? THEN 0 ELSE 1 END",
+              c.code_attempts,
+              c.replaced_code_hash,
+              ^typed,
+              c.code_hash,
+              ^typed
+            )
+        ]
+      ]
     )
-    |> Repo.update_all(inc: [code_attempts: 1])
+    |> Repo.update_all([])
     |> case do
       {1, [channel]} ->
         cond do
-          DateTime.diff(now, channel.code_sent_at) > @code_ttl_s ->
-            {:error, :expired}
-
-          Plug.Crypto.secure_compare(hash(String.trim(code)), channel.code_hash) ->
-            confirm_compared(channel, now)
-
-          true ->
-            {:error, :wrong_code}
+          DateTime.diff(now, channel.code_sent_at) > @code_ttl_s -> {:error, :expired}
+          Plug.Crypto.secure_compare(typed, channel.code_hash) -> confirm_compared(channel, now)
+          replaced?(channel, typed) -> {:error, :replaced}
+          true -> {:error, :wrong_code}
         end
 
       {0, []} ->
         {:error, :expired}
     end
   end
+
+  defp replaced?(%Channel{replaced_code_hash: <<_::binary>> = replaced}, typed),
+    do: Plug.Crypto.secure_compare(typed, replaced)
+
+  defp replaced?(_channel, _typed), do: false
 
   # Only while the row still holds the key and code just compared: a "Send
   # code" for another key in between (another tab, #196) must not be
@@ -179,7 +213,13 @@ defmodule Overlander.Notifications do
       select: c
     )
     |> Repo.update_all(
-      set: [confirmed_at: now, code_hash: nil, code_attempts: 0, updated_at: now]
+      set: [
+        confirmed_at: now,
+        code_hash: nil,
+        replaced_code_hash: nil,
+        code_attempts: 0,
+        updated_at: now
+      ]
     )
     |> case do
       {1, [confirmed]} -> {:ok, confirmed}
@@ -215,27 +255,32 @@ defmodule Overlander.Notifications do
   Reads what people sent to the bot and links each private chat that sent a
   waiting code, whoever the code belongs to: the code is the proof. Reading
   confirms the messages to Telegram, which then drops them. Answers for the
-  scope's person: their channel once linked, `:waiting` while their code is
-  still valid, `:expired` once it is not or when no link was started.
+  scope's person and the `code` their page shows: their channel once linked,
+  whichever code linked it; `:waiting` while that code is still valid;
+  `:replaced` while a link started since (another tab, #195) waits on another
+  code; `:expired` once the code is no longer valid or when no link was
+  started.
   """
-  @spec check_telegram(Scope.t()) ::
-          {:ok, Channel.t()} | {:error, :waiting | :expired | Telegram.error()}
-  def check_telegram(%Scope{} = scope) do
+  @spec check_telegram(Scope.t(), String.t()) ::
+          {:ok, Channel.t()} | {:error, :waiting | :replaced | :expired | Telegram.error()}
+  def check_telegram(%Scope{} = scope, code) when is_binary(code) do
     with :ok <- read_telegram(0, @telegram_pages) do
-      telegram_state(get_channel(scope, "telegram"), DateTime.utc_now(:second))
+      telegram_state(get_channel(scope, "telegram"), hash(code), DateTime.utc_now(:second))
     end
   end
 
-  defp telegram_state(%Channel{kind: "telegram", confirmed_at: %DateTime{}} = channel, _now),
+  defp telegram_state(%Channel{kind: "telegram", confirmed_at: %DateTime{}} = channel, _, _),
     do: {:ok, channel}
 
-  defp telegram_state(%Channel{kind: "telegram", code_hash: <<_::binary>>} = channel, now) do
-    if DateTime.diff(now, channel.code_sent_at) > @code_ttl_s,
-      do: {:error, :expired},
-      else: {:error, :waiting}
+  defp telegram_state(%Channel{kind: "telegram", code_hash: <<_::binary>>} = channel, hash, now) do
+    cond do
+      DateTime.diff(now, channel.code_sent_at) > @code_ttl_s -> {:error, :expired}
+      Plug.Crypto.secure_compare(hash, channel.code_hash) -> {:error, :waiting}
+      true -> {:error, :replaced}
+    end
   end
 
-  defp telegram_state(_channel, _now), do: {:error, :expired}
+  defp telegram_state(_channel, _hash, _now), do: {:error, :expired}
 
   # Each page confirms the one before; an empty page ends the read.
   defp read_telegram(_offset, 0), do: :ok
