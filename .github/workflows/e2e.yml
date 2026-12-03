@@ -38,9 +38,15 @@ jobs:
             printf 'hub=true\nserver=true\nbrowser=true\n' | tee -a "$GITHUB_OUTPUT"
           fi
 
-  browser:
+  # Desktop and phone on their own runners, each with its own database, so the
+  # browser check takes about as long as the slower half.
+  journeys:
     needs: changes
     if: needs.changes.outputs.browser == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, phone]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -85,36 +91,34 @@ jobs:
           npm ci
           npx playwright install chromium
       - name: Run journeys
-        # 74 journeys took about 6 minutes on one worker (the shared database
-        # needs one); twice that leaves room for the next ones and still
-        # stops a stuck run.
+        # Both halves took about 6 minutes together on one worker (the shared
+        # database needs one); twice that leaves room for the next ones and
+        # still stops a stuck half.
         timeout-minutes: 12
-        run: server/e2e/run.sh
+        run: server/e2e/run.sh --project=${{ matrix.project }}
       - name: Flipbooks
         if: always()
         run: node server/e2e/support/flipbook.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e2e-${{ github.run_id }}
+          name: e2e-${{ github.run_id }}-${{ matrix.project }}
           path: |
             server/e2e/playwright-report
             server/e2e/test-results
             server/e2e/artifacts
             server/e2e/server.log
           retention-days: 30
-      - name: Publish evidence
-        # main builds refresh the "before" baseline; same-repo PRs get a comment.
-        # Fork PRs get a read-only token: they keep the artifact only.
-        if: >-
-          always() && (
-            (github.event_name == 'push' && job.status == 'success') ||
-            (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
-          )
+
+  # The required check: fails when a journey in either half failed, and is
+  # skipped (so passes) when the browser area is untouched.
+  browser:
+    needs: [changes, journeys]
+    if: ${{ !cancelled() && needs.changes.outputs.browser == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both halves passed
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          JOB_STATUS: ${{ job.status }}
-        run: .github/scripts/publish-pr-media.sh
+          RESULT: ${{ needs.journeys.result }}
+        run: '[[ "$RESULT" == "success" ]]'
