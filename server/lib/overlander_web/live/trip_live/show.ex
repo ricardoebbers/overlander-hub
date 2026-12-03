@@ -803,6 +803,7 @@ defmodule OverlanderWeb.TripLive.Show do
               id={"picker-edit-contact-#{contact.id}"}
               form_id={"edit-contact-#{contact.id}"}
               field={@edit_form[:coordinates]}
+              legs={[]}
             />
             <.form
               :if={editing?(@editing, contact)}
@@ -822,6 +823,7 @@ defmodule OverlanderWeb.TripLive.Show do
           id="picker-add-contact"
           form_id="add-contact"
           field={@add_form[:coordinates]}
+          legs={[]}
         />
         <.form
           :if={match?({:contact, _}, @adding)}

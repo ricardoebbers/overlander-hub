@@ -1,6 +1,6 @@
 // Nearest help (#117): the owner places a contact like a stop (here by typing
 // "lat, lon", which moves the map's marker) and marks it open 24 h; on the
-// trip in progress, with the phone's position from a minute ago, the contacts
+// trip in progress, with the phone's position from just now, the contacts
 // of a chosen type come nearest first with their straight-line distance, the
 // 24 h mark and a tap-to-call link. On desktop and phone. Everything is made
 // up (open ocean, fake phone numbers); map tiles get a plain sea-blue tile.
@@ -76,7 +76,7 @@ test('the owner finds the nearest help of a chosen type on the road', async ({ p
   const near = page.locator('#contact-list > li', { hasText: 'Hospital Perto' });
   await expect(near).toContainText('Aberto 24 h');
 
-  // On the road: the phone was here a minute ago.
+  // On the road: the phone is here now (newer than any other journey's point).
   await page.click('#start-trip');
   await expect(page.locator('#finish-trip')).toBeVisible();
   const token = ingestToken(`Celular da ajuda ${project}`, `iphone-help-${project}`);
@@ -87,7 +87,7 @@ test('the owner finds the nearest help of a chosen type on the road', async ({ p
         {
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [PHONE.lon, PHONE.lat] },
-          properties: { timestamp: new Date(Date.now() - 60_000).toISOString(), battery_level: 0.8 },
+          properties: { timestamp: new Date().toISOString(), battery_level: 0.8 },
         },
       ],
     },

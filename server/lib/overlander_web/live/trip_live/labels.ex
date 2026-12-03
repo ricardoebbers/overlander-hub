@@ -42,7 +42,8 @@ defmodule OverlanderWeb.TripLive.Labels do
   def help_from({:phone, at}, now) do
     gettext(
       "Nearest first, in a straight line from the phone's position %{minutes} min ago (a position counts for %{limit} min). Contacts without a place come last, by city.",
-      minutes: max(DateTime.diff(now, at, :minute), 0),
+      # Rounded up, so a position from seconds ago reads "1 min ago", not "0".
+      minutes: max(div(DateTime.diff(now, at, :second) + 59, 60), 1),
       limit: Trips.recent_position_minutes()
     )
   end
