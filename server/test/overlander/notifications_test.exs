@@ -54,6 +54,43 @@ defmodule Overlander.NotificationsTest do
 
   defp deliveries, do: Repo.all(from d in Delivery, order_by: d.id)
 
+  # Runs `fun` in two processes at once, each held after its first query on
+  # the channels until both got there: two taps on /account (two tabs, or a
+  # slow socket) that both started before either one wrote (#190).
+  defp twice_at_once(fun) do
+    test = self()
+    id = {__MODULE__, make_ref()}
+    :ok = :telemetry.attach(id, [:overlander, :repo, :query], &__MODULE__.hold_tap/4, test)
+    on_exit(fn -> :telemetry.detach(id) end)
+
+    taps =
+      for _ <- 1..2 do
+        Task.async(fn ->
+          Process.put(:tap, test)
+          fun.()
+        end)
+      end
+
+    held =
+      for _ <- taps do
+        assert_receive {:held, pid}, 2_000
+        pid
+      end
+
+    Enum.each(held, &send(&1, :go))
+    Task.await_many(taps)
+  end
+
+  @doc false
+  def hold_tap(_event, _measurements, %{source: "notification_channels"}, test) do
+    if Process.delete(:tap) == test do
+      send(test, {:held, self()})
+      receive do: (:go -> :ok)
+    end
+  end
+
+  def hold_tap(_event, _measurements, _metadata, _test), do: :ok
+
   describe "channel confirmation" do
     test "sends a code to the key and confirms it with that code", %{scope: scope} do
       FakePushover.start!()
@@ -129,11 +166,26 @@ defmodule Overlander.NotificationsTest do
     end
 
     test "a new key replaces the old one, unconfirmed", %{scope: scope} do
-      confirmed_channel(scope)
+      %Channel{id: id} = confirmed_channel(scope)
       {:ok, channel} = Notifications.send_code(scope, %{"address" => @other_key})
+      assert channel.id == id
       assert channel.address == @other_key
       assert channel.confirmed_at == nil
       assert Repo.aggregate(Channel, :count) == 1
+    end
+
+    test "two taps at once keep one key, and one of the two codes confirms it", %{
+      scope: scope
+    } do
+      FakePushover.start!()
+
+      assert [{:ok, %Channel{id: id}}, {:ok, %Channel{id: id}}] =
+               twice_at_once(fn -> Notifications.send_code(scope, %{"address" => @key}) end)
+
+      assert Repo.aggregate(Channel, :count) == 1
+      codes = [code_from_pushover(), code_from_pushover()]
+      confirmed = Enum.filter(codes, &match?({:ok, _}, Notifications.confirm(scope, &1)))
+      assert length(confirmed) == 1
     end
 
     test "clearing a saved key is a form error, not a crash", %{scope: scope} do
@@ -277,6 +329,21 @@ defmodule Overlander.NotificationsTest do
       # Removing one keeps the other.
       :ok = Notifications.delete_channel(scope, "telegram")
       assert Enum.map(Notifications.list_channels(scope), & &1.id) == [pushover.id]
+    end
+
+    test "two taps at once show two codes; the one stored links", %{
+      scope: scope,
+      updates: updates
+    } do
+      assert [{:ok, %{code: a}}, {:ok, %{code: b}}] =
+               twice_at_once(fn -> Notifications.start_telegram(scope) end)
+
+      assert Repo.aggregate(Channel, :count) == 1
+      %Channel{code_hash: stored} = Notifications.get_channel(scope, "telegram")
+      [code] = Enum.filter([a, b], &(:crypto.hash(:sha256, &1) == stored))
+
+      FakeTelegram.message(updates, @chat, code)
+      assert {:ok, %Channel{confirmed_at: %DateTime{}}} = Notifications.check_telegram(scope)
     end
 
     test "a refused or missing bot token starts nothing", %{scope: scope} do

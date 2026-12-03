@@ -92,6 +92,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
+- On `/account`, "Link Telegram" or "Send code" (Pushover) tapped twice at once (two tabs, or a slow connection) no longer crashes the page when the person has no channel of that kind yet (#190): the second tap replaces the first, as tapping again later does, and the code it stores is the one that works.
 - A driving day (one with legs) that crosses time zones, whose driving hours were accepted while the departure was undecided (checked on today's offsets), is flagged in the trip editor when the departure, once set or moved across a DST change, makes its driving end before it starts, like a stay that a moved day makes overlap (#135). The flag says that alerts treat the car as parked all that day and asks for new driving hours; the driving-hours journey shoots it on desktop and phone.
 - Browser tabs end in "· Overlander" instead of the generator's "· Phoenix Framework".
 - Address search waits a full second after the previous Nominatim request ends, so a slow connect can no longer bring two requests to Nominatim less than a second apart.
