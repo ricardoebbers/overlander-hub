@@ -26,6 +26,7 @@ msgid "does not match confirmation"
 msgstr "no coincide con la confirmación"
 
 #: lib/overlander/trips/lodging.ex
+#: lib/overlander/trips/overnight_place.ex
 #: lib/overlander/trips/stay_candidate.ex
 #: lib/overlander/trips/stop.ex
 #, elixir-autogen, elixir-format

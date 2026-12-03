@@ -13,22 +13,29 @@ defmodule Overlander.Trips.RouteLeg do
   maps join the stops with straight lines. The `routes` queue runs one job at
   a time.
 
-  Each stored answer is broadcast to the leg's trip as `{:routed, leg_id}`
-  (`subscribe/1`), so an open trip editor shows it without a reload.
+  The same job with a `trip_id` finds the road between each two consecutive
+  overnight places of the trip (#119, `Overlander.Trips.OvernightPlace`), in
+  order, one request per stretch not yet known, under the same rules; a
+  stretch stored before an outage stays stored. Roads are shared both ways:
+  a leg through the same two points as a stretch reuses it, and the reverse.
+
+  Each stored answer is broadcast to the trip as `{:routed, leg_id}` or
+  `{:routed, {:place, place_id}}` (`subscribe/1`), so an open trip editor
+  shows it without a reload.
   """
   use Oban.Worker,
     queue: :routes,
-    # A leg changed twice before its job ran needs one request.
-    unique: [keys: [:leg_id], states: [:available], period: :infinity]
+    # A leg (or a trip's places) changed twice before its job ran needs one request.
+    unique: [keys: [:leg_id, :trip_id], states: [:available], period: :infinity]
 
   import Ecto.Query
 
   alias Overlander.Repo
-  alias Overlander.Trips.{Leg, RoadRoute}
+  alias Overlander.Trips.{Leg, OvernightPlace, RoadRoute}
 
   @pubsub Overlander.PubSub
 
-  @doc "Subscribes the caller to `{:routed, leg_id}` for the legs of trip `trip_id`."
+  @doc "Subscribes the caller to `{:routed, _}` for the legs and places of trip `trip_id`."
   @spec subscribe(integer()) :: :ok | {:error, term()}
   def subscribe(trip_id), do: Phoenix.PubSub.subscribe(@pubsub, topic(trip_id))
 
@@ -40,6 +47,60 @@ defmodule Overlander.Trips.RouteLeg do
       # The leg was removed.
       nil -> :ok
       leg -> route(leg, RoadRoute.key(leg.stops))
+    end
+  end
+
+  def perform(%Oban.Job{args: %{"trip_id" => trip_id}}) do
+    from(p in OvernightPlace, where: p.trip_id == ^trip_id, order_by: p.position)
+    |> Repo.all()
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.reduce_while(:ok, fn [previous, place], :ok ->
+      case route_place(place, previous) do
+        :ok -> {:cont, :ok}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  # Known for these two places, as for a leg's stops.
+  defp route_place(place, previous) do
+    key = RoadRoute.key([previous, place])
+
+    if place.route_key == key and (place.route == nil or place.route_metres != nil) do
+      :ok
+    else
+      case known(key) || RoadRoute.route([previous, place]) do
+        {:ok, road} -> store_place(place, road, key)
+        {:error, :no_route} -> store_place(place, %{line: nil, metres: nil, seconds: nil}, key)
+        {:error, :unavailable} = error -> error
+      end
+    end
+  end
+
+  # Only while the place is still where it was asked from: a place moved
+  # meanwhile gets its own job, and `OvernightPlace.drive/2` checks the key.
+  defp store_place(place, road, key) do
+    from(p in OvernightPlace,
+      where: p.id == ^place.id and p.lat == ^place.lat and p.lon == ^place.lon
+    )
+    |> Repo.update_all(
+      set: [
+        route: road.line,
+        route_metres: road.metres,
+        route_seconds: road.seconds,
+        route_key: key
+      ]
+    )
+    |> case do
+      {0, _} ->
+        :ok
+
+      {1, _} ->
+        Phoenix.PubSub.broadcast(
+          @pubsub,
+          topic(place.trip_id),
+          {:routed, {:place, place.id}}
+        )
     end
   end
 
@@ -59,13 +120,23 @@ defmodule Overlander.Trips.RouteLeg do
     end
   end
 
+  # A leg's or an overnight place's: the same points, the same road.
   defp known(key) do
-    from(l in Leg,
-      where: l.route_key == ^key and (is_nil(l.route) or not is_nil(l.route_metres)),
-      select: {l.route, l.route_metres, l.route_seconds},
-      limit: 1
-    )
-    |> Repo.one()
+    leg =
+      from(l in Leg,
+        where: l.route_key == ^key and (is_nil(l.route) or not is_nil(l.route_metres)),
+        select: {l.route, l.route_metres, l.route_seconds},
+        limit: 1
+      )
+
+    place =
+      from(p in OvernightPlace,
+        where: p.route_key == ^key and (is_nil(p.route) or not is_nil(p.route_metres)),
+        select: {p.route, p.route_metres, p.route_seconds},
+        limit: 1
+      )
+
+    (Repo.one(leg) || Repo.one(place))
     |> case do
       nil -> nil
       {nil, _, _} -> {:error, :no_route}

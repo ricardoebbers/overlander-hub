@@ -16,7 +16,9 @@ defmodule OverlanderWeb.TripLive.Show do
   and lodging forms come with a map (the leg's or the day's route on it, along
   the road once it is known) and an address search (`StopPicker`). A day's
   leg can also come from a Google Maps share link (`MapsLinkForm`). After the
-  days, the places compared for each day's stay (`StayCandidates`, #120), then
+  days, their split from the places where the car could stop for the night
+  (`SplitPlanner`, #119), the places compared for each day's stay
+  (`StayCandidates`, #120), then
   the trip's "before departure" list (`Checklist`, #116).
   Printing the page gives the itinerary (`Itinerary`) instead.
   """
@@ -44,6 +46,7 @@ defmodule OverlanderWeb.TripLive.Show do
     Itinerary,
     Labels,
     MapsLinkForm,
+    SplitPlanner,
     StayCandidates,
     StopPicker,
     TripMap
@@ -101,6 +104,14 @@ defmodule OverlanderWeb.TripLive.Show do
       ),
       do: {:noreply, reload(socket)}
 
+  # A stretch between overnight places (#119) shows only in `SplitPlanner`,
+  # which keeps its own forms: its places follow at once, open forms or not.
+  def handle_info({:routed, {:place, _id}}, %{assigns: %{trip: trip}} = socket) do
+    fresh = Trips.get_trip(socket.assigns.current_scope, trip.id)
+    places = if fresh, do: fresh.overnight_places, else: trip.overnight_places
+    {:noreply, assign(socket, trip: %{trip | overnight_places: places})}
+  end
+
   def handle_info({:routed, _leg_id}, socket), do: {:noreply, socket}
 
   # A leg from a Google Maps link was saved (`MapsLinkForm`), or its day is gone.
@@ -133,6 +144,26 @@ defmodule OverlanderWeb.TripLive.Show do
       end
 
     {:noreply, reload(socket)}
+  end
+
+  # The overnight places or the split's limits changed (#119).
+  def handle_info({SplitPlanner, :changed}, socket), do: {:noreply, reload(socket)}
+
+  # A split was applied: days, legs and driving hours changed under any form
+  # left open, which is closed so it cannot write over them.
+  def handle_info({SplitPlanner, :applied, written}, socket) do
+    {:noreply,
+     socket
+     |> assign(editing: nil, edit_form: nil, adding: nil, add_form: nil)
+     |> put_flash(
+       :info,
+       ngettext(
+         "%{count} day planned from the proposal.",
+         "%{count} days planned from the proposal.",
+         written
+       )
+     )
+     |> reload()}
   end
 
   # ── Trip ───────────────────────────────────────────────────────────────
@@ -1068,6 +1099,8 @@ defmodule OverlanderWeb.TripLive.Show do
       </ol>
 
       <button id="add-day" phx-click="add_day" class="btn print:hidden">+ {gettext("Day")}</button>
+
+      <.live_component module={SplitPlanner} id="day-split" trip={@trip} scope={@current_scope} />
 
       <.live_component
         module={StayCandidates}

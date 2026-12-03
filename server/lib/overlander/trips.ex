@@ -4,7 +4,8 @@ defmodule Overlander.Trips do
   days (border days and the document kinds each requires, the stay that
   starts on each and the candidates compared for it), the legs of each day and the stops of each leg, the trip's
   contacts (and the nearest of them on the road), travellers and documents,
-  its "before departure" list, and the whole trip as a JSON file. Only the owner
+  its "before departure" list, the places where it could stop for the night and
+  a proposed split of them into days (#119), and the whole trip as a JSON file. Only the owner
   changes them; readers see the trip in progress on the dashboard
   (`Overlander.Dashboard`).
 
@@ -13,7 +14,8 @@ defmodule Overlander.Trips do
   uniqueness check is deferred to commit).
 
   Whenever a leg's stops change, `Overlander.Trips.RouteLeg` is enqueued to
-  find the road between them (#145).
+  find the road between them (#145); whenever the overnight places change, to
+  find the road between each two (#119).
   """
 
   use Gettext, backend: OverlanderWeb.Gettext
@@ -31,11 +33,14 @@ defmodule Overlander.Trips do
     ChecklistItem,
     Contact,
     Day,
+    DaySplit,
     Document,
     Leg,
     Lodging,
+    OvernightPlace,
     Requirement,
     RouteLeg,
+    SplitLimits,
     StayCandidate,
     Stop,
     Traveller,
@@ -52,6 +57,7 @@ defmodule Overlander.Trips do
           | Requirement.t()
           | Traveller.t()
           | StayCandidate.t()
+          | OvernightPlace.t()
 
   # ── Trips ──────────────────────────────────────────────────────────────
 
@@ -65,8 +71,9 @@ defmodule Overlander.Trips do
 
   @doc """
   A trip with its contacts, travellers, documents, checklist items (removed
-  ones too), days (with their lodging, requirements and stay candidates,
-  favourites first), legs and stops in order, or nil.
+  ones too), overnight places in order, days (with their lodging,
+  requirements and stay candidates, favourites first), legs and stops in
+  order, or nil.
   """
   @spec get_trip(Scope.t(), integer() | String.t()) :: Trip.t() | nil
   def get_trip(%Scope{} = scope, id) do
@@ -78,6 +85,7 @@ defmodule Overlander.Trips do
         :travellers,
         :documents,
         :checklist_items,
+        :overnight_places,
         days: [:lodging, :requirements, :stay_candidates, legs: :stops]
       ])
     end
@@ -302,6 +310,23 @@ defmodule Overlander.Trips do
   def add_stay_candidate(%Scope{} = scope, %Day{id: day_id}, attrs) do
     with :ok <- require_owner(scope) do
       %StayCandidate{day_id: day_id} |> StayCandidate.changeset(attrs) |> Repo.insert()
+    end
+  end
+
+  @doc "Appends a place where the car could stop for the night (#119)."
+  @spec add_overnight_place(Scope.t(), Trip.t(), map()) ::
+          {:ok, OvernightPlace.t()} | {:error, term()}
+  def add_overnight_place(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
+    with :ok <- require_owner(scope),
+         {:ok, place} <-
+           insert_last(
+             %OvernightPlace{trip_id: trip_id},
+             OvernightPlace.changeset(%OvernightPlace{}, attrs),
+             :trip_id,
+             trip_id
+           ) do
+      reroute(place)
+      {:ok, place}
     end
   end
 
@@ -547,6 +572,9 @@ defmodule Overlander.Trips do
     )
   end
 
+  def change_overnight_place(%OvernightPlace{} = place, attrs \\ %{}),
+    do: OvernightPlace.changeset(%{place | coordinates: Stop.coordinates_text(place)}, attrs)
+
   def change_document(%Document{} = document, attrs \\ %{}),
     do: Document.changeset(document, attrs)
 
@@ -592,6 +620,14 @@ defmodule Overlander.Trips do
     end
   end
 
+  def update_item(%Scope{} = scope, %OvernightPlace{} = place, attrs) do
+    with :ok <- require_owner(scope),
+         {:ok, place} <- place |> change_overnight_place(attrs) |> Repo.update() do
+      reroute(place)
+      {:ok, place}
+    end
+  end
+
   def update_item(%Scope{} = scope, item, attrs) do
     with :ok <- require_owner(scope) do
       item |> changeset_for(attrs) |> Repo.update()
@@ -599,7 +635,7 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  Deletes a day, leg or stop (and what it holds) and closes the gap; or a
+  Deletes a day, leg, stop or overnight place (and what it holds) and closes the gap; or a
   lodging, stay candidate (a stay picked from it stays), contact, traveller,
   document or requirement.
   """
@@ -631,7 +667,7 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  Moves a day, leg or stop to `new_position` among its siblings (1-based,
+  Moves a day, leg, stop or overnight place to `new_position` among its siblings (1-based,
   clamped to the valid range) and renumbers the rest.
   """
   @spec move_item(Scope.t(), item(), integer()) :: :ok | {:error, term()}
@@ -667,7 +703,8 @@ defmodule Overlander.Trips do
           | :traveller
           | :document
           | :requirement
-          | :checklist_item,
+          | :checklist_item
+          | :overnight_place,
           integer() | String.t()
         ) :: item() | ChecklistItem.t() | nil
   def get_item(%Trip{id: trip_id}, :day, id),
@@ -725,6 +762,9 @@ defmodule Overlander.Trips do
 
   def get_item(%Trip{id: trip_id}, :checklist_item, id),
     do: Repo.one(from i in ChecklistItem, where: i.id == ^id and i.trip_id == ^trip_id)
+
+  def get_item(%Trip{id: trip_id}, :overnight_place, id),
+    do: Repo.one(from p in OvernightPlace, where: p.id == ^id and p.trip_id == ^trip_id)
 
   # ── Documents ──────────────────────────────────────────────────────────
 
@@ -1101,6 +1141,329 @@ defmodule Overlander.Trips do
   end
 
   defp radians(degrees), do: degrees * :math.pi() / 180
+
+  # ── Day split (#119) ───────────────────────────────────────────────────
+
+  # A place has a stay nearby when a candidate or a chosen stay of the trip
+  # lies within this distance: a town's outskirts, a short drive away.
+  @stay_radius_km 15
+
+  def stay_radius_km, do: @stay_radius_km
+
+  @doc "Saves the owner's limits for the day split."
+  @spec update_split_limits(Scope.t(), Trip.t(), map()) ::
+          {:ok, Trip.t()} | {:error, Ecto.Changeset.t() | :forbidden}
+  def update_split_limits(%Scope{} = scope, %Trip{} = trip, attrs) do
+    with :ok <- require_owner(scope),
+         {:ok, limits} <-
+           trip
+           |> Trip.split_limits()
+           |> SplitLimits.changeset(attrs)
+           |> Ecto.Changeset.apply_action(:update) do
+      trip
+      |> Ecto.Changeset.change()
+      |> Ecto.Changeset.put_embed(:split_limits, limits)
+      |> Repo.update()
+    end
+  end
+
+  @doc "Changeset for the day split's limits form."
+  def change_split_limits(%Trip{} = trip, attrs \\ %{}),
+    do: SplitLimits.changeset(Trip.split_limits(trip), attrs)
+
+  @doc """
+  Whether a stay candidate or a chosen stay of the trip (from `get_trip/2`)
+  lies within #{@stay_radius_km} km of `place`.
+  """
+  @spec stay_nearby?(Trip.t(), map()) :: boolean()
+  def stay_nearby?(%Trip{days: days}, %{lat: lat, lon: lon}) do
+    Enum.any?(
+      for(day <- days, stay <- [day.lodging | day.stay_candidates], stay, do: stay),
+      &(haversine_km({lat, lon}, {&1.lat, &1.lon}) <= @stay_radius_km)
+    )
+  end
+
+  @doc """
+  The split of the trip's overnight places into days that `DaySplit` proposes
+  under the trip's limits, for a trip from `get_trip/2`. Each proposed day
+  takes the next day of the trip, skipping the rest days inside a stay of
+  several nights, and new days after the last one; its date and zones are
+  that day's.
+
+  Each day carries what applying it writes (`legs`: one per stretch between
+  two places, each with the two as its stops; `drive_start` and `drive_end`)
+  and what happens to the day it lands on (`action`): `:new` (a day is
+  added), `:fill` (an empty day: no legs and no driving hours), `:same` (it
+  already has exactly that) or `:shaped` (the owner shaped its legs or hours:
+  kept unless they choose to replace it). A day's title, notes, border mark,
+  requirements, time zones, stay and candidates are never changed.
+
+  Errors: `:too_few` places, `:no_date` (sun times need the departure
+  date), `{:missing, [{from, to, :unknown | :no_road}]}` (stretches whose road
+  is not known yet or was not found), `{:no_fit, from, to, position, reasons}`
+  (no split keeps within the limits: the farthest place any split reaches,
+  the next place, the day it would be, and the limits that day breaks).
+  """
+  @spec day_split(Trip.t()) ::
+          {:ok, [map()]}
+          | {:error,
+             :too_few
+             | :no_date
+             | {:missing, [{OvernightPlace.t(), OvernightPlace.t(), :unknown | :no_road}]}
+             | {:no_fit, OvernightPlace.t(), OvernightPlace.t(), pos_integer(),
+                [DaySplit.reason()]}}
+  def day_split(%Trip{overnight_places: places} = trip) do
+    cond do
+      length(places) < 2 -> {:error, :too_few}
+      trip.departure_date == nil -> {:error, :no_date}
+      true -> propose_split(trip, places)
+    end
+  end
+
+  defp propose_split(trip, places) do
+    inputs =
+      for {place, previous} <- Enum.zip(places, [nil | places]) do
+        %{
+          lat: place.lat,
+          lon: place.lon,
+          must_stop: place.must_stop,
+          stay: stay_nearby?(trip, place),
+          drive: previous && OvernightPlace.drive(previous, place)
+        }
+      end
+
+    slots = split_slots(trip, length(places) - 1)
+    places = List.to_tuple(places)
+
+    case DaySplit.propose(inputs, Trip.split_limits(trip), slots) do
+      {:ok, days} ->
+        {:ok, for({day, slot} <- Enum.zip(days, slots), do: split_day(day, slot, places))}
+
+      {:error, {:missing, missing}} ->
+        {:error,
+         {:missing, for({i, why} <- missing, do: {elem(places, i - 1), elem(places, i), why})}}
+
+      {:error, {:no_fit, from, to, number, reasons}} ->
+        {:error,
+         {:no_fit, elem(places, from), elem(places, to), Enum.at(slots, number - 1).position,
+          reasons}}
+    end
+  end
+
+  # The trip's days in order but the rest days inside a stay of several
+  # nights (the car does not move), then new days after the last one.
+  defp split_slots(%Trip{days: days} = trip, count) do
+    resting =
+      for %Day{lodging: %Lodging{nights: nights}} = day <- days,
+          rest <- (day.position + 1)..(day.position + nights - 1)//1,
+          into: MapSet.new(),
+          do: rest
+
+    last = days |> Enum.map(& &1.position) |> Enum.max(fn -> 0 end)
+
+    existing = for day <- days, day.position not in resting, do: {day.position, day}
+    # Enough new positions past the last day, skipping the rest days of a stay that
+    # runs past it.
+    added =
+      (last + 1)..(last + count + MapSet.size(resting))//1
+      |> Enum.reject(&(&1 in resting))
+      |> Enum.map(&{&1, nil})
+
+    for {position, day} <- Enum.take(existing ++ added, count) do
+      {from, to} = Day.zones(day || %Day{}, trip)
+
+      %{
+        position: position,
+        day: day,
+        date: Trip.day_date(trip, position),
+        from_zone: from,
+        to_zone: to
+      }
+    end
+  end
+
+  defp split_day(day, slot, places) do
+    stretch = for i <- day.from..day.to, do: elem(places, i)
+    last = List.last(stretch)
+
+    legs =
+      for {[a, b], n} <- stretch |> Enum.chunk_every(2, 1, :discard) |> Enum.with_index(1) do
+        %{
+          # Trimmed as the leg's changeset trims it, so a written day reads as the same.
+          name: "#{a.name} → #{b.name}" |> String.slice(0, 120) |> String.trim(),
+          stops: [
+            split_stop(a, if(n == 1, do: "start", else: "rest")),
+            split_stop(b, if(b == last, do: "end", else: "rest"))
+          ]
+        }
+      end
+
+    # shortcut: hours from sunrise or dawn are stored as plain times, so a moved departure
+    # keeps the old date's until the split is applied again, revisit with #184
+    drive_start = local_time(day.start, slot.from_zone)
+    drive_end = local_time(day.arrival, slot.to_zone)
+
+    Map.merge(day, %{
+      position: slot.position,
+      day: slot.day,
+      date: slot.date,
+      from_zone: slot.from_zone,
+      to_zone: slot.to_zone,
+      from: hd(stretch),
+      to: last,
+      through: stretch |> Enum.drop(1) |> Enum.drop(-1),
+      legs: legs,
+      drive_start: drive_start,
+      drive_end: drive_end,
+      action: split_action(slot.day, legs, drive_start, drive_end)
+    })
+  end
+
+  defp split_stop(place, kind),
+    do: %{name: place.name, kind: kind, lat: place.lat, lon: place.lon}
+
+  # Whole minutes, as the day form's time fields take them.
+  defp local_time(at, zone),
+    do: %{
+      (at
+       |> DateTime.shift_zone!(zone)
+       |> DateTime.to_time())
+      | second: 0,
+        microsecond: {0, 0}
+    }
+
+  defp split_action(nil, _legs, _start, _end), do: :new
+
+  defp split_action(%Day{legs: [], drive_start: nil, drive_end: nil}, _legs, _start, _end),
+    do: :fill
+
+  defp split_action(%Day{} = day, legs, drive_start, drive_end) do
+    written =
+      for leg <- day.legs,
+          do: %{
+            name: leg.name,
+            stops: for(s <- leg.stops, do: %{name: s.name, kind: s.kind, lat: s.lat, lon: s.lon})
+          }
+
+    if written == legs and day.drive_start == drive_start and day.drive_end == drive_end,
+      do: :same,
+      else: :shaped
+  end
+
+  @doc """
+  Applies a split the owner saw (`days`, from `day_split/1`), in one
+  transaction: each `:new` day is added and each `:fill` day written with
+  the split's legs, stops and driving hours, and so is each `:shaped` day
+  when `replace?` (its legs are replaced); `:same` days, and `:shaped` ones
+  otherwise, are left as they are. Refused with `{:error, :changed}`, and
+  nothing written, when the split worked out again from the stored trip is no
+  longer the one seen. The new legs' roads come from `RouteLeg`, which finds
+  them already known from the places'. Returns the number of days written.
+  """
+  @spec apply_day_split(Scope.t(), Trip.t(), [map()], boolean()) ::
+          {:ok, non_neg_integer()} | {:error, :forbidden | :changed | Ecto.Changeset.t()}
+  def apply_day_split(%Scope{} = scope, %Trip{id: trip_id}, days, replace?) do
+    with :ok <- require_owner(scope) do
+      Repo.transact(fn -> apply_fresh_split(scope, trip_id, days, replace?) end)
+    end
+  end
+
+  defp apply_fresh_split(scope, trip_id, days, replace?) do
+    # Two applies of the same trip one after the other, never interleaved.
+    Repo.one!(from t in Trip, where: t.id == ^trip_id, lock: "FOR UPDATE")
+    trip = get_trip(scope, trip_id)
+
+    with {:ok, fresh} <- day_split(trip),
+         true <- split_signature(fresh) == split_signature(days) do
+      write_split(trip, fresh, replace?)
+    else
+      _ -> {:error, :changed}
+    end
+  end
+
+  defp split_signature(days),
+    do:
+      for(
+        d <- days,
+        do: {d.position, d.day && d.day.id, d.action, d.legs, d.drive_start, d.drive_end}
+      )
+
+  defp write_split(trip, days, replace?) do
+    days
+    |> Enum.filter(&(&1.action in [:new, :fill] or (&1.action == :shaped and replace?)))
+    |> Enum.reduce_while({:ok, 0}, fn split, {:ok, count} ->
+      case write_split_day(trip, split) do
+        {:ok, _} -> {:cont, {:ok, count + 1}}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp write_split_day(trip, split) do
+    hours = %{drive_start: split.drive_start, drive_end: split.drive_end}
+
+    day_result =
+      case split.day do
+        nil ->
+          add_rest_days(trip, split.position)
+
+          %Day{trip_id: trip.id, position: split.position}
+          |> Day.changeset(hours)
+          |> Day.validate_driving_hours(trip)
+          |> Repo.insert()
+
+        %Day{} = day ->
+          Repo.delete_all(from l in Leg, where: l.day_id == ^day.id)
+          day |> Day.changeset(hours) |> Day.validate_driving_hours(trip) |> Repo.update()
+      end
+
+    with {:ok, day} <- day_result do
+      split.legs
+      |> Enum.with_index(1)
+      |> Enum.reduce_while({:ok, day}, &insert_split_leg/2)
+    end
+  end
+
+  # The rest days of a stay that runs past the trip's last day come before
+  # the next new day, empty: day numbers have no gaps.
+  defp add_rest_days(trip, position) do
+    last =
+      Repo.one(from d in Day, where: d.trip_id == ^trip.id, select: max(d.position)) || 0
+
+    for rest <- (last + 1)..(position - 1)//1,
+        do: Repo.insert!(%Day{trip_id: trip.id, position: rest})
+  end
+
+  defp insert_split_leg({leg, position}, {:ok, day} = ok) do
+    with {:ok, inserted} <-
+           %Leg{day_id: day.id, position: position}
+           |> Leg.changeset(%{name: leg.name})
+           |> Repo.insert(),
+         {:ok, _stops} <- insert_split_stops(inserted, leg.stops) do
+      route_later(inserted.id)
+      {:cont, ok}
+    else
+      error -> {:halt, error}
+    end
+  end
+
+  defp insert_split_stops(leg, stops) do
+    stops
+    |> Enum.with_index(1)
+    |> Enum.reduce_while({:ok, []}, fn {stop, n}, {:ok, acc} ->
+      %Stop{leg_id: leg.id, position: n}
+      |> Stop.changeset(%{
+        name: stop.name,
+        kind: stop.kind,
+        coordinates: Stop.coordinates_text(stop)
+      })
+      |> Repo.insert()
+      |> case do
+        {:ok, inserted} -> {:cont, {:ok, [inserted | acc]}}
+        error -> {:halt, error}
+      end
+    end)
+  end
 
   # ── Export and import (AD-07) ──────────────────────────────────────────
 
@@ -1645,6 +2008,7 @@ defmodule Overlander.Trips do
   defp parent_of(%Day{trip_id: id}), do: {:trip_id, id}
   defp parent_of(%Leg{day_id: id}), do: {:day_id, id}
   defp parent_of(%Stop{leg_id: id}), do: {:leg_id, id}
+  defp parent_of(%OvernightPlace{trip_id: id}), do: {:trip_id, id}
 
   defp changeset_for(%Leg{} = leg, attrs), do: Leg.changeset(leg, attrs)
   defp changeset_for(%Contact{} = contact, attrs), do: change_contact(contact, attrs)
@@ -1658,6 +2022,14 @@ defmodule Overlander.Trips do
   # A stop added, edited, moved or deleted changes its leg's road. Saving never
   # waits for it: the job asks OSRM later.
   defp reroute(%Stop{leg_id: leg_id}), do: route_later(leg_id)
+
+  # Any change to a place changes its stretch or a neighbour's: the job asks
+  # only for those not known for the places as they are now.
+  defp reroute(%OvernightPlace{trip_id: trip_id}) do
+    %{trip_id: trip_id} |> RouteLeg.new() |> Oban.insert()
+    :ok
+  end
+
   defp reroute(_item), do: :ok
 
   defp route_later(leg_id) do
