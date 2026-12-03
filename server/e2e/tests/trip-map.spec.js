@@ -165,6 +165,8 @@ test('the owner sees the whole trip on one map, day by day', async ({ page }, te
   await three.scrollIntoViewIfNeeded();
   const end = await three.boundingBox();
   const beside = { x: end.x + end.width / 2, y: end.y - 8 };
+  // The marker's target is what is there, not the day's line.
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).className, beside)).toContain('leaflet-marker-icon');
   if (phone) await page.touchscreen.tap(beside.x, beside.y);
   else await page.mouse.click(beside.x, beside.y);
   await expect(page.locator(`#show-on-map-${road}`)).toHaveAttribute('aria-pressed', 'true');

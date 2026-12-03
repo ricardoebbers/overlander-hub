@@ -17,10 +17,13 @@ const parse = (text) => {
 
 // A map on OpenStreetMap tiles; the dashboard's and the trip's maps use it too.
 // OSM tile policy: attribution shown, light use (a map or two on a page).
-// With "reduce motion" it neither animates zoom nor fades tiles in.
+// With "reduce motion" it neither animates zoom nor fades tiles in, and a
+// dragged map stops where it is let go; a hook moving the view passes
+// {animate: !still()} for the pan.
+export const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 export const osmMap = (el) => {
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  const osm = map(el, {worldCopyJump: true, zoomAnimation: !still, fadeAnimation: !still})
+  const motion = !still()
+  const osm = map(el, {worldCopyJump: true, zoomAnimation: motion, fadeAnimation: motion, inertia: motion})
   tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -81,14 +84,14 @@ export const StopMap = {
       const point = latLng(detail.lat, detail.lon)
       show(point)
       write(point)
-      this.map.setView(point, 15)
+      this.map.setView(point, 15, {animate: !still()})
     })
 
     input.addEventListener("input", () => {
       const point = parse(input.value)
       if (point) {
         show(point)
-        this.map.setView(point, Math.max(this.map.getZoom(), 13))
+        this.map.setView(point, Math.max(this.map.getZoom(), 13), {animate: !still()})
       }
     })
 

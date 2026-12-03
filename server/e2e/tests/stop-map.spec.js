@@ -121,15 +121,16 @@ test('places a stop by address search, by tapping the map and by typing', async 
   await page.locator(`${picker}-map`).scrollIntoViewIfNeeded();
   await flip.step('result-picked');
 
-  // By night only the tiles turn dark, from the same tiles: none asked for again.
+  // By night only the tiles turn dark, from the same tiles: none asked for
+  // again (counted once the tap below, which does not move the map, is done).
   const map = page.locator(`${picker}-map`);
+  await expect(map.locator('img.leaflet-tile:not(.leaflet-tile-loaded)')).toHaveCount(0);
   const asked = tileRequests;
   await useLook(page, 'night');
   await expect(map.locator('img.leaflet-tile').first()).toHaveCSS('filter', /invert/);
   for (const part of ['.leaflet-marker-icon', '.leaflet-control-zoom', '.leaflet-control-attribution']) {
     await expect(map.locator(part)).toHaveCSS('filter', 'none');
   }
-  expect(tileRequests).toBe(asked);
 
   const box = await map.boundingBox();
   const spot = { x: Math.round(box.width * 0.75), y: Math.round(box.height * 0.3) };
@@ -138,6 +139,7 @@ test('places a stop by address search, by tapping the map and by typing', async 
   await expect(coordinates).not.toHaveValue('-30.50000, -20.25000');
   await expect(coordinates).toHaveValue(/^-?\d+\.\d{5}, -?\d+\.\d{5}$/);
   await flip.step('map-tapped-night');
+  expect(tileRequests).toBe(asked);
   await useLook(page, 'day');
   await expect(map.locator('img.leaflet-tile').first()).toHaveCSS('filter', 'none');
 
