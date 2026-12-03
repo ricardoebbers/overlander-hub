@@ -8,11 +8,13 @@ defmodule Overlander.Trips.MapsLink do
   The link is a trust boundary ([ADR 0016](../docs/adr/0016-google-maps-links.md)).
   Only `https://maps.app.goo.gl/<id>` short links and full
   `https://www.google.com/maps/…` (or `google.com/maps/…`,
-  `maps.google.com/…`) links are accepted. A short link is requested without
-  following redirects: each hop's `Location` must again be one of those, at
-  most three hops, each with a timeout and a cap on the reply's size. The full
-  link it leads to is read, never requested, so nothing but Google's short
-  link host is ever reached, and only with the link's id.
+  `maps.google.com/…`, and the same on a country domain such as
+  `google.com.br`, `google.co.uk` or `google.de`) links are accepted. A short
+  link is requested without following redirects: each hop's `Location` must
+  again be one of those, at most three hops, each with a timeout and a cap on
+  the reply's size. The full link it leads to is read, never requested, so
+  nothing but Google's short link host is ever reached, and only with the
+  link's id.
   `:maps_short_link_url` is where short links are requested (tests and the
   browser journeys point it at a fake); every check is on the link itself.
 
@@ -30,8 +32,6 @@ defmodule Overlander.Trips.MapsLink do
 
   @user_agent ~c"overlander-hub (+https://github.com/ricardoebbers/overlander-hub)"
   @short_host "maps.app.goo.gl"
-  # shortcut: Google's country domains (google.com.br/maps…) are refused, revisit if the owner pastes such links (#177)
-  @full_hosts ~w(www.google.com google.com maps.google.com)
   @max_hops 3
   @http_timeout_ms 5_000
   # A redirect has no use for a body; a long directions link fits the headers.
@@ -117,13 +117,26 @@ defmodule Overlander.Trips.MapsLink do
   defp host_kind(@short_host, path),
     do: if(Regex.match?(~r{\A/[A-Za-z0-9_-]+\z}, path), do: :short, else: :other)
 
-  defp host_kind(host, path) when host in @full_hosts do
-    maps_path? = path == "/maps" or String.starts_with?(path, "/maps/")
-    bare? = host == "maps.google.com" and path in ["", "/"]
-    if maps_path? or bare?, do: :full, else: :other
-  end
+  # google.com, or a country domain: google.<cc>, google.com.<cc>,
+  # google.co.<cc> (<cc> two letters); bare, on www. or on maps. The shape is
+  # checked, not the list of domains Google holds: a full link is only read,
+  # never requested, so a shape Google does not use (google.co.br) reaches
+  # nothing (ADR 0016).
+  defp host_kind(host, path) do
+    cond do
+      not Regex.match?(~r/\A(?:www\.|maps\.)?google\.(?:com|(?:com?\.)?[a-z]{2})\z/, host) ->
+        :other
 
-  defp host_kind(_host, _path), do: :other
+      path == "/maps" or String.starts_with?(path, "/maps/") ->
+        :full
+
+      String.starts_with?(host, "maps.") and path in ["", "/"] ->
+        :full
+
+      true ->
+        :other
+    end
+  end
 
   # ── Short links ────────────────────────────────────────────────────────
 
