@@ -4,7 +4,7 @@ defmodule Overlander.Trips do
   days (border days and the document kinds each requires, the stay that
   starts on each), the legs of each day and the stops of each leg, the trip's
   contacts (and the nearest of them on the road), travellers and documents,
-  and the whole trip as a JSON file. Only the owner
+  its "before departure" list, and the whole trip as a JSON file. Only the owner
   changes them; readers see the trip in progress on the dashboard
   (`Overlander.Dashboard`).
 
@@ -28,6 +28,7 @@ defmodule Overlander.Trips do
   alias Overlander.Telemetry
 
   alias Overlander.Trips.{
+    ChecklistItem,
     Contact,
     Day,
     Document,
@@ -61,8 +62,9 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  A trip with its contacts, travellers, documents, days (with their lodging
-  and requirements), legs and stops in order, or nil.
+  A trip with its contacts, travellers, documents, checklist items (removed
+  ones too), days (with their lodging and requirements), legs and stops in
+  order, or nil.
   """
   @spec get_trip(Scope.t(), integer() | String.t()) :: Trip.t() | nil
   def get_trip(%Scope{} = scope, id) do
@@ -73,6 +75,7 @@ defmodule Overlander.Trips do
         :contacts,
         :travellers,
         :documents,
+        :checklist_items,
         days: [:lodging, :requirements, legs: :stops]
       ])
     end
@@ -610,9 +613,17 @@ defmodule Overlander.Trips do
   @doc "An item of a trip by type and id, or nil when it belongs elsewhere."
   @spec get_item(
           Trip.t(),
-          :day | :leg | :stop | :lodging | :contact | :traveller | :document | :requirement,
+          :day
+          | :leg
+          | :stop
+          | :lodging
+          | :contact
+          | :traveller
+          | :document
+          | :requirement
+          | :checklist_item,
           integer() | String.t()
-        ) :: item() | nil
+        ) :: item() | ChecklistItem.t() | nil
   def get_item(%Trip{id: trip_id}, :day, id),
     do: Repo.one(from d in Day, where: d.id == ^id and d.trip_id == ^trip_id)
 
@@ -657,6 +668,9 @@ defmodule Overlander.Trips do
           join: d in assoc(r, :day),
           where: r.id == ^id and d.trip_id == ^trip_id
       )
+
+  def get_item(%Trip{id: trip_id}, :checklist_item, id),
+    do: Repo.one(from i in ChecklistItem, where: i.id == ^id and i.trip_id == ^trip_id)
 
   # ── Documents ──────────────────────────────────────────────────────────
 
@@ -758,6 +772,149 @@ defmodule Overlander.Trips do
     Enum.find_value(others, fn {other, other_nights} ->
       if other < position + nights and position < other + other_nights, do: other
     end)
+  end
+
+  # ── Before departure (#116) ────────────────────────────────────────────
+
+  # An item due within this many days comes right after the overdue ones.
+  @soon_days 7
+
+  @doc "Adds an item to the trip's \"before departure\" list."
+  @spec add_checklist_item(Scope.t(), Trip.t(), map()) ::
+          {:ok, ChecklistItem.t()} | {:error, term()}
+  def add_checklist_item(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
+    with :ok <- require_owner(scope) do
+      %ChecklistItem{trip_id: trip_id}
+      |> ChecklistItem.changeset(attrs)
+      |> check_day()
+      |> Repo.insert()
+    end
+  end
+
+  @doc "Changeset for the checklist item form."
+  def change_checklist_item(%ChecklistItem{} = item, attrs \\ %{}),
+    do: ChecklistItem.changeset(item, attrs)
+
+  @doc "Edits an item's text, category or deadline."
+  @spec update_checklist_item(Scope.t(), ChecklistItem.t(), map()) ::
+          {:ok, ChecklistItem.t()} | {:error, term()}
+  def update_checklist_item(%Scope{} = scope, %ChecklistItem{} = item, attrs) do
+    with :ok <- require_owner(scope) do
+      item |> ChecklistItem.changeset(attrs) |> check_day() |> Repo.update()
+    end
+  end
+
+  # Forced, so a copy read before another tab changed it still sets the value.
+  @doc "Ticks an item (`done` true) or unticks it."
+  @spec tick_checklist_item(Scope.t(), ChecklistItem.t(), boolean()) ::
+          {:ok, ChecklistItem.t()} | {:error, term()}
+  def tick_checklist_item(%Scope{} = scope, %ChecklistItem{} = item, done)
+      when is_boolean(done) do
+    with :ok <- require_owner(scope) do
+      item |> Ecto.Changeset.change() |> Ecto.Changeset.force_change(:done, done) |> Repo.update()
+    end
+  end
+
+  @doc "Takes an item off the list; `restore_checklist_item/2` puts it back as it was."
+  @spec remove_checklist_item(Scope.t(), ChecklistItem.t(), DateTime.t()) ::
+          {:ok, ChecklistItem.t()} | {:error, term()}
+  def remove_checklist_item(%Scope{} = scope, %ChecklistItem{} = item, now \\ DateTime.utc_now()) do
+    with :ok <- require_owner(scope) do
+      item |> Ecto.Changeset.change(removed_at: DateTime.truncate(now, :second)) |> Repo.update()
+    end
+  end
+
+  @spec restore_checklist_item(Scope.t(), ChecklistItem.t()) ::
+          {:ok, ChecklistItem.t()} | {:error, term()}
+  def restore_checklist_item(%Scope{} = scope, %ChecklistItem{} = item) do
+    with :ok <- require_owner(scope) do
+      item
+      |> Ecto.Changeset.change()
+      |> Ecto.Changeset.force_change(:removed_at, nil)
+      |> Repo.update()
+    end
+  end
+
+  @doc """
+  The trip's "before departure" list as the editor shows it, on today's date
+  in the trip's time zone at `now`:
+
+    * `items`: `{item, due, status}` for each item on the list, `due` from
+      `ChecklistItem.due/2`; overdue items first, then those due within
+      #{@soon_days} days, then the later ones, each by deadline; then those
+      without a date (no deadline, departure undecided, day removed); done
+      items last. `status` is `:overdue`, `:soon`, `:later`, `:undated` or
+      `:done`;
+    * `done`, `total`: how many of the items on the list are done;
+    * `removed`: the items taken off the list, which can be restored;
+    * `today`: the date the statuses were worked out for.
+
+  Takes a trip from `get_trip/2`, which already checked the owner.
+  """
+  @spec checklist(Trip.t(), DateTime.t()) :: %{
+          items: [{ChecklistItem.t(), term(), atom()}],
+          done: non_neg_integer(),
+          total: non_neg_integer(),
+          removed: [ChecklistItem.t()],
+          today: Date.t()
+        }
+  def checklist(%Trip{checklist_items: items} = trip, now \\ DateTime.utc_now()) do
+    today = now |> DateTime.shift_zone!(trip.time_zone) |> DateTime.to_date()
+    {removed, listed} = Enum.split_with(items, & &1.removed_at)
+
+    rows =
+      for item <- listed do
+        due = ChecklistItem.due(item, trip)
+        {item, due, checklist_status(item, due, today)}
+      end
+
+    %{
+      items: Enum.sort_by(rows, &checklist_order/1),
+      done: Enum.count(listed, & &1.done),
+      total: length(listed),
+      removed: removed,
+      today: today
+    }
+  end
+
+  defp checklist_status(%ChecklistItem{done: true}, _due, _today), do: :done
+
+  defp checklist_status(_item, {_opens, due}, today) do
+    case Date.diff(due, today) do
+      days when days < 0 -> :overdue
+      days when days <= @soon_days -> :soon
+      _later -> :later
+    end
+  end
+
+  defp checklist_status(_item, _due, _today), do: :undated
+
+  @checklist_ranks %{overdue: 0, soon: 1, later: 2, undated: 3, done: 4}
+
+  # Within a rank, by deadline; items without a date after those with one.
+  defp checklist_order({item, {_opens, %Date{} = due}, status}),
+    do: {@checklist_ranks[status], 0, Date.to_gregorian_days(due), item.id}
+
+  defp checklist_order({item, _due, status}), do: {@checklist_ranks[status], 1, 0, item.id}
+
+  # A day of another trip (a forged form) is refused, not stored.
+  defp check_day(changeset) do
+    trip_id = Ecto.Changeset.get_field(changeset, :trip_id)
+
+    case Ecto.Changeset.get_change(changeset, :day_id) do
+      nil ->
+        changeset
+
+      day_id ->
+        if Repo.exists?(from d in Day, where: d.id == ^day_id and d.trip_id == ^trip_id),
+          do: changeset,
+          else:
+            Ecto.Changeset.add_error(
+              changeset,
+              :day_id,
+              dgettext_noop("errors", "is not a day of this trip")
+            )
+    end
   end
 
   # ── Nearest help (#117) ────────────────────────────────────────────────
@@ -894,7 +1051,8 @@ defmodule Overlander.Trips do
         "contacts" => Enum.map(trip.contacts, &export_contact/1),
         "travellers" => Enum.map(trip.travellers, &export_traveller/1),
         "documents" => Enum.map(trip.documents, &export_document/1),
-        "requirements" => export_requirements(trip.days)
+        "requirements" => export_requirements(trip.days),
+        "checklist_templates" => export_checklist(trip)
       }
     }
   end
@@ -932,6 +1090,55 @@ defmodule Overlander.Trips do
     end
   end
 
+  # The one list the server stores (ADR 0015); its name is not stored.
+  defp export_checklist(%Trip{checklist_items: items, days: days}) do
+    case for(item <- items, is_nil(item.removed_at), do: export_checklist_item(item, days)) do
+      [] ->
+        []
+
+      exported ->
+        [%{"name" => "Before departure", "applies_to" => "before_departure", "items" => exported}]
+    end
+  end
+
+  defp export_checklist_item(%ChecklistItem{} = item, days) do
+    compact(%{
+      "label" => item.label,
+      "category" => item.category,
+      "deadline" => export_deadline(item, days),
+      "done" => item.done || nil
+    })
+  end
+
+  defp export_deadline(%ChecklistItem{deadline: "date"} = item, _days) do
+    deadline_window(
+      %{"date" => Date.to_iso8601(item.date)},
+      item.from_date && %{"date" => Date.to_iso8601(item.from_date)}
+    )
+  end
+
+  defp export_deadline(%ChecklistItem{deadline: "departure"} = item, _days) do
+    deadline_window(
+      %{"days_before" => item.days_before},
+      item.from_days_before && %{"days_before" => item.from_days_before}
+    )
+  end
+
+  # An item whose day was removed has nothing left to count from: it goes
+  # without a deadline.
+  defp export_deadline(%ChecklistItem{deadline: "day", day_id: day_id} = item, days) do
+    with %Day{position: position} <- Enum.find(days, &(&1.id == day_id)) do
+      deadline_window(
+        %{"days_before" => item.days_before, "day" => position},
+        item.from_days_before && %{"days_before" => item.from_days_before, "day" => position}
+      )
+    end
+  end
+
+  defp export_deadline(%ChecklistItem{deadline: nil}, _days), do: nil
+
+  defp deadline_window(until, from), do: compact(%{"until" => until, "from" => from})
+
   defp time_text(nil), do: nil
   defp time_text(%Time{} = time), do: Time.to_iso8601(time)
 
@@ -952,9 +1159,9 @@ defmodule Overlander.Trips do
     })
   end
 
-  # Sections the schema plans but no screen stores yet (#24, #29). Importing
-  # them would drop them without a word, so a file that fills them is refused.
-  @not_stored_yet ~w(checklist_templates alert_params)
+  # Sections the schema plans but no screen stores yet (#24). Importing them
+  # would drop them without a word, so a file that fills them is refused.
+  @not_stored_yet ~w(alert_params)
 
   @doc """
   Creates a new trip from a decoded export, all or nothing. The trip comes in
@@ -970,16 +1177,28 @@ defmodule Overlander.Trips do
          :ok <- check_stored(data),
          :ok <- check_day_numbers(data["days"]),
          :ok <- check_stays(data["days"]),
-         :ok <- check_requirements(data) do
-      case data |> trip_changeset() |> Repo.insert() do
+         :ok <- check_requirements(data),
+         :ok <- check_checklists(data) do
+      case insert_trip(data) do
         {:ok, trip} ->
           route_imported(trip)
           {:ok, get_trip(scope, trip.id)}
 
-        {:error, changeset} ->
+        {:error, %Ecto.Changeset{} = changeset} ->
           {:error, changeset_problems(changeset)}
+
+        {:error, problems} ->
+          {:error, problems}
       end
     end
+  end
+
+  defp insert_trip(data) do
+    Repo.transact(fn ->
+      with {:ok, trip} <- data |> trip_changeset() |> Repo.insert(),
+           :ok <- insert_checklist(trip, data),
+           do: {:ok, trip}
+    end)
   end
 
   # The road is not in the file: each leg's is found again (or reused, when
@@ -1037,6 +1256,143 @@ defmodule Overlander.Trips do
       [] -> :ok
       problems -> {:error, problems}
     end
+  end
+
+  # The "before departure" list is the only one stored yet (ADR 0015): one per
+  # trip, no `auto_check`, and a deadline's window counts from the same thing
+  # as its deadline (a date, the departure or the same day), opening no later.
+  defp check_checklists(data) do
+    templates = Enum.with_index(data["checklist_templates"] || [])
+
+    first =
+      Enum.find_value(templates, fn {t, i} -> t["applies_to"] == "before_departure" && i end)
+
+    case for {template, t} <- templates,
+             problem <-
+               template_problems(
+                 template,
+                 "#/trip/checklist_templates/#{t}",
+                 t == first,
+                 data["days"]
+               ),
+             do: problem do
+      [] -> :ok
+      problems -> {:error, problems}
+    end
+  end
+
+  defp template_problems(%{"applies_to" => "before_departure"} = template, path, true, days) do
+    for {item, i} <- Enum.with_index(template["items"]),
+        problem <- checklist_item_problems(item, "#{path}/items/#{i}", length(days)),
+        do: problem
+  end
+
+  defp template_problems(%{"applies_to" => "before_departure"}, path, false, _days),
+    do: ["#{path}: a trip has one before_departure list"]
+
+  defp template_problems(_template, path, _first, _days),
+    do: ["#{path}/applies_to: this server stores only the before_departure list yet"]
+
+  defp checklist_item_problems(item, path, day_count) do
+    auto_check =
+      if Map.has_key?(item, "auto_check"),
+        do: ["#{path}/auto_check: this server does not store it yet"],
+        else: []
+
+    auto_check ++ deadline_problems(item["deadline"], "#{path}/deadline", day_count)
+  end
+
+  defp deadline_problems(nil, _path, _day_count), do: []
+
+  defp deadline_problems(%{"until" => until} = deadline, path, day_count) do
+    from = deadline["from"]
+
+    missing_day =
+      for %{"day" => day} <- [until],
+          day > day_count,
+          do: "#{path}/until/day: there is no day #{day}"
+
+    order =
+      cond do
+        from == nil ->
+          []
+
+        deadline_anchor(from) != deadline_anchor(until) ->
+          [
+            "#{path}/from: must count from the same as until (a date, the departure or the same day)"
+          ]
+
+        opens_after?(from, until) ->
+          ["#{path}/from: is after until"]
+
+        true ->
+          []
+      end
+
+    missing_day ++ order
+  end
+
+  defp deadline_anchor(%{"date" => _}), do: :date
+  defp deadline_anchor(%{"day" => day}), do: {:day, day}
+  defp deadline_anchor(_point), do: :departure
+
+  defp opens_after?(%{"date" => from}, %{"date" => until}),
+    do: Date.compare(Date.from_iso8601!(from), Date.from_iso8601!(until)) == :gt
+
+  defp opens_after?(%{"days_before" => from}, %{"days_before" => until}), do: from < until
+
+  # After the trip, so a deadline that counts from a day gets its id.
+  defp insert_checklist(%Trip{} = trip, data) do
+    day_ids = Map.new(trip.days, &{&1.position, &1.id})
+
+    problems =
+      for {%{"applies_to" => "before_departure", "items" => items}, t} <-
+            Enum.with_index(data["checklist_templates"] || []),
+          {item, i} <- Enum.with_index(items),
+          problem <-
+            insert_checklist_item(
+              trip,
+              day_ids,
+              item,
+              "#/trip/checklist_templates/#{t}/items/#{i}"
+            ),
+          do: problem
+
+    if problems == [], do: :ok, else: {:error, problems}
+  end
+
+  defp insert_checklist_item(trip, day_ids, item, path) do
+    %ChecklistItem{
+      trip_id: trip.id,
+      day_id: day_ids[get_in(item, ["deadline", "until", "day"])],
+      done: item["done"] == true
+    }
+    |> ChecklistItem.changeset(checklist_attrs(item))
+    |> Repo.insert()
+    |> case do
+      {:ok, _} -> []
+      {:error, changeset} -> changeset_problems(changeset, path)
+    end
+  end
+
+  defp checklist_attrs(item) do
+    deadline =
+      case item["deadline"] do
+        nil ->
+          %{}
+
+        %{"until" => %{"date" => date}} = d ->
+          %{"deadline" => "date", "date" => date, "from_date" => get_in(d, ["from", "date"])}
+
+        %{"until" => %{"days_before" => days} = until} = d ->
+          %{
+            "deadline" => if(until["day"], do: "day", else: "departure"),
+            "days_before" => days,
+            "from_days_before" => get_in(d, ["from", "days_before"])
+          }
+      end
+
+    Map.merge(Map.take(item, ~w(label category)), deadline)
   end
 
   # One nested changeset, so Repo.insert/1 stores the whole tree in one
@@ -1107,14 +1463,14 @@ defmodule Overlander.Trips do
     end)
   end
 
-  defp changeset_problems(changeset) do
+  defp changeset_problems(changeset, path \\ "#/trip") do
     changeset
     |> Ecto.Changeset.traverse_errors(fn {message, opts} ->
       Enum.reduce(opts, message, fn {key, value}, acc ->
         String.replace(acc, "%{#{key}}", to_string(value))
       end)
     end)
-    |> flatten_errors("#/trip")
+    |> flatten_errors(path)
   end
 
   defp flatten_errors(errors, path) when is_map(errors) do

@@ -14,14 +14,16 @@ defmodule OverlanderWeb.TripLive.Show do
   desktop (the `Sortable` hook). Above the days, the whole trip on one map
   (`TripMap`); a day picked on it or by its card's button is zoomed to. Stop
   and lodging forms come with a map (the leg's or the day's route on it, along
-  the road once it is known) and an address search (`StopPicker`). Printing
-  the page gives the itinerary (`Itinerary`) instead.
+  the road once it is known) and an address search (`StopPicker`). The
+  trip's "before departure" list (`Checklist`, #116) comes after the days.
+  Printing the page gives the itinerary (`Itinerary`) instead.
   """
   use OverlanderWeb, :live_view
 
   alias Overlander.Trips
 
   alias Overlander.Trips.{
+    ChecklistItem,
     Contact,
     Day,
     Daylight,
@@ -34,7 +36,7 @@ defmodule OverlanderWeb.TripLive.Show do
     Traveller
   }
 
-  alias OverlanderWeb.TripLive.{Itinerary, Labels, StopPicker, TripMap}
+  alias OverlanderWeb.TripLive.{Checklist, Itinerary, Labels, StopPicker, TripMap}
 
   @types %{
     "day" => :day,
@@ -72,7 +74,8 @@ defmodule OverlanderWeb.TripLive.Show do
          |> assign_help_category(nil)
          |> assign(map_day: nil)
          |> assign_trip(trip)
-         |> assign(trip_form: nil, editing: nil, edit_form: nil, adding: nil, add_form: nil)}
+         |> assign(trip_form: nil, editing: nil, edit_form: nil, adding: nil, add_form: nil)
+         |> assign(checklist_editing: nil, checklist_form: nil, hide_done: false)}
     end
   end
 
@@ -131,6 +134,78 @@ defmodule OverlanderWeb.TripLive.Show do
   # The day the map zooms to; none (or one not on it) is the whole trip.
   def handle_event("map_day", params, socket),
     do: {:noreply, assign_map_day(socket, to_int(params["id"] || ""))}
+
+  # ── Before departure (#116) ────────────────────────────────────────────
+
+  # Its own form, so it stays open while a road arrives or another form is used.
+  def handle_event("checklist_add", _, socket),
+    do: {:noreply, open_checklist(socket, %ChecklistItem{})}
+
+  def handle_event("checklist_edit", %{"id" => id}, socket),
+    do: with_checklist_item(socket, id, &{:noreply, open_checklist(socket, &1)})
+
+  def handle_event("checklist_change", %{"checklist_item" => params}, socket) do
+    case socket.assigns.checklist_editing do
+      nil ->
+        {:noreply, socket}
+
+      item ->
+        form = item |> Trips.change_checklist_item(params) |> Map.put(:action, :validate)
+        {:noreply, assign(socket, checklist_form: to_form(form))}
+    end
+  end
+
+  def handle_event("checklist_save", %{"checklist_item" => params}, socket) do
+    %{current_scope: scope, trip: trip, checklist_editing: editing} = socket.assigns
+
+    result =
+      case editing do
+        %ChecklistItem{id: nil} ->
+          Trips.add_checklist_item(scope, trip, params)
+
+        %ChecklistItem{id: id} ->
+          # Read again, so a change made elsewhere meanwhile is the base.
+          with %ChecklistItem{} = item <- Trips.get_item(trip, :checklist_item, id),
+               do: Trips.update_checklist_item(scope, item, params)
+
+        # A late submit after the form closed.
+        nil ->
+          nil
+      end
+
+    case result do
+      {:error, %Ecto.Changeset{} = cs} -> {:noreply, assign(socket, checklist_form: to_form(cs))}
+      _ -> {:noreply, socket |> assign(checklist_editing: nil, checklist_form: nil) |> reload()}
+    end
+  end
+
+  def handle_event("checklist_cancel", _, socket),
+    do: {:noreply, assign(socket, checklist_editing: nil, checklist_form: nil)}
+
+  def handle_event("checklist_tick", %{"id" => id} = params, socket) do
+    with_checklist_item(socket, id, fn item ->
+      done = params["done"] == "true"
+      {:ok, _} = Trips.tick_checklist_item(socket.assigns.current_scope, item, done)
+      {:noreply, reload(socket)}
+    end)
+  end
+
+  def handle_event("checklist_remove", %{"id" => id}, socket) do
+    with_checklist_item(socket, id, fn item ->
+      {:ok, _} = Trips.remove_checklist_item(socket.assigns.current_scope, item)
+      {:noreply, reload(socket)}
+    end)
+  end
+
+  def handle_event("checklist_restore", %{"id" => id}, socket) do
+    with_checklist_item(socket, id, fn item ->
+      {:ok, _} = Trips.restore_checklist_item(socket.assigns.current_scope, item)
+      {:noreply, reload(socket)}
+    end)
+  end
+
+  def handle_event("checklist_hide_done", _, socket),
+    do: {:noreply, assign(socket, hide_done: !socket.assigns.hide_done)}
 
   # ── Adding ─────────────────────────────────────────────────────────────
 
@@ -287,6 +362,20 @@ defmodule OverlanderWeb.TripLive.Show do
   defp add_child(%{current_scope: scope, trip: trip, adding: {:document, _}}, params),
     do: Trips.add_document(scope, trip, params["document"] || %{})
 
+  defp open_checklist(socket, %ChecklistItem{} = item) do
+    assign(socket,
+      checklist_editing: item,
+      checklist_form: to_form(Trips.change_checklist_item(item))
+    )
+  end
+
+  defp with_checklist_item(socket, id, fun) do
+    case Trips.get_item(socket.assigns.trip, :checklist_item, to_int(id)) do
+      nil -> {:noreply, reload(socket)}
+      item -> fun.(item)
+    end
+  end
+
   defp with_item(socket, type, id, fun) do
     case Map.fetch(@types, type) do
       {:ok, kind} ->
@@ -342,6 +431,7 @@ defmodule OverlanderWeb.TripLive.Show do
       overlaps: Trips.overlapping_stays(trip),
       road: Trips.road_figures(trip),
       gaps: Trips.uncovered_requirements(trip),
+      checklist: Trips.checklist(trip, now),
       daylight: Map.new(trip.days, &{&1.id, Daylight.day(trip, &1)}),
       # Suggestions for both kind fields, so a requirement and a document
       # are typed the same way.
@@ -876,6 +966,14 @@ defmodule OverlanderWeb.TripLive.Show do
       </ol>
 
       <button id="add-day" phx-click="add_day" class="btn print:hidden">+ {gettext("Day")}</button>
+
+      <Checklist.section
+        trip={@trip}
+        checklist={@checklist}
+        form={@checklist_form}
+        editing={@checklist_editing}
+        hide_done={@hide_done}
+      />
 
       <section id="contacts" class="space-y-2 print:hidden">
         <h2 class="text-lg font-semibold">{gettext("Contacts")}</h2>

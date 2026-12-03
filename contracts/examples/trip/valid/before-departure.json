@@ -1,0 +1,27 @@
+{
+  "schema_version": "0.7.0",
+  "trip": {
+    "name": "Viagem teste com lista antes de sair",
+    "departure_date": "2030-03-01",
+    "time_zone": "Etc/UTC",
+    "state": "planned",
+    "days": [
+      { "index": 1, "legs": [] },
+      { "index": 2, "title": "Fronteira", "is_border_day": true, "legs": [] }
+    ],
+    "checklist_templates": [
+      {
+        "name": "Antes de sair",
+        "applies_to": "before_departure",
+        "items": [
+          { "label": "Renovar documento de Pessoa Teste", "category": "Documentos", "deadline": { "from": { "days_before": 120 }, "until": { "days_before": 60 } } },
+          { "label": "Contratar seguro do carro", "category": "Seguro", "deadline": { "until": { "date": "2030-02-15" } } },
+          { "label": "Atestado do Pet Teste", "category": "Pet", "deadline": { "from": { "days_before": 20, "day": 2 }, "until": { "days_before": 3, "day": 2 } } },
+          { "label": "Revisar o carro", "category": "Carro", "deadline": { "until": { "days_before": 7 } }, "done": true },
+          { "label": "Separar papéis da fronteira", "category": "Documentos", "deadline": { "until": { "days_before": 1, "day": 2 } } },
+          { "label": "Comprar adaptador de tomada", "category": "Compras" }
+        ]
+      }
+    ]
+  }
+}
