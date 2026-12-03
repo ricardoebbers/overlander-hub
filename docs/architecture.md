@@ -69,7 +69,7 @@ An Elixir OTP release (`hub/`) that runs on a Raspberry Pi under systemd, instal
 - **Uplink.** `Hub.Uplink` drains the outbox in seq order over one WebSocket (`Hub.Publisher.Channel`, Slipstream) with up to 32 messages awaiting the server's reply, and deletes a reading only after the reply ([ADR 0004](adr/0004-hub-uplink-over-websocket.md)). Failures back off from 0.5 s to 30 s. Details and measurements: [hub README, Uplink](../hub/README.md#uplink).
 - **Heartbeat.** Every 30 s `Hub.Heartbeat` queues a `hub` / `heartbeat` reading with the outbox depth.
 - **Health.** `Hub.Health` keeps each source's status, the uplink's and the server connection's. The production release runs without Erlang distribution, so on the Pi this state cannot be queried; the log (`journalctl -u hub`) shows the same events.
-- **Supervision.** `Hub.Pipeline` is `rest_for_one`: a store restart restarts everything after it; a publisher restart restarts only the uplink, while sources keep filling the outbox. systemd restarts the release 5 s after it stops, and the hardware watchdog reboots a Pi that hangs for 15 s.
+- **Supervision.** `Hub.Pipeline` is `rest_for_one`: a store restart restarts everything after it; a publisher restart restarts only the uplink, while sources keep filling the outbox. systemd restarts the release 5 s after it stops, and the hardware watchdog reboots a Pi that hangs for 15 s. From the health board the owner can ask the hub to restart one source's runner or the uplink, over the same channel (`Hub.Restart`, [ADR 0023](adr/0023-restart-a-hub-process-from-the-health-board.md)); the hub only restarts its own process.
 
 ## Phone: the location feed
 
@@ -107,7 +107,6 @@ Not on `main` yet. Each line is an open issue, not a description of existing cod
 | Live cabin video | #17, spike #47 |
 | Collector failover between the Pi and the MacBook | #28 |
 | Pi hardening and device setup | #64 read-only system, #65 devices and networks, #22 hardware unknowns |
-| Restarting a stuck hub source from the health board | #82 |
 | Which sources are off when parked or at the hotel (guessed today) | #81 |
 | What readers may receive beyond the dashboard; ETA against sunset | #94, #107 |
 | More notification channels and a fallback for red alerts | #89 Telegram, #92 e-mail, #90 web push, #93 SMS or call, #88 fallback |

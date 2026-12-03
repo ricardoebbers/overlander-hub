@@ -60,7 +60,7 @@ A server deploy closes the hub's socket for a few seconds: `server: disconnected
 
 **First checks.** The tile's next step (adapter plugged in and ignition on for OBD, power station on and near the hub, Starlink powered with a clear view, the camera's or sensor's cable). Then the hub log for that source: `source <name>: reading rejected: …` means the hub refused what the source produced.
 
-**Fix.** Restore the device's power or connection. A source whose readings the hub refuses has a bug: they are dropped and never reach the outbox. Restarting one stuck source from the board is planned (#82); today it takes restarting the hub service (`systemctl restart hub`), which keeps the outbox.
+**Fix.** Restore the device's power or connection. A source whose readings the hub refuses has a bug: they are dropped and never reach the outbox. A source whose device is fine but whose reader on the hub is stuck: press "Restart on the car hub" on its tile; the hub restarts its own reader (never the device) and within a minute the tile says whether a fresh reading came back ([ADR 0023](adr/0023-restart-a-hub-process-from-the-health-board.md)). The same button on the car hub's tile restarts the hub's uplink, while the hub is still connected. If the board says the hub is not connected, or the source does not come back, restart the hub service (`systemctl restart hub`), which keeps the outbox.
 
 ### Car sources never seen
 

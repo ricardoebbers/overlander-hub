@@ -312,6 +312,11 @@ msgstr "Una persona que ya no está en la lista"
 msgid "A proposal needs the road between each two places. Still missing:"
 msgstr "Una propuesta necesita la carretera entre cada dos lugares. Aún falta:"
 
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "A restart of this was asked less than a minute ago."
+msgstr "Se pidió reiniciar esto hace menos de un minuto."
+
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
 msgid "A road has a toll when its toll is filled in; the day's whole route takes the look."
@@ -554,6 +559,11 @@ msgstr "Por carretera: %{distance} · %{time}"
 #, elixir-autogen, elixir-format
 msgid "Cabin camera"
 msgstr "Cámara de la cabina"
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Came back after the restart"
+msgstr "Volvió después del reinicio"
 
 #: lib/overlander_web/live/alerts_live.ex
 #: lib/overlander_web/live/people_live.ex
@@ -1845,6 +1855,11 @@ msgstr "Ningún documento todavía: pasaportes, papeles de salud de la mascota, 
 msgid "No favourites yet: mark the candidates you prefer with the star."
 msgstr "Aún no hay favoritos: marca con la estrella los candidatos que prefieras."
 
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "No fresh reading within a minute of the restart"
+msgstr "Ninguna lectura nueva en el minuto siguiente al reinicio"
+
 #: lib/overlander_web/live/today_live.ex
 #, elixir-autogen, elixir-format
 msgid "No legs: a day without driving."
@@ -2172,6 +2187,11 @@ msgstr "En la carretera, según el plan"
 msgid "Only Google Maps links are accepted: maps.app.goo.gl/… from Share, or google.com/maps/…"
 msgstr "Solo se aceptan enlaces de Google Maps: maps.app.goo.gl/… de Compartir, o google.com/maps/…"
 
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Only a late or stopped source of the car hub can be restarted."
+msgstr "Solo se puede reiniciar una fuente atrasada o detenida del centro del coche."
+
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "Only a removal can be undone."
@@ -2186,6 +2206,11 @@ msgstr "Solo lugares guardados en el viaje: contactos con lugar y supermercados 
 #, elixir-autogen, elixir-format
 msgid "Only the owner can do this."
 msgstr "Solo el dueño puede hacer esto."
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Only the owner can restart a part of the car hub."
+msgstr "Solo el dueño puede reiniciar una parte del centro del coche."
 
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/show.ex
@@ -2691,6 +2716,26 @@ msgstr "Resuelto"
 msgid "Rest"
 msgstr "Descanso"
 
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Restart asked; waiting for the car hub"
+msgstr "Reinicio pedido; esperando al centro del coche"
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Restart on the car hub"
+msgstr "Reiniciar en el centro del coche"
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Restart requests"
+msgstr "Pedidos de reinicio"
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Restarted; waiting for fresh readings"
+msgstr "Reiniciado; esperando lecturas nuevas"
+
 #: lib/overlander_web/live/trip_live/checklist.ex
 #, elixir-autogen, elixir-format
 msgid "Restore"
@@ -3151,8 +3196,28 @@ msgstr "El navegador rechazó la passkey. Inténtalo de nuevo."
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
+msgid "The car hub did not answer within a minute"
+msgstr "El centro del coche no respondió en un minuto"
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "The car hub is not connected, so it cannot be asked. Try again once it is."
+msgstr "El centro del coche no está conectado, así que no se le puede pedir. Inténtalo de nuevo cuando lo esté."
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
 msgid "The car hub is not sending"
 msgstr "El centro del coche no está enviando"
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "The car hub refused the request; nothing was restarted"
+msgstr "El centro del coche rechazó el pedido; no se reinició nada"
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "The car hub runs nothing by this name; nothing was restarted"
+msgstr "El centro del coche no ejecuta nada con este nombre; no se reinició nada"
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
@@ -3653,6 +3718,11 @@ msgstr "aire acondicionado"
 #, elixir-autogen, elixir-format
 msgid "album"
 msgstr "álbum"
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "asked %{when} UTC by %{who}"
+msgstr "pedido el %{when} UTC por %{who}"
 
 #: lib/overlander_web/live/today_live.ex
 #: lib/overlander_web/live/trip_live/show.ex

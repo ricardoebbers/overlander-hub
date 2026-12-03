@@ -17,6 +17,13 @@ defmodule OverlanderWeb.HealthLive do
   missing or expire too early (read when the board opens). Below the tiles,
   the owner sees the ingest tokens (never their secret or
   hash) and revokes one (SG-04).
+
+  A yellow or red tile of a source that comes through the car hub has a
+  restart button (ADR 0023): the hub restarts its own process for that source
+  (the uplink for the hub's tile), never the device behind it. The tile then
+  says the request was asked and whether the source came back within a
+  minute; the latest requests, who asked and the hub's reply are listed under
+  the tiles.
   """
   use OverlanderWeb, :live_view
 
@@ -33,10 +40,15 @@ defmodule OverlanderWeb.HealthLive do
   # Problem tiles come first; within a level, contract order (the sort is stable).
   @worst_first %{red: 0, yellow: 1, green: 2}
 
+  # A tile shows its latest restart request for this long; the list under the
+  # tiles shows every request of that time, and at least the five latest.
+  @restart_shown_seconds 300
+
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket) do
       Telemetry.subscribe()
+      Health.subscribe_restarts()
       :timer.send_interval(@reage_every_ms, :reage)
     end
 
@@ -64,6 +76,16 @@ defmodule OverlanderWeb.HealthLive do
     {:noreply, load_tokens(socket)}
   end
 
+  def handle_event("restart", %{"source" => source}, socket) do
+    socket =
+      case Health.request_restart(socket.assigns.current_scope, source) do
+        {:ok, _request} -> socket
+        {:error, reason} -> put_flash(socket, :error, restart_error(reason))
+      end
+
+    {:noreply, refresh(socket)}
+  end
+
   # A burst of readings (a phone batch can hold 1000) reloads the board once
   # right away and once at the end of each second the burst lasts, so the
   # last reading still shows. :refresh_window is :closed (next reading
@@ -84,6 +106,8 @@ defmodule OverlanderWeb.HealthLive do
 
   def handle_info(:reage, socket), do: {:noreply, refresh(socket)}
 
+  def handle_info(:restarts_changed, socket), do: {:noreply, refresh(socket)}
+
   defp refresh_and_open_window(socket) do
     Process.send_after(self(), :refresh_window_over, @refresh_window_ms)
     socket |> assign(:refresh_window, :open) |> refresh()
@@ -92,9 +116,12 @@ defmodule OverlanderWeb.HealthLive do
   # The expected state is read again too, so every open board follows the
   # owner's latest choice within a few seconds.
   defp refresh(socket) do
+    now = DateTime.utc_now()
     expected = Health.expected_state()
-    tiles = Health.snapshot(expected)
+    tiles = Health.snapshot(expected, now)
     {grey_tiles, live_tiles} = Enum.split_with(tiles, &(&1.level == :grey))
+    since = DateTime.add(now, -@restart_shown_seconds)
+    restarts = Health.restart_requests(since, now)
 
     assign(socket,
       expected: expected,
@@ -102,8 +129,18 @@ defmodule OverlanderWeb.HealthLive do
       live_tiles: Enum.sort_by(live_tiles, &Map.fetch!(@worst_first, &1.level)),
       grey_tiles: grey_tiles,
       band: Health.band(tiles),
-      backup: Backup.judge(Backup.status(), Date.utc_today())
+      backup: Backup.judge(Backup.status(), Date.utc_today()),
+      restarts: restarts,
+      tile_restarts: tile_restarts(restarts, since)
     )
+  end
+
+  # The latest recent request of each tile (the list is newest first).
+  defp tile_restarts(restarts, since) do
+    restarts
+    |> Enum.filter(fn {request, _outcome} -> DateTime.after?(request.inserted_at, since) end)
+    |> Enum.reverse()
+    |> Map.new(fn {request, outcome} -> {request.source, outcome} end)
   end
 
   defp load_tokens(socket),
@@ -199,6 +236,26 @@ defmodule OverlanderWeb.HealthLive do
             {reason_text(tile.reason, @expected)}
           </p>
           <p :if={tile.reason} class="text-sm">{action_text(tile)}</p>
+          <p
+            :for={outcome <- List.wrap(@tile_restarts[tile.source])}
+            id={"restart-status-#{tile.source}"}
+            role="status"
+            data-outcome={outcome}
+            class="pt-1"
+          >
+            <.status level={outcome_level(outcome)}>{outcome_text(outcome)}</.status>
+          </p>
+          <button
+            :if={Health.restartable?(tile)}
+            id={"restart-#{tile.source}"}
+            type="button"
+            phx-click="restart"
+            phx-value-source={tile.source}
+            class="btn btn-sm btn-outline mt-2"
+          >
+            <.icon name="hero-arrow-path-mini" class="size-4" />
+            {gettext("Restart on the car hub")}
+          </button>
         </li>
       </ul>
 
@@ -217,6 +274,29 @@ defmodule OverlanderWeb.HealthLive do
           </.status>
         </li>
       </ul>
+
+      <section :if={@restarts != []} id="restart-requests" class="mt-8 space-y-2">
+        <h2 class="text-lg font-semibold">{gettext("Restart requests")}</h2>
+        <ul class="divide-y">
+          <li
+            :for={{request, outcome} <- @restarts}
+            id={"restart-request-#{request.id}"}
+            data-outcome={outcome}
+            class="flex flex-wrap items-center gap-2 py-2"
+          >
+            <div class="flex-1 min-w-0">
+              <p class="font-medium">{label(request.source)}</p>
+              <p class="text-xs text-base-content/70">
+                {gettext("asked %{when} UTC by %{who}",
+                  when: at(request.inserted_at),
+                  who: (request.user && request.user.name) || "—"
+                )}
+              </p>
+            </div>
+            <.status level={outcome_level(outcome)}>{outcome_text(outcome)}</.status>
+          </li>
+        </ul>
+      </section>
 
       <section :if={@tokens != []} class="mt-8 space-y-2">
         <h2 class="text-lg font-semibold">{gettext("Ingest tokens")}</h2>
@@ -328,6 +408,36 @@ defmodule OverlanderWeb.HealthLive do
     do: gettext("Check that the camera has power and is connected to the hub.")
 
   defp action_text(%Health.Tile{}), do: gettext("Check its power and connection.")
+
+  defp restart_error(:not_connected),
+    do: gettext("The car hub is not connected, so it cannot be asked. Try again once it is.")
+
+  defp restart_error(:too_soon),
+    do: gettext("A restart of this was asked less than a minute ago.")
+
+  defp restart_error(:not_restartable),
+    do: gettext("Only a late or stopped source of the car hub can be restarted.")
+
+  defp restart_error(:forbidden), do: gettext("Only the owner can restart a part of the car hub.")
+
+  defp outcome_level(:back), do: :green
+  defp outcome_level(outcome) when outcome in [:asked, :restarted], do: :yellow
+  defp outcome_level(_outcome), do: :red
+
+  defp outcome_text(:asked), do: gettext("Restart asked; waiting for the car hub")
+  defp outcome_text(:restarted), do: gettext("Restarted; waiting for fresh readings")
+  defp outcome_text(:back), do: gettext("Came back after the restart")
+
+  defp outcome_text(:not_back),
+    do: gettext("No fresh reading within a minute of the restart")
+
+  defp outcome_text(:no_answer), do: gettext("The car hub did not answer within a minute")
+
+  defp outcome_text(:unknown_source),
+    do: gettext("The car hub runs nothing by this name; nothing was restarted")
+
+  defp outcome_text(:refused),
+    do: gettext("The car hub refused the request; nothing was restarted")
 
   @doc false
   def age_text(%Health.Tile{status: :never}), do: gettext("no data")

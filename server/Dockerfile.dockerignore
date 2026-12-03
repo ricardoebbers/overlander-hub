@@ -4,6 +4,8 @@
 *
 !contracts/message.schema.json
 !contracts/trip.schema.json
+!contracts/restart.schema.json
+!contracts/restart-reply.schema.json
 !server/mix.exs
 !server/mix.lock
 !server/config/
