@@ -1143,10 +1143,36 @@ defmodule Overlander.TripsTest do
       assert [%{lat: nil, open_24h: false}, %{lat: nil, open_24h: false}] = imported.contacts
     end
 
+    test "carries a pet shop contact and still reads a 0.8.0 file, which has none", %{
+      scope: scope
+    } do
+      trip = built_trip(scope)
+
+      {:ok, _} =
+        Trips.add_contact(scope, trip, %{
+          name: "Pet Shop Teste",
+          category: "pet_shop",
+          coordinates: "-31.5, -21.5"
+        })
+
+      export = Trips.export_trip(Trips.get_trip(scope, trip.id))
+      assert %{"category" => "pet_shop"} = List.last(export["trip"]["contacts"])
+      assert {:ok, imported} = Trips.import_trip(scope, export)
+      assert %{category: "pet_shop", lat: -31.5} = List.last(imported.contacts)
+
+      old =
+        Map.update!(export, "trip", fn data ->
+          Map.update!(data, "contacts", &Enum.reject(&1, fn c -> c["category"] == "pet_shop" end))
+        end)
+
+      assert {:ok, imported} = Trips.import_trip(scope, Map.put(old, "schema_version", "0.8.0"))
+      refute Enum.any?(imported.contacts, &(&1.category == "pet_shop"))
+    end
+
     test "carries the travellers and still reads a 0.4.0 file, where any document meets a kind",
          %{scope: scope} do
       export = scope |> built_trip() |> Trips.export_trip()
-      assert export["schema_version"] == "0.8.0"
+      assert export["schema_version"] == "0.9.0"
 
       assert [%{"type" => "person", "name" => "Pessoa Teste"}, %{"type" => "car"}] =
                export["trip"]["travellers"]

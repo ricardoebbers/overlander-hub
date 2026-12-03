@@ -12,7 +12,9 @@ defmodule OverlanderWeb.TripLive.Show do
   roads `RouteLeg` finds without a reload (once no form is open). Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
   desktop (the `Sortable` hook). Above the days, the whole trip on one map
-  (`TripMap`); a day picked on it or by its card's button is zoomed to. Stop
+  (`TripMap`); a day picked on it, by its card's button or in the map's list
+  is zoomed to, as is a part of the trip between border days, and the owner
+  turns layers of stored places on and colours the route (#123). Stop
   and lodging forms come with a map (the leg's or the day's route on it, along
   the road once it is known) and an address search (`StopPicker`). A day's
   leg can also come from a Google Maps share link (`MapsLinkForm`). Each day
@@ -91,7 +93,7 @@ defmodule OverlanderWeb.TripLive.Show do
         {:ok,
          socket
          |> assign_help_category(nil)
-         |> assign(map_day: nil)
+         |> assign(map_view: nil, map_colour: "day", map_layers: [])
          |> assign_trip(trip)
          |> assign(trip_form: nil, editing: nil, edit_form: nil, adding: nil, add_form: nil)
          |> assign(checklist_editing: nil, checklist_form: nil, hide_done: false)
@@ -217,7 +219,26 @@ defmodule OverlanderWeb.TripLive.Show do
 
   # The day the map zooms to; none (or one not on it) is the whole trip.
   def handle_event("map_day", params, socket),
-    do: {:noreply, assign_map_day(socket, to_int(params["id"] || ""))}
+    do: {:noreply, assign_map_view(socket, {:day, to_int(params["id"] || "")})}
+
+  # A day or a part of the trip from the "Show on the map" list.
+  def handle_event("map_view", %{"map" => %{"view" => view}}, socket),
+    do: {:noreply, assign_map_view(socket, view)}
+
+  # How the route is coloured and which layers of places are on (#123).
+  def handle_event("map_options", %{"map" => %{"colour" => colour}} = params, socket) do
+    {:noreply,
+     socket
+     |> assign(
+       map_colour: TripMap.colour(colour),
+       map_layers: TripMap.layer_keys(params["layers"])
+     )
+     |> assign_map_places()}
+  end
+
+  # Anything else a client sends changes nothing on the map.
+  def handle_event(event, _params, socket) when event in ~w(map_view map_options),
+    do: {:noreply, socket}
 
   # ── Before departure (#116) ────────────────────────────────────────────
 
@@ -571,13 +592,16 @@ defmodule OverlanderWeb.TripLive.Show do
             for(day <- trip.days, r <- day.requirements, do: r.document_kind)
         )
     )
-    |> assign_map_day(socket.assigns.map_day)
+    |> assign_map_view(socket.assigns.map_view)
+    |> assign_map_places()
   end
 
-  defp assign_map_day(%{assigns: %{trip: trip}} = socket, id) do
-    day = Enum.find(trip.days, &(&1.id == id && TripMap.on_map?(trip, &1)))
-    assign(socket, map_day: day && day.id)
-  end
+  # What the map shows, if it still can (an edit may have taken it off).
+  defp assign_map_view(%{assigns: %{trip: trip}} = socket, view),
+    do: assign(socket, map_view: TripMap.view(trip, view))
+
+  defp assign_map_places(%{assigns: %{trip: trip, map_layers: layers}} = socket),
+    do: assign(socket, map_places: TripMap.places(trip, layers))
 
   defp to_int(value) when is_integer(value), do: value
 
@@ -688,7 +712,15 @@ defmodule OverlanderWeb.TripLive.Show do
         </div>
       </.form>
 
-      <TripMap.trip_map :if={@trip.days != []} trip={@trip} data={@trip_map} selected={@map_day} />
+      <TripMap.trip_map
+        :if={@trip.days != []}
+        trip={@trip}
+        data={@trip_map}
+        view={@map_view}
+        places={@map_places}
+        shown={@map_layers}
+        colour={@map_colour}
+      />
 
       <%!-- Days are told apart by a rule between them, legs and stops by
         indentation and a side rule: no frame inside a frame. --%>
@@ -731,7 +763,7 @@ defmodule OverlanderWeb.TripLive.Show do
                 JS.push("map_day", value: %{id: day.id})
                 |> JS.dispatch("trip-map:show", to: "#trip-map-canvas", detail: %{id: day.id})
               }
-              aria-pressed={to_string(@map_day == day.id)}
+              aria-pressed={to_string(@map_view == {:day, day.id})}
               aria-label={gettext("Show day %{n} on the map", n: day.position)}
               class="btn btn-ghost btn-sm"
             >
