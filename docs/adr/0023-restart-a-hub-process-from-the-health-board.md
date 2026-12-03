@@ -40,5 +40,5 @@ Weighed and not chosen:
 - A request reaches only hubs connected to the machine the owner's page runs on. The server is one machine (ADR 0002); a second machine would need a cluster-wide lookup.
 - Hub and server must agree on `restart.schema.json` and `restart-reply.schema.json`. A hub with an older contract answers a newer request with `refused`, which the board shows.
 - "Came back" takes arrival on the server's clock; freshness on arrival compares it with the hub's reading time, as the tiles already do, so a hub clock far off shows there as it does on the tiles.
-- Two tabs pressing the same button in the same instant can both get through the once-a-minute check; a second restart is harmless.
+- The once-a-minute check and the record are taken under a PostgreSQL advisory lock per device and target, so two tabs pressing the same button in the same instant send one restart.
 - A requested restart does not count as a crash for the hub's supervisors.

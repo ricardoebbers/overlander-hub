@@ -248,25 +248,45 @@ defmodule Overlander.Health do
          {:ok, tile} <- restartable_tile(source, now),
          device = tile.reading.device,
          target = restart_target(source),
-         :ok <- not_asked_since(device, target, DateTime.add(now, -@restart_window_seconds)),
-         {:ok, channel} <- hub_channel(device) do
-      id = Ecto.UUID.generate()
-      {:ok, payload} = Restart.request(id, target)
-
-      request =
-        Repo.insert!(%RestartRequest{
-          id: id,
-          device: device,
-          source: source,
-          target: target,
-          user_id: scope.user.id,
-          inserted_at: now
-        })
-
+         {:ok, channel} <- hub_channel(device),
+         {:ok, request} <- insert_restart(scope, device, source, target, now) do
+      {:ok, payload} = Restart.request(request.id, target)
       send(channel, {:restart, payload})
       broadcast_restarts()
       {:ok, request}
     end
+  end
+
+  # Check and insert under a lock per device and target, so two tabs clicking
+  # in the same instant send one restart; the hub gets it after the commit.
+  defp insert_restart(scope, device, source, target, now) do
+    since = DateTime.add(now, -@restart_window_seconds)
+
+    Repo.transact(fn ->
+      Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [
+        "hub_restart:#{device}:#{target}"
+      ])
+
+      asked? =
+        Repo.exists?(
+          from r in RestartRequest,
+            where: r.device == ^device and r.target == ^target and r.inserted_at > ^since
+        )
+
+      if asked? do
+        {:error, :too_soon}
+      else
+        {:ok,
+         Repo.insert!(%RestartRequest{
+           id: Ecto.UUID.generate(),
+           device: device,
+           source: source,
+           target: target,
+           user_id: scope.user.id,
+           inserted_at: now
+         })}
+      end
+    end)
   end
 
   defp owner(scope), do: if(Scope.owner?(scope), do: :ok, else: {:error, :forbidden})
@@ -276,18 +296,6 @@ defmodule Overlander.Health do
       %Tile{} = tile -> if restartable?(tile), do: {:ok, tile}, else: {:error, :not_restartable}
       nil -> {:error, :not_restartable}
     end
-  end
-
-  # shortcut: check then insert, so two tabs clicking in the same instant can
-  # both send; a repeated restart is harmless, revisit if a restart ever costs something
-  defp not_asked_since(device, target, since) do
-    asked? =
-      Repo.exists?(
-        from r in RestartRequest,
-          where: r.device == ^device and r.target == ^target and r.inserted_at > ^since
-      )
-
-    if asked?, do: {:error, :too_soon}, else: :ok
   end
 
   # The channel that joined last: after a reconnect the old one can linger
