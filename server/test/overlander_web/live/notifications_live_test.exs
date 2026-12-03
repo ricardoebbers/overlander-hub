@@ -1,5 +1,8 @@
 defmodule OverlanderWeb.NotificationsLiveTest do
-  @moduledoc "Notification setup on /account and the delivery log on /alerts (#25)."
+  @moduledoc """
+  Notification setup on /account, for the owner and readers (#25, #144), and
+  the delivery log on /alerts.
+  """
   # Not async: FakePushover changes the application's Pushover URL.
   use OverlanderWeb.ConnCase, async: false
   use Oban.Testing, repo: Overlander.Repo
@@ -158,20 +161,44 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     assert render(view) =~ "Preferências de notificação salvas."
     settings = Notifications.get_settings(Scope.for_user(owner))
     assert {settings.alert_warning, settings.quiet_until} == {false, ~T[07:00:00]}
+    refute settings.trip_start_end
+
+    view
+    |> form("#notification-settings-form", settings: %{trip_start_end: "true"})
+    |> render_submit()
+
+    assert Notifications.get_settings(Scope.for_user(owner)).trip_start_end
   end
 
-  test "readers have no notification settings yet", %{conn: conn, owner: owner} do
+  # Readers hear when a trip starts and ends (#144), never alerts (#94).
+  test "a reader links a channel and chooses trip start and end, with no alert choices", %{
+    conn: conn,
+    owner: owner
+  } do
     {reader, _} = reader_fixture(owner)
-    FakePushover.start!()
+    updates = FakeTelegram.start!()
     {:ok, view, _} = live(log_in(recycle(conn), reader), ~p"/account")
-    refute has_element?(view, "#notifications")
 
-    FakeTelegram.start!()
-    render_hook(view, "send_code", %{"channel" => %{"address" => @key}})
-    render_hook(view, "start_telegram", %{})
-    refute_received {:pushover, _}
-    refute_received {:telegram, _, _}
-    assert Notifications.get_channel(Scope.for_user(reader)) == nil
+    assert has_element?(view, "#notifications")
+    refute has_element?(view, ~s(input[name="settings[alert_critical]"]))
+    refute has_element?(view, ~s(input[name="settings[alert_warning]"]))
+    assert render(view) =~ "As mensagens esperam o horário de silêncio acabar."
+
+    view |> element("#start-telegram") |> render_click()
+
+    code =
+      view |> element("#telegram-code") |> render() |> LazyHTML.from_fragment() |> LazyHTML.text()
+
+    FakeTelegram.message(updates, 100_200_300, "/start " <> code)
+    view |> element("#check-telegram") |> render_click()
+    assert has_element?(view, "#telegram-confirmed", "Vinculado")
+
+    view
+    |> form("#notification-settings-form", settings: %{trip_start_end: "true"})
+    |> render_submit()
+
+    assert render(view) =~ "Preferências de notificação salvas."
+    assert Notifications.get_settings(Scope.for_user(reader)).trip_start_end
   end
 
   test "the alerts page logs each notification", %{conn: conn, owner: owner} do
@@ -197,5 +224,23 @@ defmodule OverlanderWeb.NotificationsLiveTest do
 
     send(view.pid, :reage)
     assert has_element?(view, ~s(#delivery-#{delivery.id}[data-status="sent"]), "Enviada")
+  end
+
+  test "the log names the trip of a trip message", %{conn: conn, owner: owner} do
+    scope = Scope.for_user(owner)
+    FakePushover.start!()
+    {:ok, _} = Notifications.send_code(scope, %{"address" => @key})
+    assert_receive {:pushover, %{"message" => message}}
+    {:ok, _} = Notifications.confirm(scope, hd(Regex.run(~r/\d{6}/, message)))
+    {:ok, _} = Notifications.update_settings(scope, %{"trip_start_end" => "true"})
+
+    {:ok, trip} =
+      Overlander.Trips.create_trip(scope, %{name: "Viagem teste", time_zone: "Etc/UTC"})
+
+    {:ok, _} = Overlander.Trips.start_trip(scope, trip)
+
+    {:ok, view, _} = live(conn, ~p"/alerts")
+    [delivery] = Notifications.list_deliveries(scope)
+    assert has_element?(view, "#delivery-#{delivery.id}", "Viagem teste · Viagem iniciada → Dono")
   end
 end

@@ -19,6 +19,7 @@ defmodule Overlander.Trips do
   alias Ecto.Multi
   alias Overlander.Accounts.Scope
   alias Overlander.Contracts.Trip, as: TripContract
+  alias Overlander.Notifications
   alias Overlander.Repo
 
   alias Overlander.Trips.{
@@ -204,19 +205,25 @@ defmodule Overlander.Trips do
 
   defp local(now, zone), do: now |> DateTime.shift_zone!(zone) |> DateTime.to_naive()
 
-  # Conditional update so a button press and the autostart tick cannot both win.
+  # Conditional update so a button press and the autostart tick cannot both
+  # win. The trip start/end notifications (#144) are queued in the same
+  # transaction: a state change never goes unannounced, nor the reverse.
   defp transition(%Trip{id: id}, from, to, now) do
     stamp = if to == "in_progress", do: :started_at, else: :finished_at
     at = DateTime.truncate(now, :second)
 
-    {count, rows} =
+    Repo.transact(fn ->
       from(t in Trip, where: t.id == ^id and t.state == ^from, select: t)
       |> Repo.update_all(set: [{:state, to}, {stamp, at}, {:updated_at, at}])
+      |> case do
+        {1, [trip]} ->
+          :ok = Notifications.trip_changed(trip, now)
+          {:ok, trip}
 
-    case {count, rows} do
-      {1, [trip]} -> {:ok, trip}
-      _ -> {:error, :invalid_state}
-    end
+        _ ->
+          {:error, :invalid_state}
+      end
+    end)
   end
 
   # ── Days, legs, stops ──────────────────────────────────────────────────
