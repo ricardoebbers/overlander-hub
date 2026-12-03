@@ -59,6 +59,16 @@ msgid_plural "%{count} nights, check-out %{day}"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
+msgid "%{day} · %{leg}: no stops yet"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
+msgid "%{day}: no stop or stay yet"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "%{distance} · %{time} at the wheel · %{average} per driving day on average"
@@ -568,6 +578,11 @@ msgstr ""
 msgid "Device name"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
+msgid "Diamond: border crossing"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Document"
@@ -587,6 +602,11 @@ msgstr ""
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Documents for border days ahead"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
+msgid "Dot: any other stop"
 msgstr ""
 
 #: lib/overlander_web/live/health_live.ex
@@ -866,6 +886,7 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/labels.ex
 #: lib/overlander_web/live/trip_live/show.ex
+#: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
 msgid "Lodging"
 msgstr ""
@@ -878,6 +899,11 @@ msgstr ""
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "Map of the day's route and the last known position"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
+msgid "Map of the whole trip, day by day"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/stop_picker.ex
@@ -946,6 +972,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Nearest help"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
+msgid "Neighbouring days alternate colour and solid or dashed lines. A line follows the road once it is known, else it is straight."
 msgstr ""
 
 #: lib/overlander_web/live/health_live.ex
@@ -1068,6 +1099,11 @@ msgstr ""
 msgid "No trips yet."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
+msgid "Not on the map"
+msgstr ""
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "Not sent"
@@ -1091,6 +1127,16 @@ msgstr ""
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "Notifications sent"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
+msgid "Numbered circle: where the day ends, no stay yet"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
+msgid "Numbered square: where the day sleeps, its stay"
 msgstr ""
 
 #: lib/overlander_web/live/health_live.ex
@@ -1117,6 +1163,11 @@ msgstr ""
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "On"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "On the map"
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex
@@ -1515,6 +1566,11 @@ msgstr ""
 msgid "Shares a night with the stay that starts on day %{day}. Change one of them."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Show day %{n} on the map"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "Sightseeing"
@@ -1837,6 +1893,11 @@ msgstr ""
 msgid "Trip imported."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
+msgid "Trip map"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Trip not found."
@@ -1940,6 +2001,11 @@ msgstr ""
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Who has access"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
+msgid "Whole trip"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex

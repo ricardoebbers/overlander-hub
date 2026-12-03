@@ -5,9 +5,11 @@ const { expect } = require('@playwright/test');
 
 const MIN = 44;
 
-async function expectFingerSized(page) {
-  const small = await page.evaluate((min) => {
-    const controls = document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, [role=button]');
+// Within `within` (a CSS selector) when given, else the whole page.
+async function expectFingerSized(page, within = null) {
+  const small = await page.evaluate(([min, within]) => {
+    const root = within ? document.querySelector(within) : document;
+    const controls = root.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, [role=button]');
     return [...controls].flatMap((el) => {
       if (!el.checkVisibility()) return [];
       const inSentence =
@@ -22,7 +24,7 @@ async function expectFingerSized(page) {
       const name = (el.getAttribute('aria-label') || el.textContent || el.name || '').trim().slice(0, 40);
       return [`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''} "${name}" ${Math.round(width)}×${Math.round(height)}`];
     });
-  }, MIN);
+  }, [MIN, within]);
   expect(small, `controls under ${MIN} × ${MIN} px`).toEqual([]);
 }
 

@@ -15,8 +15,8 @@ const parse = (text) => {
   return latLng(lat, lon)
 }
 
-// A map on OpenStreetMap tiles; the dashboard's map uses it too.
-// OSM tile policy: attribution shown, light use (one map at a time).
+// A map on OpenStreetMap tiles; the dashboard's and the trip's maps use it too.
+// OSM tile policy: attribution shown, light use (a map or two on a page).
 export const osmMap = (el) => {
   const osm = map(el, {worldCopyJump: true})
   tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {

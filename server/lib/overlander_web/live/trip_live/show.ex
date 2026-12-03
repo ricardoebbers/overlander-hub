@@ -11,10 +11,11 @@ defmodule OverlanderWeb.TripLive.Show do
   hours, and the trip its totals (`Trips.road_figures/1`); they follow the
   roads `RouteLeg` finds without a reload (once no form is open). Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
-  desktop (the `Sortable` hook). Stop and lodging forms come with a map (the
-  leg's or the day's route on it, along the road once it is known) and an
-  address search (`StopPicker`). Printing the page gives the itinerary
-  (`Itinerary`) instead.
+  desktop (the `Sortable` hook). Above the days, the whole trip on one map
+  (`TripMap`); a day picked on it or by its card's button is zoomed to. Stop
+  and lodging forms come with a map (the leg's or the day's route on it, along
+  the road once it is known) and an address search (`StopPicker`). Printing
+  the page gives the itinerary (`Itinerary`) instead.
   """
   use OverlanderWeb, :live_view
 
@@ -33,7 +34,7 @@ defmodule OverlanderWeb.TripLive.Show do
     Traveller
   }
 
-  alias OverlanderWeb.TripLive.{Itinerary, Labels, StopPicker}
+  alias OverlanderWeb.TripLive.{Itinerary, Labels, StopPicker, TripMap}
 
   @types %{
     "day" => :day,
@@ -69,6 +70,7 @@ defmodule OverlanderWeb.TripLive.Show do
         {:ok,
          socket
          |> assign_help_category(nil)
+         |> assign(map_day: nil)
          |> assign_trip(trip)
          |> assign(trip_form: nil, editing: nil, edit_form: nil, adding: nil, add_form: nil)}
     end
@@ -122,6 +124,15 @@ defmodule OverlanderWeb.TripLive.Show do
   def handle_event("help_category", %{"help" => %{"category" => category}}, socket) do
     category = if category in Contact.categories(), do: category
     {:noreply, socket |> assign_help_category(category) |> reload()}
+  end
+
+  # ── Trip map ───────────────────────────────────────────────────────────
+
+  # The day the map zooms to; none (or one not in the trip) is the whole trip.
+  def handle_event("map_day", params, socket) do
+    id = to_int(params["id"] || "")
+    day = Enum.find(socket.assigns.trip.days, &(&1.id == id))
+    {:noreply, assign(socket, map_day: day && day.id)}
   end
 
   # ── Adding ─────────────────────────────────────────────────────────────
@@ -424,6 +435,8 @@ defmodule OverlanderWeb.TripLive.Show do
         </div>
       </.form>
 
+      <TripMap.trip_map :if={@trip.days != []} trip={@trip} selected={@map_day} />
+
       <ol id="days" phx-hook="Sortable" data-type="day" class="space-y-3 print:hidden">
         <li
           :for={day <- @trip.days}
@@ -451,6 +464,19 @@ defmodule OverlanderWeb.TripLive.Show do
             >
               {Labels.day_zone(@trip, day)}
             </span>
+            <button
+              :if={TripMap.on_map?(day)}
+              id={"show-on-map-#{day.id}"}
+              phx-click={
+                JS.push("map_day", value: %{id: day.id})
+                |> JS.dispatch("trip-map:show", to: "#trip-map-canvas")
+              }
+              aria-pressed={to_string(@map_day == day.id)}
+              aria-label={gettext("Show day %{n} on the map", n: day.position)}
+              class="btn btn-ghost btn-xs"
+            >
+              {gettext("On the map")}
+            </button>
             <.item_actions type="day" item={day} count={length(@trip.days)} />
           </div>
           <.form

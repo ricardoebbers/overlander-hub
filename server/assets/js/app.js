@@ -28,12 +28,13 @@ import {Passkey} from "./passkey_hook"
 import {Sortable} from "./sortable_hook"
 import {StopMap} from "./stop_map_hook"
 import {DashboardMap} from "./dashboard_map_hook"
+import {TripMap} from "./trip_map_hook"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, Passkey, Sortable, StopMap, DashboardMap},
+  hooks: {...colocatedHooks, Passkey, Sortable, StopMap, DashboardMap, TripMap},
 })
 
 // Show progress bar on live navigation and form submits
