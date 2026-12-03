@@ -84,7 +84,7 @@ defmodule Overlander.Accounts.User do
 
   defp validate_name(changeset) do
     changeset
-    |> update_change(:name, &String.trim/1)
+    |> update_change(:name, &(&1 && String.trim(&1)))
     |> validate_required([:name])
     |> validate_length(:name, min: 1, max: 80)
   end

@@ -48,3 +48,4 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 - Browser tabs end in "· Overlander" instead of the generator's "· Phoenix Framework".
 - Address search waits a full second after the previous Nominatim request ends, so a slow connect can no longer bring two requests to Nominatim less than a second apart.
 - The health board reloads at most once a second while readings arrive, instead of once per reading (a 1000-point phone batch meant 1000 database reads per open page); the last reading of a burst still shows.
+- Clearing the name of a trip, leg, stop or person while editing shows "can't be blank" instead of crashing the page.
