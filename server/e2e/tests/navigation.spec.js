@@ -32,7 +32,7 @@ test('the owner reaches every page from the navigation', async ({ page }, testIn
   if (phone) await expectFingerSized(page);
 
   // A long page scrolls clear of the bar: its last control ends above it.
-  const header = await page.locator('header').boundingBox();
+  const header = await page.getByRole('banner').boundingBox();
   const bar = await nav.locator('ul').boundingBox();
   if (phone) {
     // On the bottom edge (innerHeight: a page wider than the phone zooms out).

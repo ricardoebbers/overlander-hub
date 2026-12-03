@@ -1,10 +1,11 @@
 // The day and night looks (#156): sign-in, account, health, alerts and a
 // made-up trip, shot by day and by night on desktop and phone, and health once
 // more as someone with deuteranopia sees it. On the phone every control on
-// sign-in and account is finger-sized. The theme buttons have spoken names and
-// say which one is chosen.
+// sign-in and account is finger-sized and account is no wider than the screen.
+// A failed passkey prompt is readable by day and by night. The theme buttons
+// have spoken names and say which one is chosen.
 const { test, expect } = require('@playwright/test');
-const { liveReady } = require('../support/passkey');
+const { addVirtualAuthenticator, liveReady } = require('../support/passkey');
 const { shot, useLook } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
@@ -62,6 +63,17 @@ test('every page has a day look and a night look', async ({ page, browser }, tes
     await shot(visitor, testInfo, `look-sign-in-${look}`);
     await visitorFlip.step(`sign-in-${look}`);
   }
+  // A device with no passkey for this site: the browser refuses, the page says so.
+  await addVirtualAuthenticator(visitorContext, visitor);
+  await useLook(visitor, 'day');
+  await visitor.click('#login-button');
+  await expect(visitor.locator('#login-error')).toBeVisible();
+  await expect(visitor.locator('#login-error .hero-exclamation-circle')).toBeVisible();
+  for (const look of ['day', 'night']) {
+    await useLook(visitor, look);
+    await shot(visitor, testInfo, `look-sign-in-error-${look}`);
+    await visitorFlip.step(`sign-in-error-${look}`);
+  }
   await visitorContext.close();
 
   await page.goto('/trips');
@@ -75,7 +87,15 @@ test('every page has a day look and a night look', async ({ page, browser }, tes
   for (const [name, path] of [['account', '/account'], ['health', '/health'], ['alerts', '/alerts'], ['trip', trip]]) {
     await page.goto(path);
     await liveReady(page);
-    if (phone && name === 'account') await expectFingerSized(page);
+    if (phone && name === 'account') {
+      await expectFingerSized(page);
+      // No wider than the screen (a wider page makes the phone zoom out, which grows innerWidth).
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const { scrollWidth, clientWidth } = document.documentElement;
+        return { scrollWidth, clientWidth };
+      });
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    }
     for (const look of ['day', 'night']) {
       await useLook(page, look);
       await shot(page, testInfo, `look-${name}-${look}`);

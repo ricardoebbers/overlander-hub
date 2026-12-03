@@ -233,7 +233,7 @@ defmodule OverlanderWeb.AccountLive do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div id="account" phx-hook="Passkey" class="space-y-8">
         <section>
-          <h1 class="text-2xl font-semibold mb-3">{gettext("My account")}</h1>
+          <.header>{gettext("My account")}</.header>
           <.form for={@name_form} id="name-form" phx-submit="save_name" class="flex items-end gap-2">
             <div class="flex-1">
               <.input field={@name_form[:name]} label={gettext("Name")} required />
@@ -268,8 +268,8 @@ defmodule OverlanderWeb.AccountLive do
           <h2 class="text-lg font-semibold mb-2">Passkeys</h2>
           <ul id="passkeys" class="divide-y">
             <li :for={pk <- @passkeys} id={"passkey-#{pk.id}"} class="flex items-center py-2 gap-2">
-              <span class="flex-1">{pk.label}</span>
-              <span class="text-xs text-zinc-500">
+              <span class="flex-1 break-words">{pk.label}</span>
+              <span class="text-sm text-base-content/70">
                 {if pk.last_used_at,
                   do:
                     gettext("used on %{date}",
@@ -281,8 +281,9 @@ defmodule OverlanderWeb.AccountLive do
                 phx-click="remove_passkey"
                 phx-value-id={pk.id}
                 data-confirm={gettext("Remove this passkey?")}
-                class="btn btn-ghost btn-sm"
+                class="btn btn-ghost btn-sm text-error"
               >
+                <.icon name="hero-trash" class="size-4" />
                 {gettext("Remove")}
               </button>
             </li>
@@ -292,9 +293,9 @@ defmodule OverlanderWeb.AccountLive do
             as={:passkey}
             id="add-passkey-form"
             phx-submit="add_passkey"
-            class="flex items-end gap-2 mt-3"
+            class="flex flex-wrap items-end gap-2 mt-3"
           >
-            <div class="flex-1">
+            <div class="flex-1 min-w-48">
               <.input
                 name="passkey[label]"
                 value=""
@@ -304,12 +305,12 @@ defmodule OverlanderWeb.AccountLive do
             </div>
             <button class="btn">{gettext("Add a passkey on this device")}</button>
           </.form>
-          <p :if={@error} id="account-error" class="text-sm text-red-600 mt-2">{@error}</p>
+          <.error :if={@error} id="account-error" role="alert">{@error}</.error>
         </section>
 
         <section id="notifications" class="space-y-3">
           <h2 class="text-lg font-semibold">{gettext("Notifications")}</h2>
-          <p :if={!@pushover?} id="pushover-off" class="text-sm text-zinc-500">
+          <p :if={!@pushover?} id="pushover-off" class="text-sm text-base-content/70">
             {gettext("Pushover is not set up on this server yet.")}
           </p>
           <div
@@ -317,7 +318,7 @@ defmodule OverlanderWeb.AccountLive do
             id="pushover-confirmed"
             class="flex items-center gap-2"
           >
-            <span class="badge badge-success">Pushover</span>
+            <.status level={:green}>Pushover</.status>
             <span class="flex-1 text-sm">
               {gettext("Confirmed, key ending in %{end}", end: String.slice(@channel.address, -4, 4))}
             </span>
@@ -325,8 +326,9 @@ defmodule OverlanderWeb.AccountLive do
               id="remove-channel"
               phx-click="remove_channel"
               data-confirm={gettext("Stop notifications on Pushover?")}
-              class="btn btn-ghost btn-sm"
+              class="btn btn-ghost btn-sm text-error"
             >
+              <.icon name="hero-trash" class="size-4" />
               {gettext("Remove")}
             </button>
           </div>
@@ -335,14 +337,15 @@ defmodule OverlanderWeb.AccountLive do
             id="telegram-confirmed"
             class="flex items-center gap-2"
           >
-            <span class="badge badge-success">Telegram</span>
+            <.status level={:green}>Telegram</.status>
             <span class="flex-1 text-sm">{gettext("Linked")}</span>
             <button
               id="remove-telegram"
               phx-click="remove_channel"
               data-confirm={gettext("Stop notifications on Telegram?")}
-              class="btn btn-ghost btn-sm"
+              class="btn btn-ghost btn-sm text-error"
             >
+              <.icon name="hero-trash" class="size-4" />
               {gettext("Remove")}
             </button>
           </div>
@@ -450,7 +453,7 @@ defmodule OverlanderWeb.AccountLive do
               <.input field={@settings_form[:quiet_until]} type="time" label={gettext("until")} />
               <.input field={@settings_form[:time_zone]} label={gettext("Time zone")} required />
             </div>
-            <p class="text-sm text-zinc-500">
+            <p class="text-sm text-base-content/70">
               {if @alerts?,
                 do:
                   gettext(
