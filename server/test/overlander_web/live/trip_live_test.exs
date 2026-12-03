@@ -304,6 +304,22 @@ defmodule OverlanderWeb.TripLiveTest do
     assert has_element?(view, "#day-zone-#{away.id}", "Fuso horário: Pacific/Chatham")
     refute has_element?(view, "#day-zone-#{home.id}")
     assert has_element?(view, "#day-#{crossing.id}", "check-out até 10:00 (Pacific/Chatham)")
+
+    # The printout names the zones too, so its hours are not read in the wrong one.
+    assert has_element?(
+             view,
+             "#itinerary-day-#{crossing.id} h2",
+             "Cruza fusos horários: Pacific/Auckland → Pacific/Chatham"
+           )
+
+    assert has_element?(
+             view,
+             "#itinerary-day-#{crossing.id}",
+             "Na estrada 08:00 (Pacific/Auckland)–17:30 (Pacific/Chatham)"
+           )
+
+    assert has_element?(view, "#itinerary-day-#{away.id} h2", "Fuso horário: Pacific/Chatham")
+    refute has_element?(view, "#itinerary-day-#{home.id} h2", "Fuso")
   end
 
   test "keeps the trip's contacts", %{conn: conn, scope: scope} do
@@ -522,6 +538,122 @@ defmodule OverlanderWeb.TripLiveTest do
     assert has_element?(view, ~s(#day-#{day.id}[draggable="true"]))
     view |> element("#show-add-leg-#{day.id}") |> render_click()
     assert has_element?(view, ~s(#day-#{day.id}[draggable="false"]))
+  end
+
+  describe "printed itinerary (#118)" do
+    setup %{scope: scope} do
+      {:ok, trip} =
+        Trips.import_trip(scope, %{
+          "schema_version" => "0.3.0",
+          "trip" => %{
+            "name" => "Viagem impressa",
+            "departure_date" => "2026-05-10",
+            "departure_time" => "07:30",
+            "time_zone" => "Etc/UTC",
+            "state" => "planned",
+            "days" => [
+              %{
+                "index" => 1,
+                "notes" => "Sair cedo.",
+                "drive_start" => "08:00",
+                "drive_end" => "17:30",
+                "legs" => [
+                  %{
+                    "name" => "Trecho 1",
+                    "stops" => [
+                      %{"name" => "Ponto A", "kind" => "start", "location" => ocean()},
+                      %{"name" => "Ponto B", "kind" => "fuel", "location" => ocean()}
+                    ]
+                  }
+                ],
+                "lodging" => %{
+                  "name" => "Pousada Teste",
+                  "location" => ocean(),
+                  "nights" => 2,
+                  "check_in" => "14:00",
+                  "address" => "Rua Inventada, 1",
+                  "phone" => "+00 (00) 0000-0000",
+                  "pet_policy" => "Cão pequeno aceito",
+                  "parking" => "Pátio fechado"
+                }
+              },
+              %{"index" => 2, "legs" => []},
+              %{"index" => 3, "title" => "Fronteira", "is_border_day" => true, "legs" => []}
+            ],
+            "contacts" => [
+              %{"name" => "Pessoa Teste", "category" => "vet", "phone" => "+00 1111 1111"},
+              %{"name" => "Seguradora Teste", "category" => "insurer", "phone" => "+00 0000 0000"}
+            ],
+            "documents" => [
+              %{
+                "owner" => "person",
+                "owner_name" => "Pessoa Teste",
+                "kind" => "Passaporte",
+                "valid_until" => "2030-01-31",
+                "physical_location" => "Pasta azul"
+              }
+            ]
+          }
+        })
+
+      %{trip: trip}
+    end
+
+    defp ocean, do: %{"lat" => -30.5, "lon" => -20.25}
+
+    test "has each day, its stay, contacts by kind and documents", %{conn: conn, trip: trip} do
+      [first, second, border] = trip.days
+      {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+      assert has_element?(view, "#itinerary h1", "Viagem impressa")
+      assert has_element?(view, "#itinerary", "Saída: 10/05/2026 07:30 (Etc/UTC)")
+      assert has_element?(view, "#itinerary-as-of", "Roteiro como estava em")
+      assert has_element?(view, "#itinerary-as-of", "(Etc/UTC)")
+
+      day = "#itinerary-day-#{first.id}"
+      assert has_element?(view, day, "Dia 1 · dom 10/05")
+      assert has_element?(view, day, "Na estrada 08:00–17:30")
+      assert has_element?(view, "#{day} ol > li", "Trecho 1")
+      assert has_element?(view, "#{day} li li:first-child", "Partida: Ponto A")
+      assert has_element?(view, "#{day} li li:last-child", "Posto: Ponto B")
+      assert has_element?(view, day, "Pousada Teste")
+      assert has_element?(view, day, "2 noites, check-out Dia 3 · ter 12/05")
+      assert has_element?(view, day, "check-in a partir das 14:00")
+      assert has_element?(view, day, "Rua Inventada, 1")
+      assert has_element?(view, day, "+00 (00) 0000-0000")
+      assert has_element?(view, day, "Pets: Cão pequeno aceito")
+      assert has_element?(view, day, "Estacionamento: Pátio fechado")
+      assert has_element?(view, day, "Sair cedo.")
+      refute has_element?(view, day, "Dia de fronteira")
+
+      refute has_element?(view, "#itinerary-day-#{second.id}", "Dia de fronteira")
+      assert has_element?(view, "#itinerary-day-#{border.id} h2", "Fronteira")
+      assert has_element?(view, "#itinerary-day-#{border.id} h2", "Dia de fronteira")
+
+      # The insurer comes first, as in the contact form's kinds.
+      assert has_element?(
+               view,
+               "#itinerary-contacts > div:nth-of-type(1)",
+               "Seguradora Teste · +00 0000 0000"
+             )
+
+      assert has_element?(view, "#itinerary-contacts-insurer h3", "Seguradora")
+      assert has_element?(view, "#itinerary-contacts-vet", "Pessoa Teste · +00 1111 1111")
+
+      assert has_element?(
+               view,
+               "#itinerary-documents",
+               "Passaporte · Pessoa Teste · válido até 31/01/2030 · cópia em papel: Pasta azul"
+             )
+    end
+
+    test "is in the person's language", %{conn: conn, trip: trip} do
+      conn = put_req_header(conn, "accept-language", "es")
+      {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+      assert has_element?(view, "#itinerary-as-of", "Itinerario tal como estaba el")
+      assert has_element?(view, "#itinerary-day-#{List.last(trip.days).id}", "Día de frontera")
+    end
   end
 
   describe "export and import (AD-07)" do

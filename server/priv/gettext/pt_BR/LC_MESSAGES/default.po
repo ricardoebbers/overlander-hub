@@ -182,6 +182,7 @@ msgstr "Link da reserva"
 msgid "Border"
 msgstr "Fronteira"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Border day"
@@ -359,6 +360,7 @@ msgstr "Consulado"
 msgid "Contact"
 msgstr "Contato"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Contacts"
@@ -516,6 +518,7 @@ msgstr "Documento"
 msgid "Document kind"
 msgstr "Tipo de documento"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Documents"
@@ -705,6 +708,11 @@ msgstr "Nome inválido."
 msgid "Invite"
 msgstr "Convite"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
+#, elixir-autogen, elixir-format
+msgid "Itinerary as of %{when} (%{zone})"
+msgstr "Roteiro como estava em %{when} (%{zone})"
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Kind"
@@ -765,6 +773,7 @@ msgstr "Vídeo ao vivo"
 msgid "Location"
 msgstr "Localização"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/labels.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -1011,6 +1020,7 @@ msgstr "Dono"
 msgid "Parked"
 msgstr "Estacionado"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Parking"
@@ -1047,6 +1057,7 @@ msgstr "Pessoa"
 msgid "Pet"
 msgstr "Pet"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Pets"
@@ -1371,6 +1382,7 @@ msgstr "dom"
 msgid "Suspend"
 msgstr "Suspender"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Telephone"
@@ -1734,6 +1746,7 @@ msgstr "nenhum ainda"
 msgid "not used yet"
 msgstr "ainda não usado"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "paper copy: %{place}"
@@ -1774,6 +1787,7 @@ msgstr "até"
 msgid "used on %{date}"
 msgstr "usada em %{date}"
 
+#: lib/overlander_web/live/trip_live/itinerary.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "valid until %{date}"
