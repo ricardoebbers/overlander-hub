@@ -362,13 +362,13 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
     <p
       :if={!@place and !@rest_day?}
       id={"night-none-#{@day.id}"}
-      class="max-w-prose text-sm text-base-content/70"
+      class="max-w-prose text-sm text-muted"
     >
       {gettext(
         "Add a stop to this day to search for stays and look up the help around where it ends."
       )}
     </p>
-    <div :if={@place} id={"night-#{@day.id}"} class="space-y-1 text-sm">
+    <div :if={@place} id={"night-#{@day.id}"} class="space-y-2">
       <div class="flex flex-wrap items-center gap-x-3">
         <a
           :for={{site, url} <- @searches}
@@ -392,7 +392,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
           {gettext("Look up on OpenStreetMap")}
         </button>
       </div>
-      <p class="max-w-prose text-xs text-base-content/70">
+      <p class="max-w-prose text-sm text-muted">
         {if @check_in,
           do:
             gettext(
@@ -421,7 +421,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
         id={"night-found-#{@day.id}"}
         phx-submit="add_found"
         phx-target={@myself}
-        class="space-y-3 rounded-box border border-base-300 p-3"
+        class="space-y-4 rounded-box border border-base-300 p-4"
       >
         <p>
           {gettext(
@@ -430,7 +430,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
           )}
         </p>
         <fieldset id={"night-stays-#{@day.id}"}>
-          <legend class="font-medium">{gettext("Stays")}</legend>
+          <legend class="text-lg font-semibold">{gettext("Stays")}</legend>
           <p :if={@found.stays == []}>{gettext("No hotels, motels or guesthouses found.")}</p>
           <.found_place
             :for={place <- @found.stays}
@@ -440,7 +440,9 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
           />
         </fieldset>
         <fieldset id={"night-help-#{@day.id}"}>
-          <legend class="font-medium">{gettext("Help nearby, the nearest of each kind")}</legend>
+          <legend class="text-lg font-semibold">
+            {gettext("Help nearby, the nearest of each kind")}
+          </legend>
           <p :if={@found.help == []}>
             {gettext("No vets, hospitals, chargers, pet shops or garages found.")}
           </p>
