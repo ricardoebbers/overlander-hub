@@ -85,7 +85,7 @@ test('exports a trip and imports it back; a wrong file changes nothing @desktop-
   const file = testInfo.outputPath('viagem.json');
   await download.saveAs(file);
   const exported = JSON.parse(fs.readFileSync(file, 'utf8'));
-  expect(exported.schema_version).toBe('0.2.0');
+  expect(exported.schema_version).toBe('0.3.0');
   expect(exported.trip.days.map((d) => d.title)).toEqual(['A', 'B']);
 
   await page.goto('/trips');
@@ -103,7 +103,7 @@ test('exports a trip and imports it back; a wrong file changes nothing @desktop-
   await flip.step('trip-imported');
 
   const bad = testInfo.outputPath('ruim.json');
-  fs.writeFileSync(bad, JSON.stringify({ schema_version: '0.2.0', trip: { name: 'Sem fuso', state: 'planned', days: [] } }));
+  fs.writeFileSync(bad, JSON.stringify({ schema_version: '0.3.0', trip: { name: 'Sem fuso', state: 'planned', days: [] } }));
   await page.goto('/trips');
   await liveReady(page);
   const trips = await page.locator('#trips > li').count();

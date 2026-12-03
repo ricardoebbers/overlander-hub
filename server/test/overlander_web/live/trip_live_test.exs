@@ -5,7 +5,9 @@ defmodule OverlanderWeb.TripLiveTest do
   import Phoenix.LiveViewTest
 
   alias Overlander.Accounts.Scope
+  alias Overlander.Repo
   alias Overlander.Trips
+  alias Overlander.Trips.Requirement
 
   setup :log_in_owner
 
@@ -281,6 +283,121 @@ defmodule OverlanderWeb.TripLiveTest do
     refute has_element?(view, "#contact-#{contact.id}")
   end
 
+  test "keeps documents and what a border day requires; shows what is missing or short", %{
+    conn: conn,
+    scope: scope
+  } do
+    trip = trip_fixture(scope, %{departure_date: ~D[2026-05-10]})
+    {:ok, a} = Trips.add_day(scope, trip)
+    {:ok, b} = Trips.add_day(scope, trip, %{is_border_day: true})
+    {:ok, _} = Trips.add_day(scope, trip)
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    refute has_element?(view, "#requirements-#{a.id}")
+    assert has_element?(view, "#requirements-#{b.id}", "nenhum ainda")
+    view |> element("#show-add-requirement-#{b.id}") |> render_click()
+
+    view
+    |> form("#add-requirement-#{b.id}", requirement: %{document_kind: "Passaporte"})
+    |> render_submit()
+
+    assert has_element?(view, "#requirements-#{b.id}", "Passaporte")
+
+    assert has_element?(
+             view,
+             "#requirement-gaps-#{b.id}",
+             "Passaporte: nenhum documento deste tipo"
+           )
+
+    assert has_element?(view, ~s(#document-kinds option[value="Passaporte"]))
+
+    # Day 2 is 2026-05-11: a passport valid until the 10th is refused.
+    assert has_element?(view, "#documents", "Nenhum documento ainda")
+    view |> element("#show-add-document") |> render_click()
+
+    html =
+      view
+      |> form("#add-document",
+        document: %{kind: "Passaporte", owner_name: "Pessoa Teste", valid_until: "2026-05-10"}
+      )
+      |> render_submit()
+
+    assert html =~ "vence antes do dia 2, um dia de fronteira que o exige"
+
+    view
+    |> form("#add-document",
+      document: %{
+        kind: "Passaporte",
+        owner_name: "Pessoa Teste",
+        valid_until: "2026-05-11",
+        physical_location: "Pasta azul"
+      }
+    )
+    |> render_submit()
+
+    [document] = Trips.get_trip(scope, trip.id).documents
+    assert has_element?(view, "#document-#{document.id}", "Pessoa")
+    assert has_element?(view, "#document-#{document.id}", "válido até 11/05/2026")
+    assert has_element?(view, "#document-#{document.id}", "cópia em papel: Pasta azul")
+    refute has_element?(view, "#requirement-gaps-#{b.id}")
+
+    # Moving the border day to day 3 leaves the passport short; the day says so.
+    view
+    |> element("#actions-day-#{b.id} button[aria-label='Mover para baixo']")
+    |> render_click()
+
+    assert has_element?(
+             view,
+             "#requirement-gaps-#{b.id}",
+             "Passaporte (Pessoa Teste) vence em 11/05/2026, antes deste dia"
+           )
+
+    # The mark stays while the day requires documents.
+    view |> element("#actions-day-#{b.id} button", "Editar") |> render_click()
+
+    html =
+      view |> form("#edit-day-#{b.id}", day: %{is_border_day: "false"}) |> render_submit()
+
+    assert html =~ "remova antes os documentos que este dia exige"
+    view |> element("#edit-day-#{b.id} button", "Cancelar") |> render_click()
+
+    requirement = Repo.get_by!(Requirement, day_id: b.id)
+    view |> element("#requirement-#{requirement.id} button") |> render_click()
+    refute has_element?(view, "#requirement-#{requirement.id}")
+
+    view |> element("#actions-document-#{document.id} button", "Editar") |> render_click()
+
+    view
+    |> form("#edit-document-#{document.id}", document: %{owner: "car", owner_name: ""})
+    |> render_submit()
+
+    assert has_element?(view, "#document-#{document.id}", "Carro")
+    view |> element("#actions-document-#{document.id} button", "Remover") |> render_click()
+    refute has_element?(view, "#document-#{document.id}")
+  end
+
+  test "documents and requirements of another trip are left alone", %{conn: conn, scope: scope} do
+    trip = trip_fixture(scope)
+    other = trip_fixture(scope, %{name: "Outra"})
+    {:ok, border} = Trips.add_day(scope, other, %{is_border_day: true})
+    {:ok, requirement} = Trips.add_requirement(scope, border, %{document_kind: "Passaporte"})
+    {:ok, document} = Trips.add_document(scope, other, document_attrs())
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    render_hook(view, "delete", %{"type" => "requirement", "id" => to_string(requirement.id)})
+    render_hook(view, "delete", %{"type" => "document", "id" => to_string(document.id)})
+    # A requirement has no edit form; a crafted event does nothing.
+    render_hook(view, "edit", %{"type" => "requirement", "id" => to_string(requirement.id)})
+
+    render_hook(view, "move", %{
+      "type" => "document",
+      "id" => to_string(document.id),
+      "position" => 2
+    })
+
+    assert %{days: [%{requirements: [_]}], documents: [_]} = Trips.get_trip(scope, other.id)
+  end
+
   test "ignores ids from another trip", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
     other = trip_fixture(scope, %{name: "Outra"})
@@ -388,7 +505,7 @@ defmodule OverlanderWeb.TripLiveTest do
 
       upload_trip(
         view,
-        ~s({"schema_version": "0.2.0", "trip": {"name": "X", "state": "planned", "days": []}})
+        ~s({"schema_version": "0.3.0", "trip": {"name": "X", "state": "planned", "days": []}})
       )
 
       assert has_element?(view, "#import-problems", "#/trip: property 'time_zone' is required")

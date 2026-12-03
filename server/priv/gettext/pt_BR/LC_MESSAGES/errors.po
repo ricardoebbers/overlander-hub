@@ -145,5 +145,17 @@ msgstr "divide noites com a hospedagem que começa no dia %{day}"
 msgid "use digits, spaces and + ( ) - . only"
 msgstr "use só dígitos, espaços e + ( ) - ."
 
+msgid "expires before day %{day}, a border day that requires it"
+msgstr "vence antes do dia %{day}, um dia de fronteira que o exige"
+
+msgid "only a border day requires documents"
+msgstr "só um dia de fronteira exige documentos"
+
+msgid "remove the documents this day requires first"
+msgstr "remova antes os documentos que este dia exige"
+
+msgid "this day already requires it"
+msgstr "este dia já exige este documento"
+
 msgid "must be after the start"
 msgstr "deve ser depois do início"

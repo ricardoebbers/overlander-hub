@@ -4,11 +4,14 @@ defmodule OverlanderWeb.HealthLiveTest do
   use OverlanderWeb.ConnCase, async: false
 
   import Overlander.EnvelopeFixtures
+  import Overlander.TripsFixtures
   import Phoenix.LiveViewTest
 
+  alias Overlander.Accounts.Scope
   alias Overlander.Health.Tile
   alias Overlander.Telemetry
   alias Overlander.Telemetry.IngestTokens
+  alias Overlander.Trips
   alias OverlanderWeb.HealthLive
 
   setup :log_in_owner
@@ -183,6 +186,40 @@ defmodule OverlanderWeb.HealthLiveTest do
     test "the section is absent when there are no tokens", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/health")
       refute has_element?(view, "#ingest-tokens")
+    end
+  end
+
+  describe "documents for border days ahead" do
+    setup %{owner: owner} do
+      %{scope: Scope.for_user(owner)}
+    end
+
+    test "lists a border day ahead whose documents are missing or short", %{
+      conn: conn,
+      scope: scope
+    } do
+      {:ok, view, _html} = live(conn, ~p"/health")
+      refute has_element?(view, "#document-gaps")
+
+      tomorrow = Date.add(Date.utc_today(), 1)
+
+      trip =
+        trip_fixture(scope, %{
+          name: "Viagem teste",
+          departure_date: tomorrow
+        })
+
+      {:ok, day} = Trips.add_day(scope, trip, %{is_border_day: true})
+      {:ok, _} = Trips.add_requirement(scope, day, %{document_kind: "Passaporte"})
+      {:ok, _} = Trips.add_requirement(scope, day, %{document_kind: "Seguro"})
+
+      {:ok, _} =
+        Trips.add_document(scope, trip, %{owner: "car", kind: "Seguro", valid_until: tomorrow})
+
+      {:ok, view, _html} = live(conn, ~p"/health")
+      assert has_element?(view, "#document-gaps", "Passaporte: nenhum documento deste tipo")
+      assert has_element?(view, ~s(#document-gaps a[href="/trips/#{trip.id}"]), "Viagem teste")
+      refute has_element?(view, "#document-gaps", "Seguro")
     end
   end
 
