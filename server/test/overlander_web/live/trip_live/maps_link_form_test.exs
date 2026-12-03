@@ -148,4 +148,21 @@ defmodule OverlanderWeb.TripLive.MapsLinkFormTest do
     view |> element("#maps-link-#{day.id}-paste button", "Cancelar") |> render_click()
     refute has_element?(view, "#maps-link-#{day.id}")
   end
+
+  test "a late submit of another form is ignored; a day removed meanwhile closes the form",
+       %{conn: conn, scope: scope, trip: trip, day: day} do
+    view = open(conn, trip, day)
+    render_hook(view, "create", %{"leg" => %{"name" => "Atrasado"}})
+    assert has_element?(view, "#maps-link-#{day.id}-paste")
+
+    read(view, day, @link)
+    {:ok, _} = Trips.delete_item(scope, day)
+
+    view
+    |> form("#maps-link-#{day.id}-preview", %{"stops" => %{"2" => %{"skip" => "true"}}})
+    |> render_submit()
+
+    refute has_element?(view, "#maps-link-#{day.id}")
+    assert Trips.get_trip(scope, trip.id).days == []
+  end
 end

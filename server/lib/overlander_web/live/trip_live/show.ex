@@ -89,7 +89,7 @@ defmodule OverlanderWeb.TripLive.Show do
 
   def handle_info({:routed, _leg_id}, socket), do: {:noreply, socket}
 
-  # A leg from a Google Maps link was saved (`MapsLinkForm`).
+  # A leg from a Google Maps link was saved (`MapsLinkForm`), or its day is gone.
   def handle_info({MapsLinkForm, :saved}, socket) do
     {:noreply,
      socket
@@ -97,6 +97,9 @@ defmodule OverlanderWeb.TripLive.Show do
      |> put_flash(:info, gettext("Leg added from the Google Maps link."))
      |> reload()}
   end
+
+  def handle_info({MapsLinkForm, :gone}, socket),
+    do: {:noreply, socket |> assign(adding: nil, add_form: nil) |> reload()}
 
   # ── Trip ───────────────────────────────────────────────────────────────
 
@@ -198,8 +201,11 @@ defmodule OverlanderWeb.TripLive.Show do
      assign(socket, adding: {:document, socket.assigns.trip.id}, add_form: form, editing: nil)}
   end
 
-  # A late submit after the form closed (double click, two tabs) does nothing.
-  def handle_event("create", _params, %{assigns: %{adding: nil}} = socket), do: {:noreply, socket}
+  # A late submit after the form closed (double click, two tabs) does nothing;
+  # nor does one while a Maps link is open (its form is MapsLinkForm's).
+  def handle_event("create", _params, %{assigns: %{adding: adding}} = socket)
+      when adding == nil or elem(adding, 0) == :maps_link,
+      do: {:noreply, socket}
 
   def handle_event("create", params, socket) do
     case add_child(socket.assigns, params) do
@@ -870,6 +876,7 @@ defmodule OverlanderWeb.TripLive.Show do
             :if={@adding == {:maps_link, day.id}}
             module={MapsLinkForm}
             id={"maps-link-#{day.id}"}
+            trip={@trip}
             day={day}
             current_scope={@current_scope}
           />

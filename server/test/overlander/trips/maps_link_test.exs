@@ -100,6 +100,8 @@ defmodule Overlander.Trips.MapsLinkTest do
             "https://www.google.com/maps/place/Ilha%E0%A4",
             "https://www.google.com/maps/place/Ilha%FFTeste",
             "https://www.google.com/maps?q=%20%20",
+            # Longer than any Maps link.
+            "https://www.google.com/maps/dir/" <> String.duplicate("a", 8_000),
             # More points than directions take.
             "https://www.google.com/maps/dir/" <> Enum.map_join(1..26, "/", &"Boia+#{&1}")
           ] do
@@ -133,7 +135,6 @@ defmodule Overlander.Trips.MapsLinkTest do
             "maps.app.goo.gl/FakeLinkA1",
             "not a link",
             "",
-            String.duplicate("https://maps.app.goo.gl/a", 400),
             %{"link" => "https://maps.app.goo.gl/FakeLinkA1"},
             nil
           ] do

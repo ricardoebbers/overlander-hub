@@ -30,6 +30,7 @@ defmodule Overlander.Trips.MapsLink do
 
   @user_agent ~c"overlander-hub (+https://github.com/ricardoebbers/overlander-hub)"
   @short_host "maps.app.goo.gl"
+  # shortcut: Google's country domains (google.com.br/maps…) are refused, revisit if the owner pastes such links (#177)
   @full_hosts ~w(www.google.com google.com maps.google.com)
   @max_hops 3
   @http_timeout_ms 5_000
@@ -37,7 +38,8 @@ defmodule Overlander.Trips.MapsLink do
   @max_body_bytes 100_000
   @max_header_bytes 64_000
   @max_link_bytes 8_000
-  # Google Maps directions take up to 10 points.
+  # Google Maps directions take up to 10 points; a little room for Maps URLs,
+  # while the name lookups (one a second) stay short.
   @max_points 25
   # Stop names are at most 120 characters.
   @max_name 120
@@ -57,7 +59,8 @@ defmodule Overlander.Trips.MapsLink do
   Errors: `:not_google` (not a Google Maps link), `:off_google` (a short link
   that leads anywhere else), `:unreadable` (a format this does not know, a
   link that no longer exists, too many hops or points) and `:unavailable`
-  (Google could not be reached; trying again may work).
+  (Google could not be reached; trying again may work). A link longer than
+  any Maps link is `:unreadable`.
   """
   @spec read(term()) :: {:ok, [point()]} | {:error, error()}
   def read(link) when is_binary(link) and byte_size(link) <= @max_link_bytes do
@@ -69,6 +72,7 @@ defmodule Overlander.Trips.MapsLink do
     end
   end
 
+  def read(link) when is_binary(link), do: {:error, :unreadable}
   def read(_link), do: {:error, :not_google}
 
   @doc """
@@ -88,6 +92,9 @@ defmodule Overlander.Trips.MapsLink do
       _ ->
         point
     end
+  catch
+    # A search that waited too long leaves this point unplaced, not the link unread.
+    :exit, _ -> point
   end
 
   defp place_one(point), do: point

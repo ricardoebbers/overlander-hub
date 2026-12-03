@@ -6,11 +6,11 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
   that could not be placed with an empty position to type in or leave out.
   Nothing is saved until they confirm; then the leg and its kept stops go in
   together, in order (`Trips.add_leg_with_stops/4`), the first a start, the
-  last an end and the others rests.
+  last an end and the others rests (a lone stop is a rest).
 
-  Assigns: `id`, `day` and `current_scope`. Tells the editor
-  `{#{inspect(__MODULE__)}, :saved}` once the leg is saved; Cancel is the
-  editor's own.
+  Assigns: `id`, `trip`, `day` and `current_scope`. Tells the editor
+  `{#{inspect(__MODULE__)}, :saved}` once the leg is saved, or `:gone` when
+  the day is no longer there to save to; Cancel is the editor's own.
 
   A component because its state lives and dies with the open form; the link
   is read off the LiveView process (`Overlander.Trips.MapsLink`).
@@ -18,7 +18,7 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
   use OverlanderWeb, :live_component
 
   alias Overlander.Trips
-  alias Overlander.Trips.{Leg, MapsLink, Stop}
+  alias Overlander.Trips.{Day, Leg, MapsLink, Stop}
 
   @impl true
   def mount(socket), do: {:ok, assign(socket, link: "", status: nil, rows: nil, leg_form: nil)}
@@ -40,7 +40,7 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
   def handle_event("save", _params, %{assigns: %{rows: nil}} = socket), do: {:noreply, socket}
 
   def handle_event("save", params, socket) do
-    %{rows: rows, day: day, current_scope: scope} = socket.assigns
+    %{rows: rows, trip: trip, day: day, current_scope: scope} = socket.assigns
     sent = if is_map(params["stops"]), do: params["stops"], else: %{}
     leg_attrs = if is_map(params["leg"]), do: Map.take(params["leg"], ["name"]), else: %{}
 
@@ -50,10 +50,16 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
     kept = Enum.zip_with(kept, kinds(length(kept)), &Map.put(&1, "kind", &2))
 
     with [_ | _] <- kept,
+         %Day{} = day <- Trips.get_item(trip, :day, day.id),
          {:ok, _leg} <- Trips.add_leg_with_stops(scope, day, leg_attrs, kept) do
       send(self(), {__MODULE__, :saved})
       {:noreply, socket}
     else
+      # Removed meanwhile (another tab), or no longer the owner's to change.
+      gone when gone in [nil, {:error, :forbidden}] ->
+        send(self(), {__MODULE__, :gone})
+        {:noreply, socket}
+
       # Every row's errors, not only the first the save met, and what was sent.
       result ->
         id = socket.assigns.id
