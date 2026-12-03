@@ -172,6 +172,8 @@ defmodule Overlander.Accounts do
   rescue
     # users_single_owner is checked at commit (#228), after Ecto could map it to
     # the changeset; Postgrex logs the failed commit and reopens the connection.
+    # shortcut: two owners inserted in the same microsecond can deadlock at commit and
+    # re-raise here, revisit if owner invites are ever redeemed at once (#238)
     error in Postgrex.Error ->
       if match?(%{postgres: %{constraint: "users_single_owner"}}, error),
         do: {:error, :owner_exists},

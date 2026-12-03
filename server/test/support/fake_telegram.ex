@@ -3,10 +3,11 @@ defmodule Overlander.FakeTelegram do
   A local stand-in for Telegram's Bot API (`/bot<token>/<method>`), so tests
   never reach the real service. `start!/1` points `:telegram` at it for the
   calling test and the processes it starts (`Overlander.Config`) and sends
-  `{:telegram, method, fields}` to the test process for every request. `getMe` answers with a made-up bot, `sendMessage` succeeds,
-  and `getUpdates` returns what `message/3` queued, from the requested offset
-  on, as Telegram does (lower ids count as confirmed). `reply`, a function of
-  the method and the form fields, overrides any answer by returning
+  `{:telegram, method, fields}` to the test process for every request.
+  `getMe` answers with a made-up bot, `sendMessage` succeeds, and
+  `getUpdates` returns what `message/3` queued, from the requested offset on,
+  as Telegram does (lower ids count as confirmed). `reply`, a function of the
+  method and the form fields, overrides any answer by returning
   `{status, body}`, or `nil` to keep the default.
   """
   @behaviour Plug
