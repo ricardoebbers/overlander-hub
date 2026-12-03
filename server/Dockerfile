@@ -44,7 +44,8 @@ RUN mix deps.compile
 
 RUN mix assets.setup
 
-COPY contracts/message.schema.json contracts/trip.schema.json /src/contracts/
+COPY contracts/message.schema.json contracts/trip.schema.json contracts/restart.schema.json \
+  contracts/restart-reply.schema.json /src/contracts/
 COPY server/priv priv
 
 COPY server/lib lib
