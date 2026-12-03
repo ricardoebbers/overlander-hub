@@ -5,7 +5,12 @@
 // stays the source of truth: the server parses and validates it on save.
 // Under the marker, the route of the leg (or the day) the form is in
 // (data-route: {stops, lines}, see drawRoute).
-import {map, tileLayer, marker, divIcon, latLng, latLngBounds, polyline, circleMarker} from "../vendor/leaflet/leaflet-src.esm.js"
+// Leaflet comes from deps/leaflet (mix.exs). Its source has no licence banner
+// (Leaflet's own build adds one), so the bundle keeps this copy:
+/*! Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
+ * (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
+ * BSD-2-Clause: https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE */
+import {map, tileLayer, marker, divIcon, latLng, latLngBounds, polyline, circleMarker} from "leaflet/src/Leaflet.js"
 
 const parse = (text) => {
   const parts = text.trim().split(/\s*[,;]\s*|\s+/).filter(Boolean)
