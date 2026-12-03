@@ -78,5 +78,12 @@ defmodule OverlanderWeb.TripLive.LabelsTest do
 
       assert %{"origin" => "-45.125,-140.75", "destination" => "0.0,0.5"} = query(url)
     end
+
+    test "coordinates next to the equator or the prime meridian stay in decimals" do
+      near_zero = [%{lat: 5.0e-5, lon: -1.0e-5}, %{lat: -3.0e-6, lon: 0.5}]
+      assert [url] = Labels.directions_urls(near_zero)
+      assert %{"origin" => "0.00005,-0.00001", "destination" => "-0.000003,0.5"} = query(url)
+      assert Labels.map_url(hd(near_zero)) =~ "mlat=0.00005&mlon=-0.00001#map=14/0.00005/-0.00001"
+    end
   end
 end

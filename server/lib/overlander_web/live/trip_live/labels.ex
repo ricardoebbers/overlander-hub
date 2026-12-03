@@ -127,8 +127,15 @@ defmodule OverlanderWeb.TripLive.Labels do
   defp weekday(7), do: pgettext("weekday", "Sun")
 
   @doc "OpenStreetMap link for a stop."
-  def map_url(%{lat: lat, lon: lon}),
-    do: "https://www.openstreetmap.org/?mlat=#{lat}&mlon=#{lon}#map=14/#{lat}/#{lon}"
+  def map_url(%{lat: lat, lon: lon}) do
+    {lat, lon} = {coordinate(lat), coordinate(lon)}
+    "https://www.openstreetmap.org/?mlat=#{lat}&mlon=#{lon}#map=14/#{lat}/#{lon}"
+  end
+
+  # Plain decimals: interpolating a float under 1.0e-4 gives "5.0e-5", which
+  # map links don't read as a position (a stop next to the equator).
+  # Six decimals is about 11 cm.
+  defp coordinate(value), do: :erlang.float_to_binary(value / 1, [{:decimals, 6}, :compact])
 
   # Google "Maps URLs" take up to 3 waypoints when the link opens in a mobile
   # browser (9 elsewhere), so one part is origin, 3 waypoints and destination:
@@ -151,7 +158,7 @@ defmodule OverlanderWeb.TripLive.Labels do
   end
 
   defp directions_url(stops) do
-    [origin | rest] = Enum.map(stops, &"#{&1.lat},#{&1.lon}")
+    [origin | rest] = Enum.map(stops, &"#{coordinate(&1.lat)},#{coordinate(&1.lon)}")
     {waypoints, [destination]} = Enum.split(rest, -1)
 
     query =
