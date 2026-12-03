@@ -6,7 +6,7 @@
   "type": "object",
   "required": ["schema_version", "trip"],
   "properties": {
-    "schema_version": { "description": "Written as 0.5.0. A 0.4.0 file (no travellers) or a 0.3.0 file (no travellers, no day time zones) still reads the same: any document of a kind meets a requirement, every day without a zone is in the trip's.", "enum": ["0.5.0", "0.4.0", "0.3.0"] },
+    "schema_version": { "description": "Written as 0.6.0. A 0.5.0 file (no contact places), a 0.4.0 file (no travellers either) or a 0.3.0 file (no day time zones either) still reads the same: contacts without a place, any document of a kind meets a requirement, every day without a zone is in the trip's.", "enum": ["0.6.0", "0.5.0", "0.4.0", "0.3.0"] },
     "trip": {
       "type": "object",
       "required": ["name", "time_zone", "state", "days"],
@@ -162,11 +162,13 @@
       "required": ["name", "category"],
       "properties": {
         "name": { "type": "string" },
-        "category": { "enum": ["insurer", "vet", "consulate", "garage", "emergency", "other"] },
+        "category": { "enum": ["insurer", "vet", "consulate", "garage", "hospital", "charger", "emergency", "other"] },
         "country": { "type": "string" },
         "city": { "type": "string" },
         "phone": { "type": "string" },
-        "notes": { "type": "string" }
+        "notes": { "type": "string" },
+        "location": { "description": "Where the contact is, to find the nearest help on the road. Unset: listed after the placed ones, by city.", "$ref": "#/$defs/point" },
+        "open_24h": { "description": "Open around the clock. Unset means false.", "type": "boolean" }
       }
     }
   }

@@ -53,6 +53,11 @@ msgstr "%{kind}: nenhum documento deste tipo"
 msgid "%{kind}: none for %{name}"
 msgstr "%{kind}: falta para %{name}"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{km} km"
+msgstr "%{km} km"
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "%{n} h ago"
@@ -128,6 +133,11 @@ msgstr "Álbum"
 #, elixir-autogen, elixir-format
 msgid "Alerts"
 msgstr "Alertas"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "All types"
+msgstr "Todos os tipos"
 
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
@@ -656,6 +666,11 @@ msgstr "Nome do titular"
 msgid "Home"
 msgstr "Início"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Hospital"
+msgstr "Hospital"
+
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "I sent it"
@@ -857,6 +872,16 @@ msgstr "Nome deste aparelho (opcional)"
 msgid "Name updated."
 msgstr "Nome atualizado."
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Nearest first, in a straight line from the phone's position %{minutes} min ago (a position counts for %{limit} min). Contacts without a place come last, by city."
+msgstr "Mais perto primeiro, em linha reta a partir da posição do celular de %{minutes} min atrás (uma posição vale por %{limit} min). Contatos sem lugar vêm por último, por cidade."
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Nearest help"
+msgstr "Ajuda mais perto"
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Never seen"
@@ -881,6 +906,11 @@ msgstr "Nova viagem"
 #, elixir-autogen, elixir-format
 msgid "Nights"
 msgstr "Noites"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "No contacts of this type."
+msgstr "Nenhum contato deste tipo."
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -911,6 +941,16 @@ msgstr "Ninguém na lista ainda, então qualquer documento de um tipo atende a u
 #, elixir-autogen, elixir-format
 msgid "No open alerts."
 msgstr "Nenhum alerta aberto."
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "No phone position in the last %{limit} min and no stops today: contacts listed by city."
+msgstr "Sem posição do celular nos últimos %{limit} min e sem paradas hoje: contatos listados por cidade."
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "No phone position in the last %{limit} min: nearest first, in a straight line from the closest of today's stops. Contacts without a place come last, by city."
+msgstr "Sem posição do celular nos últimos %{limit} min: mais perto primeiro, em linha reta a partir da parada de hoje mais próxima. Contatos sem lugar vêm por último, por cidade."
 
 #: lib/overlander_web/live/trip_live/stop_picker.ex
 #, elixir-autogen, elixir-format
@@ -1017,6 +1057,11 @@ msgstr "Na estrada até as %{time}"
 #, elixir-autogen, elixir-format
 msgid "On the road, by the plan"
 msgstr "Na estrada, pelo plano"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open 24 h"
+msgstr "Aberto 24 h"
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
@@ -1152,6 +1197,11 @@ msgstr "Celular"
 #, elixir-autogen, elixir-format
 msgid "Phone battery low"
 msgstr "Bateria do celular baixa"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Place (lat, lon), to find the nearest help on the road"
+msgstr "Lugar (lat, lon), para achar a ajuda mais perto na estrada"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
@@ -1921,6 +1971,11 @@ msgstr "visto há %{n} s"
 #, elixir-autogen, elixir-format
 msgid "suspended"
 msgstr "suspenso"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "under 1 km"
+msgstr "menos de 1 km"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
