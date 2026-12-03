@@ -3,7 +3,7 @@ defmodule OverlanderWeb.TripLive.Labels do
 
   use Gettext, backend: OverlanderWeb.Gettext
 
-  alias Overlander.Trips.{Contact, Day, Document, Lodging, Stop, Trip}
+  alias Overlander.Trips.{Contact, Day, Document, Lodging, Stop, Traveller, Trip}
 
   def state("planned"), do: gettext("Planned")
   def state("in_progress"), do: gettext("In progress")
@@ -41,6 +41,9 @@ defmodule OverlanderWeb.TripLive.Labels do
 
   @doc ~s|What a border day's requirement lacks, from `Overlander.Trips.uncovered_requirements/1`.|
   def gap({:missing, kind}), do: gettext("%{kind}: no document of this kind", kind: kind)
+
+  def gap({:lacks, kind, %Traveller{} = traveller}),
+    do: gettext("%{kind}: none for %{name}", kind: kind, name: traveller.name)
 
   def gap({:expires, %Document{} = document}) do
     gettext("%{kind} (%{whose}) expires on %{date}, before this day",

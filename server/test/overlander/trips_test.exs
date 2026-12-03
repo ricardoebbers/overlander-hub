@@ -6,7 +6,7 @@ defmodule Overlander.TripsTest do
 
   alias Overlander.Accounts.Scope
   alias Overlander.Trips
-  alias Overlander.Trips.{Contact, Day, Document, Lodging, Requirement, Stop, Trip}
+  alias Overlander.Trips.{Contact, Day, Document, Lodging, Requirement, Stop, Traveller, Trip}
 
   setup do
     {owner, _} = owner_fixture()
@@ -528,6 +528,108 @@ defmodule Overlander.TripsTest do
       assert id == ok.id
     end
 
+    test "travellers are listed and removed; type and name do not repeat", %{
+      scope: scope,
+      owner: owner,
+      trip: trip
+    } do
+      assert {:ok, %Traveller{type: "person", name: "Pessoa Teste"} = traveller} =
+               Trips.add_traveller(scope, trip, %{type: "person", name: " Pessoa Teste "})
+
+      assert {:error, cs} =
+               Trips.add_traveller(scope, trip, %{type: "person", name: "Pessoa Teste"})
+
+      assert %{name: ["is already on the list"]} = errors_on(cs)
+      assert {:ok, _} = Trips.add_traveller(scope, trip, %{type: "pet", name: "Pessoa Teste"})
+      assert {:error, cs} = Trips.add_traveller(scope, trip, %{type: "boat", name: " "})
+      assert %{type: [_], name: [_]} = errors_on(cs)
+
+      rscope = Scope.for_user(elem(reader_fixture(owner), 0))
+      assert {:error, :forbidden} = Trips.add_traveller(rscope, trip, %{type: "car", name: "X"})
+      assert {:error, :forbidden} = Trips.delete_item(rscope, traveller)
+
+      assert Trips.get_item(trip_fixture(scope, %{name: "Outra"}), :traveller, traveller.id) ==
+               nil
+
+      assert [%{name: "Pessoa Teste", type: "person"}, %{type: "pet"}] =
+               reload(scope, trip).travellers
+
+      assert {:ok, _} = Trips.delete_item(scope, traveller)
+      assert [%{type: "pet"}] = reload(scope, trip).travellers
+    end
+
+    test "a border day shows each traveller who lacks a document of a kind it requires", %{
+      scope: scope,
+      trip: trip,
+      days: [_, _, _, d]
+    } do
+      {:ok, _} = Trips.add_requirement(scope, d, %{document_kind: "Passaporte"})
+      {:ok, _} = Trips.add_document(scope, trip, document_attrs())
+      {:ok, _} = Trips.add_traveller(scope, trip, %{type: "person", name: "Pessoa Teste"})
+      {:ok, dois} = Trips.add_traveller(scope, trip, %{type: "person", name: "Pessoa Dois"})
+      # Passports are held by persons: the pet is not asked for one.
+      {:ok, _} = Trips.add_traveller(scope, trip, %{type: "pet", name: "Pet Teste"})
+
+      assert [{:lacks, "Passaporte", %Traveller{id: id}}] =
+               Trips.uncovered_requirements(reload(scope, trip))[d.id]
+
+      assert id == dois.id
+
+      # A passport for someone not on the list covers no one.
+      {:ok, other} = Trips.add_document(scope, trip, document_attrs(%{owner_name: "Outra"}))
+
+      assert [{:lacks, _, %{name: "Pessoa Dois"}}] =
+               Trips.uncovered_requirements(reload(scope, trip))[d.id]
+
+      {:ok, _} = Trips.update_item(scope, other, %{owner_name: "Pessoa Dois", valid_until: nil})
+      assert Trips.uncovered_requirements(reload(scope, trip)) == %{}
+
+      # A kind with no document at all is still missing as a whole.
+      {:ok, _} = Trips.add_requirement(scope, d, %{document_kind: "Seguro"})
+
+      assert %{d.id => [{:missing, "Seguro"}]} ==
+               Trips.uncovered_requirements(reload(scope, trip))
+    end
+
+    test "a document with no holder's name is the traveller's who is alone of their type", %{
+      scope: scope,
+      trip: trip,
+      days: [_, _, _, d]
+    } do
+      {:ok, _} = Trips.add_requirement(scope, d, %{document_kind: "Seguro"})
+      {:ok, _} = Trips.add_document(scope, trip, %{owner: "car", kind: "Seguro"})
+      {:ok, _} = Trips.add_traveller(scope, trip, %{type: "car", name: "Carro Teste"})
+      {:ok, _} = Trips.add_traveller(scope, trip, %{type: "person", name: "Pessoa Teste"})
+      assert Trips.uncovered_requirements(reload(scope, trip)) == %{}
+
+      # With two cars it can be either, so neither has it.
+      {:ok, _} = Trips.add_traveller(scope, trip, %{type: "car", name: "Carro Dois"})
+
+      assert [
+               {:lacks, "Seguro", %{name: "Carro Teste"}},
+               {:lacks, "Seguro", %{name: "Carro Dois"}}
+             ] =
+               Trips.uncovered_requirements(reload(scope, trip))[d.id]
+    end
+
+    test "a traveller whose document expires before the day is shown once, by the document", %{
+      scope: scope,
+      trip: trip,
+      days: [_, _, _, d]
+    } do
+      {:ok, _} = Trips.add_traveller(scope, trip, %{type: "person", name: "Pessoa Teste"})
+
+      {:ok, passport} =
+        Trips.add_document(scope, trip, document_attrs(%{valid_until: "2026-05-12"}))
+
+      {:ok, _} = Trips.add_requirement(scope, d, %{document_kind: "Passaporte"})
+
+      assert [{:expires, %Document{id: id}}] =
+               Trips.uncovered_requirements(reload(scope, trip))[d.id]
+
+      assert id == passport.id
+    end
+
     test "the health board lists border days ahead that lack documents", %{
       scope: scope,
       owner: owner,
@@ -548,6 +650,11 @@ defmodule Overlander.TripsTest do
 
       {:ok, _} = Trips.add_document(scope, trip, document_attrs())
       assert Trips.document_gaps(scope, ~U[2026-05-01 00:00:00Z]) == []
+
+      {:ok, _} = Trips.add_traveller(scope, trip, %{type: "person", name: "Pessoa Dois"})
+
+      assert [{_, 4, [{:lacks, "Passaporte", %{name: "Pessoa Dois"}}]}] =
+               Trips.document_gaps(scope, ~U[2026-05-01 00:00:00Z])
     end
 
     test "a border day has passed once its date is over in the zone it ends in", %{
@@ -683,6 +790,10 @@ defmodule Overlander.TripsTest do
       {:ok, _} =
         Trips.add_contact(scope, trip, %{name: "Pessoa Teste", category: "vet", phone: "+00 0000"})
 
+      # The car is the only one, so its insurance needs no holder's name.
+      {:ok, _} = Trips.add_traveller(scope, trip, %{type: "person", name: "Pessoa Teste"})
+      {:ok, _} = Trips.add_traveller(scope, trip, %{type: "car", name: "Carro Teste"})
+
       # The insurance expires before day 2, which requires it only afterwards:
       # the editor flags it, and the export still imports back.
       {:ok, _} =
@@ -732,6 +843,7 @@ defmodule Overlander.TripsTest do
                imported.days
 
       assert [%{name: "Pessoa Teste", category: "vet"}] = imported.contacts
+      assert [%{type: "person", name: "Pessoa Teste"}, %{type: "car"}] = imported.travellers
 
       assert [%{kind: "Passaporte", valid_until: ~D[2030-01-31]}, %{owner: "car"}] =
                imported.documents
@@ -882,7 +994,6 @@ defmodule Overlander.TripsTest do
           end)
         )
 
-      assert export["schema_version"] == "0.4.0"
       assert {:ok, imported} = Trips.import_trip(scope, export)
 
       assert [%{time_zone: "Pacific/Chatham", end_time_zone: "Etc/UTC"}, %{time_zone: nil}] =
@@ -900,6 +1011,52 @@ defmodule Overlander.TripsTest do
       assert {:ok, imported} = Trips.import_trip(scope, old)
       assert [%{time_zone: nil, end_time_zone: nil}, %{time_zone: nil}] = imported.days
       refute Map.has_key?(hd(Trips.export_trip(imported)["trip"]["days"]), "time_zone")
+    end
+
+    test "carries the travellers and still reads a 0.4.0 file, where any document meets a kind",
+         %{scope: scope} do
+      export = scope |> built_trip() |> Trips.export_trip()
+      assert export["schema_version"] == "0.5.0"
+
+      assert [%{"type" => "person", "name" => "Pessoa Teste"}, %{"type" => "car"}] =
+               export["trip"]["travellers"]
+
+      with_dois =
+        Map.update!(export, "trip", fn data ->
+          Map.update!(
+            data,
+            "travellers",
+            &(&1 ++ [%{"type" => "person", "name" => "Pessoa Dois"}])
+          )
+        end)
+
+      assert {:ok, imported} = Trips.import_trip(scope, with_dois)
+
+      assert [[{:lacks, "Passaporte", %{name: "Pessoa Dois"}}, {:expires, %{kind: "Seguro"}}]] =
+               Map.values(Trips.uncovered_requirements(imported))
+
+      old =
+        with_dois
+        |> Map.put("schema_version", "0.4.0")
+        |> Map.update!("trip", &Map.delete(&1, "travellers"))
+
+      assert {:ok, imported} = Trips.import_trip(scope, old)
+      assert imported.travellers == []
+
+      assert [[{:expires, %{kind: "Seguro"}}]] =
+               Map.values(Trips.uncovered_requirements(imported))
+
+      twice =
+        Map.update!(export, "trip", fn data ->
+          Map.update!(data, "travellers", &(&1 ++ [hd(&1)]))
+        end)
+
+      trips_before = length(Trips.list_trips(scope))
+
+      assert {:error, ["#/trip/travellers/2/name: is already on the list"]} =
+               Trips.import_trip(scope, twice)
+
+      assert length(Trips.list_trips(scope)) == trips_before
     end
 
     test "refuses an unknown day time zone, and a crossing day that ends before it starts", %{

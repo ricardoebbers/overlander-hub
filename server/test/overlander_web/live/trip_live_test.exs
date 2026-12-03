@@ -496,6 +496,50 @@ defmodule OverlanderWeb.TripLiveTest do
     refute has_element?(view, "#document-#{document.id}")
   end
 
+  test "lists the travellers; a border day shows who lacks a required document", %{
+    conn: conn,
+    scope: scope
+  } do
+    trip = trip_fixture(scope, %{departure_date: ~D[2026-05-10]})
+    {:ok, b} = Trips.add_day(scope, trip, %{is_border_day: true})
+    {:ok, _} = Trips.add_requirement(scope, b, %{document_kind: "Passaporte"})
+    {:ok, _} = Trips.add_document(scope, trip, document_attrs())
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    assert has_element?(view, "#travellers", "Ninguém na lista ainda")
+    refute has_element?(view, "#requirement-gaps-#{b.id}")
+
+    for name <- ["Pessoa Teste", "Pessoa Dois"] do
+      view |> element("#show-add-traveller") |> render_click()
+      view |> form("#add-traveller", traveller: %{type: "person", name: name}) |> render_submit()
+    end
+
+    [_, dois] = Trips.get_trip(scope, trip.id).travellers
+    assert has_element?(view, "#traveller-#{dois.id}", "Pessoa Dois")
+    assert has_element?(view, "#requirement-gaps-#{b.id}", "Passaporte: falta para Pessoa Dois")
+
+    view |> element("#show-add-traveller") |> render_click()
+
+    html =
+      view
+      |> form("#add-traveller", traveller: %{type: "person", name: "Pessoa Dois"})
+      |> render_submit()
+
+    assert html =~ "já está na lista"
+    view |> element("#add-traveller button", "Cancelar") |> render_click()
+
+    # Edit and move are not offered; crafted events do nothing.
+    render_hook(view, "edit", %{"type" => "traveller", "id" => to_string(dois.id)})
+    refute has_element?(view, "form[id^=edit-]")
+
+    view
+    |> element("#traveller-#{dois.id} button[aria-label='Remover Pessoa Dois']")
+    |> render_click()
+
+    refute has_element?(view, "#traveller-#{dois.id}")
+    refute has_element?(view, "#requirement-gaps-#{b.id}")
+  end
+
   test "documents and requirements of another trip are left alone", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
     other = trip_fixture(scope, %{name: "Outra"})

@@ -50,6 +50,11 @@ msgstr "tem um item inválido"
 msgid "has invalid format"
 msgstr "tem formato inválido"
 
+#: lib/overlander/trips/traveller.ex
+#, elixir-autogen, elixir-format
+msgid "is already on the list"
+msgstr "já está na lista"
+
 msgid "is invalid"
 msgstr "é inválido"
 

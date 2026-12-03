@@ -50,6 +50,11 @@ msgstr "tiene un elemento no válido"
 msgid "has invalid format"
 msgstr "tiene un formato no válido"
 
+#: lib/overlander/trips/traveller.ex
+#, elixir-autogen, elixir-format
+msgid "is already on the list"
+msgstr "ya está en la lista"
+
 msgid "is invalid"
 msgstr "no es válido"
 

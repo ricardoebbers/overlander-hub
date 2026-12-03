@@ -48,6 +48,11 @@ msgstr "%{kind} (%{whose}) vence el %{date}, antes de este día"
 msgid "%{kind}: no document of this kind"
 msgstr "%{kind}: ningún documento de este tipo"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{kind}: none for %{name}"
+msgstr "%{kind}: falta para %{name}"
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "%{n} h ago"
@@ -933,6 +938,11 @@ msgstr "Sin nombre"
 msgid "No notifications yet."
 msgstr "Ninguna notificación todavía."
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "No one listed yet, so any document of a kind meets a border day. List the people, the pet and the car to see who lacks one."
+msgstr "Nadie en la lista todavía, así que cualquier documento de un tipo cumple con un día de frontera. Agrega a las personas, la mascota y el auto para ver a quién le falta alguno."
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "No open alerts."
@@ -1275,6 +1285,11 @@ msgstr "Eliminar"
 #, elixir-autogen, elixir-format
 msgid "Remove %{kind}"
 msgstr "Quitar %{kind}"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{name}"
+msgstr "Quitar %{name}"
 
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
@@ -1671,6 +1686,16 @@ msgstr "Zona horaria: %{zone}"
 #, elixir-autogen, elixir-format
 msgid "Today's route"
 msgstr "Ruta del día"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Traveller"
+msgstr "Viajero"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Travellers"
+msgstr "Viajeros"
 
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
