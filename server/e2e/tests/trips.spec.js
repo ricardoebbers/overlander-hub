@@ -143,6 +143,9 @@ test('exports a trip and imports it back; a wrong file changes nothing @desktop-
 test('fits the phone and reorders with the arrows @phone-only', async ({ page }, testInfo) => {
 
   const flip = flipbook(page, testInfo, 'reorder-on-phone');
+  await page.goto('/trips');
+  await liveReady(page);
+  await expectFingerSized(page);
   await newTrip(page, 'Viagem de teste (celular)');
   await addTitledDays(page, ['A', 'B']);
   await flip.step('two-days');
@@ -154,6 +157,7 @@ test('fits the phone and reorders with the arrows @phone-only', async ({ page },
   const [first, second] = await page.locator('#days > li').evaluateAll((ls) => ls.map((l) => l.dataset.id));
   await page.locator(`#actions-day-${second} button[aria-label="Mover para cima"]`).click();
   await expect(page.locator('#days > li h2').first()).toContainText('B');
+  await flip.step('moved-up');
 
   // A leg with a stop, so every kind of row is on the page.
   await page.click(`#show-add-leg-${first}`);
@@ -175,7 +179,7 @@ test('fits the phone and reorders with the arrows @phone-only', async ({ page },
   expect(remove.x - (edit.x + edit.width)).toBeGreaterThanOrEqual(44);
   await shot(page, testInfo, 'trip-phone');
   await nightShot(page, testInfo, 'trip-phone');
-  await flip.step('moved-up');
+  await flip.step('leg-and-stop-finger-sized');
 });
 
 test('opens a leg in Google Maps, in parts when it has many stops', async ({ page }, testInfo) => {

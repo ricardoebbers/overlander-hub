@@ -68,11 +68,13 @@ test('travellers and who lacks a document on a border day', async ({ page }, tes
 
   // Leave no gap behind for the health board journeys that run later.
   // Removing asks first.
+  let asked = null;
   page.once('dialog', (d) => {
-    expect(d.message()).toBe('Remover Pessoa Dois?');
+    asked = d.message();
     d.accept();
   });
   await page.getByRole('button', { name: 'Remover Pessoa Dois' }).click();
   await expect(page.locator('#traveller-list > li')).toHaveCount(1);
+  expect(asked).toBe('Remover Pessoa Dois?');
   await expect(gaps).toHaveCount(0);
 });

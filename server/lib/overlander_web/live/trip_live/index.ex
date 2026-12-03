@@ -124,7 +124,10 @@ defmodule OverlanderWeb.TripLive.Index do
 
       <ul id="trips" class="divide-y">
         <li :for={trip <- @trips} id={"trip-#{trip.id}"} class="py-2 flex items-center gap-2">
-          <.link navigate={~p"/trips/#{trip.id}"} class="flex-1 font-medium link">{trip.name}</.link>
+          <.link
+            navigate={~p"/trips/#{trip.id}"}
+            class="link inline-flex min-h-11 flex-1 items-center font-medium"
+          >{trip.name}</.link>
           <span class="text-xs text-base-content/70">{Labels.departure(trip)}</span>
           <.status level={Labels.state_level(trip.state)}>{Labels.state(trip.state)}</.status>
         </li>

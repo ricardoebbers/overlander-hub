@@ -595,6 +595,7 @@ defmodule OverlanderWeb.TripLive.Show do
                   phx-click="delete"
                   phx-value-type="requirement"
                   phx-value-id={requirement.id}
+                  data-confirm={gettext("Remove %{kind}?", kind: requirement.document_kind)}
                   aria-label={gettext("Remove %{kind}", kind: requirement.document_kind)}
                   class="btn btn-ghost btn-sm btn-square text-error"
                 >
@@ -1199,7 +1200,7 @@ defmodule OverlanderWeb.TripLive.Show do
   defp item_actions(assigns) do
     ~H"""
     <%!-- On a phone the actions take their own line and Remove its far end,
-      apart from editing; on a laptop a gap keeps it apart. --%>
+      apart from editing; on wider screens a gap keeps it apart. --%>
     <div class="flex items-center gap-1 max-sm:w-full" id={"actions-#{@type}-#{@item.id}"}>
       <button
         :if={@movable}
@@ -1238,7 +1239,7 @@ defmodule OverlanderWeb.TripLive.Show do
         phx-value-type={@type}
         phx-value-id={@item.id}
         data-confirm={gettext("Remove? Everything inside goes too.")}
-        class="btn btn-ghost btn-sm text-error ms-auto sm:ms-4"
+        class="btn btn-ghost btn-sm text-error ms-auto sm:ms-6"
       >
         <.icon name="hero-trash" class="size-4" />
         {gettext("Remove")}

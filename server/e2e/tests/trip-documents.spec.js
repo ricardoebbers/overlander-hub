@@ -84,6 +84,12 @@ test('documents and what a border day requires', async ({ page }, testInfo) => {
   // Leave no gap behind for the health board journeys that run later.
   await page.goto(tripUrl);
   await liveReady(page);
+  let asked = null;
+  page.once('dialog', (d) => {
+    asked = d.message();
+    d.accept();
+  });
   await requirements.getByRole('button', { name: 'Remover Seguro' }).click();
   await expect(gaps).toHaveCount(0);
+  expect(asked).toBe('Remover Seguro?');
 });
