@@ -3,7 +3,7 @@ defmodule OverlanderWeb.TripLive.Labels do
 
   use Gettext, backend: OverlanderWeb.Gettext
 
-  alias Overlander.Trips.{Contact, Lodging, Stop, Trip}
+  alias Overlander.Trips.{Contact, Day, Lodging, Stop, Trip}
 
   def state("planned"), do: gettext("Planned")
   def state("in_progress"), do: gettext("In progress")
@@ -49,6 +49,23 @@ defmodule OverlanderWeb.TripLive.Labels do
     |> Enum.reject(&is_nil/1)
     |> Enum.join(" · ")
   end
+
+  @doc ~s|"On the road 08:00–17:30" on a day with legs (alerts use parked rules outside it); nil on a rest day.|
+  def driving(%Day{legs: []}), do: nil
+  def driving(%Day{drive_start: nil, drive_end: nil}), do: gettext("On the road all day")
+
+  def driving(%Day{drive_start: start, drive_end: nil}),
+    do: gettext("On the road from %{time}", time: Calendar.strftime(start, "%H:%M"))
+
+  def driving(%Day{drive_start: nil, drive_end: finish}),
+    do: gettext("On the road until %{time}", time: Calendar.strftime(finish, "%H:%M"))
+
+  def driving(%Day{drive_start: start, drive_end: finish}),
+    do:
+      gettext("On the road %{start}–%{end}",
+        start: Calendar.strftime(start, "%H:%M"),
+        end: Calendar.strftime(finish, "%H:%M")
+      )
 
   @doc ~S|tel: link for a phone number as typed: "+00 (00) 0000-0000" → "tel:+000000000000".|
   def tel_url(phone), do: "tel:" <> String.replace(phone, ~r/[^0-9+]/, "")

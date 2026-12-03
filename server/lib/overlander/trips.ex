@@ -106,11 +106,12 @@ defmodule Overlander.Trips do
 
   @doc """
   Whether the day plan has the car on the road or parked at `now` (AL-04): on
-  the road on a day, of a trip in progress, that has at least one leg; parked
-  on any other day (no trip in progress, a rest day without legs, outside the
-  planned days). Dates follow the trip's time zone, like the day headings.
+  the road on a day, of a trip in progress, that has at least one leg, within
+  its driving hours (all day when it has none); parked at any other time (no
+  trip in progress, a rest day without legs, outside the planned days, before
+  the day's driving starts or after it ends). Dates and hours follow the
+  trip's time zone, like the day headings, as wall-clock times.
   """
-  # shortcut: a day with legs counts as road all day, nights included; revisit when the day plan has driving hours (#74)
   @spec mode_at(DateTime.t()) :: :road | :parked
   def mode_at(now \\ DateTime.utc_now()) do
     from(t in Trip,
@@ -118,14 +119,21 @@ defmodule Overlander.Trips do
       join: l in assoc(d, :legs),
       where: t.state == "in_progress" and not is_nil(t.departure_date),
       distinct: true,
-      select: {t, d.position}
+      select: {t, d}
     )
     |> Repo.all()
-    |> Enum.any?(fn {trip, position} ->
-      Trip.day_date(trip, position) ==
-        now |> DateTime.shift_zone!(trip.time_zone) |> DateTime.to_date()
+    |> Enum.any?(fn {trip, day} ->
+      local = DateTime.shift_zone!(now, trip.time_zone)
+
+      Trip.day_date(trip, day.position) == DateTime.to_date(local) and
+        driving_hours?(day, DateTime.to_time(local))
     end)
     |> if(do: :road, else: :parked)
+  end
+
+  defp driving_hours?(%Day{drive_start: start, drive_end: finish}, time) do
+    (start == nil or Time.compare(time, start) != :lt) and
+      (finish == nil or Time.compare(time, finish) == :lt)
   end
 
   # Conditional update so a button press and the autostart tick cannot both win.
@@ -396,6 +404,8 @@ defmodule Overlander.Trips do
               "title" => day.title,
               "notes" => day.notes,
               "is_border_day" => day.is_border_day,
+              "drive_start" => time_text(day.drive_start),
+              "drive_end" => time_text(day.drive_end),
               "lodging" => export_lodging(day.lodging),
               "legs" =>
                 for leg <- day.legs do
@@ -429,6 +439,9 @@ defmodule Overlander.Trips do
       }
     }
   end
+
+  defp time_text(nil), do: nil
+  defp time_text(%Time{} = time), do: Time.to_iso8601(time)
 
   defp export_lodging(nil), do: nil
 
