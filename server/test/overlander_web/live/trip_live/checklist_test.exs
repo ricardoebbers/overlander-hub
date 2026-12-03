@@ -230,6 +230,32 @@ defmodule OverlanderWeb.TripLive.ChecklistTest do
     assert has_element?(view, "#checklist-progress", "0 de 2 feitos")
   end
 
+  test "an item being edited stays in view: hidden done, removed, a new day",
+       %{conn: conn, scope: scope, trip: trip} do
+    {:ok, done} = Trips.add_checklist_item(scope, trip, %{label: "Feito", category: "A"})
+    {:ok, _} = Trips.tick_checklist_item(scope, done, true)
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    view |> element("#checklist-hide-done") |> render_click()
+    refute has_element?(view, "#checklist-item-#{done.id}")
+
+    render_click(view, "checklist_edit", %{"id" => to_string(done.id)})
+    assert has_element?(view, "#checklist-item-#{done.id} #checklist-form")
+
+    # Past midnight the statuses are worked out again; the open form stays.
+    send(view.pid, :checklist_day)
+    assert has_element?(view, "#checklist-item-#{done.id} #checklist-form")
+
+    view
+    |> element("#checklist-item-#{done.id} button[phx-click=checklist_remove]")
+    |> render_click()
+
+    view |> element("#checklist-removed-#{done.id} button") |> render_click()
+    # Back on the list (hidden, being done), without its old form.
+    assert has_element?(view, "#checklist-progress", "1 de 1 feitos")
+    refute has_element?(view, "#checklist-form")
+  end
+
   test "edits an item's text and category", %{conn: conn, scope: scope, trip: trip} do
     {:ok, _} = Trips.add_checklist_item(scope, trip, %{label: "Velho", category: "A"})
     id = item_id(scope, trip, "Velho")

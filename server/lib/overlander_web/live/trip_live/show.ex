@@ -33,7 +33,8 @@ defmodule OverlanderWeb.TripLive.Show do
     Requirement,
     RouteLeg,
     Stop,
-    Traveller
+    Traveller,
+    Trip
   }
 
   alias OverlanderWeb.TripLive.{Checklist, Itinerary, Labels, StopPicker, TripMap}
@@ -75,7 +76,8 @@ defmodule OverlanderWeb.TripLive.Show do
          |> assign(map_day: nil)
          |> assign_trip(trip)
          |> assign(trip_form: nil, editing: nil, edit_form: nil, adding: nil, add_form: nil)
-         |> assign(checklist_editing: nil, checklist_form: nil, hide_done: false)}
+         |> assign(checklist_editing: nil, checklist_form: nil, hide_done: false)
+         |> next_checklist_day()}
     end
   end
 
@@ -90,6 +92,13 @@ defmodule OverlanderWeb.TripLive.Show do
       do: {:noreply, reload(socket)}
 
   def handle_info({:routed, _leg_id}, socket), do: {:noreply, socket}
+
+  # A new day where the trip starts changes what is overdue or due soon (#116).
+  # Only the list is worked out again, so open forms and the map are left alone.
+  def handle_info(:checklist_day, socket),
+    do:
+      {:noreply,
+       socket |> assign(checklist: Trips.checklist(socket.assigns.trip)) |> next_checklist_day()}
 
   # ── Trip ───────────────────────────────────────────────────────────────
 
@@ -193,7 +202,8 @@ defmodule OverlanderWeb.TripLive.Show do
   def handle_event("checklist_remove", %{"id" => id}, socket) do
     with_checklist_item(socket, id, fn item ->
       {:ok, _} = Trips.remove_checklist_item(socket.assigns.current_scope, item)
-      {:noreply, reload(socket)}
+      # Its form goes with it, rather than coming back when it is restored.
+      {:noreply, socket |> close_checklist_form(item) |> reload()}
     end)
   end
 
@@ -367,6 +377,24 @@ defmodule OverlanderWeb.TripLive.Show do
       checklist_editing: item,
       checklist_form: to_form(Trips.change_checklist_item(item))
     )
+  end
+
+  defp close_checklist_form(socket, %ChecklistItem{id: id}) do
+    case socket.assigns.checklist_editing do
+      %ChecklistItem{id: ^id} -> assign(socket, checklist_editing: nil, checklist_form: nil)
+      _other -> socket
+    end
+  end
+
+  defp next_checklist_day(%{assigns: %{trip: trip}} = socket) do
+    if connected?(socket) do
+      today = trip.time_zone |> DateTime.now!() |> DateTime.to_date()
+      midnight = Trip.instant(Date.add(today, 1), ~T[00:00:00], trip.time_zone)
+      wait = DateTime.diff(midnight, DateTime.utc_now(), :millisecond) + 1000
+      Process.send_after(self(), :checklist_day, wait)
+    end
+
+    socket
   end
 
   defp with_checklist_item(socket, id, fun) do

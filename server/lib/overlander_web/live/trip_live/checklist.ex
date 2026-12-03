@@ -42,7 +42,7 @@ defmodule OverlanderWeb.TripLive.Checklist do
       <ul id="checklist" class="divide-y">
         <li
           :for={{item, due, status} <- @checklist.items}
-          :if={!(@hide_done and item.done)}
+          :if={!(@hide_done and item.done) or (@editing && @editing.id == item.id)}
           id={"checklist-item-#{item.id}"}
           data-status={status}
           class="py-2 text-sm space-y-1"
@@ -114,7 +114,13 @@ defmodule OverlanderWeb.TripLive.Checklist do
       >
         + {gettext("To do")}
       </button>
-      <details :if={@checklist.removed != []} id="checklist-removed" class="text-sm">
+      <%!-- Open or shut is the browser's: a patch keeps it as the owner left it. --%>
+      <details
+        :if={@checklist.removed != []}
+        id="checklist-removed"
+        phx-mounted={JS.ignore_attributes("open")}
+        class="text-sm"
+      >
         <summary class="min-h-11 cursor-pointer py-3">
           {gettext("Removed (%{count})", count: length(@checklist.removed))}
         </summary>
@@ -139,7 +145,7 @@ defmodule OverlanderWeb.TripLive.Checklist do
         </ul>
       </details>
       <datalist id="checklist-categories">
-        <option :for={category <- categories(@trip)} value={category} />
+        <option :for={category <- categories(@checklist)} value={category} />
       </datalist>
     </section>
     """
@@ -229,8 +235,8 @@ defmodule OverlanderWeb.TripLive.Checklist do
   end
 
   # Suggestions, so a category is typed the same way each time.
-  defp categories(%Trip{checklist_items: items}),
-    do: items |> Enum.map(& &1.category) |> Enum.uniq()
+  defp categories(%{items: rows}),
+    do: rows |> Enum.map(fn {item, _due, _status} -> item.category end) |> Enum.uniq()
 
   defp due_in({_opens, due}, today) do
     case Date.diff(due, today) do

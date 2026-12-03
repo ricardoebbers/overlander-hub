@@ -43,8 +43,6 @@ defmodule Overlander.Trips.ChecklistItem do
     timestamps(type: :utc_datetime)
   end
 
-  def deadlines, do: @deadlines
-
   @doc """
   Text, category and deadline, as the owner edits them. Only the fields of the
   chosen deadline are kept. Whether `day_id` is a day of the item's trip is
@@ -69,6 +67,9 @@ defmodule Overlander.Trips.ChecklistItem do
     |> validate_length(:category, max: 120)
     |> validate_inclusion(:deadline, @deadlines)
     |> validate_deadline()
+    # The day or the trip removed meanwhile (another tab): an error, not a crash.
+    |> foreign_key_constraint(:day_id)
+    |> foreign_key_constraint(:trip_id)
   end
 
   defp validate_deadline(changeset) do
