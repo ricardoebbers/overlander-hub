@@ -315,6 +315,23 @@ defmodule Overlander.TripsTest do
       assert "must be after the start" in errors_on(changeset).drive_end
     end
 
+    test "a departure set across a DST change can turn a crossing day's driving around", %{
+      scope: scope
+    } do
+      {attrs, departure} = dst_crossing_day()
+      trip = trip_fixture(scope, %{time_zone: "Pacific/Tarawa"})
+      assert {:ok, day} = Trips.add_day(scope, trip, attrs)
+      refute Day.ends_before_start?(day, trip)
+
+      {:ok, trip} = Trips.update_trip(scope, trip, %{departure_date: departure})
+      assert Day.ends_before_start?(day, trip)
+
+      # Saving it again is refused until its hours change.
+      assert {:error, changeset} = Trips.update_item(scope, day, %{title: "Travessia"})
+      assert "must be after the start" in errors_on(changeset).drive_end
+      refute Day.ends_before_start?(%{day | drive_end: nil}, trip)
+    end
+
     test "a stay checks in on its day and out nights later", %{
       scope: scope,
       trip: trip,

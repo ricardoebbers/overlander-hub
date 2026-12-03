@@ -66,19 +66,26 @@ defmodule Overlander.Trips.Day do
   crosses zones, the instants on the day's date.
   """
   def validate_driving_hours(changeset, %Trip{} = trip) do
-    day = apply_changes(changeset)
-
-    if day.drive_start && day.drive_end && !ends_after_start?(day, trip),
+    if ends_before_start?(apply_changes(changeset), trip),
       do: add_error(changeset, :drive_end, dgettext_noop("errors", "must be after the start")),
       else: changeset
   end
 
-  defp ends_after_start?(day, trip) do
+  @doc """
+  Whether both driving hours are set and the end does not come after the
+  start, as `validate_driving_hours/2` checks. Saving refuses that, but on a
+  day that crosses zones a departure set or moved afterwards (a DST change by
+  the new date) or a moved day can still bring it about, so the editor shows
+  it (#135).
+  """
+  @spec ends_before_start?(t(), Trip.t()) :: boolean()
+  def ends_before_start?(%__MODULE__{} = day, %Trip{} = trip) do
     # An unknown zone is refused on its own field.
-    case driving_seconds(day, trip) do
-      nil -> true
-      seconds -> seconds > 0
-    end
+    day.drive_start != nil and day.drive_end != nil and
+      case driving_seconds(day, trip) do
+        nil -> false
+        seconds -> seconds <= 0
+      end
   end
 
   @doc """
@@ -95,7 +102,8 @@ defmodule Overlander.Trips.Day do
 
       {from, to} ->
         # shortcut: an undecided departure compares the zones' offsets of today, so a
-        # DST change by the trip's date can move the limit by an hour; revisit with #135
+        # DST change by the trip's date can move the limit by an hour; once the departure
+        # is set, the editor flags a day this turns around (ends_before_start?/2, #135)
         date = (day.position && Trip.day_date(trip, day.position)) || Date.utc_today()
 
         finish =

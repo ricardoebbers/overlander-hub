@@ -452,6 +452,42 @@ defmodule OverlanderWeb.TripLiveTest do
     refute has_element?(view, "#itinerary-day-#{home.id} h2", "Fuso")
   end
 
+  test "a crossing day whose driving a departure set later turns around is flagged", %{
+    conn: conn,
+    scope: scope
+  } do
+    {attrs, departure} = dst_crossing_day()
+    trip = trip_fixture(scope, %{time_zone: "Pacific/Tarawa"})
+    {:ok, day} = Trips.add_day(scope, trip, attrs)
+    {:ok, _} = Trips.add_leg(scope, day, %{name: "Trecho"})
+    # Without legs a day is parked anyway and its form has no hours: no flag.
+    {:ok, rest} = Trips.add_day(scope, trip, attrs)
+
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    refute has_element?(view, "#driving-reversed-#{day.id}")
+
+    view |> element("#edit-trip") |> render_click()
+    view |> form("#trip-form", trip: %{departure_date: departure}) |> render_submit()
+
+    assert has_element?(
+             view,
+             "#driving-reversed-#{day.id}[role=alert]",
+             "a direção termina antes de começar"
+           )
+
+    refute has_element?(view, "#driving-reversed-#{rest.id}")
+
+    # The open form takes its place, with the hours to change.
+    view |> element("#actions-day-#{day.id} button", "Editar") |> render_click()
+    refute has_element?(view, "#driving-reversed-#{day.id}")
+
+    view
+    |> form("#edit-day-#{day.id}", day: %{drive_end: "17:30"})
+    |> render_submit()
+
+    refute has_element?(view, "#driving-reversed-#{day.id}")
+  end
+
   test "a driving day shows the sun at its first and last stop and warns of driving in the dark",
        %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)

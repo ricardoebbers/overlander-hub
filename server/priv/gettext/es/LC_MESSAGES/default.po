@@ -648,6 +648,11 @@ msgstr "Fin del manejo"
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
+msgid "Driving ends before it starts on this day, so alerts treat the car as parked all day. Change its driving hours."
+msgstr "En este día el manejo termina antes de empezar, así que las alertas consideran el auto estacionado todo el día. Cambia el horario de manejo."
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
 msgid "Driving hours: outside them, alerts treat the car as parked. Blank means all day."
 msgstr "Horario de manejo: fuera de él, las alertas consideran el auto estacionado. En blanco vale todo el día."
 
