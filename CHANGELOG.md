@@ -93,6 +93,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
+- After the departure moves, a day whose driving hours a split into days set from sunrise or dawn is no longer shown as "You shaped this day": the proposal says its hours no longer match the sun, and the review offers "Refresh their hours from the sun", which moves only its hours to the sun of its new date, keeping its legs and their notes (#184).
 - A driving day (one with legs) that crosses time zones, whose driving hours were accepted while the departure was undecided (checked on today's offsets), is flagged in the trip editor when the departure, once set or moved across a DST change, makes its driving end before it starts, like a stay that a moved day makes overlap (#135). The flag says that alerts treat the car as parked all that day and asks for new driving hours; the driving-hours journey shoots it on desktop and phone.
 - Browser tabs end in "· Overlander" instead of the generator's "· Phoenix Framework".
 - Address search waits a full second after the previous Nominatim request ends, so a slow connect can no longer bring two requests to Nominatim less than a second apart.
