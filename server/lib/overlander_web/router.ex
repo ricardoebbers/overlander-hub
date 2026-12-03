@@ -44,6 +44,7 @@ defmodule OverlanderWeb.Router do
       live "/alerts", AlertsLive
       live "/people", PeopleLive
       live "/trips", TripLive.Index
+      live "/trips/plan", TripLive.Plan
 
       # A link shared from the phone (#105) comes back after the sign-in.
       scope "/" do

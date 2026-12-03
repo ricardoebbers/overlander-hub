@@ -41,10 +41,12 @@ config :overlander, :trip_autostart, false
 config :overlander, :alert_evaluator, false
 
 # Searches and routes never leave the machine: tests that need them start a
-# fake (Overlander.FakeNominatim, Overlander.FakeOsrm) and point these at it;
+# fake (Overlander.FakeNominatim, Overlander.FakeOsrm,
+# Overlander.FakeOverpass) and point these at it;
 # anything else is refused.
 config :overlander, :nominatim_url, "http://127.0.0.1:9/search"
 config :overlander, :osrm_url, "http://127.0.0.1:9"
+config :overlander, :overpass_url, "http://127.0.0.1:9/api/interpreter"
 
 # The fakes need no second between requests, as Nominatim and OSRM do; the
 # tests of that limit set it back.

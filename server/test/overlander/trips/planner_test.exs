@@ -1,0 +1,328 @@
+defmodule Overlander.Trips.PlannerTest do
+  # Planning a trip from an origin and a destination (#203). Not async: the
+  # fake OSRM and Overpass change shared config. The road and its towns are
+  # made up, in open ocean (`Overlander.PlanFixtures`).
+  use Overlander.DataCase, async: false
+  use Oban.Testing, repo: Overlander.Repo
+
+  import Overlander.AccountsFixtures
+
+  alias Overlander.Accounts.Scope
+  alias Overlander.{FakeOsrm, FakeOverpass, PlanFixtures}
+  alias Overlander.Trips
+  alias Overlander.Trips.{Leg, Planner, PlanRequest, RouteLeg}
+
+  # Six hours and ten minutes of driving at most, from 08:00 UTC.
+  defp request(attrs \\ %{}) do
+    params =
+      Map.merge(
+        %{
+          "name" => "Viagem planejada",
+          "departure_date" => "2030-03-20",
+          "time_zone" => "Etc/UTC",
+          "min_lodgings" => "3",
+          "limits" => %{
+            "max_drive_minutes" => "370",
+            "break_minutes" => "60",
+            "daylight_minutes" => "60",
+            "start" => "time",
+            "start_time" => "08:00"
+          }
+        },
+        attrs
+      )
+
+    {:ok, request} =
+      PlanRequest.new() |> PlanRequest.changeset(params) |> Ecto.Changeset.apply_action(:insert)
+
+    request
+  end
+
+  defp points, do: [PlanFixtures.origin(), PlanFixtures.destination()]
+
+  defp found do
+    PlanFixtures.start_services!()
+    {:ok, found} = Planner.find(points())
+    found
+  end
+
+  defp propose(found, request, forced \\ [], dropped \\ []) do
+    Planner.propose(
+      found,
+      request,
+      PlanFixtures.origin(),
+      PlanFixtures.destination(),
+      MapSet.new(forced),
+      MapSet.new(dropped)
+    )
+  end
+
+  defp names({:ok, days}), do: for(day <- days, do: {day.from.name, day.to.name})
+
+  describe "road quality" do
+    test "a step is on a good road by its class or its national road number" do
+      good = [
+        %{ref: nil, classes: ["motorway"]},
+        %{ref: nil, classes: ["toll", "restricted"]},
+        %{ref: "BR-000", classes: []},
+        %{ref: "SP-000;BR-000", classes: []},
+        %{ref: "N1", classes: []},
+        %{ref: "N-000", classes: []}
+      ]
+
+      bad = [
+        %{ref: nil, classes: []},
+        %{ref: "SP-000", classes: ["ferry"]},
+        %{ref: "XX-1", classes: []},
+        %{ref: "BRX", classes: []},
+        %{ref: "RN-000", classes: []}
+      ]
+
+      assert Enum.all?(good, &Planner.good?/1)
+      refute Enum.any?(bad, &Planner.good?/1)
+    end
+
+    test "the best roads within 20% of the fastest win; past that, the fastest" do
+      weighed = fn road ->
+        Planner.weigh(%{
+          line: road.points,
+          metres: road.metres,
+          seconds: road.seconds,
+          steps: Enum.map(road.steps, &Map.merge(%{ref: nil, classes: []}, &1))
+        })
+      end
+
+      fastest = weighed.(PlanFixtures.fastest_road())
+      better = weighed.(PlanFixtures.better_road())
+
+      assert_in_delta better.share, 4 / 6, 0.0001
+      assert fastest.share == 0.0
+      assert Planner.choose([fastest, better]) == {better, fastest}
+
+      # 20% slower is allowed; a second more is not.
+      slow = %{better | seconds: fastest.seconds * 1.2}
+      assert Planner.choose([fastest, slow]) == {slow, fastest}
+      too_slow = %{better | seconds: fastest.seconds * 1.2 + 1}
+      assert Planner.choose([fastest, too_slow]) == {fastest, fastest}
+
+      # Equally good: the faster.
+      assert Planner.choose([better, %{better | seconds: better.seconds + 60}]) ==
+               {better, better}
+    end
+  end
+
+  describe "find/2" do
+    test "takes the better road, the towns along it in order, and their lodgings" do
+      PlanFixtures.start_services!()
+      test = self()
+      assert {:ok, found} = Planner.find(points(), &send(test, {:progress, &1}))
+
+      assert found.offered == 2
+      assert found.route.seconds == 43_200.0
+      assert found.fastest.seconds == 39_600.0
+      assert_in_delta found.route.share, 4 / 6, 0.0001
+
+      assert for(t <- found.towns, do: {t.name, t.lodgings}) == [
+               {"Vila Teste A", 5},
+               {"Vila Teste B", 1},
+               {"Vila Teste C", 4},
+               {"Vila Teste D", 6},
+               {"Vila Teste E", 2}
+             ]
+
+      # Each at its place along the road: a degree is 100 km and 2 h.
+      [a | _] = found.towns
+      assert_in_delta a.metres, 100_000, 1
+      assert_in_delta a.seconds, 7_200, 1
+      assert_in_delta a.good, 100_000, 1
+      assert a.offset in 1_000..1_200
+
+      assert_received {:progress, :route}
+      assert_received {:progress, {:towns, 1, 1}}
+      assert_received {:progress, {:lodgings, 1, 1}}
+      assert_received {:osrm_request, _, %{"alternatives" => "3", "steps" => "true"}, _, _}
+      # One query for the towns near the road, one for their lodgings.
+      assert_received {:overpass_request, towns_query, _, _}
+      # 5 km of the road, plus the most the road strays from the line asked.
+      assert towns_query =~ "around:7500,-30.0,-20.0,"
+      assert_received {:overpass_request, lodgings_query, _, _}
+      assert length(FakeOverpass.arounds(lodgings_query)) == 5
+    end
+
+    test "keeps only the towns within 5 km of the road, and counts only their lodgings" do
+      FakeOsrm.start!(fn _ ->
+        FakeOsrm.routes([PlanFixtures.fastest_road(), PlanFixtures.better_road()])
+      end)
+
+      # About 6.7 km off the road: Overpass returns it, the planner drops it.
+      far = {106, "Vila Teste Longe", -30.06, -21.5}
+
+      FakeOverpass.start!(fn query ->
+        if query =~ "out count",
+          do: query |> FakeOverpass.arounds() |> Enum.map(fn _ -> 9 end) |> FakeOverpass.counts(),
+          else: FakeOverpass.towns(PlanFixtures.towns() ++ [far])
+      end)
+
+      assert {:ok, found} = Planner.find(points())
+      refute Enum.any?(found.towns, &(&1.id == 106))
+      assert length(found.towns) == 5
+
+      assert_received {:overpass_request, _towns_query, _, _}
+      assert_received {:overpass_request, lodgings_query, _, _}
+      refute [[-30.06, -21.5]] in FakeOverpass.arounds(lodgings_query)
+    end
+
+    test "names the service that did not answer" do
+      FakeOsrm.start!(fn _ -> {503, "busy"} end)
+      assert Planner.find(points()) == {:error, {:osrm, :unavailable}}
+
+      FakeOsrm.start!(fn _ -> {400, ~s({"code":"NoRoute"})} end)
+      assert Planner.find(points()) == {:error, {:osrm, :no_route}}
+
+      FakeOsrm.start!(fn _ ->
+        FakeOsrm.routes([PlanFixtures.fastest_road(), PlanFixtures.better_road()])
+      end)
+
+      FakeOverpass.start!(fn _ -> {504, "timeout"} end)
+      assert Planner.find(points()) == {:error, {:overpass, :unavailable}}
+
+      # The towns came, the lodgings did not.
+      FakeOverpass.start!(fn query ->
+        if query =~ "out count", do: {429, "busy"}, else: PlanFixtures.overpass(query)
+      end)
+
+      assert Planner.find(points()) == {:error, {:overpass, :unavailable}}
+    end
+  end
+
+  describe "propose/6" do
+    test "nights in towns with enough lodgings, split by the existing day split" do
+      plan = propose(found(), request())
+
+      assert Enum.map(plan.candidates, & &1.name) == [
+               "Vila Teste A",
+               "Vila Teste C",
+               "Vila Teste D"
+             ]
+
+      # Six hours to C, six more to the end: two days.
+      assert names(plan.split) == [
+               {"Porto Teste", "Vila Teste C"},
+               {"Vila Teste C", "Cais Teste"}
+             ]
+
+      assert plan.nights == MapSet.new([103])
+
+      {:ok, [one, two]} = plan.split
+      assert {one.metres, one.seconds, one.action} == {300_000, 21_600, :new}
+      assert {two.metres, two.seconds} == {300_000, 21_600}
+      assert {one.drive_start, one.drive_end} == {~T[08:00:00], ~T[15:00:00]}
+
+      # The first 300 km are on BR-000; then 100 km of motorway out of 300.
+      assert_in_delta plan.good[1], 1.0, 0.0001
+      assert_in_delta plan.good[2], 1 / 3, 0.0001
+
+      # The trip to save: the origin, the night and the destination, each
+      # with its stretch of the road.
+      assert Enum.map(plan.trip.overnight_places, & &1.name) ==
+               ["Porto Teste", "Vila Teste C", "Cais Teste"]
+
+      [_, c, _] = plan.trip.overnight_places
+      assert {c.route_metres, c.route_seconds} == {300_000, 21_600}
+      assert hd(c.route) == [-30.0, -20.0]
+      assert List.last(c.route) == [-30.01, -23.0]
+    end
+
+    test "a town forced in is a night; one dropped is never one; a higher bar leaves none" do
+      found = found()
+
+      forced = propose(found, request(), [102])
+
+      assert [{"Porto Teste", "Vila Teste B"}, {"Vila Teste B", _}, {_, "Cais Teste"}] =
+               names(forced.split)
+
+      assert 102 in forced.nights
+      assert Enum.find(forced.trip.overnight_places, &(&1.name == "Vila Teste B")).must_stop
+
+      dropped = propose(found, request(), [], [103])
+
+      assert names(dropped.split) == [
+               {"Porto Teste", "Vila Teste A"},
+               {"Vila Teste A", "Vila Teste D"},
+               {"Vila Teste D", "Cais Teste"}
+             ]
+
+      # No town has 7 lodgings: twelve hours in one day do not fit, and the
+      # split says which stretch.
+      none = propose(found, request(%{"min_lodgings" => "7"}))
+      assert none.candidates == []
+
+      assert {:error, {:no_fit, %{name: "Porto Teste"}, %{name: "Cais Teste"}, 1, reasons}} =
+               none.split
+
+      assert {:drive, 43_200} in reasons
+    end
+  end
+
+  describe "create_planned_trip/3" do
+    setup do
+      {owner, _} = owner_fixture()
+      %{scope: Scope.for_user(owner), owner: owner}
+    end
+
+    test "stores the trip, its places with their roads, the days, legs and stops at once", %{
+      scope: scope
+    } do
+      plan = propose(found(), request(), [102])
+      {:ok, days} = plan.split
+
+      assert {:ok, trip} = Trips.create_planned_trip(scope, plan.trip, days)
+      trip = Trips.get_trip(scope, trip.id)
+
+      assert {trip.name, trip.departure_date, trip.time_zone} ==
+               {"Viagem planejada", ~D[2030-03-20], "Etc/UTC"}
+
+      assert Trips.Trip.split_limits(trip).max_drive_minutes == 370
+      assert length(trip.overnight_places) == 4
+      assert length(trip.days) == 3
+
+      # The stored trip proposes the same split, already applied.
+      assert {:ok, again} = Trips.day_split(trip)
+      assert Enum.all?(again, &(&1.action == :same))
+
+      # Each leg's road comes from its stretch, without asking OSRM (its
+      # address here refuses every request).
+      for day <- trip.days, leg <- day.legs do
+        assert :ok = perform_job(RouteLeg, %{leg_id: leg.id})
+      end
+
+      trip = Trips.get_trip(scope, trip.id)
+      assert Enum.all?(for(day <- trip.days, leg <- day.legs, do: Leg.road(leg)), & &1)
+
+      # The history tells how it was built.
+      actions = for change <- Trips.list_changes(scope, trip), do: change.action
+      assert "applied" in actions
+      assert "added" in actions
+    end
+
+    test "writes nothing when the plan no longer splits as shown, or for a reader", %{
+      scope: scope,
+      owner: owner
+    } do
+      plan = propose(found(), request())
+      {:ok, [day | rest]} = plan.split
+      shown = [%{day | drive_end: ~T[16:00:00]} | rest]
+
+      assert Trips.create_planned_trip(scope, plan.trip, shown) == {:error, :changed}
+      assert Trips.list_trips(scope) == []
+
+      {reader, _} = reader_fixture(owner)
+      {:ok, days} = plan.split
+
+      assert Trips.create_planned_trip(Scope.for_user(reader), plan.trip, days) ==
+               {:error, :forbidden}
+
+      assert Trips.list_trips(scope) == []
+    end
+  end
+end

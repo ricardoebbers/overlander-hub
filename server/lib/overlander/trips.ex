@@ -1865,6 +1865,59 @@ defmodule Overlander.Trips do
     end)
   end
 
+  # ── A planned trip (#203) ──────────────────────────────────────────────
+
+  @doc """
+  Stores a trip the planner proposed (`Overlander.Trips.Planner.propose/6`),
+  all or nothing, through the same functions as the editor, so its history
+  says how it was built: the trip (name, departure, zone), its split limits,
+  its overnight places in order, each with its stretch of the planned road
+  (which the legs' roads are then found from, `RouteLeg`), and the split
+  `days` the owner saw, applied by `apply_day_split/5` (refused with
+  `{:error, :changed}` when the stored places would split otherwise).
+  """
+  @spec create_planned_trip(Scope.t(), Trip.t(), [map()]) ::
+          {:ok, Trip.t()} | {:error, :forbidden | :changed | Ecto.Changeset.t()}
+  def create_planned_trip(%Scope{} = scope, %Trip{} = planned, days) do
+    attrs = Map.take(planned, [:name, :departure_date, :departure_time, :time_zone])
+    limits = planned |> Trip.split_limits() |> Map.from_struct()
+
+    Repo.transact(fn ->
+      with {:ok, trip} <- create_trip(scope, attrs),
+           {:ok, trip} <- update_split_limits(scope, trip, limits),
+           :ok <- add_planned_places(scope, trip, planned.overnight_places),
+           {:ok, _days} <- apply_day_split(scope, get_trip(scope, trip.id), days, false, false) do
+        {:ok, trip}
+      end
+    end)
+  end
+
+  defp add_planned_places(scope, trip, places) do
+    Enum.reduce_while(places, :ok, fn place, :ok ->
+      attrs = %{
+        name: place.name,
+        coordinates: Stop.coordinates_text(place),
+        must_stop: place.must_stop
+      }
+
+      with {:ok, added} <- add_overnight_place(scope, trip, attrs),
+           # The road is the planner's: stored as `RouteLeg` stores one it found.
+           {1, _} <-
+             Repo.update_all(from(p in OvernightPlace, where: p.id == ^added.id),
+               set: [
+                 route: place.route,
+                 route_key: place.route_key,
+                 route_metres: place.route_metres,
+                 route_seconds: place.route_seconds
+               ]
+             ) do
+        {:cont, :ok}
+      else
+        error -> {:halt, error}
+      end
+    end)
+  end
+
   # ── Export and import (AD-07) ──────────────────────────────────────────
 
   @doc """

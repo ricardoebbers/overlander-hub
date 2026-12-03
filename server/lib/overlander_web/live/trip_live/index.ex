@@ -134,6 +134,18 @@ defmodule OverlanderWeb.TripLive.Index do
       </ul>
       <p :if={@trips == []} class="text-base-content/70">{gettext("No trips yet.")}</p>
 
+      <section id="plan-trip" class="rounded border p-3 space-y-2">
+        <h2 class="font-semibold">{gettext("Plan a trip")}</h2>
+        <p class="text-sm">
+          {gettext(
+            "From an origin and a destination: the road, the towns to sleep in and the days are proposed for you to review before anything is saved."
+          )}
+        </p>
+        <.link id="plan-trip-link" navigate={~p"/trips/plan"} class="btn btn-primary">
+          {gettext("Plan from origin and destination")}
+        </.link>
+      </section>
+
       <section class="rounded border p-3 space-y-2">
         <h2 class="font-semibold">{gettext("New trip")}</h2>
         <.form for={@form} id="new-trip-form" phx-submit="create" class="space-y-2">
