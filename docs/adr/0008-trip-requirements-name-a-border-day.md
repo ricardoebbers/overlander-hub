@@ -4,7 +4,7 @@ Date: 2026-12-03
 
 ## Status
 
-Proposed (#86). Changes `contracts/trip.schema.json` from 0.2.0 to 0.3.0; the owner confirms when merging.
+Accepted (#86). Changes `contracts/trip.schema.json` from 0.2.0 to 0.3.0; the owner approved it after #110 merged.
 
 ## Context
 
