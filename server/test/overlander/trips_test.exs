@@ -6,7 +6,19 @@ defmodule Overlander.TripsTest do
 
   alias Overlander.Accounts.Scope
   alias Overlander.Trips
-  alias Overlander.Trips.{Contact, Day, Document, Lodging, Requirement, Stop, Traveller, Trip}
+
+  alias Overlander.Trips.{
+    Contact,
+    Day,
+    Document,
+    Leg,
+    Lodging,
+    Requirement,
+    RoadRoute,
+    Stop,
+    Traveller,
+    Trip
+  }
 
   setup do
     {owner, _} = owner_fixture()
@@ -1331,6 +1343,111 @@ defmodule Overlander.TripsTest do
       # 19:59 and 20:00 EDT.
       assert Trips.mode_at(~U[2026-03-08 23:59:00Z]) == :road
       assert Trips.mode_at(~U[2026-03-09 00:00:00Z]) == :parked
+    end
+  end
+
+  describe "road figures (#112)" do
+    # Stands for Overlander.Trips.RouteLeg having found the road.
+    defp routed(scope, trip, leg, metres, seconds) do
+      stops =
+        Enum.find_value(days(scope, trip), &Enum.find(&1.legs, fn l -> l.id == leg.id end)).stops
+
+      Repo.update_all(from(l in Leg, where: l.id == ^leg.id),
+        set: [
+          route: if(metres, do: [[-30.5, -20.25], [-31.0, -21.0]]),
+          route_key: RoadRoute.key(stops),
+          route_metres: metres,
+          route_seconds: seconds
+        ]
+      )
+    end
+
+    defp leg_with_stops(scope, day, count) do
+      {:ok, leg} = Trips.add_leg(scope, day, %{name: "Trecho"})
+
+      for i <- 1..count//1,
+          do: {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{coordinates: "-30.5, -2#{i}"}))
+
+      leg
+    end
+
+    defp figures(scope, trip), do: scope |> Trips.get_trip(trip.id) |> Trips.road_figures()
+
+    test "sums each day's legs and the trip, from roads found only", %{scope: scope} do
+      trip = trip_fixture(scope)
+      {:ok, one} = Trips.add_day(scope, trip, %{drive_start: "08:00", drive_end: "10:00"})
+      {:ok, two} = Trips.add_day(scope, trip)
+      {:ok, _rest} = Trips.add_day(scope, trip)
+
+      a = leg_with_stops(scope, one, 2)
+      b = leg_with_stops(scope, one, 3)
+      # One stop is not a drive: it neither counts nor waits.
+      _ = leg_with_stops(scope, one, 1)
+      c = leg_with_stops(scope, two, 2)
+      d = leg_with_stops(scope, two, 2)
+
+      # Nothing known yet: no day has figures, four legs wait.
+      assert %{days: days, metres: 0, seconds: 0, missing: 4, driving_days: 2} =
+               figures(scope, trip)
+
+      assert days == %{}
+
+      routed(scope, trip, a, 100_000, 3_600)
+      routed(scope, trip, b, 50_500, 7_200)
+      routed(scope, trip, c, 20_000, 1_800)
+      # OSRM found no road for d: its day waits, never a straight-line guess.
+      routed(scope, trip, d, nil, nil)
+
+      # Three hours of driving between 08:00 and 10:00: one hour short.
+      one_id = one.id
+
+      assert %{
+               days: %{^one_id => %{metres: 150_500, seconds: 10_800, short: 3_600}} = days,
+               metres: 170_500,
+               seconds: 12_600,
+               missing: 1,
+               driving_days: 2
+             } = figures(scope, trip)
+
+      refute Map.has_key?(days, two.id)
+
+      routed(scope, trip, d, 30_000, 1_200)
+
+      assert %{days: %{^one_id => _} = days, missing: 0, seconds: 13_800} = figures(scope, trip)
+      # All day long: it fits.
+      assert days[two.id] == %{metres: 50_000, seconds: 3_000, short: nil}
+
+      # Compared in whole minutes, as shown: 2 h 00 min fits 08:00-10:00,
+      # 2 h 01 min does not.
+      routed(scope, trip, b, 50_500, 3_629)
+      assert %{days: %{^one_id => %{short: nil}}} = figures(scope, trip)
+      routed(scope, trip, b, 50_500, 3_630)
+      assert %{days: %{^one_id => %{short: 60}}} = figures(scope, trip)
+    end
+
+    test "driving hours last from their start to their end; blank is the day's edge" do
+      utc = %Trip{time_zone: "Etc/UTC", departure_date: ~D[2027-06-10]}
+      assert Day.driving_seconds(%Day{position: 1}, utc) == 86_400
+
+      assert Day.driving_seconds(%Day{position: 1, drive_start: ~T[08:00:00]}, utc) ==
+               16 * 3_600
+
+      assert Day.driving_seconds(
+               %Day{position: 1, drive_start: ~T[08:00:00], drive_end: ~T[17:30:00]},
+               utc
+             ) == 9 * 3_600 + 1_800
+
+      # 08:00 in Auckland (UTC+12) to 17:30 in Chatham (UTC+12:45): 8 h 45 min.
+      crossing = %Day{
+        position: 1,
+        time_zone: "Pacific/Auckland",
+        end_time_zone: "Pacific/Chatham",
+        drive_start: ~T[08:00:00],
+        drive_end: ~T[17:30:00]
+      }
+
+      assert Day.driving_seconds(crossing, utc) == 8 * 3_600 + 45 * 60
+      assert Day.driving_seconds(%{crossing | end_time_zone: "Nowhere"}, utc) == nil
     end
   end
 end

@@ -336,6 +336,60 @@ defmodule Overlander.Trips do
   end
 
   @doc """
+  The trip's road distance and driving time (#112), from what each leg's road
+  gives now (`Leg.drive/1`), never a straight-line guess. A driving day here
+  is a day with a leg of two stops or more.
+
+    * `days`: day id → `%{metres, seconds, short}` for each driving day whose
+      legs all have a road; `short` is the seconds its driving hours
+      (`Day.driving_seconds/2`) lack, or nil when the driving fits;
+    * `metres`, `seconds`: the sums over the legs that have a road;
+    * `missing`: legs of two stops or more without one (not known yet, or no
+      road found), so the sums are only the trip's when it is 0;
+    * `driving_days`.
+  """
+  @spec road_figures(Trip.t()) :: %{
+          days: %{integer() => %{metres: integer(), seconds: integer(), short: integer() | nil}},
+          metres: integer(),
+          seconds: integer(),
+          missing: non_neg_integer(),
+          driving_days: non_neg_integer()
+        }
+  def road_figures(%Trip{days: days} = trip) do
+    driving = for day <- days, drives = legs_drive(day), drives != [], do: {day, drives}
+    known = for {_day, drives} <- driving, {_, _} = drive <- drives, do: drive
+
+    complete =
+      for {day, drives} <- driving,
+          Enum.all?(drives, &is_tuple/1),
+          into: %{},
+          do: {day.id, day_figures(day, trip, drives)}
+
+    %{
+      days: complete,
+      metres: known |> Enum.map(&elem(&1, 0)) |> Enum.sum(),
+      seconds: known |> Enum.map(&elem(&1, 1)) |> Enum.sum(),
+      missing: Enum.sum_by(driving, fn {_day, drives} -> length(drives) end) - length(known),
+      driving_days: length(driving)
+    }
+  end
+
+  defp legs_drive(%Day{legs: legs}), do: for(leg <- legs, drive = Leg.drive(leg), do: drive)
+
+  # Compared in whole minutes, as the page shows times: never "0 min short".
+  defp day_figures(day, trip, drives) do
+    seconds = drives |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+    hours = Day.driving_seconds(day, trip)
+    short = hours && round(seconds / 60) * 60 - hours
+
+    %{
+      metres: drives |> Enum.map(&elem(&1, 0)) |> Enum.sum(),
+      seconds: seconds,
+      short: if(short && short > 0, do: short)
+    }
+  end
+
+  @doc """
   Border day id → what its requirements lack (ADR 0012):
 
     * `{:missing, kind}` when the trip has no document of that kind;

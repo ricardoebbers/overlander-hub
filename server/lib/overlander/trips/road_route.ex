@@ -8,8 +8,10 @@ defmodule Overlander.Trips.RoadRoute do
   whose route is known, is `Overlander.Trips.RouteLeg`'s part.
 
   The reply is a trust boundary: only a line of 2 to 2,000 points with valid
-  coordinates, from a body of at most 1 MB, comes back. OSRM's simplified
-  overview keeps a long leg's line short.
+  coordinates and the route's distance and duration (#112), whole numbers of
+  metres and seconds up to 100,000 km and about three years, from a body of at
+  most 1 MB, come back. OSRM's simplified overview keeps a long leg's line
+  short.
   """
   use GenServer
 
@@ -21,6 +23,8 @@ defmodule Overlander.Trips.RoadRoute do
   @call_timeout_ms 30_000
   @max_points 2_000
   @max_body_bytes 1_000_000
+  # Fits the legs' integer columns.
+  @max_figure 100_000_000
 
   @type point :: [float()]
 
@@ -37,13 +41,15 @@ defmodule Overlander.Trips.RoadRoute do
   def key(_stops), do: nil
 
   @doc """
-  The road through `stops` (two or more, in order) as `[lat, lon]` points.
+  The road through `stops` (two or more, in order): its `line` as `[lat, lon]`
+  points, its length in `metres` and its driving time in `seconds`.
   `{:error, :no_route}` is OSRM's answer for these stops (no road reaches a
   stop, too many stops); `{:error, :unavailable}` is anything worth asking
   again later (network, refusal, overload, a reply that fails the checks).
   """
   @spec route([%{lat: float(), lon: float()}]) ::
-          {:ok, [point()]} | {:error, :no_route | :unavailable}
+          {:ok, %{line: [point()], metres: non_neg_integer(), seconds: non_neg_integer()}}
+          | {:error, :no_route | :unavailable}
   def route([_, _ | _] = stops),
     do: GenServer.call(__MODULE__, {:route, path(stops)}, @call_timeout_ms)
 
@@ -96,19 +102,22 @@ defmodule Overlander.Trips.RoadRoute do
   @doc false
   # Public for tests: the reply's checks, without a request a second apart.
   def parse(body) when byte_size(body) <= @max_body_bytes do
-    with {:ok, %{"code" => "Ok", "routes" => [%{"geometry" => geometry} | _]}} <-
-           Jason.decode(body),
+    with {:ok, %{"code" => "Ok", "routes" => [route | _]}} <- Jason.decode(body),
+         %{"geometry" => geometry, "distance" => metres, "duration" => seconds} <- route,
+         true <- figure?(metres) and figure?(seconds),
          %{"coordinates" => [_, _ | _] = coordinates} when length(coordinates) <= @max_points <-
            geometry,
          line = Enum.map(coordinates, &point/1),
          false <- nil in line do
-      {:ok, line}
+      {:ok, %{line: line, metres: round(metres), seconds: round(seconds)}}
     else
       _ -> {:error, :unavailable}
     end
   end
 
   def parse(_body), do: {:error, :unavailable}
+
+  defp figure?(value), do: is_number(value) and value >= 0 and value <= @max_figure
 
   # OSRM answers a request it cannot route with 400 and a code (NoRoute,
   # NoSegment, TooBig...): the same stops get the same answer.

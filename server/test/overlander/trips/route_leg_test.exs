@@ -9,7 +9,7 @@ defmodule Overlander.Trips.RouteLegTest do
   alias Overlander.Accounts.Scope
   alias Overlander.FakeOsrm
   alias Overlander.Trips
-  alias Overlander.Trips.{Leg, RouteLeg}
+  alias Overlander.Trips.{Leg, RoadRoute, RouteLeg}
 
   # Made-up stops and road in open ocean.
   @road [[-30.5, -20.25], [-30.7, -20.4], [-30.9, -20.8], [-31.0, -21.0]]
@@ -20,7 +20,7 @@ defmodule Overlander.Trips.RouteLegTest do
     trip = trip_fixture(scope)
     {:ok, day} = Trips.add_day(scope, trip)
     {:ok, leg} = Trips.add_leg(scope, day, %{name: "Trecho teste"})
-    %{scope: scope, trip: trip, leg: leg}
+    %{scope: scope, trip: trip, day: day, leg: leg}
   end
 
   defp add_stops(scope, leg) do
@@ -30,6 +30,7 @@ defmodule Overlander.Trips.RouteLegTest do
   end
 
   defp road(leg_id), do: Leg |> Repo.get!(leg_id) |> Repo.preload(:stops) |> Leg.road()
+  defp drive(leg_id), do: Leg |> Repo.get!(leg_id) |> Repo.preload(:stops) |> Leg.drive()
 
   defp run(leg_id), do: perform_job(RouteLeg, %{leg_id: leg_id})
 
@@ -54,26 +55,60 @@ defmodule Overlander.Trips.RouteLegTest do
     refute_enqueued(worker: RouteLeg)
   end
 
-  test "stores the road found for the stops, and drops it when they change",
-       %{scope: scope, leg: leg} do
+  test "stores the road found for the stops with its distance and time, and drops them when they change",
+       %{scope: scope, trip: trip, leg: leg} do
     FakeOsrm.start!(fn _ -> FakeOsrm.route(@road) end)
+    RouteLeg.subscribe(trip.id)
     {a, _b} = add_stops(scope, leg)
     assert road(leg.id) == nil
+    assert drive(leg.id) == :unknown
 
     assert :ok = run(leg.id)
     assert_received {:osrm_request, "-20.25,-30.5;-21.0,-31.0", _, _, _}
     assert road(leg.id) == @road
+    # FakeOsrm.route/1's 1000.0 m and 60.0 s, from the same request.
+    assert drive(leg.id) == {1000, 60}
+    # An open trip editor hears of it.
+    assert_received {:routed, leg_id} when leg_id == leg.id
 
     # Known for these stops: not asked again.
     assert :ok = run(leg.id)
     refute_received {:osrm_request, _, _, _, _}
 
-    # Moved stop: straight lines until the new road is found.
+    # Moved stop: straight lines and no figures until the new road is found.
     {:ok, _} = Trips.update_item(scope, a, %{coordinates: "-30.6, -20.3"})
     assert road(leg.id) == nil
+    assert drive(leg.id) == :unknown
     assert :ok = run(leg.id)
     assert_received {:osrm_request, "-20.3,-30.6;-21.0,-31.0", _, _, _}
     assert road(leg.id) == @road
+  end
+
+  test "a road stored before its distance and time were is asked for again, and not reused",
+       %{scope: scope, day: day, leg: leg} do
+    FakeOsrm.start!(fn _ -> FakeOsrm.route(@road) end)
+    add_stops(scope, leg)
+    {:ok, twin} = Trips.add_leg(scope, day, %{name: "Mesmas paradas"})
+    add_stops(scope, twin)
+
+    key =
+      Leg |> Repo.get!(leg.id) |> Repo.preload(:stops) |> Map.fetch!(:stops) |> RoadRoute.key()
+
+    for id <- [leg.id, twin.id],
+        do:
+          Repo.update_all(from(l in Leg, where: l.id == ^id), set: [route: @road, route_key: key])
+
+    # The map keeps the road; the figures wait for the job.
+    assert road(leg.id) == @road
+    assert drive(leg.id) == :unknown
+
+    assert :ok = run(leg.id)
+    assert_received {:osrm_request, _, _, _, _}
+    assert drive(leg.id) == {1000, 60}
+
+    assert :ok = run(twin.id)
+    refute_received {:osrm_request, _, _, _, _}
+    assert drive(twin.id) == {1000, 60}
   end
 
   test "asks nothing for a leg with fewer than two stops", %{scope: scope, leg: leg} do
@@ -93,6 +128,7 @@ defmodule Overlander.Trips.RouteLegTest do
 
     assert {:error, :unavailable} = run(leg.id)
     assert road(leg.id) == nil
+    assert drive(leg.id) == :unknown
 
     FakeOsrm.start!(fn _ -> FakeOsrm.route(@road) end)
     assert :ok = run(leg.id)
@@ -109,6 +145,7 @@ defmodule Overlander.Trips.RouteLegTest do
     assert :ok = run(leg.id)
     refute_received {:osrm_request, _, _, _, _}
     assert road(leg.id) == nil
+    assert drive(leg.id) == :no_road
   end
 
   test "an imported trip asks for each leg's road, reusing roads already known",
@@ -129,5 +166,6 @@ defmodule Overlander.Trips.RouteLegTest do
     assert :ok = run(copy.id)
     refute_received {:osrm_request, _, _, _, _}
     assert road(copy.id) == @road
+    assert drive(copy.id) == {1000, 60}
   end
 end
