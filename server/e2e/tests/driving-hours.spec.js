@@ -1,7 +1,9 @@
 // Driving hours (#74): a day with a leg is on the road all day until the owner
 // sets when its driving starts and ends; an end before the start is refused.
 // Outside those hours, alerts use the parked rules; a rest day's form offers
-// no hours. On desktop and phone.
+// no hours. A day that crosses time zones, accepted while the departure is
+// undecided, is flagged when a departure across a DST change makes its driving
+// end before it starts (#135). On desktop and phone.
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot, nightShot } = require('../support/shots');
@@ -57,4 +59,72 @@ test('the owner sets a day\'s driving hours', async ({ page }, testInfo) => {
   await expect(restForm).toBeVisible();
   await expect(restForm.locator('input[name="day[drive_start]"]')).toHaveCount(0);
   await flip.step('rest-day-form');
+});
+
+// Pacific/Tarawa keeps UTC+12 all year; Pacific/Auckland is UTC+13 in its
+// summer, UTC+12 in its winter. An undecided departure checks the hours on
+// today's offsets, so the day starts in the zone that is ahead today, its
+// driving lasts 30 minutes now, and the departure falls in Auckland's other
+// season, where it ends 30 minutes before it starts (as `dst_crossing_day/0`
+// in the unit tests).
+function dstCrossingDay() {
+  const offset = new Intl.DateTimeFormat('en', { timeZone: 'Pacific/Auckland', timeZoneName: 'longOffset' })
+    .formatToParts(new Date())
+    .find((p) => p.type === 'timeZoneName').value;
+  return offset === 'GMT+13:00'
+    ? { from: 'Pacific/Auckland', to: 'Pacific/Tarawa', end: '07:30', departure: '2027-07-15' }
+    : { from: 'Pacific/Tarawa', to: 'Pacific/Auckland', end: '08:30', departure: '2027-01-15' };
+}
+
+test('a crossing day whose driving a departure turns around is flagged', async ({ page }, testInfo) => {
+  const flip = flipbook(page, testInfo, 'driving-hours-crossing');
+  const crossing = dstCrossingDay();
+
+  await page.goto('/trips');
+  await liveReady(page);
+  await page.fill('#new-trip-form input[name="trip[name]"]', `Viagem sem data (${testInfo.project.name})`);
+  await page.fill('#new-trip-form input[name="trip[time_zone]"]', 'Pacific/Tarawa');
+  await page.click('#new-trip-form button');
+  await expect(page).toHaveURL(/\/trips\/\d+$/);
+  await liveReady(page);
+  await page.click('#add-day');
+  await expect(page.locator('#days > li')).toHaveCount(1);
+  const day = await page.locator('#days > li').getAttribute('data-id');
+  await page.click(`#show-add-leg-${day}`);
+  await page.fill(`#add-leg-${day} input[name="leg[name]"]`, 'Trecho 1');
+  await page.locator(`#add-leg-${day}`).getByText('Salvar').click();
+
+  // Without a date, 30 minutes of driving across the zones is accepted.
+  await page.locator(`#actions-day-${day}`).getByText('Editar').click();
+  const form = page.locator(`#edit-day-${day}`);
+  await form.locator('input[name="day[time_zone]"]').fill(crossing.from);
+  await form.locator('input[name="day[end_time_zone]"]').fill(crossing.to);
+  await form.locator('input[name="day[drive_start]"]').fill('08:00');
+  await form.locator('input[name="day[drive_end]"]').fill(crossing.end);
+  await form.getByText('Salvar').click();
+  await expect(form).toHaveCount(0);
+  await expect(page.locator(`#driving-${day}`)).toHaveText(
+    `Na estrada 08:00 (${crossing.from})–${crossing.end} (${crossing.to})`,
+  );
+  await expect(page.locator(`#driving-reversed-${day}`)).toHaveCount(0);
+  await flip.step('crossing-accepted');
+
+  // The departure falls across a DST change: driving now ends before it starts.
+  await page.click('#edit-trip');
+  await page.fill('#trip-form input[name="trip[departure_date]"]', crossing.departure);
+  await page.locator('#trip-form').getByText('Salvar').click();
+  await expect(page.locator('#trip-form')).toHaveCount(0);
+  const flag = page.locator(`#driving-reversed-${day}`);
+  await expect(flag).toContainText('a direção termina antes de começar');
+  await flag.scrollIntoViewIfNeeded();
+  await flip.step('crossing-flagged');
+  await shot(page, testInfo, 'driving-crossing-flagged');
+
+  // New hours clear the flag.
+  await page.locator(`#actions-day-${day}`).getByText('Editar').click();
+  await form.locator('input[name="day[drive_end]"]').fill('17:30');
+  await form.getByText('Salvar').click();
+  await expect(form).toHaveCount(0);
+  await expect(flag).toHaveCount(0);
+  await flip.step('crossing-fixed');
 });

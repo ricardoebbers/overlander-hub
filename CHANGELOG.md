@@ -81,6 +81,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Fixed
 
+- A day that crosses time zones, whose driving hours were accepted while the departure was undecided (checked on today's offsets), is flagged in the trip editor when the departure, once set or moved across a DST change, makes its driving end before it starts, like a stay that a moved day makes overlap (#135). The flag says that alerts treat the car as parked all that day and asks for new driving hours; the driving-hours journey shoots it on desktop and phone.
 - Browser tabs end in "· Overlander" instead of the generator's "· Phoenix Framework".
 - Address search waits a full second after the previous Nominatim request ends, so a slow connect can no longer bring two requests to Nominatim less than a second apart.
 - The health board reloads at most once a second while readings arrive, instead of once per reading (a 1000-point phone batch meant 1000 database reads per open page); the last reading of a burst still shows.
