@@ -63,8 +63,8 @@ test('every page has a day look and a night look', async ({ page, browser }, tes
   const visitorFlip = flipbook(visitor, testInfo, 'look-sign-in');
   await visitor.goto('/sign-in');
   await liveReady(visitor);
-  // Sizes do not depend on the look; measured first, as Chromium can drop the
-  // emulated touch pointer once the colour scheme is emulated.
+  // Sizes do not depend on the look. Measured once per page, before any
+  // full-page shot: Chromium leaves the touch pointer off after taking one.
   if (phone) await expectFingerSized(visitor);
   for (const look of ['day', 'night']) {
     await useLook(visitor, look);

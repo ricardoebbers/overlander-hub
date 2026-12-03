@@ -97,29 +97,37 @@
 }
 
 /* A bare `border` is a soft neutral, not Tailwind v4's currentColor (black):
-   the shim from Tailwind's v4 upgrade guide, with the theme's base-300. */
+   the shim from Tailwind's v4 upgrade guide, with the theme's base-300.
+   Placeholders at 60% ink reach 4.5:1 (Tailwind's 50% is about 3.4:1). */
 @layer base {
   *, ::after, ::before, ::backdrop, ::file-selector-button {
     border-color: var(--color-base-300, currentColor);
   }
+  ::placeholder {
+    color: color-mix(in oklab, currentcolor 60%, transparent);
+  }
 }
 
 /* Fields: 16 px text, so iOS does not zoom in on focus, and a border of at least
-   3:1 (daisyUI draws it at 20% ink, about 1.5:1). Focus and the -error variants
-   keep daisyUI's own colours. */
+   3:1 (daisyUI draws it at 20% ink, about 1.5:1). Unlayered, so these beat every
+   daisyUI rule: focus and the -error variants are left out to keep daisyUI's
+   colours, and a colour variant a page starts using (`input-primary`,
+   `checkbox-error`) has to be left out here too. */
 :is(.input, .select, .textarea) {
   font-size: 1rem;
 }
-:is(.input, .select, .textarea, .file-input):not(:focus, :focus-within, .input-error, .select-error, .textarea-error) {
+:is(.input, .select, .textarea, .file-input):not(:focus, :focus-within, .input-error, .select-error, .textarea-error, .file-input-error) {
   --input-color: color-mix(in oklab, var(--color-base-content) 50%, #0000);
 }
 .checkbox {
   border-color: color-mix(in oklab, var(--color-base-content) 50%, #0000);
 }
 
-/* On a touch screen every button and field is at least 44 px tall (--size-field
-   gives `btn` 44 px); the small sizes are for a mouse only. */
-@media (pointer: coarse) {
+/* On a touch screen or a phone-width window every button and field is at least
+   44 px tall (--size-field gives `btn` 44 px); the small sizes are for a mouse on
+   a wide screen. Width counts too because Chromium reports a fine pointer while it
+   takes a full-page screenshot, and the journeys' phone shots must show phone sizes. */
+@media (pointer: coarse), (width < 40rem) {
   :is(.btn-sm, .btn-xs, .file-input-sm) {
     --size: calc(var(--size-field) * 10);
   }
