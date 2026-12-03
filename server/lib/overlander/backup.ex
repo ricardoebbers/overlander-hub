@@ -132,9 +132,14 @@ defmodule Overlander.Backup do
   # stop for longer than the retention, the last ones stay.
   @always_keep 7
 
+  # A trip can last weeks; a shorter retention could expire the backups from
+  # its start while it is still under way (the owner's call, #77).
+  @min_retention_days 30
+
   @doc """
   Deletes the backups more than `config[:retention_days]` days older than
-  `today`, except the #{@always_keep} newest, which are kept however old. Only
+  `today` (#{@min_retention_days} when it is less, with a log line saying so),
+  except the #{@always_keep} newest, which are kept however old. Only
   objects named like a backup (`YYYY-MM-DD.dump.cms` with a real date) are
   ever deleted. Returns `{:ok, deleted_keys}` or `{:error, reason}`, maybe
   after deleting some.
@@ -154,8 +159,16 @@ defmodule Overlander.Backup do
 
   defp retention(config) do
     case config[:retention_days] do
-      days when is_integer(days) and days > 0 ->
+      days when is_integer(days) and days >= @min_retention_days ->
         {:ok, days}
+
+      days when is_integer(days) and days > 0 ->
+        Logger.warning(
+          "database backup retention of #{days} days is under the minimum, " <>
+            "keeping #{@min_retention_days} (BACKUP_RETENTION_DAYS, infra/README.md)"
+        )
+
+        {:ok, @min_retention_days}
 
       _ ->
         {:error,

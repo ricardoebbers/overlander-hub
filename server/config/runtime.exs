@@ -125,8 +125,9 @@ if config_env() == :prod do
     secret_access_key: System.get_env("AWS_SECRET_ACCESS_KEY"),
     region: System.get_env("AWS_REGION", "auto"),
     recipient_cert: System.get_env("BACKUP_RECIPIENT_CERT"),
-    # Days a backup is kept (the newest 7 always are). Not a whole number:
-    # nothing is deleted and each tick logs why, rather than the app not booting.
+    # Days a backup is kept, at least 30 (the newest 7 always are). Not a
+    # whole number: nothing is deleted and each tick logs why, rather than the
+    # app not booting.
     retention_days:
       (case Integer.parse(System.get_env("BACKUP_RETENTION_DAYS", "90")) do
          {days, ""} -> days

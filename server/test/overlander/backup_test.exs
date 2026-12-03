@@ -3,6 +3,8 @@ defmodule Overlander.BackupTest do
   # outside the sandbox and removes it afterwards.
   use Overlander.DataCase, async: false
 
+  import ExUnit.CaptureLog
+
   alias Ecto.Adapters.SQL.Sandbox
   alias Overlander.Backup
   alias Overlander.FakeBucket
@@ -210,6 +212,21 @@ defmodule Overlander.BackupTest do
       # Fewer than 7 left: nothing more goes, on any later day.
       assert {:ok, []} = Backup.expire(ctx.config, Date.add(@today, 3650))
       assert length(keys(ctx.objects)) == 8
+    end
+
+    test "keeps at least 30 days whatever the setting says, and logs it", ctx do
+      # Newest first: 7 recent ones, then 29 and 31 days old.
+      recent = for day <- 24..30, do: backup_key(Date.new!(2030, 6, day))
+      put_objects(ctx.objects, ["2030-06-01.dump.cms", "2030-05-30.dump.cms" | recent])
+      config = Keyword.put(ctx.config, :retention_days, 10)
+
+      log =
+        capture_log(fn ->
+          assert {:ok, ["2030-05-30.dump.cms"]} = Backup.expire(config, @today)
+        end)
+
+      assert log =~ "retention of 10 days is under the minimum, keeping 30"
+      assert keys(ctx.objects) == Enum.sort(["2030-06-01.dump.cms" | recent])
     end
 
     test "deletes nothing without a positive whole retention", ctx do
