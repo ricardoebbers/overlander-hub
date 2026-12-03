@@ -460,6 +460,8 @@ defmodule OverlanderWeb.TripLiveTest do
     trip = trip_fixture(scope, %{time_zone: "Pacific/Tarawa"})
     {:ok, day} = Trips.add_day(scope, trip, attrs)
     {:ok, _} = Trips.add_leg(scope, day, %{name: "Trecho"})
+    # Without legs a day is parked anyway and its form has no hours: no flag.
+    {:ok, rest} = Trips.add_day(scope, trip, attrs)
 
     {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
     refute has_element?(view, "#driving-reversed-#{day.id}")
@@ -473,7 +475,11 @@ defmodule OverlanderWeb.TripLiveTest do
              "a direção termina antes de começar"
            )
 
+    refute has_element?(view, "#driving-reversed-#{rest.id}")
+
+    # The open form takes its place, with the hours to change.
     view |> element("#actions-day-#{day.id} button", "Editar") |> render_click()
+    refute has_element?(view, "#driving-reversed-#{day.id}")
 
     view
     |> form("#edit-day-#{day.id}", day: %{drive_end: "17:30"})

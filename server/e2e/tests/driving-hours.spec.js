@@ -68,8 +68,12 @@ test('the owner sets a day\'s driving hours', async ({ page }, testInfo) => {
 // season, where it ends 30 minutes before it starts (as `dst_crossing_day/0`
 // in the unit tests).
 function dstCrossingDay() {
+  // Read, like the server, near 08:00 in Auckland on today's UTC date: 19:30 UTC
+  // the day before (DST changes there happen at 02:00 or 03:00).
+  const now = new Date();
+  const morning = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 4.5 * 3600e3);
   const offset = new Intl.DateTimeFormat('en', { timeZone: 'Pacific/Auckland', timeZoneName: 'longOffset' })
-    .formatToParts(new Date())
+    .formatToParts(morning)
     .find((p) => p.type === 'timeZoneName').value;
   return offset === 'GMT+13:00'
     ? { from: 'Pacific/Auckland', to: 'Pacific/Tarawa', end: '07:30', departure: '2027-07-15' }
