@@ -115,6 +115,8 @@ defmodule Overlander.Notifications do
   # the code pushed last may be the one replaced, and typed it is answered so
   # (#195). A Telegram page holds its own code, so Telegram keeps none. The
   # list is every field the two changesets set.
+  # shortcut: only the last replaced code is kept, an older one is "wrong",
+  # revisit with #206
   defp put_channel(changeset) do
     Repo.insert(changeset,
       on_conflict:
