@@ -1,4 +1,4 @@
-// Step-by-step "flipbook" of a journey, shown animated in PR comments without
+// Step-by-step "flipbook" of a journey, to look at a change animated without
 // any video tooling: each step is a viewport screenshot (CSS pixels, so every
 // frame of a project has the same size), and build() stitches a directory of
 // PNG frames into one animated PNG (APNG) by re-wrapping their chunks.

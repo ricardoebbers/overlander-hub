@@ -49,7 +49,7 @@ Read the task and every piece of code it touches first: callers, tests, fixtures
 2. Tests for the acceptance criteria exist and were seen failing before the fix when it is a bug.
 3. All checks in the table pass; no new warnings.
 4. The PR has a filled-in "Validation" section (see `.github/pull_request_template.md`):
-   - **UI changes:** a Playwright journey in `server/e2e/tests/` covers it (desktop and/or phone) and the PR links the before × after screenshots and flipbooks from the CI comment. Record a flipbook step at each state a reviewer should see. Run locally with `server/e2e/run.sh`.
+   - **UI changes:** a Playwright journey in `server/e2e/tests/` covers it (desktop and/or phone). Run it locally with `server/e2e/run.sh` and look at its screenshots and flipbooks to check the change; they are not committed nor linked in the PR.
    - **Backend-only changes:** contract tests. Add or update examples in `contracts/examples/` (valid and invalid); hub and server run the same corpus.
 5. `/code-review` (or an independent reviewer) ran on the diff and its findings were fixed or answered.
 6. The PR's "Smallest change" and "Left out or not verified" sections are filled in and the `pr-body` check passes.
