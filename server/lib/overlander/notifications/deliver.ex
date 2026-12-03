@@ -1,18 +1,25 @@
 defmodule Overlander.Notifications.Deliver do
   @moduledoc """
   Oban job that sends one logged notification (`Delivery`) through the
-  person's channel, Pushover or Telegram, in the person's language. A network,
-  Pushover or Telegram outage is retried with
-  Oban's backoff, 10 attempts over about 20 minutes (an alert still bad
-  after that is raised again at 30 minutes); a request Pushover or Telegram
-  refuses (a bot the person blocked) is not repeated. The delivery is cancelled instead when, by the time
-  it would go out, the alert was answered ("I'm fine", "Resolved"), the
-  person removed their channel, or the alert was raised again for them (the
-  later delivery carries it, so a night of quiet hours ends in one message). Critical alerts go with Pushover's high
-  priority, which sounds even during the phone's own quiet hours;
-  Telegram has no such priority.
+  person's channel, Pushover or Telegram, in the person's language: an alert,
+  or a trip's name and that it started or ended (#144). A network, Pushover
+  or Telegram outage is retried with Oban's backoff, 10 attempts over about
+  20 minutes (an alert still bad after that is raised again at 30 minutes); a
+  request Pushover or Telegram refuses (a bot the person blocked) is not
+  repeated.
+
+  The delivery is cancelled instead when, by the time it would go out, the
+  person removed their channel or is no longer active (a suspended reader),
+  or a later delivery to them carries the same alert or trip (an alert raised
+  again, a trip that ended while its start waited: a night of quiet hours
+  ends in one message). An alert is also cancelled once it was answered
+  ("I'm fine", "Resolved"). Critical alerts go with Pushover's high priority,
+  which sounds even during the phone's own quiet hours; Telegram has no such
+  priority.
   """
   use Oban.Worker, queue: :notifications, max_attempts: 10
+
+  use Gettext, backend: OverlanderWeb.Gettext
 
   import Ecto.Query
 
@@ -23,12 +30,12 @@ defmodule Overlander.Notifications.Deliver do
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"delivery_id" => id}} = job) do
     case Repo.get(Delivery, id) do
-      # The person or the alert was removed.
+      # The person, the alert or the trip was removed.
       nil ->
         :ok
 
       %Delivery{status: "queued"} = delivery ->
-        deliver(Repo.preload(delivery, [:channel, :user, alert: :rule]), job)
+        deliver(Repo.preload(delivery, [:channel, :user, :trip, alert: :rule]), job)
 
       _done ->
         :ok
@@ -40,10 +47,10 @@ defmodule Overlander.Notifications.Deliver do
     channel = delivery.channel
 
     cond do
-      alert.resolved_at || alert.acknowledged_at ->
+      alert && (alert.resolved_at || alert.acknowledged_at) ->
         finish(delivery, "cancelled", nil)
 
-      channel == nil or channel.confirmed_at == nil ->
+      channel == nil or channel.confirmed_at == nil or delivery.user.status != "active" ->
         finish(delivery, "cancelled", nil)
 
       superseded?(delivery) ->
@@ -55,34 +62,51 @@ defmodule Overlander.Notifications.Deliver do
   end
 
   defp superseded?(delivery) do
+    same =
+      if delivery.alert_id,
+        do: [alert_id: delivery.alert_id],
+        else: [trip_id: delivery.trip_id]
+
     Repo.exists?(
       from d in Delivery,
-        where:
-          d.alert_id == ^delivery.alert_id and d.user_id == ^delivery.user_id and
-            d.id > ^delivery.id
+        where: ^same,
+        where: d.user_id == ^delivery.user_id and d.id > ^delivery.id
     )
   end
 
-  defp push(%Delivery{alert: alert, channel: channel, user: user}) do
+  defp push(%Delivery{channel: channel, user: user} = delivery) do
     Gettext.with_locale(user.locale || Overlander.Locales.default(), fn ->
-      title = AlertLabels.rule_name(alert.rule.key)
-
-      message =
-        AlertLabels.severity(alert.severity) <>
-          ": " <> AlertLabels.number(alert.value, alert.rule.field)
+      {title, message} = text(delivery)
 
       case channel.kind do
         "pushover" ->
-          Pushover.push(channel.address, title, message,
-            priority: if(alert.severity == "critical", do: 1, else: 0),
-            timestamp: alert.last_raised_at
-          )
+          Pushover.push(channel.address, title, message, pushover_options(delivery))
 
         "telegram" ->
           Telegram.send_message(channel.address, title <> "\n" <> message)
       end
     end)
   end
+
+  defp text(%Delivery{kind: "alert", alert: alert}) do
+    {AlertLabels.rule_name(alert.rule.key),
+     AlertLabels.severity(alert.severity) <>
+       ": " <> AlertLabels.number(alert.value, alert.rule.field)}
+  end
+
+  defp text(%Delivery{kind: "trip_started", trip: trip}),
+    do: {trip.name, gettext("The trip started.")}
+
+  defp text(%Delivery{kind: "trip_finished", trip: trip}),
+    do: {trip.name, gettext("The trip ended.")}
+
+  defp pushover_options(%Delivery{kind: "alert", alert: alert}),
+    do: [
+      priority: if(alert.severity == "critical", do: 1, else: 0),
+      timestamp: alert.last_raised_at
+    ]
+
+  defp pushover_options(_trip), do: []
 
   defp result(:ok, delivery, _job), do: finish(delivery, "sent", nil)
 

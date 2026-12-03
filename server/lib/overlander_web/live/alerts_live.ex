@@ -2,8 +2,9 @@ defmodule OverlanderWeb.AlertsLive do
   @moduledoc """
   Owner's alerts page: open alerts with "I'm fine" and "Resolved" (AL-03),
   then the rules with their thresholds, minimum duration and on/off (AL-01),
-  then the latest notifications sent (#25). Updates when an alert is raised
-  or answered, and re-ages every 30 s.
+  then the latest notifications sent (#25), trip start and end included
+  (#144). Updates when an alert is raised or answered, and re-ages every
+  30 s.
   """
   use OverlanderWeb, :live_view
 
@@ -233,9 +234,7 @@ defmodule OverlanderWeb.AlertsLive do
             <span class={["badge badge-sm", status_class(delivery.status)]}>
               {status(delivery.status)}
             </span>
-            <span class="flex-1">
-              {rule_name(delivery.alert.rule.key)} · {severity(delivery.severity)} → {delivery.user.name}
-            </span>
+            <span class="flex-1">{about(delivery)} → {delivery.user.name}</span>
             <span class="text-zinc-500">{ago(@now, delivery.sent_at || delivery.inserted_at)}</span>
             <span :if={delivery.error} class="w-full text-red-600">{delivery.error}</span>
           </li>
@@ -244,6 +243,12 @@ defmodule OverlanderWeb.AlertsLive do
     </Layouts.app>
     """
   end
+
+  defp about(%{kind: "alert"} = delivery),
+    do: "#{rule_name(delivery.alert.rule.key)} · #{severity(delivery.severity)}"
+
+  defp about(%{kind: "trip_started", trip: trip}), do: "#{trip.name} · #{gettext("Trip started")}"
+  defp about(%{kind: "trip_finished", trip: trip}), do: "#{trip.name} · #{gettext("Trip ended")}"
 
   defp status("sent"), do: gettext("Sent")
   defp status("failed"), do: gettext("Failed")

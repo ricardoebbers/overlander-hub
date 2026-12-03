@@ -14,7 +14,9 @@ defmodule Overlander.Dashboard do
       that moment are not read at all, and the route is that moment's day.
     * Precision: `city` gets the position and the route's stops snapped to
       the centre of a 0.1° grid cell (about 11 km), and the stops without
-      their names.
+      their names. Each leg's line follows the road as OSRM found it
+      (#145), unsnapped, for everyone: it is the plan, not a position.
+      Until the road is known, the line joins the (snapped) stops.
 
   The owner always sees exact and live. The result carries no reading, stop
   or day struct, only what the screen shows.
@@ -24,7 +26,7 @@ defmodule Overlander.Dashboard do
   alias Overlander.Health
   alias Overlander.Telemetry
   alias Overlander.Trips
-  alias Overlander.Trips.{Day, Trip}
+  alias Overlander.Trips.{Day, Leg, Trip}
 
   # Health sources behind the cards: car, internet, power, phone.
   @card_sources ["obd", "starlink", "bluetti", "iphone"]
@@ -42,7 +44,7 @@ defmodule Overlander.Dashboard do
           trip_name: String.t() | nil,
           day: %{position: pos_integer(), date: Date.t(), title: String.t() | nil} | nil,
           mode: :road | :parked,
-          legs: [%{name: String.t(), stops: [map()]}],
+          legs: [%{name: String.t(), stops: [map()], line: [[float()]]}],
           position: map() | nil,
           cards: [Health.Tile.t()]
         }
@@ -51,9 +53,10 @@ defmodule Overlander.Dashboard do
   @spec view(Scope.t(), DateTime.t()) :: t()
   def view(%Scope{} = scope, now \\ DateTime.utc_now()) do
     {precision, delay} = profile(scope)
-    trip = Trips.trip_in_progress()
-    zone = zone_at(trip, now)
+    zone = zone_at(Trips.trip_at(now), now)
     as_of = as_of(delay, now, zone)
+    # The trip as it was then: a delayed reader does not see it start early.
+    trip = Trips.trip_at(as_of)
     date = as_of |> DateTime.shift_zone!(zone) |> DateTime.to_date()
     day = trip && Trips.day_on(trip, date)
     latest = Telemetry.latest_by_source(as_of)
@@ -70,6 +73,29 @@ defmodule Overlander.Dashboard do
       position: position(latest["iphone"], precision),
       cards: cards(latest, as_of, now)
     }
+  end
+
+  @doc """
+  When `user` first sees on their dashboard something that happened at `at`
+  (a trip starting or ending): at once for the owner and live readers, 30
+  minutes later, or once the local day of `at` has ended in the zone `trip`'s
+  day starts in. Notifications wait for it too (#144).
+  """
+  @spec visible_at(User.t(), DateTime.t(), Trip.t() | nil) :: DateTime.t()
+  def visible_at(%User{} = user, at, trip) do
+    case profile(%Scope{user: user}) do
+      {_precision, "live"} -> at
+      {_precision, "30min"} -> DateTime.add(at, 30, :minute)
+      {_precision, "end_of_day"} -> next_midnight(at, zone_at(trip, at))
+    end
+  end
+
+  defp next_midnight(at, zone) do
+    at
+    |> DateTime.shift_zone!(zone)
+    |> DateTime.to_date()
+    |> Date.add(1)
+    |> Trip.instant(~T[00:00:00], zone)
   end
 
   defp profile(scope) do
@@ -105,7 +131,8 @@ defmodule Overlander.Dashboard do
   end
 
   defp leg(leg, precision) do
-    %{name: leg.name, stops: Enum.map(leg.stops, &stop(&1, precision))}
+    stops = Enum.map(leg.stops, &stop(&1, precision))
+    %{name: leg.name, stops: stops, line: Leg.road(leg) || Enum.map(stops, &[&1.lat, &1.lon])}
   end
 
   defp stop(stop, "exact"), do: %{name: stop.name, lat: stop.lat, lon: stop.lon}

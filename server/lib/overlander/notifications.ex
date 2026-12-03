@@ -2,16 +2,22 @@ defmodule Overlander.Notifications do
   @moduledoc """
   Notifications (#25): a person's channel (a Pushover user key, confirmed by a
   code sent to it, or a Telegram chat, linked by a code the person sends to the
-  bot, #89), their preferences (which alerts, quiet hours), and the
-  delivery of raised alerts through Oban with retries, logged per person.
+  bot, #89), their preferences (which alerts, trip start and end, quiet
+  hours), and the delivery of what they chose through Oban with retries,
+  logged per person.
 
   `alert_raised/2` is called by `Overlander.Alerts` each time an alert is
-  raised. Alerts, the only kind of notification so far, are about the car and
-  the hub (power station, phone, Starlink, OBD): they are the owner's, like
-  the alerts and health pages, whatever a reader's access profile allows.
-  Readers get no notification until a kind made for them exists (#94).
+  raised. Alerts are about the car and the hub (power station, phone,
+  Starlink, OBD): they are the owner's, like the alerts and health pages,
+  whatever a reader's access profile allows (#94).
 
-  Channel and preference functions act on the scope's own person only.
+  `trip_changed/2` is called by `Overlander.Trips` when a trip starts or ends:
+  everyone who chose to hear it, readers included, gets the trip's name and
+  that it started or ended (#144). Nothing else: no position or place, so no
+  access profile has anything to restrict.
+
+  Channel and preference functions act on the scope's own person only, owner
+  or reader.
   """
 
   use Gettext, backend: OverlanderWeb.Gettext
@@ -21,8 +27,10 @@ defmodule Overlander.Notifications do
   alias Ecto.Multi
   alias Overlander.Accounts.{Scope, User}
   alias Overlander.Alerts.Alert
+  alias Overlander.Dashboard
   alias Overlander.Notifications.{Channel, Deliver, Delivery, Pushover, Settings, Telegram}
   alias Overlander.Repo
+  alias Overlander.Trips.Trip
 
   @code_ttl_s 15 * 60
   @max_code_attempts 5
@@ -49,6 +57,8 @@ defmodule Overlander.Notifications do
           | {:error,
              Ecto.Changeset.t() | :not_configured | :unavailable | {:rejected, String.t()}}
   def send_code(%Scope{user: %User{} = user} = scope, attrs) do
+    # shortcut: no limit on codes sent, readers included (#144), revisit before
+    # inviting readers who could misuse it (#150)
     <<n::32>> = :crypto.strong_rand_bytes(4)
     code = n |> rem(1_000_000) |> Integer.to_string() |> String.pad_leading(6, "0")
     channel = get_channel(scope) || %Channel{user_id: user.id}
@@ -229,28 +239,65 @@ defmodule Overlander.Notifications do
       select: {c, s}
     )
     |> Repo.all()
+    |> Enum.map(fn {channel, settings} -> {channel, settings || %Settings{}} end)
+    |> Enum.filter(fn {_channel, settings} -> Settings.wants?(settings, alert.severity) end)
     |> Enum.each(fn {channel, settings} ->
-      queue(alert, channel, settings || %Settings{}, now)
+      queue(
+        %Delivery{alert_id: alert.id, severity: alert.severity},
+        channel,
+        if(alert.severity == "warning", do: Settings.quiet_until(settings, now))
+      )
     end)
   end
 
-  defp queue(alert, channel, settings, now) do
-    if Settings.wants?(settings, alert.severity) do
-      wait_until = if alert.severity == "warning", do: Settings.quiet_until(settings, now)
+  @doc """
+  Queues "the trip started" (`trip` in progress) or "the trip ended" (`trip`
+  finished) for each active person, owner or reader, who chose to hear it and
+  has a confirmed channel. A reader whose view is delayed hears it once their
+  dashboard shows it (`Overlander.Dashboard.visible_at/3`); then it waits for
+  the person's quiet hours, as a warning does. Called by `Overlander.Trips` in the transaction that changes the
+  trip's state.
+  """
+  @spec trip_changed(Trip.t(), DateTime.t()) :: :ok
+  def trip_changed(%Trip{state: state} = trip, now \\ DateTime.utc_now()) do
+    kind = if state == "in_progress", do: "trip_started", else: "trip_finished"
 
-      {:ok, _} =
-        Multi.new()
-        |> Multi.insert(:delivery, %Delivery{
-          user_id: channel.user_id,
-          alert_id: alert.id,
-          channel_id: channel.id,
-          severity: alert.severity
-        })
-        |> Oban.insert(:job, fn %{delivery: delivery} ->
-          Deliver.new(%{delivery_id: delivery.id}, scheduled_at: wait_until)
-        end)
-        |> Repo.transaction()
+    from(c in Channel,
+      join: u in assoc(c, :user),
+      join: s in Settings,
+      on: s.user_id == u.id,
+      where: not is_nil(c.confirmed_at) and u.status == "active" and s.trip_start_end,
+      select: {c, s, u}
+    )
+    |> Repo.all()
+    |> Enum.each(fn {channel, settings, user} ->
+      queue(
+        %Delivery{kind: kind, trip_id: trip.id},
+        channel,
+        trip_wait(user, settings, trip, now)
+      )
+    end)
+  end
+
+  # A delayed reader hears of it when their dashboard shows it, not before;
+  # then quiet hours, as for a warning.
+  defp trip_wait(user, settings, trip, now) do
+    visible = Dashboard.visible_at(user, now, trip)
+
+    case Settings.quiet_until(settings, visible) do
+      nil -> if DateTime.compare(visible, now) == :gt, do: visible
+      quiet_end -> quiet_end
     end
+  end
+
+  defp queue(%Delivery{} = delivery, channel, wait_until) do
+    {:ok, _} =
+      Multi.new()
+      |> Multi.insert(:delivery, %{delivery | user_id: channel.user_id, channel_id: channel.id})
+      |> Oban.insert(:job, fn %{delivery: delivery} ->
+        Deliver.new(%{delivery_id: delivery.id}, scheduled_at: wait_until)
+      end)
+      |> Repo.transaction()
   end
 
   @doc "The latest notifications sent or queued, newest first (owner only)."
@@ -260,7 +307,7 @@ defmodule Overlander.Notifications do
       from(d in Delivery,
         order_by: [desc: d.inserted_at, desc: d.id],
         limit: @log_size,
-        preload: [:user, alert: :rule]
+        preload: [:user, :trip, alert: :rule]
       )
       |> Repo.all()
     else

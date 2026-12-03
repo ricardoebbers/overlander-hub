@@ -37,7 +37,8 @@ defmodule OverlanderWeb.HomeLive do
     Jason.encode!(%{
       precision: view.precision,
       position: view.position && %{lat: view.position.lat, lon: view.position.lon},
-      route: for(leg <- view.legs, stop <- leg.stops, do: [stop.lat, stop.lon])
+      stops: for(leg <- view.legs, stop <- leg.stops, do: [stop.lat, stop.lon]),
+      lines: Enum.map(view.legs, & &1.line)
     })
   end
 

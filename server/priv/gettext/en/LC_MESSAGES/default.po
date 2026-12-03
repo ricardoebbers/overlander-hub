@@ -450,7 +450,7 @@ msgstr ""
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
-msgid "Critical alerts arrive during quiet hours too; warnings wait until they end."
+msgid "Critical alerts arrive during quiet hours too; everything else waits until they end."
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex
@@ -867,6 +867,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/stop_picker.ex
 #, elixir-autogen, elixir-format
 msgid "Map: tap or click to place the stop, drag the marker to move it."
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Messages wait until quiet hours end."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex
@@ -1648,6 +1653,16 @@ msgstr ""
 msgid "The trip already changed state."
 msgstr ""
 
+#: lib/overlander/notifications/deliver.ex
+#, elixir-autogen, elixir-format
+msgid "The trip ended."
+msgstr ""
+
+#: lib/overlander/notifications/deliver.ex
+#, elixir-autogen, elixir-format
+msgid "The trip started."
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "The trip was not imported. Nothing was changed."
@@ -1736,6 +1751,11 @@ msgstr ""
 msgid "Travellers"
 msgstr ""
 
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Trip ended"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "Trip file (JSON)"
@@ -1749,6 +1769,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Trip not found."
+msgstr ""
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Trip started"
 msgstr ""
 
 #: lib/overlander_web/components/layouts.ex
@@ -1834,6 +1859,11 @@ msgstr ""
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "When"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "When a trip starts and ends"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex

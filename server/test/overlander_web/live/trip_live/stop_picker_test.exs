@@ -7,7 +7,9 @@ defmodule OverlanderWeb.TripLive.StopPickerTest do
 
   alias Overlander.Accounts.Scope
   alias Overlander.FakeNominatim
+  alias Overlander.Repo
   alias Overlander.Trips
+  alias Overlander.Trips.{Leg, RoadRoute}
 
   setup :log_in_owner
 
@@ -41,6 +43,45 @@ defmodule OverlanderWeb.TripLive.StopPickerTest do
 
     view |> element("#add-stop-#{leg.id} button", "Cancelar") |> render_click()
     refute has_element?(view, "#picker-add-#{leg.id}")
+  end
+
+  defp route_data(view, map) do
+    view
+    |> element(map)
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.attribute("data-route")
+    |> hd()
+    |> Jason.decode!()
+  end
+
+  test "the maps draw the leg's route: straight between the stops, then along the road",
+       %{conn: conn, scope: scope, trip: trip, leg: leg} do
+    {:ok, a} = Trips.add_stop(scope, leg, stop_attrs(%{coordinates: "-30.5, -20.25"}))
+    {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{coordinates: "-31, -21"}))
+    stops = [[-30.5, -20.25], [-31.0, -21.0]]
+
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    view |> element("#show-add-stop-#{leg.id}") |> render_click()
+
+    assert route_data(view, "#picker-add-#{leg.id}-map") == %{
+             "stops" => stops,
+             "lines" => [stops]
+           }
+
+    # The road arrives (Overlander.Trips.RouteLeg) for the stops the leg has.
+    road = [[-30.5, -20.25], [-30.8, -20.4], [-31.0, -21.0]]
+    leg = Repo.preload(leg, :stops, force: true)
+    Repo.update_all(Leg, set: [route: road, route_key: RoadRoute.key(leg.stops)])
+
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    view |> element("#actions-stop-#{a.id} button", "Editar") |> render_click()
+    assert route_data(view, "#picker-edit-#{a.id}-map") == %{"stops" => stops, "lines" => [road]}
+
+    view |> element("#show-add-lodging-#{leg.day_id}") |> render_click()
+
+    assert route_data(view, "#picker-add-lodging-#{leg.day_id}-map") ==
+             %{"stops" => stops, "lines" => [road]}
   end
 
   test "search results place the stop on the map; typed coordinates still save",
