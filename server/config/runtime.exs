@@ -31,6 +31,10 @@ if osrm_url = System.get_env("OSRM_URL") do
   config :overlander, :osrm_url, osrm_url
 end
 
+if overpass_url = System.get_env("OVERPASS_URL") do
+  config :overlander, :overpass_url, overpass_url
+end
+
 if maps_short_link_url = System.get_env("MAPS_SHORT_LINK_URL") do
   config :overlander, :maps_short_link_url, maps_short_link_url
 end

@@ -98,4 +98,88 @@ defmodule Overlander.Trips.RoadRouteTest do
     assert_received {:osrm_request, _, _, _, second}
     assert second - first >= 1_000
   end
+
+  describe "a planned trip's roads (#203)" do
+    @plan_line [[-30.0, -20.0], [-30.0, -20.5], [-30.12345, -21.0]]
+
+    defp plan_route(overrides \\ %{}) do
+      Map.merge(
+        %{
+          points: @plan_line,
+          metres: 200_000.4,
+          seconds: 14_400.0,
+          steps: [
+            %{metres: 100_000.0, seconds: 7_200.0, ref: "BR-000;XX-1", classes: ["toll"]},
+            %{metres: 100_000.4, seconds: 7_200.0}
+          ]
+        },
+        overrides
+      )
+    end
+
+    test "asks for alternatives with their steps and reads each route's line, figures and steps" do
+      FakeOsrm.start!(fn _ ->
+        FakeOsrm.routes([plan_route(), plan_route(%{seconds: 15_000.0})])
+      end)
+
+      assert {:ok, [first, second]} = RoadRoute.routes(@stops)
+      assert first.line == @plan_line
+      assert {first.metres, first.seconds, second.seconds} == {200_000, 14_400, 15_000}
+
+      assert first.steps == [
+               %{metres: 100_000.0, seconds: 7_200.0, ref: "BR-000;XX-1", classes: ["toll"]},
+               %{metres: 100_000.4, seconds: 7_200.0, ref: nil, classes: []}
+             ]
+
+      assert_received {:osrm_request, "-20.25,-30.5;-21.0,-31.123457", query, user_agent, _at}
+
+      assert query == %{
+               "alternatives" => "3",
+               "steps" => "true",
+               "overview" => "simplified",
+               "geometries" => "polyline"
+             }
+
+      assert user_agent =~ "overlander-hub"
+    end
+
+    test "takes the origin, up to 10 via points and the destination" do
+      FakeOsrm.start!(fn _ -> FakeOsrm.routes([plan_route()]) end)
+      twelve = for i <- 1..12, do: %{lat: -30.0, lon: -20.0 - i / 10}
+      assert {:ok, [_]} = RoadRoute.routes(twelve)
+
+      assert_raise FunctionClauseError, fn ->
+        RoadRoute.routes([%{lat: -30.0, lon: -19.0} | twelve])
+      end
+    end
+
+    test "refuses a reply whose routes fail the checks" do
+      {200, good} = FakeOsrm.routes([plan_route()])
+      assert {:ok, [_]} = RoadRoute.parse_routes(good)
+      encoded = FakeOsrm.polyline(@plan_line)
+
+      bad = [
+        FakeOsrm.routes([plan_route(%{points: [[-30.0, -20.0]]})]),
+        FakeOsrm.routes([plan_route(%{points: [[-30.0, -20.0], [-91.0, -20.0]]})]),
+        FakeOsrm.routes([plan_route(%{metres: -1})]),
+        FakeOsrm.routes([plan_route(), plan_route(%{seconds: "slow"})]),
+        FakeOsrm.routes([plan_route(%{steps: [%{metres: -1.0, seconds: 1.0}]})]),
+        FakeOsrm.routes([plan_route(%{steps: [%{metres: 1.0, seconds: 1.0, ref: 12}]})]),
+        FakeOsrm.routes([plan_route(%{steps: [%{metres: 1.0, seconds: 1.0, classes: [1]}]})]),
+        # A broken polyline, a reply without legs, no route at all.
+        {200, String.replace(good, encoded, "~~~")},
+        {200, String.replace(good, ~s("legs"), ~s("other"))},
+        {200, ~s({"code":"Ok","routes":[]})}
+      ]
+
+      for {200, body} <- bad, do: assert(RoadRoute.parse_routes(body) == {:error, :unavailable})
+    end
+
+    test "OSRM's refusal is told apart from an outage" do
+      FakeOsrm.start!(fn _ -> {400, ~s({"code":"NoRoute"})} end)
+      assert RoadRoute.routes(@stops) == {:error, :no_route}
+      FakeOsrm.start!(fn _ -> {503, "busy"} end)
+      assert RoadRoute.routes(@stops) == {:error, :unavailable}
+    end
+  end
 end

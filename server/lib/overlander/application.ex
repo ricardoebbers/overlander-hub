@@ -17,7 +17,8 @@ defmodule Overlander.Application do
         {Registry, keys: :duplicate, name: Overlander.HubChannels},
         {Oban, Application.fetch_env!(:overlander, Oban)},
         Overlander.Trips.PlaceSearch,
-        Overlander.Trips.RoadRoute
+        Overlander.Trips.RoadRoute,
+        Overlander.Trips.Overpass
       ] ++
         autostart_children() ++ alert_children() ++ backup_children() ++ [OverlanderWeb.Endpoint]
 
