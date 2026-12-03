@@ -800,6 +800,15 @@ defmodule Overlander.NotificationsTest do
       assert_in_delta DateTime.diff(job.scheduled_at, DateTime.utc_now()), 10 * 60, 2
     end
 
+    test "a shorter escalation minute, as the browser journeys set it, brings the look closer" do
+      Application.put_env(:overlander, :escalation_minute_ms, 2_000)
+      on_exit(fn -> Application.delete_env(:overlander, :escalation_minute_ms) end)
+      {_alert, delivery} = raised()
+
+      [job] = all_enqueued(worker: Escalate, args: %{delivery_id: delivery.id})
+      assert_in_delta DateTime.diff(job.scheduled_at, DateTime.utc_now()), 10 * 2, 2
+    end
+
     test "warnings and trip messages go to the first channel only, with no fallback", %{
       scope: scope,
       telegram: telegram
