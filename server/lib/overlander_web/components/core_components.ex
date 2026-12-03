@@ -318,6 +318,43 @@ defmodule OverlanderWeb.CoreComponents do
   end
 
   @doc """
+  Renders a status: an icon, the words in the slot and a colour for a health
+  level (ADR 0014). Green, yellow and red are filled; grey (off or never seen)
+  is an outline, so it differs from green by shape too. The icon and the words
+  carry the meaning; the colour only adds to it.
+
+  ## Examples
+
+      <.status level={:red}>{gettext("Stopped")}</.status>
+  """
+  attr :level, :atom, required: true, values: [:green, :yellow, :red, :grey]
+  attr :class, :any, default: nil, doc: "extra classes, e.g. a larger text size"
+  slot :inner_block, required: true
+
+  def status(assigns) do
+    ~H"""
+    <span class={[
+      "badge h-auto min-h-6 gap-1.5 py-0.5 text-left font-semibold",
+      status_look(@level),
+      @class
+    ]}>
+      <.icon name={status_icon(@level)} class="size-4 shrink-0" />
+      <span>{render_slot(@inner_block)}</span>
+    </span>
+    """
+  end
+
+  defp status_look(:green), do: "badge-success"
+  defp status_look(:yellow), do: "badge-warning"
+  defp status_look(:red), do: "badge-error"
+  defp status_look(:grey), do: "border-base-content/50 bg-transparent text-base-content/70"
+
+  defp status_icon(:green), do: "hero-check-circle-mini"
+  defp status_icon(:yellow), do: "hero-clock-mini"
+  defp status_icon(:red), do: "hero-x-circle-mini"
+  defp status_icon(:grey), do: "hero-minus-circle"
+
+  @doc """
   Renders a header with title.
   """
   slot :inner_block, required: true

@@ -1,11 +1,14 @@
 defmodule OverlanderWeb.HealthLive do
   @moduledoc """
-  Health board: a status band (green, yellow, red, grey) over one tile per
-  source with its main value, the age of its last reading and, when it is
-  yellow or red, a one-line reason and the next thing to check. The owner
-  says whether the car is driving, parked or at the hotel; sources that are
-  off on purpose in that state turn grey. Updates at most once a second while
-  readings arrive and re-ages tiles every few seconds.
+  Health board: a status band (green, yellow, red, grey) in one sentence over
+  one tile per source with its main value, the age of its last reading and,
+  when it is yellow or red, a one-line reason and the next thing to check.
+  Red tiles come first, then yellow, then green; grey sources (off on purpose
+  or never seen) share one row of outlined statuses. Every status is a
+  `CoreComponents.status/1`. The owner says whether the car is driving,
+  parked or at the hotel; sources that are off on purpose in that state turn
+  grey. Updates at most once a second while readings arrive and re-ages tiles
+  every few seconds.
 
   Under the band, the database backup's state (`Overlander.Backup.judge/2`):
   the latest day backed up, and yellow or red with the error when it fails.
@@ -26,6 +29,9 @@ defmodule OverlanderWeb.HealthLive do
 
   @reage_every_ms 5_000
   @refresh_window_ms 1_000
+
+  # Problem tiles come first; within a level, contract order (the sort is stable).
+  @worst_first %{red: 0, yellow: 1, green: 2}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -88,10 +94,13 @@ defmodule OverlanderWeb.HealthLive do
   defp refresh(socket) do
     expected = Health.expected_state()
     tiles = Health.snapshot(expected)
+    {grey_tiles, live_tiles} = Enum.split_with(tiles, &(&1.level == :grey))
 
     assign(socket,
       expected: expected,
       tiles: tiles,
+      live_tiles: Enum.sort_by(live_tiles, &Map.fetch!(@worst_first, &1.level)),
+      grey_tiles: grey_tiles,
       band: Health.band(tiles),
       backup: Backup.judge(Backup.status(), Date.utc_today())
     )
@@ -113,10 +122,10 @@ defmodule OverlanderWeb.HealthLive do
         id="health-band"
         data-level={@band}
         role="status"
-        class={["rounded-lg border-l-8 p-3 mb-4", band_class(@band)]}
+        class="rounded-box border p-4 mb-4 space-y-2"
       >
-        <p class="font-semibold">{band_title(@band)}</p>
-        <p :if={@band in [:yellow, :red]} class="text-sm">
+        <.status level={@band} class="text-base">{band_title(@band)}</.status>
+        <p :if={@band in [:yellow, :red]}>
           {@tiles |> Enum.filter(&(&1.level == @band)) |> Enum.map_join(", ", &label(&1.source))}
         </p>
       </section>
@@ -125,9 +134,9 @@ defmodule OverlanderWeb.HealthLive do
         id="backup"
         data-level={@backup.level}
         role="status"
-        class={["rounded-lg border-l-8 p-3 mb-4 text-sm", band_class(@backup.level)]}
+        class="rounded-box border p-4 mb-4 space-y-1 text-sm"
       >
-        <p class="font-semibold">{backup_title(@backup.reason)}</p>
+        <.status level={@backup.level}>{backup_title(@backup.reason)}</.status>
         <p :if={@backup.latest}>
           {gettext("Latest backup: %{date} (UTC)", date: day(@backup.latest))}
         </p>
@@ -172,27 +181,40 @@ defmodule OverlanderWeb.HealthLive do
         </button>
       </div>
 
-      <ul id="health-tiles" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <ul :if={@live_tiles != []} id="health-tiles" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <li
-          :for={tile <- @tiles}
+          :for={tile <- @live_tiles}
           id={"tile-#{tile.source}"}
           data-status={tile.status}
           data-level={tile.level}
-          class={["rounded-lg border p-3", tile_class(tile.level)]}
+          class="rounded-box border p-4 space-y-1"
         >
-          <div class="flex items-center gap-2">
-            <span class={["inline-block size-2.5 shrink-0 rounded-full", dot_class(tile.level)]} />
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-medium">{label(tile.source)}</span>
+            <.status level={tile.level}>{level_word(tile)}</.status>
           </div>
-          <p class="mt-1 text-xs font-semibold uppercase">{level_word(tile)}</p>
-          <p class="mt-2 text-2xl tabular-nums">{tile.headline || "—"}</p>
-          <p class="mt-1 text-sm">{age_text(tile)}</p>
-          <p :if={tile.reason not in [nil, :no_data]} class="mt-2 text-sm font-medium">
+          <p class="text-4xl font-semibold tabular-nums">{tile.headline || "—"}</p>
+          <p class="text-sm text-base-content/70">{age_text(tile)}</p>
+          <p :if={tile.reason} class="pt-1 text-sm font-medium">
             {reason_text(tile.reason, @expected)}
           </p>
-          <p :if={tile.level in [:yellow, :red]} class="text-sm">
-            {action_text(tile)}
-          </p>
+          <p :if={tile.reason} class="text-sm">{action_text(tile)}</p>
+        </li>
+      </ul>
+
+      <ul :if={@grey_tiles != []} id="health-grey" class="mt-3 flex flex-wrap gap-2">
+        <li
+          :for={tile <- @grey_tiles}
+          id={"tile-#{tile.source}"}
+          data-status={tile.status}
+          data-level={tile.level}
+        >
+          <%!-- A source off on purpose may still report: its current value stays. --%>
+          <.status level={:grey}>
+            {label(tile.source)} ·
+            <span class="font-normal">{reason_text(tile.reason, @expected)}</span>
+            <span :if={tile.headline} class="tabular-nums">· {tile.headline}</span>
+          </.status>
         </li>
       </ul>
 
@@ -207,15 +229,15 @@ defmodule OverlanderWeb.HealthLive do
           >
             <div class="flex-1 min-w-0">
               <p class="font-medium break-words">
-                {t.name} <code class="text-xs text-zinc-500">{t.device}</code>
+                {t.name} <code class="text-xs text-base-content/70">{t.device}</code>
               </p>
-              <p class="text-xs text-zinc-500">
+              <p class="text-xs text-base-content/70">
                 {gettext("created %{when} UTC", when: at(t.inserted_at))} · {if t.last_used_at,
                   do: gettext("last used %{when} UTC", when: at(t.last_used_at)),
                   else: gettext("not used yet")}
               </p>
             </div>
-            <span :if={t.revoked_at} class="text-xs text-red-600">
+            <span :if={t.revoked_at} class="text-xs text-error">
               {gettext("revoked %{when} UTC", when: at(t.revoked_at))}
             </span>
             <button
@@ -225,7 +247,7 @@ defmodule OverlanderWeb.HealthLive do
               data-confirm={
                 gettext("Revoke %{name}? Readings sent with it will be refused.", name: t.name)
               }
-              class="btn btn-ghost btn-xs text-red-600"
+              class="btn btn-ghost btn-sm text-error"
             >
               {gettext("Revoke")}
             </button>
@@ -246,26 +268,6 @@ defmodule OverlanderWeb.HealthLive do
   defp label("iphone"), do: gettext("Phone")
   defp label(source), do: source
 
-  # Theme colours, so the band reads in light and dark mode. Colour is never
-  # the only signal: the band and each tile say their level in words.
-  defp band_class(:green), do: "border-success bg-success/10"
-  defp band_class(:yellow), do: "border-warning bg-warning/15"
-  defp band_class(:red), do: "border-error bg-error/15"
-  defp band_class(:grey), do: "border-base-300 bg-base-200"
-
-  defp tile_class(:green), do: "border-success"
-  defp tile_class(:yellow), do: "border-warning border-2"
-  defp tile_class(:red), do: "border-error border-2"
-  defp tile_class(:grey), do: "border-base-300 text-base-content/60"
-
-  # dot_class/1, level_word/1 and age_text/1 also draw the dashboard's cards
-  # (`OverlanderWeb.HomeLive`).
-  @doc false
-  def dot_class(:green), do: "bg-success"
-  def dot_class(:yellow), do: "bg-warning"
-  def dot_class(:red), do: "bg-error"
-  def dot_class(:grey), do: "bg-base-content/40"
-
   defp band_title(:green), do: gettext("Everything that should report is reporting")
   defp band_title(:yellow), do: gettext("Attention: late sources")
   defp band_title(:red), do: gettext("Problem: sources stopped sending")
@@ -280,6 +282,8 @@ defmodule OverlanderWeb.HealthLive do
   defp backup_title(:checking), do: gettext("Database backup: checking the bucket")
   defp backup_title(:not_configured), do: gettext("Database backup is not set up on this server")
 
+  # level_word/1 and age_text/1 also draw the dashboard's cards
+  # (`OverlanderWeb.HomeLive`).
   @doc false
   def level_word(%Health.Tile{level: :green}), do: gettext("OK")
   def level_word(%Health.Tile{level: :yellow}), do: gettext("Late")
@@ -296,6 +300,7 @@ defmodule OverlanderWeb.HealthLive do
   defp reason_text(:hub_silent, _expected), do: gettext("The car hub is not sending")
   defp reason_text(:off, "parked"), do: gettext("Off while parked")
   defp reason_text(:off, "hotel"), do: gettext("Off at the hotel")
+  defp reason_text(:no_data, _expected), do: gettext("Never seen")
 
   # Things a person checks; never a command to the car, the power station or
   # the cameras (FD-01).

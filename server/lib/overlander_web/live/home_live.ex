@@ -107,14 +107,8 @@ defmodule OverlanderWeb.HomeLive do
           data-level={card.level}
           class="rounded-lg border border-base-300 p-3"
         >
-          <div class="flex items-center gap-2">
-            <span class={[
-              "inline-block size-2.5 shrink-0 rounded-full",
-              HealthLive.dot_class(card.level)
-            ]} />
-            <span class="font-medium">{card_title(card.source)}</span>
-          </div>
-          <p class="mt-1 text-xs font-semibold uppercase">{HealthLive.level_word(card)}</p>
+          <p class="font-medium">{card_title(card.source)}</p>
+          <.status level={card.level} class="mt-1">{HealthLive.level_word(card)}</.status>
           <p class="mt-2 text-2xl tabular-nums">{card.headline || "—"}</p>
           <p class="text-sm">{HealthLive.age_text(card)}</p>
         </li>

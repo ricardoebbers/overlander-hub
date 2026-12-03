@@ -1,13 +1,15 @@
 // The status band on /health follows the age of the car hub's last heartbeat (red, yellow, green),
-// and the owner's expected state greys out the car's sources.
+// and the owner's expected state greys out the car's sources. Red, yellow and parked are also shot
+// by night and as someone with deuteranopia sees them; on the phone every control is finger-sized.
 // Heartbeats go through the hub's real WebSocket uplink; the phone gets one fresh point so
 // only the hub decides the band. Both tokens are made here, like alerts.spec.js does.
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot } = require('../support/shots');
+const { shot, statusShots } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
+const { expectFingerSized } = require('../support/targets');
 
 const serverDir = path.join(__dirname, '..', '..');
 
@@ -95,14 +97,20 @@ test('the band turns red, yellow and green with the hub, and the hotel greys the
   await expect(hubTile).toHaveAttribute('data-level', 'red');
   await expect(hubTile).toContainText('Parou de enviar');
   await expect(hubTile).toContainText('Confira a energia do centro');
+  // Problem tiles come first, with their status in an icon and a word.
+  await expect(page.locator('#health-tiles > li').first()).toHaveAttribute('data-level', 'red');
+  await expect(hubTile.locator('.hero-x-circle-mini')).toBeVisible();
   await shot(page, testInfo, 'health-band-red');
   await flip.step('red-hub-stopped');
+  await statusShots(page, testInfo, 'health-band-red');
 
   await hub.heartbeatAgo(3 * 60);
   await expect(band).toHaveAttribute('data-level', 'yellow');
   await expect(hubTile).toContainText('Mais atrasada que o normal');
+  await expect(hubTile).toContainText('Atrasada');
   await shot(page, testInfo, 'health-band-yellow');
   await flip.step('yellow-hub-late');
+  await statusShots(page, testInfo, 'health-band-yellow');
 
   await hub.heartbeatAgo(0);
   await expect(band).toHaveAttribute('data-level', 'green');
@@ -116,6 +124,8 @@ test('the band turns red, yellow and green with the hub, and the hotel greys the
   await expect(page.locator('#expected-hotel')).toHaveAttribute('aria-pressed', 'true');
   await expect(hubTile).toHaveAttribute('data-level', 'grey');
   await expect(hubTile).toContainText('Desligado no hotel');
+  // Off sources share one row of outlined statuses under the live tiles.
+  await expect(page.locator('#health-grey #tile-hub')).toBeVisible();
   await expect(band).toHaveAttribute('data-level', 'green');
   await shot(page, testInfo, 'health-band-hotel');
   await flip.step('hotel-car-sources-off');
@@ -151,6 +161,10 @@ test('the band and the expected state fit the phone @phone-only', async ({ page 
   await page.goto('/health');
   await liveReady(page);
   await expect(page.locator('#health-band')).toHaveAttribute('data-level', /^(green|yellow|red|grey)$/);
+  // The band is on the first screen, without scrolling.
+  await expect(page.locator('#health-band')).toBeInViewport({ ratio: 1 });
+  // Before any full-page shot: Chromium leaves the touch pointer off after taking one.
+  await expectFingerSized(page);
   await flip.step('band');
 
   await page.getByRole('button', { name: 'Estacionado' }).click();
@@ -160,6 +174,7 @@ test('the band and the expected state fit the phone @phone-only', async ({ page 
   expect(overflow).toBeLessThanOrEqual(0);
   await shot(page, testInfo, 'health-band-parked');
   await flip.step('parked-obd-off');
+  await statusShots(page, testInfo, 'health-band-parked');
 
   await page.getByRole('button', { name: 'Rodando' }).click();
   await expect(page.locator('#expected-driving')).toHaveAttribute('aria-pressed', 'true');
