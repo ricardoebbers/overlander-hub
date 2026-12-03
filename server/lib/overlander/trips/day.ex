@@ -3,9 +3,10 @@ defmodule Overlander.Trips.Day do
   Day N of a trip. Its date comes from the trip's departure (AD-10). A border
   day is one that crosses into another country, and only a border day holds
   `requirements` (the document kinds it needs); the stay that starts on a day
-  is its `lodging`. On a day with legs, `drive_start` and `drive_end` say when
-  the car is expected to be driving; a blank one means the start or the end
-  of the day.
+  is its `lodging`, and the places compared for it its `stay_candidates`
+  (#120). On a day with legs, `drive_start` and `drive_end` say when the car
+  is expected to be driving; a blank one means the start or the end of the
+  day.
 
   A day starts in its `time_zone` (blank: the trip's) and ends in its
   `end_time_zone` (blank: the one it starts in), so a day that crosses into
@@ -19,7 +20,7 @@ defmodule Overlander.Trips.Day do
 
   import Ecto.Changeset
 
-  alias Overlander.Trips.{Leg, Lodging, Requirement, Trip}
+  alias Overlander.Trips.{Leg, Lodging, Requirement, StayCandidate, Trip}
 
   @type t :: %__MODULE__{}
 
@@ -37,6 +38,7 @@ defmodule Overlander.Trips.Day do
     has_many :legs, Leg, preload_order: [asc: :position]
     has_one :lodging, Lodging
     has_many :requirements, Requirement, preload_order: [asc: :id]
+    has_many :stay_candidates, StayCandidate, preload_order: [desc: :favourite, asc: :id]
 
     timestamps(type: :utc_datetime)
   end

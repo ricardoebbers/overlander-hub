@@ -11,7 +11,7 @@ defmodule Overlander.Trips.Lodging do
 
   import Ecto.Changeset
 
-  alias Overlander.Trips.{Contact, Day, Stop}
+  alias Overlander.Trips.{Contact, Day, StayCandidate, Stop}
 
   @type t :: %__MODULE__{}
 
@@ -30,6 +30,8 @@ defmodule Overlander.Trips.Lodging do
     field :coordinates, :string, virtual: true
 
     belongs_to :day, Day
+    # Set by picking a candidate (`Overlander.Trips.pick_stay_candidate/2`), never cast.
+    belongs_to :stay_candidate, StayCandidate
 
     timestamps(type: :utc_datetime)
   end
@@ -50,13 +52,11 @@ defmodule Overlander.Trips.Lodging do
       :parking
     ])
     |> update_change(:name, &(&1 && String.trim(&1)))
-    |> update_change(:booking_url, &(&1 && String.trim(&1)))
     |> validate_required([:name, :nights])
     |> validate_length(:name, max: 120)
     |> validate_length(:address, max: 200)
-    |> validate_length(:booking_url, max: 2000)
     |> validate_number(:nights, greater_than_or_equal_to: 1, less_than_or_equal_to: 365)
-    |> validate_change(:booking_url, &web_link/2)
+    |> validate_booking_url()
     |> Contact.validate_phone()
     |> Stop.put_coordinates()
     |> validate_required([:lat, :lon],
@@ -64,7 +64,14 @@ defmodule Overlander.Trips.Lodging do
     )
   end
 
-  # Rendered as a link, so web addresses only: never javascript: or data: URLs.
+  @doc "A booking link is rendered as a link, so web addresses only: never javascript: or data: URLs."
+  def validate_booking_url(changeset) do
+    changeset
+    |> update_change(:booking_url, &(&1 && String.trim(&1)))
+    |> validate_length(:booking_url, max: 2000)
+    |> validate_change(:booking_url, &web_link/2)
+  end
+
   defp web_link(field, url) do
     case URI.new(url) do
       {:ok, %URI{scheme: scheme, host: host}}

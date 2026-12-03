@@ -14,8 +14,10 @@ defmodule OverlanderWeb.TripLive.Show do
   desktop (the `Sortable` hook). Above the days, the whole trip on one map
   (`TripMap`); a day picked on it or by its card's button is zoomed to. Stop
   and lodging forms come with a map (the leg's or the day's route on it, along
-  the road once it is known) and an address search (`StopPicker`). The
-  trip's "before departure" list (`Checklist`, #116) comes after the days.
+  the road once it is known) and an address search (`StopPicker`). A day's
+  leg can also come from a Google Maps share link (`MapsLinkForm`). After the
+  days, the places compared for each day's stay (`StayCandidates`, #120), then
+  the trip's "before departure" list (`Checklist`, #116).
   Printing the page gives the itinerary (`Itinerary`) instead.
   """
   use OverlanderWeb, :live_view
@@ -37,7 +39,15 @@ defmodule OverlanderWeb.TripLive.Show do
     Trip
   }
 
-  alias OverlanderWeb.TripLive.{Checklist, Itinerary, Labels, StopPicker, TripMap}
+  alias OverlanderWeb.TripLive.{
+    Checklist,
+    Itinerary,
+    Labels,
+    MapsLinkForm,
+    StayCandidates,
+    StopPicker,
+    TripMap
+  }
 
   @types %{
     "day" => :day,
@@ -93,12 +103,37 @@ defmodule OverlanderWeb.TripLive.Show do
 
   def handle_info({:routed, _leg_id}, socket), do: {:noreply, socket}
 
+  # A leg from a Google Maps link was saved (`MapsLinkForm`), or its day is gone.
+  def handle_info({MapsLinkForm, :saved}, socket) do
+    {:noreply,
+     socket
+     |> assign(adding: nil, add_form: nil)
+     |> put_flash(:info, gettext("Leg added from the Google Maps link."))
+     |> reload()}
+  end
+
+  def handle_info({MapsLinkForm, :gone}, socket),
+    do: {:noreply, socket |> assign(adding: nil, add_form: nil) |> reload()}
+
   # A new day where the trip starts changes what is overdue or due soon (#116).
   # Only the list is worked out again, so open forms and the map are left alone.
   def handle_info(:checklist_day, socket),
     do:
       {:noreply,
        socket |> assign(checklist: Trips.checklist(socket.assigns.trip)) |> next_checklist_day()}
+
+  # A candidate stay changed or was picked (#120): the day's stay may have too,
+  # so a stay form left open would write over it and is closed.
+  def handle_info({StayCandidates, :changed}, socket) do
+    socket =
+      case socket.assigns do
+        %{editing: {Lodging, _}} -> assign(socket, editing: nil, edit_form: nil)
+        %{adding: {:lodging, _}} -> assign(socket, adding: nil, add_form: nil)
+        _other -> socket
+      end
+
+    {:noreply, reload(socket)}
+  end
 
   # ── Trip ───────────────────────────────────────────────────────────────
 
@@ -229,6 +264,12 @@ defmodule OverlanderWeb.TripLive.Show do
     {:noreply, assign(socket, adding: {:leg, to_int(day_id)}, add_form: form, editing: nil)}
   end
 
+  # The form and its state are MapsLinkForm's.
+  def handle_event("show_add", %{"type" => "maps_link", "parent" => day_id}, socket),
+    do:
+      {:noreply,
+       assign(socket, adding: {:maps_link, to_int(day_id)}, add_form: nil, editing: nil)}
+
   def handle_event("show_add", %{"type" => "stop", "parent" => leg_id}, socket) do
     form = to_form(Trips.change_stop(%Stop{kind: "rest"}))
     {:noreply, assign(socket, adding: {:stop, to_int(leg_id)}, add_form: form, editing: nil)}
@@ -267,8 +308,11 @@ defmodule OverlanderWeb.TripLive.Show do
      assign(socket, adding: {:document, socket.assigns.trip.id}, add_form: form, editing: nil)}
   end
 
-  # A late submit after the form closed (double click, two tabs) does nothing.
-  def handle_event("create", _params, %{assigns: %{adding: nil}} = socket), do: {:noreply, socket}
+  # A late submit after the form closed (double click, two tabs) does nothing;
+  # nor does one while a Maps link is open (its form is MapsLinkForm's).
+  def handle_event("create", _params, %{assigns: %{adding: adding}} = socket)
+      when adding == nil or elem(adding, 0) == :maps_link,
+      do: {:noreply, socket}
 
   def handle_event("create", params, socket) do
     case add_child(socket.assigns, params) do
@@ -980,6 +1024,14 @@ defmodule OverlanderWeb.TripLive.Show do
             <.input field={@add_form[:name]} label={gettext("Leg name")} required />
             <.form_buttons />
           </.form>
+          <.live_component
+            :if={@adding == {:maps_link, day.id}}
+            module={MapsLinkForm}
+            id={"maps-link-#{day.id}"}
+            trip={@trip}
+            day={day}
+            current_scope={@current_scope}
+          />
           <div class="flex flex-wrap gap-2">
             <button
               :if={@adding != {:leg, day.id}}
@@ -990,6 +1042,16 @@ defmodule OverlanderWeb.TripLive.Show do
               class="btn btn-ghost btn-sm"
             >
               + {gettext("Leg")}
+            </button>
+            <button
+              :if={@adding != {:maps_link, day.id}}
+              id={"show-maps-link-#{day.id}"}
+              phx-click="show_add"
+              phx-value-type="maps_link"
+              phx-value-parent={day.id}
+              class="btn btn-ghost btn-sm"
+            >
+              + {gettext("Leg from a Google Maps link")}
             </button>
             <button
               :if={!day.lodging && @adding != {:lodging, day.id}}
@@ -1006,6 +1068,13 @@ defmodule OverlanderWeb.TripLive.Show do
       </ol>
 
       <button id="add-day" phx-click="add_day" class="btn print:hidden">+ {gettext("Day")}</button>
+
+      <.live_component
+        module={StayCandidates}
+        id="stay-candidates"
+        trip={@trip}
+        scope={@current_scope}
+      />
 
       <Checklist.section
         trip={@trip}
