@@ -17,6 +17,11 @@ defmodule Overlander.TripsTest do
 
   defp days(scope, trip), do: Trips.get_trip(scope, trip.id).days
 
+  defp created_before(trips, at) do
+    ids = Enum.map(trips, & &1.id)
+    Repo.update_all(from(t in Trip, where: t.id in ^ids), set: [inserted_at: at])
+  end
+
   describe "trips" do
     test "only the owner reads or changes trips", %{scope: scope, owner: owner} do
       trip = trip_fixture(scope)
@@ -383,11 +388,21 @@ defmodule Overlander.TripsTest do
 
       later = trip_fixture(scope, %{name: "later", departure_date: ~D[2026-06-02]})
       _undated = trip_fixture(scope, %{name: "undated"})
+      created_before([due, later], ~U[2026-05-01 00:00:00Z])
 
       assert [%Trip{id: id}] = Trips.start_due_trips(~U[2026-06-01 08:00:00Z])
       assert id == due.id
       assert Trips.get_trip(scope, later.id).state == "planned"
       assert Trips.start_due_trips(~U[2026-06-01 09:00:00Z]) == []
+    end
+
+    test "start_due_trips leaves a trip whose departure had passed when it was created", %{
+      scope: scope
+    } do
+      trip = trip_fixture(scope, %{departure_date: ~D[2026-06-01]})
+      created_before([trip], ~U[2026-06-05 00:00:00Z])
+
+      assert Trips.start_due_trips(~U[2026-06-10 00:00:00Z]) == []
     end
   end
 
@@ -420,6 +435,9 @@ defmodule Overlander.TripsTest do
       Trips.get_trip(scope, trip.id)
     end
 
+    defp without_state(export),
+      do: Map.update!(export, "trip", &Map.drop(&1, ~w(state started_at finished_at)))
+
     defp export_of(trip, changes),
       do: Map.update!(Trips.export_trip(trip), "trip", changes)
 
@@ -429,7 +447,7 @@ defmodule Overlander.TripsTest do
 
       assert {:ok, imported} = Trips.import_trip(scope, export)
       assert imported.id != trip.id
-      assert Trips.export_trip(imported) == export
+      assert without_state(Trips.export_trip(imported)) == without_state(export)
 
       assert [%{title: "A", legs: [%{stops: [%{name: "X", lat: -30.5}, %{name: "Y"}]}]}, _] =
                imported.days
@@ -442,7 +460,17 @@ defmodule Overlander.TripsTest do
 
       assert [%{name: "Pessoa Teste", category: "vet"}] = imported.contacts
 
-      assert imported.state == "in_progress"
+      assert %Trip{state: "planned", started_at: nil, finished_at: nil} = imported
+    end
+
+    test "an imported trip whose departure has passed waits for the owner to start it", %{
+      scope: scope
+    } do
+      export = scope |> built_trip() |> Trips.export_trip()
+      assert {:ok, imported} = Trips.import_trip(scope, export)
+
+      assert Trips.start_due_trips() == []
+      assert Trips.get_trip(scope, imported.id).state == "planned"
     end
 
     test "only the owner imports", %{scope: scope, owner: owner} do

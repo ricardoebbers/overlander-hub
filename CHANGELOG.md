@@ -44,6 +44,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 - Trip export contract 0.2.0: the departure is a local `departure_date` and `departure_time` with the origin's `time_zone` instead of one `departure_at` instant; days carry `title` and `notes`, legs a required `name` and `notes`, stops `notes`; `started_at` and `finished_at` are kept.
 
+- An imported trip always comes in planned, without start or end times, and a trip whose departure had already passed when it was created waits for "Iniciar viagem" instead of starting on its own, so an import never becomes a second trip in progress.
+
 ### Fixed
 
 - Browser tabs end in "· Overlander" instead of the generator's "· Phoenix Framework".
