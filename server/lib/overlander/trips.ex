@@ -6,7 +6,8 @@ defmodule Overlander.Trips do
   the legs of each day and the stops of each leg, the trip's
   contacts (and the nearest of them on the road), travellers and documents,
   its "before departure" list, the places where it could stop for the night and
-  a proposed split of them into days (#119), the holiday calendar a border
+  a proposed split of them into days (#119), the stays and help OpenStreetMap
+  has around each night's town, added as candidates and contacts (#204), the holiday calendar a border
   day's expected wait is estimated from (#121, `Trips.BorderWait`), and the
   whole trip as a JSON file. Only the owner
   changes them; readers see the trip in progress on the dashboard
@@ -48,6 +49,7 @@ defmodule Overlander.Trips do
     Leg,
     Lodging,
     OvernightPlace,
+    Overpass,
     Requirement,
     Road,
     RouteLeg,
@@ -1496,6 +1498,180 @@ defmodule Overlander.Trips do
   end
 
   defp radians(degrees), do: degrees * :math.pi() / 180
+
+  # ── A night's stays and help (#204) ────────────────────────────────────
+
+  # Around the town a day ends in: stays within 5 km and the supermarkets
+  # within 1 km of each, and help within 10 km.
+  @night_radii %{stay: 5_000, supermarket: 6_000, help: 10_000}
+  @night_stays 20
+  @night_market_km 1.0
+  # As many as a candidate takes (`StayCandidate.changeset/2`).
+  @night_markets 5
+  @night_help 3
+  # A found place is one already stored when one of the same kind and name lies
+  # this close: OSM often maps a place twice, as a point and as an outline.
+  @same_place_km 0.25
+
+  @doc """
+  The place a day ends at, the town its night is spent in (#204): its last
+  stop, else its own stay. Nil when it has neither, or when the night is
+  already an earlier day's stay of several nights (a rest day, even one with
+  a day trip's stops). Takes a trip and its day from `get_trip/2`.
+  """
+  @spec night_place(Trip.t(), Day.t()) :: Stop.t() | Lodging.t() | nil
+  def night_place(%Trip{days: days}, %Day{legs: legs, lodging: lodging, position: position}) do
+    stayed? =
+      Enum.any?(days, fn day ->
+        day.lodging && day.position < position && position < day.position + day.lodging.nights
+      end)
+
+    unless stayed?, do: List.last(for(leg <- legs, stop <- leg.stops, do: stop)) || lodging
+  end
+
+  @doc """
+  What OpenStreetMap has around a night's place (`night_place/2`), through
+  `Overpass.night_places/2`; nothing is stored. `stays`: the nearest
+  #{@night_stays} hotels, motels and guesthouses within
+  #{div(@night_radii.stay, 1000)} km, each with the supermarkets within
+  #{@night_market_km} km of it (#{@night_markets} at most, nearest first);
+  `help`: the nearest #{@night_help} of each contact kind found within
+  #{div(@night_radii.help, 1000)} km, kinds in `Contact.categories/0` order.
+  Each place has `km`, its straight-line distance from the night's place; a
+  place mapped twice nearby under one name comes once.
+  """
+  @spec look_up_night(%{lat: float(), lon: float()}) ::
+          {:ok, %{stays: [map()], help: [map()]}} | {:error, :unavailable}
+  def look_up_night(%{lat: lat, lon: lon}) do
+    with {:ok, places} <- Overpass.night_places(%{lat: lat, lon: lon}, @night_radii) do
+      by_kind =
+        places
+        |> Enum.map(&Map.put(&1, :km, haversine_km({lat, lon}, {&1.lat, &1.lon})))
+        |> Enum.sort_by(& &1.km)
+        # Compared only within one kind and name: a city can send thousands.
+        |> Enum.group_by(&{&1.kind, String.downcase(&1.name)})
+        |> Enum.flat_map(fn {_kind_name, same} -> Enum.reduce(same, [], &keep_once/2) end)
+        |> Enum.sort_by(& &1.km)
+        |> Enum.group_by(& &1.kind)
+
+      stays =
+        for stay <- Enum.take(by_kind["stay"] || [], @night_stays),
+            do: Map.put(stay, :supermarkets, markets_near(stay, by_kind["supermarket"] || []))
+
+      help =
+        for kind <- Contact.categories(),
+            place <- Enum.take(by_kind[kind] || [], @night_help),
+            do: place
+
+      {:ok, %{stays: stays, help: help}}
+    end
+  end
+
+  # The nearest of a place mapped twice nearby under one name.
+  defp keep_once(place, kept),
+    do: if(Enum.any?(kept, &same_place?(&1, place)), do: kept, else: [place | kept])
+
+  defp markets_near(stay, markets) do
+    markets
+    |> Enum.map(&{&1, haversine_km({stay.lat, stay.lon}, {&1.lat, &1.lon})})
+    |> Enum.filter(fn {_market, km} -> km <= @night_market_km end)
+    |> Enum.sort_by(fn {_market, km} -> km end)
+    |> Enum.take(@night_markets)
+    |> Enum.map(&elem(&1, 0))
+  end
+
+  @doc """
+  Whether a place `look_up_night/1` found is stored already: a stay as the
+  day's stay or one of its candidates, help as one of the trip's placed
+  contacts of its kind, under the same name (case aside) within
+  #{trunc(@same_place_km * 1000)} m. Takes a trip and a day from `get_trip/2`.
+  """
+  @spec found_on_trip?(Trip.t(), Day.t(), map()) :: boolean()
+  def found_on_trip?(%Trip{} = trip, %Day{} = day, %{kind: kind} = place) do
+    stored =
+      if kind == "stay",
+        do:
+          for(stay <- [day.lodging | day.stay_candidates], stay, do: Map.put(stay, :kind, kind)),
+        else: for(c <- trip.contacts, c.category == kind, do: Map.put(c, :kind, kind))
+
+    Enum.any?(stored, &same_place?(&1, place))
+  end
+
+  defp same_place?(%{kind: kind, name: a, lat: lat, lon: lon}, %{kind: kind, name: b} = place)
+       when is_float(lat) and is_float(lon),
+       do:
+         String.downcase(a) == String.downcase(b) and
+           haversine_km({lat, lon}, {place.lat, place.lon}) <= @same_place_km
+
+  defp same_place?(_stored, _place), do: false
+
+  @doc """
+  Stores the places of `look_up_night/1` the owner ticked for the night of
+  the day `day_id`, all or nothing: each stay as a candidate of the day (as
+  many nights as its stay, else one; its supermarkets; "accepts pets" when
+  tagged so), each piece of help as a placed contact of its kind. Places
+  already stored (`found_on_trip?/3`, the trip read again) are skipped, so a
+  lookup run again adds nothing twice. Returns how many were added.
+  """
+  @spec add_found(Scope.t(), Trip.t(), integer(), [map()]) ::
+          {:ok, non_neg_integer()} | {:error, :forbidden | :not_found | Ecto.Changeset.t()}
+  def add_found(%Scope{} = scope, %Trip{id: trip_id}, day_id, places) do
+    with :ok <- require_owner(scope) do
+      Repo.transact(fn -> add_new_found(scope, get_trip(scope, trip_id), day_id, places) end)
+    end
+  end
+
+  defp add_new_found(scope, %Trip{} = trip, day_id, places) do
+    with %Day{} = day <- Enum.find(trip.days, &(&1.id == day_id)) || {:error, :not_found},
+         {:ok, _trip, _day, n} <-
+           Enum.reduce_while(places, {:ok, trip, day, 0}, &add_one_found(scope, &1, &2)),
+         do: {:ok, n}
+  end
+
+  defp add_new_found(_scope, nil, _day_id, _places), do: {:error, :not_found}
+
+  # Each one added counts as stored for the next, so one place twice is added once.
+  defp add_one_found(scope, place, {:ok, trip, day, n} = acc) do
+    cond do
+      found_on_trip?(trip, day, place) ->
+        {:cont, acc}
+
+      place.kind == "stay" ->
+        scope
+        |> add_stay_candidate(day, found_stay(day, place))
+        |> next_found(&{:ok, trip, %{day | stay_candidates: [&1 | day.stay_candidates]}, n + 1})
+
+      true ->
+        scope
+        |> add_contact(trip, found_help(place))
+        |> next_found(&{:ok, %{trip | contacts: [&1 | trip.contacts]}, day, n + 1})
+    end
+  end
+
+  defp next_found({:ok, added}, next), do: {:cont, next.(added)}
+  defp next_found(error, _next), do: {:halt, error}
+
+  defp found_stay(day, place) do
+    %{
+      name: place.name,
+      coordinates: Stop.coordinates_text(place),
+      nights: (day.lodging && day.lodging.nights) || 1,
+      phone: place.phone,
+      pet_policy: if(place.pets, do: gettext("Accepts pets, as tagged on OpenStreetMap")),
+      supermarkets:
+        Enum.map(place.supermarkets, &%{name: &1.name, coordinates: Stop.coordinates_text(&1)})
+    }
+  end
+
+  defp found_help(place) do
+    %{
+      name: place.name,
+      category: place.kind,
+      coordinates: Stop.coordinates_text(place),
+      phone: place.phone,
+      open_24h: place.open_24h
+    }
+  end
 
   # ── Day split (#119) ───────────────────────────────────────────────────
 

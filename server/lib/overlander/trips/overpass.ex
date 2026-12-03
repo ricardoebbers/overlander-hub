@@ -1,17 +1,22 @@
 defmodule Overlander.Trips.Overpass do
   @moduledoc """
-  OpenStreetMap data for planning a trip (#203) through the Overpass API
-  (free, no key): the towns along a road and how many lodgings each has.
+  OpenStreetMap data for planning a trip through the Overpass API (free, no
+  key): the towns along a road and how many lodgings each has (#203), and the
+  stays, supermarkets and help around the town a night is spent in (#204).
   Every query goes through this one process, so the public servers' usage
   policy (https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances)
   holds in one place: one query at a time and a second between them, a
   server-side timeout on each, a User-Agent naming the app, and a cache, so
-  planning the same road again never reaches the service. Queries stay small:
-  a stretch of at most 150 points of the road, or at most 25 towns.
+  planning the same road again never reaches the service (a night's places,
+  possibly thousands and asked for by a click, are not kept). Queries stay small:
+  a stretch of at most 150 points of the road, at most 25 towns, or one
+  night's town within 20 km.
 
   Both sides are a trust boundary: only those inputs are asked about, and
-  only towns with a name and valid coordinates, and as many whole lodging
-  counts as towns asked, come back from a body of at most 5 MB. A reply with
+  only towns with a name and valid coordinates, as many whole lodging counts
+  as towns asked, and at most 10,000 places of the kinds asked with a name
+  and valid coordinates (a phone number only in the form a contact takes)
+  come back from a body of at most 5 MB. A reply with
   a `remark` (Overpass's way of saying the query ran out of time or memory,
   with partial data) counts as no answer.
   """
@@ -32,10 +37,31 @@ defmodule Overlander.Trips.Overpass do
   @max_count 1_000_000
   @max_radius_m 20_000
   @max_cached 200
+  @max_places 10_000
 
   # shortcut: villages are never asked for, revisit with #209
   @places ~w(city town)
   @lodgings ~w(hotel motel guest_house hostel apartment)
+  # A night's stays and the help around it (#204), the help by its contact kind.
+  @stays ~w(hotel motel guest_house)
+  @help %{
+    {"amenity", "veterinary"} => "vet",
+    {"amenity", "hospital"} => "hospital",
+    {"amenity", "charging_station"} => "charger",
+    {"shop", "pet"} => "pet_shop",
+    {"shop", "car_repair"} => "garage"
+  }
+
+  @type place :: %{
+          id: String.t(),
+          kind: String.t(),
+          name: String.t(),
+          lat: float(),
+          lon: float(),
+          phone: String.t() | nil,
+          pets: boolean(),
+          open_24h: boolean()
+        }
 
   @type town :: %{
           id: pos_integer(),
@@ -92,6 +118,50 @@ defmodule Overlander.Trips.Overpass do
     )
   end
 
+  @doc """
+  The places around a night's town (#204): stays (OSM
+  `tourism=#{Enum.join(@stays, "|")}`, kind `"stay"`) within `radii.stay`
+  metres, supermarkets (`"supermarket"`) within `radii.supermarket`, and
+  help within `radii.help`, of the contact kinds
+  #{@help |> Map.values() |> Enum.sort() |> Enum.join(", ")}. A place has
+  `pets` when tagged `pets=yes` or `dog=yes`, and is `open_24h` when its
+  opening hours are `24/7`. Help without a name goes by its brand or operator.
+  """
+  @spec night_places(%{lat: float(), lon: float()}, %{
+          stay: pos_integer(),
+          supermarket: pos_integer(),
+          help: pos_integer()
+        }) :: {:ok, [place()]} | {:error, :unavailable}
+  def night_places(%{lat: lat, lon: lon}, %{stay: stay, supermarket: market, help: help})
+      when stay in 1..@max_radius_m and market in 1..@max_radius_m and
+             help in 1..@max_radius_m do
+    at = "#{number(lat)},#{number(lon)}"
+
+    {amenities, shops} =
+      @help |> Map.keys() |> Enum.sort() |> Enum.split_with(&(elem(&1, 0) == "amenity"))
+
+    values = fn keys -> Enum.map_join(keys, "|", &elem(&1, 1)) end
+
+    # Ways and relations need only their centre, not their outline.
+    query = """
+    [out:json][timeout:#{@query_timeout_s}];
+    (
+    nwr(around:#{stay},#{at})["tourism"~"^(#{Enum.join(@stays, "|")})$"]["name"];
+    nwr(around:#{market},#{at})["shop"="supermarket"]["name"];
+    nwr(around:#{help},#{at})["amenity"~"^(#{values.(amenities)})$"];
+    nwr(around:#{help},#{at})["shop"~"^(#{values.(shops)})$"];
+    )->.found;
+    node.found;
+    out;
+    way.found;
+    out tags center;
+    relation.found;
+    out tags center;
+    """
+
+    GenServer.call(__MODULE__, {:uncached, query, &parse_night/1, service()}, @call_timeout_ms)
+  end
+
   defp number(value), do: :erlang.float_to_binary(value / 1, [:compact, decimals: 5])
 
   # Read by the caller, where a test may have set its own (Overlander.Config).
@@ -117,10 +187,7 @@ defmodule Overlander.Trips.Overpass do
         {:reply, result, state}
 
       :error ->
-        wait_for_turn(state.last_request, service.interval_ms)
-        result = with {:ok, body} <- request(service.url, query), do: parse.(body)
-        # Counted from the end of this query, as in PlaceSearch.
-        finished = System.monotonic_time(:millisecond)
+        {result, state} = ask(service, query, parse, state)
 
         cache =
           case result do
@@ -128,8 +195,22 @@ defmodule Overlander.Trips.Overpass do
             _ -> state.cache
           end
 
-        {:reply, result, %{state | last_request: finished, cache: cache}}
+        {:reply, result, %{state | cache: cache}}
     end
+  end
+
+  # A night's places can be thousands and are asked for by the owner's click,
+  # one night at a time, so they are not kept: asking again reads OSM again.
+  def handle_call({:uncached, query, parse, service}, _from, state) do
+    {result, state} = ask(service, query, parse, state)
+    {:reply, result, state}
+  end
+
+  defp ask(service, query, parse, state) do
+    wait_for_turn(state.last_request, service.interval_ms)
+    result = with {:ok, body} <- request(service.url, query), do: parse.(body)
+    # Counted from the end of this query, as in PlaceSearch.
+    {result, %{state | last_request: System.monotonic_time(:millisecond)}}
   end
 
   defp wait_for_turn(nil, _interval_ms), do: :ok
@@ -192,6 +273,16 @@ defmodule Overlander.Trips.Overpass do
     end
   end
 
+  @doc false
+  def parse_night(body) do
+    with {:ok, elements} <- elements(body),
+         true <- length(elements) <= @max_places do
+      {:ok, elements |> Enum.flat_map(&night_place/1) |> Enum.uniq_by(& &1.id)}
+    else
+      _ -> {:error, :unavailable}
+    end
+  end
+
   defp elements(body) do
     case Jason.decode(body) do
       {:ok, %{"elements" => elements} = reply} when is_list(elements) ->
@@ -218,6 +309,61 @@ defmodule Overlander.Trips.Overpass do
   end
 
   defp town(_element), do: []
+
+  defp night_place(%{"type" => type, "id" => id, "tags" => %{} = tags} = element)
+       when type in ~w(node way relation) and is_integer(id) and id > 0 do
+    kind = night_kind(tags)
+    name = kind && night_name(kind, tags)
+    {lat, lon} = centre(element)
+
+    if name && on_earth?(lat, lon) do
+      place = %{id: "#{type}/#{id}", kind: kind, name: name, lat: lat / 1, lon: lon / 1}
+      [Map.merge(place, details(tags))]
+    else
+      []
+    end
+  end
+
+  defp night_place(_element), do: []
+
+  # A node's point, or the centre `out center` gives a way or a relation.
+  defp centre(%{"lat" => lat, "lon" => lon}), do: {lat, lon}
+  defp centre(%{"center" => %{"lat" => lat, "lon" => lon}}), do: {lat, lon}
+  defp centre(_element), do: {nil, nil}
+
+  # Only help goes by a brand or operator: stays and supermarkets are asked with a name.
+  defp night_name(kind, tags) when kind in ["stay", "supermarket"], do: text(tags["name"])
+
+  defp night_name(_help, tags),
+    do: text(tags["name"]) || text(tags["brand"]) || text(tags["operator"])
+
+  defp details(tags),
+    do: %{
+      phone: phone(tags["phone"] || tags["contact:phone"]),
+      pets: tags["pets"] == "yes" or tags["dog"] == "yes",
+      open_24h: tags["opening_hours"] == "24/7"
+    }
+
+  defp night_kind(%{"tourism" => tourism}) when tourism in @stays, do: "stay"
+  defp night_kind(%{"shop" => "supermarket"}), do: "supermarket"
+
+  defp night_kind(tags),
+    do: @help[{"amenity", tags["amenity"]}] || @help[{"shop", tags["shop"]}]
+
+  defp text(value) when is_binary(value) do
+    value = value |> String.trim() |> String.slice(0, 120) |> String.trim()
+    if value != "", do: value
+  end
+
+  defp text(_value), do: nil
+
+  # The first of several numbers, if it is one a contact takes (`Contact.validate_phone/1`).
+  defp phone(value) when is_binary(value) do
+    first = value |> String.split(";") |> hd() |> String.trim()
+    if first =~ ~r/^\+?[0-9 ().-]{3,30}$/, do: first
+  end
+
+  defp phone(_value), do: nil
 
   defp on_earth?(lat, lon),
     do:

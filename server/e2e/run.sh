@@ -23,7 +23,7 @@ export TELEGRAM_URL="http://127.0.0.1:$((PORT + 1002))" TELEGRAM_BOT_TOKEN=e2e-f
 export OSRM_URL="http://127.0.0.1:$((PORT + 1003))"
 # And Google Maps short links to a fake short-link host that the Maps link journey starts on the next.
 export MAPS_SHORT_LINK_URL="http://127.0.0.1:$((PORT + 1004))"
-# And towns and lodgings along a planned road to a fake Overpass API that the trip plan journey starts on the next.
+# And OpenStreetMap places (towns along a planned road, a night's stays and help) to a fake Overpass API that the trip plan and night lookup journeys start on the next.
 export OVERPASS_URL="http://127.0.0.1:$((PORT + 1005))/api/interpreter"
 # An unanswered critical alert moves on after "a minute" of 5 seconds (dev only:
 # an E2E_IMAGE run waits real minutes).

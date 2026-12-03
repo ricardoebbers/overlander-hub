@@ -187,6 +187,39 @@ defmodule OverlanderWeb.TripLive.LabelsTest do
     end
   end
 
+  describe "stay_searches/5 (#204)" do
+    test "a night's searches carry the town, the dates and the travellers" do
+      assert [{"Booking.com", booking}, {"Airbnb", airbnb}] =
+               Labels.stay_searches("Vila Teste & Mar", ~D[2030-05-12], 2, 2, 1)
+
+      assert "https://www.booking.com/searchresults.html?" <> query = booking
+
+      assert URI.decode_query(query) == %{
+               "ss" => "Vila Teste & Mar",
+               "checkin" => "2030-05-12",
+               "checkout" => "2030-05-14",
+               "group_adults" => "2",
+               "nflt" => "hotelfacility=4"
+             }
+
+      assert "https://www.airbnb.com/s/Vila%20Teste%20%26%20Mar/homes?" <> query = airbnb
+
+      assert URI.decode_query(query) == %{
+               "checkin" => "2030-05-12",
+               "checkout" => "2030-05-14",
+               "adults" => "2",
+               "pets" => "1"
+             }
+    end
+
+    test "without a departure or travellers, the sites' own defaults" do
+      assert Labels.stay_searches("Vila Teste", nil, 1, 0, 0) == [
+               {"Booking.com", "https://www.booking.com/searchresults.html?ss=Vila+Teste"},
+               {"Airbnb", "https://www.airbnb.com/s/Vila%20Teste/homes"}
+             ]
+    end
+  end
+
   test "walking directions from a stay to a supermarket" do
     url = Labels.walking_url(%{lat: -30.5, lon: -20.25}, %{lat: -30.501, lon: -20.249})
     assert "https://www.google.com/maps/dir/?" <> query = url

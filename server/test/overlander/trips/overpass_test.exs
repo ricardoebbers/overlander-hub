@@ -125,6 +125,86 @@ defmodule Overlander.Trips.OverpassTest do
     assert Overpass.towns(road(9), 5_000) == {:error, :unavailable}
   end
 
+  @radii %{stay: 5_000, supermarket: 6_000, help: 10_000}
+
+  test "asks for a night's stays, supermarkets and help in one query and keeps what is usable" do
+    FakeOverpass.start!(fn _query ->
+      FakeOverpass.places([
+        {1, -30.5, -20.5,
+         %{"tourism" => "hotel", "name" => " Hotel Teste ", "pets" => "yes", "phone" => "+00 1"}},
+        {:way, 2, -30.51, -20.5,
+         %{"tourism" => "guest_house", "name" => "Pousada Teste", "dog" => "yes"}},
+        {3, -30.5, -20.51, %{"shop" => "supermarket", "name" => "Mercado Teste"}},
+        # Help with no name goes by its operator; a number of another form is left out.
+        {4, -30.52, -20.5,
+         %{"amenity" => "charging_station", "operator" => "Rede Teste", "opening_hours" => "24/7"}},
+        {:way, 5, -30.53, -20.5,
+         %{"amenity" => "hospital", "name" => "Hospital Teste", "phone" => "+00 2; +00 3"}},
+        {6, -30.5, -20.52,
+         %{"shop" => "pet", "name" => "Pet Teste", "phone" => "javascript:alert(1)"}},
+        {7, -30.5, -20.53, %{"amenity" => "veterinary", "name" => "Vet Teste"}},
+        {8, -30.5, -20.54, %{"shop" => "car_repair", "name" => "Oficina Teste"}},
+        # No name, another kind, bad coordinates, a repeat: left out.
+        {9, -30.5, -20.5, %{"tourism" => "hotel"}},
+        {10, -30.5, -20.5, %{"amenity" => "bench", "name" => "Banco"}},
+        {11, -91, -20.5, %{"tourism" => "motel", "name" => "Motel Longe"}},
+        {1, -30.5, -20.5, %{"tourism" => "hotel", "name" => "Hotel Teste"}}
+      ])
+    end)
+
+    assert {:ok, places} = Overpass.night_places(%{lat: -30.5, lon: -20.5}, @radii)
+
+    assert Enum.map(places, &{&1.id, &1.kind, &1.name, &1.phone, &1.pets, &1.open_24h}) == [
+             {"node/1", "stay", "Hotel Teste", "+00 1", true, false},
+             {"way/2", "stay", "Pousada Teste", nil, true, false},
+             {"node/3", "supermarket", "Mercado Teste", nil, false, false},
+             {"node/4", "charger", "Rede Teste", nil, false, true},
+             {"way/5", "hospital", "Hospital Teste", "+00 2", false, false},
+             {"node/6", "pet_shop", "Pet Teste", nil, false, false},
+             {"node/7", "vet", "Vet Teste", nil, false, false},
+             {"node/8", "garage", "Oficina Teste", nil, false, false}
+           ]
+
+    assert %{lat: -30.51, lon: -20.5} = Enum.find(places, &(&1.id == "way/2"))
+
+    assert_received {:overpass_request, query, _user_agent, _at}
+    assert query =~ "[out:json][timeout:50]"
+
+    assert query =~
+             ~s|nwr(around:5000,-30.5,-20.5)["tourism"~"^(hotel\|motel\|guest_house)$"]["name"];|
+
+    assert query =~ ~s|nwr(around:6000,-30.5,-20.5)["shop"="supermarket"]["name"];|
+
+    assert query =~
+             ~s|nwr(around:10000,-30.5,-20.5)["amenity"~"^(charging_station\|hospital\|veterinary)$"];|
+
+    assert query =~ ~s|nwr(around:10000,-30.5,-20.5)["shop"~"^(car_repair\|pet)$"];|
+    assert query =~ "way.found;\nout tags center;"
+  end
+
+  test "a night's places are not kept: asking again reads OSM again" do
+    FakeOverpass.start!(fn _query -> FakeOverpass.places([]) end)
+    assert Overpass.night_places(%{lat: -30.7, lon: -20.5}, @radii) == {:ok, []}
+    assert Overpass.night_places(%{lat: -30.7, lon: -20.5}, @radii) == {:ok, []}
+    assert_received {:overpass_request, _, _, _}
+    assert_received {:overpass_request, _, _, _}
+  end
+
+  test "a night's lookup without a centre for a way, too many places or a partial answer" do
+    way = %{"type" => "way", "id" => 1, "tags" => %{"tourism" => "hotel", "name" => "X"}}
+    body = Jason.encode!(%{"elements" => [way]})
+    assert Overpass.parse_night(body) == {:ok, []}
+
+    many = for id <- 1..10_001, do: {id, -30.5, -20.5, %{"tourism" => "hotel", "name" => "H"}}
+    assert Overpass.parse_night(elem(FakeOverpass.places(many), 1)) == {:error, :unavailable}
+
+    partial = Jason.encode!(%{"elements" => [], "remark" => "runtime error: Query timed out"})
+    assert Overpass.parse_night(partial) == {:error, :unavailable}
+
+    FakeOverpass.start!(fn _ -> {504, "gateway timeout"} end)
+    assert Overpass.night_places(%{lat: -30.6, lon: -20.5}, @radii) == {:error, :unavailable}
+  end
+
   test "refuses a reply with too many towns" do
     many = for id <- 1..501, do: {id, "Vila #{id}", -30.0, -20.0}
     assert Overpass.parse_towns(elem(FakeOverpass.towns(many), 1)) == {:error, :unavailable}

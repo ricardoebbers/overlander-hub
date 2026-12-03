@@ -9,6 +9,14 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
   listing opens with that stay's dates (`Labels.booking_url/3`); each nearby
   supermarket has walking directions (`Labels.walking_url/2`).
 
+  Each night with a place to end at (`Trips.night_place/2`, #204) has a
+  Booking.com and an Airbnb search for that place, its dates and the
+  travellers (`Labels.stay_searches/5`), opened in the browser only, and
+  "Look up on OpenStreetMap" (`Trips.look_up_night/1`, off this process): the
+  stays and help found, each ticked to add or marked as already on the trip,
+  stored only by "Add the ticked places" (`Trips.add_found/4`); a lookup
+  that gets no answer says so.
+
   A component, so its form, the "favourites only" switch and a refused pick
   live here and its events stay out of `TripLive.Show`; after a change it
   sends the editor `{StayCandidates, :changed}`, which reads the trip again and
@@ -19,7 +27,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
 
   alias Overlander.Trips
   alias Overlander.Trips.{Day, StayCandidate, Trip}
-  alias OverlanderWeb.TripLive.{Labels, StopPicker}
+  alias OverlanderWeb.TripLive.{Labels, StopPicker, TripMap}
 
   @impl true
   def update(assigns, socket) do
@@ -30,7 +38,16 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
 
   @impl true
   def mount(socket),
-    do: {:ok, assign(socket, editing: nil, form: nil, favourites_only: false, refused: nil)}
+    do:
+      {:ok,
+       assign(socket,
+         editing: nil,
+         form: nil,
+         favourites_only: false,
+         refused: nil,
+         looking: nil,
+         found: nil
+       )}
 
   # ── Events ─────────────────────────────────────────────────────────────
 
@@ -126,6 +143,60 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
   def handle_event("favourites_only", _, socket),
     do: {:noreply, assign(socket, favourites_only: !socket.assigns.favourites_only)}
 
+  # A night's lookup on OpenStreetMap (#204), one at a time, off this process.
+  def handle_event("look_up", _params, %{assigns: %{looking: looking}} = socket)
+      when looking != nil,
+      do: {:noreply, socket}
+
+  def handle_event("look_up", %{"day" => day_id}, socket) do
+    day = Enum.find(socket.assigns.trip.days, &(&1.id == to_int(day_id)))
+
+    case day && Trips.night_place(socket.assigns.trip, day) do
+      nil ->
+        {:noreply, socket}
+
+      place ->
+        point = %{lat: place.lat, lon: place.lon}
+
+        {:noreply,
+         socket
+         |> assign(looking: day.id, found: nil)
+         |> start_async(:night, fn -> Trips.look_up_night(point) end)}
+    end
+  end
+
+  # Only places this lookup found are stored: the browser sends just their ids.
+  def handle_event("add_found", params, %{assigns: %{found: %{stays: _}}} = socket) do
+    %{found: found, scope: scope, trip: trip} = socket.assigns
+    ticked = List.wrap(params["found"])
+    places = for place <- found.stays ++ found.help, place.id in ticked, do: place
+
+    case Trips.add_found(scope, trip, found.day_id, places) do
+      {:ok, added} ->
+        {:noreply, socket |> assign(found: %{found | added: added}) |> changed()}
+
+      {:error, %Ecto.Changeset{} = cs} ->
+        {:noreply, assign(socket, found: %{found | added: {:error, reasons(cs)}})}
+
+      {:error, _gone} ->
+        {:noreply, socket |> assign(found: nil) |> changed()}
+    end
+  end
+
+  def handle_event("add_found", _params, socket), do: {:noreply, socket}
+
+  def handle_event("close_found", _params, socket), do: {:noreply, assign(socket, found: nil)}
+
+  @impl true
+  def handle_async(:night, {:ok, {:ok, found}}, socket) do
+    found = Map.merge(found, %{day_id: socket.assigns.looking, added: nil})
+    {:noreply, assign(socket, looking: nil, found: found)}
+  end
+
+  # Overpass did not answer (or the lookup failed): the owner is told.
+  def handle_async(:night, _failed, socket),
+    do: {:noreply, assign(socket, looking: nil, found: %{day_id: socket.assigns.looking})}
+
   defp with_candidate(socket, id, fun) do
     case Trips.get_item(socket.assigns.trip, :stay_candidate, to_int(id)) do
       nil -> {:noreply, changed(socket)}
@@ -217,6 +288,15 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
               + {gettext("Candidate")}
             </button>
           </div>
+          <.night
+            :if={!@favourites_only}
+            trip={@trip}
+            day={day}
+            place={Trips.night_place(@trip, day)}
+            looking={@looking}
+            found={@found}
+            myself={@myself}
+          />
           <ul :if={candidates(day, @favourites_only) != []} class="space-y-4 border-l-2 ps-4">
             <li
               :for={candidate <- candidates(day, @favourites_only)}
@@ -249,6 +329,201 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
         </li>
       </ol>
     </section>
+    """
+  end
+
+  attr :trip, Trip, required: true
+  attr :day, Day, required: true
+  attr :place, :any, required: true, doc: "`Trips.night_place/2` of the day"
+  attr :looking, :any, required: true
+  attr :found, :any, required: true
+  attr :myself, :any, required: true
+
+  # A night's searches on the booking sites and its lookup on OpenStreetMap
+  # (#204), at the place the day ends; a rest day of a longer stay has none.
+  defp night(assigns) do
+    %{trip: trip, day: day, place: place, found: found} = assigns
+    check_in = Trip.day_date(trip, day.position)
+    nights = (day.lodging && day.lodging.nights) || 1
+    count = fn type -> Enum.count(trip.travellers, &(&1.type == type)) end
+
+    assigns =
+      assign(assigns,
+        check_in: check_in,
+        check_out: check_in && Date.add(check_in, nights),
+        rest_day?: TripMap.stay_day(trip, day) not in [nil, day],
+        searches:
+          place &&
+            Labels.stay_searches(place.name, check_in, nights, count.("person"), count.("pet")),
+        found: if(found && found.day_id == day.id, do: found)
+      )
+
+    ~H"""
+    <p
+      :if={!@place and !@rest_day?}
+      id={"night-none-#{@day.id}"}
+      class="max-w-prose text-sm text-base-content/70"
+    >
+      {gettext(
+        "Add a stop to this day to search for stays and look up the help around where it ends."
+      )}
+    </p>
+    <div :if={@place} id={"night-#{@day.id}"} class="space-y-1 text-sm">
+      <div class="flex flex-wrap items-center gap-x-3">
+        <a
+          :for={{site, url} <- @searches}
+          id={"night-#{site |> String.split(".") |> hd() |> String.downcase()}-#{@day.id}"}
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="link inline-flex min-h-11 items-center"
+        >
+          {gettext("Search %{site}", site: site)}
+        </a>
+        <button
+          id={"night-look-up-#{@day.id}"}
+          phx-click="look_up"
+          phx-value-day={@day.id}
+          phx-target={@myself}
+          disabled={@looking != nil}
+          class="btn btn-ghost btn-sm"
+        >
+          <.icon name="hero-magnifying-glass" class="size-4" />
+          {gettext("Look up on OpenStreetMap")}
+        </button>
+      </div>
+      <p class="max-w-prose text-xs text-base-content/70">
+        {if @check_in,
+          do:
+            gettext(
+              "The searches open with %{place}, %{check_in} to %{check_out} and the people and pets on the travellers list. Add the stay you pick as a candidate.",
+              place: @place.name,
+              check_in: Labels.date(@check_in),
+              check_out: Labels.date(@check_out)
+            ),
+          else:
+            gettext(
+              "The searches open with %{place} and the people and pets on the travellers list; the night's dates once the trip has a departure. Add the stay you pick as a candidate.",
+              place: @place.name
+            )}
+      </p>
+      <p :if={@looking == @day.id} id={"night-looking-#{@day.id}"} role="status">
+        {gettext("Looking up stays and help around %{place} on OpenStreetMap…", place: @place.name)}
+      </p>
+      <.error :if={@found && !Map.has_key?(@found, :stays)} id={"night-error-#{@day.id}"} role="alert">
+        {gettext(
+          "OpenStreetMap's Overpass service did not answer, so nothing was found around %{place}. Try again in a moment.",
+          place: @place.name
+        )}
+      </.error>
+      <form
+        :if={@found && Map.has_key?(@found, :stays)}
+        id={"night-found-#{@day.id}"}
+        phx-submit="add_found"
+        phx-target={@myself}
+        class="space-y-3 rounded-box border border-base-300 p-3"
+      >
+        <p>
+          {gettext(
+            "Found on OpenStreetMap around %{place}. Tick what to add: nothing is saved until you add it.",
+            place: @place.name
+          )}
+        </p>
+        <fieldset id={"night-stays-#{@day.id}"}>
+          <legend class="font-medium">{gettext("Stays")}</legend>
+          <p :if={@found.stays == []}>{gettext("No hotels, motels or guesthouses found.")}</p>
+          <.found_place
+            :for={place <- @found.stays}
+            day={@day}
+            place={place}
+            on_trip?={Trips.found_on_trip?(@trip, @day, place)}
+          />
+        </fieldset>
+        <fieldset id={"night-help-#{@day.id}"}>
+          <legend class="font-medium">{gettext("Help nearby, the nearest of each kind")}</legend>
+          <p :if={@found.help == []}>
+            {gettext("No vets, hospitals, chargers, pet shops or garages found.")}
+          </p>
+          <.found_place
+            :for={place <- @found.help}
+            day={@day}
+            place={place}
+            on_trip?={Trips.found_on_trip?(@trip, @day, place)}
+          />
+        </fieldset>
+        <p :if={is_integer(@found.added)} id={"night-added-#{@day.id}"} role="status">
+          {if @found.added == 0,
+            do: gettext("Nothing was added: nothing new was ticked."),
+            else:
+              ngettext(
+                "%{count} place added to the trip.",
+                "%{count} places added to the trip.",
+                @found.added
+              )}
+        </p>
+        <.error :if={match?({:error, _}, @found.added)} role="alert">
+          {gettext("Nothing was added: %{reason}", reason: elem(@found.added, 1))}
+        </.error>
+        <div class="flex flex-wrap gap-2">
+          <button id={"night-add-#{@day.id}"} class="btn btn-primary btn-sm">
+            {gettext("Add the ticked places")}
+          </button>
+          <button
+            type="button"
+            phx-click="close_found"
+            phx-target={@myself}
+            class="btn btn-ghost btn-sm"
+          >
+            {gettext("Close")}
+          </button>
+        </div>
+      </form>
+    </div>
+    """
+  end
+
+  attr :day, Day, required: true
+  attr :place, :map, required: true
+  attr :on_trip?, :boolean, required: true
+
+  # A place found for a night: what it is, how far, and a tick unless it is stored already.
+  defp found_place(assigns) do
+    place = assigns.place
+
+    assigns =
+      assign(assigns,
+        id: "found-#{assigns.day.id}-#{String.replace(place.id, "/", "-")}",
+        text:
+          [
+            if(place.kind == "stay",
+              do: place.name,
+              else:
+                gettext("%{kind}: %{name}", kind: Labels.category(place.kind), name: place.name)
+            ),
+            gettext("%{km} km", km: number(place.km)),
+            (place.kind == "stay" and place.pets) && gettext("accepts pets"),
+            place[:supermarkets] not in [nil, []] &&
+              ngettext(
+                "%{count} supermarket within 1 km",
+                "%{count} supermarkets within 1 km",
+                length(place.supermarkets)
+              ),
+            (place.kind != "stay" and place.open_24h) && gettext("Open 24 h"),
+            place.phone
+          ]
+          |> Enum.filter(&is_binary/1)
+          |> Enum.join(" · ")
+      )
+
+    ~H"""
+    <p :if={@on_trip?} id={@id} class="flex min-h-11 items-center gap-2">
+      <.icon name="hero-check-circle" class="size-5 shrink-0 text-success" />
+      <span>{@text} · {gettext("already on the trip")}</span>
+    </p>
+    <label :if={!@on_trip?} id={@id} class="flex min-h-11 cursor-pointer items-center gap-2">
+      <input type="checkbox" name="found[]" value={@place.id} class="checkbox checkbox-sm" />
+      <span>{@text}</span>
+    </label>
     """
   end
 

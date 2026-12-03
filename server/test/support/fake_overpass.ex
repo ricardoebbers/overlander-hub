@@ -58,6 +58,31 @@ defmodule Overlander.FakeOverpass do
     {200, Jason.encode!(%{"version" => 0.6, "elements" => elements})}
   end
 
+  @doc """
+  A 200 reply with these places ({id, lat, lon, tags}) as Overpass sends a
+  night's lookup: nodes with their coordinates, `{:way, id, lat, lon, tags}`
+  as a way with its centre.
+  """
+  def places(places) do
+    elements =
+      for place <- places do
+        case place do
+          {:way, id, lat, lon, tags} ->
+            %{
+              "type" => "way",
+              "id" => id,
+              "center" => %{"lat" => lat, "lon" => lon},
+              "tags" => tags
+            }
+
+          {id, lat, lon, tags} ->
+            %{"type" => "node", "id" => id, "lat" => lat, "lon" => lon, "tags" => tags}
+        end
+      end
+
+    {200, Jason.encode!(%{"version" => 0.6, "elements" => elements})}
+  end
+
   @doc "The points of each `around:` in a query, as [[lat, lon], ...] lists."
   def arounds(query) do
     for [_, numbers] <- Regex.scan(~r/around:\d+,([-0-9.,]+)\)/, query) do
