@@ -62,9 +62,9 @@ defmodule OverlanderWeb.TripLive.TripMap do
       )
 
     ~H"""
-    <section id="trip-map" class="space-y-2 print:hidden">
+    <section id="trip-map" class="space-y-4 print:hidden">
       <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-lg font-semibold flex-1">{gettext("Trip map")}</h2>
+        <h2 class="text-xl font-semibold flex-1">{gettext("Trip map")}</h2>
         <button
           id="trip-map-all"
           phx-click={JS.push("map_day") |> JS.dispatch("trip-map:show", to: "#trip-map-canvas")}
@@ -81,7 +81,7 @@ defmodule OverlanderWeb.TripLive.TripMap do
           label={gettext("Show on the map")}
           options={Enum.filter(@view_options, & &1)}
         />
-        <p :if={@parts?} id="trip-map-parts-note" class="text-xs text-base-content/70">
+        <p :if={@parts?} id="trip-map-parts-note" class="max-w-prose text-sm text-muted">
           {gettext(
             "A part runs from one border day to the next, and a border day is in both. Parts get their country's name once days know their country."
           )}
@@ -143,7 +143,7 @@ defmodule OverlanderWeb.TripLive.TripMap do
         for={@colour_form}
         id="trip-map-options"
         phx-change="map_options"
-        class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm"
+        class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2"
       >
         <div>
           <.input
@@ -169,11 +169,11 @@ defmodule OverlanderWeb.TripLive.TripMap do
               </svg>
               {text}
             </li>
-            <li class="text-base-content/70">{line_note(@colour)}</li>
+            <li class="text-sm text-muted">{line_note(@colour)}</li>
           </ul>
         </div>
         <fieldset :if={@layers != []} id="trip-map-layers">
-          <legend class="label mb-1">{gettext("Places on the map")}</legend>
+          <legend class="mb-1 text-sm font-medium">{gettext("Places on the map")}</legend>
           <%!-- Each layer's marker as the map draws it, and what it is in words. --%>
           <label
             :for={{layer, count} <- @layers}
@@ -192,15 +192,15 @@ defmodule OverlanderWeb.TripLive.TripMap do
             </span>
             {layer_name(layer, count)}
           </label>
-          <p class="text-xs text-base-content/70">
+          <p class="text-sm text-muted">
             {gettext(
               "Only places stored on the trip: contacts with a place, and supermarkets near its stays."
             )}
           </p>
         </fieldset>
       </.form>
-      <div :if={@missing != []} id="trip-map-missing" class="text-sm">
-        <h3 class="font-medium">{gettext("Not on the map")}</h3>
+      <div :if={@missing != []} id="trip-map-missing" class="space-y-2">
+        <h3 class="text-lg font-semibold">{gettext("Not on the map")}</h3>
         <ul class="list-disc pl-5">
           <li :for={{day, leg} <- @missing} id={missing_id(day, leg)}>
             {missing_text(@trip, day, leg)}
@@ -212,6 +212,8 @@ defmodule OverlanderWeb.TripLive.TripMap do
   end
 
   # The numbered markers' look, in the legend as on the map (trip_map_hook.js).
+  # shortcut: their numbers stay 12 px, under the 14 px floor (ADR 0014), as the hook
+  # sizes each marker for them, revisit with #234
   defp end_class,
     do:
       "min-w-6 h-6 px-1 shrink-0 flex items-center justify-center text-xs font-bold border-2 border-base-100"

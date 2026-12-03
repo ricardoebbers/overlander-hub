@@ -153,7 +153,7 @@ defmodule OverlanderWeb.TripLive.Share do
               options={Enum.map(@trip.days, &{day_label(@trip, &1), &1.id})}
             />
           </.form>
-          <p :if={@trip.days == []} id="share-no-day" class="text-sm">
+          <p :if={@trip.days == []} id="share-no-day">
             <.status level={:yellow}>
               {gettext("This trip has no days yet: add one in the trip first.")}
             </.status>

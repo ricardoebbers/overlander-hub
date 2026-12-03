@@ -229,20 +229,20 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
       )
 
     ~H"""
-    <section id={@id} class="space-y-3 print:hidden">
-      <h2 class="text-lg font-semibold">{gettext("Split into days")}</h2>
-      <p class="max-w-prose text-sm">
+    <section id={@id} class="space-y-4 print:hidden">
+      <h2 class="text-xl font-semibold">{gettext("Split into days")}</h2>
+      <p class="max-w-prose">
         {gettext(
           "List the places where the car could stop for the night, in order, and set your limits: the fewest days that keep within them are proposed below. Nothing changes until you apply it."
         )}
       </p>
 
-      <h3 class="font-medium">{gettext("Overnight places")}</h3>
-      <p :if={@places == []} class="text-sm text-base-content/70">
+      <h3 class="text-lg font-semibold">{gettext("Overnight places")}</h3>
+      <p :if={@places == []} class="text-sm text-muted">
         {gettext("No places yet: add where the trip starts, the places in between and where it ends.")}
       </p>
-      <ol id="split-places" class="space-y-2 border-l-2 ps-4 text-sm">
-        <li :for={{place, previous} <- @stretches} id={"split-place-#{place.id}"} class="space-y-1">
+      <ol id="split-places" class="space-y-4 border-l-2 ps-4">
+        <li :for={{place, previous} <- @stretches} id={"split-place-#{place.id}"} class="space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <span class="flex-1 font-medium">{place.position}. {place.name}</span>
             <span :if={place.must_stop} class="badge badge-sm">{gettext("Must stop")}</span>
@@ -285,7 +285,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
         + {gettext("Place")}
       </button>
 
-      <h3 class="font-medium">{gettext("Limits")}</h3>
+      <h3 class="text-lg font-semibold">{gettext("Limits")}</h3>
       <.form
         for={@limits_form}
         id="split-limits"
@@ -339,19 +339,19 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
           type="checkbox"
           label={gettext("Sleep near a stay only")}
         />
-        <p class="text-xs text-base-content/70">
+        <p class="text-sm text-muted">
           {gettext(
             "When ticked, an overnight place needs a candidate stay or a chosen stay within %{km} km. The last place is where the trip ends and needs none.",
             km: Trips.stay_radius_km()
           )}
         </p>
         <button class="btn btn-primary btn-sm">{gettext("Save limits")}</button>
-        <p :if={@note == :limits_saved} id="split-limits-saved" role="status" class="text-sm">
+        <p :if={@note == :limits_saved} id="split-limits-saved" role="status">
           {gettext("Limits saved.")}
         </p>
       </.form>
 
-      <h3 class="font-medium">{gettext("Proposal")}</h3>
+      <h3 class="text-lg font-semibold">{gettext("Proposal")}</h3>
       <.proposal split={@split} trip={@trip} limits={@limits} />
       <p :if={@note == :changed} id="split-changed" role="alert">
         <.status level={:yellow}>
@@ -371,7 +371,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
         >
           {gettext("Review and apply…")}
         </button>
-        <p :if={Enum.all?(elem(@split, 1), &(&1.action == :same))} id="split-same" class="text-sm">
+        <p :if={Enum.all?(elem(@split, 1), &(&1.action == :same))} id="split-same">
           <.status level={:green}>{gettext("The days already follow this proposal.")}</.status>
         </p>
       <% end %>
@@ -394,7 +394,10 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
   # elsewhere on the trip page.
   defp place_actions(assigns) do
     ~H"""
-    <div class="flex items-center gap-1 max-sm:w-full" id={"split-place-actions-#{@place.id}"}>
+    <div
+      class="flex flex-wrap items-center gap-1 max-sm:w-full"
+      id={"split-place-actions-#{@place.id}"}
+    >
       <button
         phx-click="move_place"
         phx-value-id={@place.id}
@@ -504,8 +507,8 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
   """
   def proposal(%{split: {:ok, _}} = assigns) do
     ~H"""
-    <ol id="split-proposal" class="divide-y text-sm">
-      <li :for={day <- elem(@split, 1)} id={"split-day-#{day.position}"} class="space-y-1 py-2">
+    <ol id="split-proposal" class="divide-y">
+      <li :for={day <- elem(@split, 1)} id={"split-day-#{day.position}"} class="space-y-2 py-2">
         <div class="flex flex-wrap items-center gap-2">
           <span class="flex-1 font-medium">
             {Labels.day_heading(@trip, day.position)}: {day.from.name} → {day.to.name}
@@ -528,7 +531,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
 
   def proposal(%{split: {:error, {:missing, _}}} = assigns) do
     ~H"""
-    <div id="split-missing" class="space-y-1 text-sm" role="status">
+    <div id="split-missing" class="max-w-prose space-y-2" role="status">
       <p>{gettext("A proposal needs the road between each two places. Still missing:")}</p>
       <ul class="list-disc ps-5">
         <li :for={{from, to, why} <- elem(elem(@split, 1), 1)}>{missing(from, to, why)}</li>
@@ -551,7 +554,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
       )
 
     ~H"""
-    <div id="split-no-fit" class="space-y-1 text-sm" role="alert">
+    <div id="split-no-fit" class="max-w-prose space-y-2" role="alert">
       <.status level={:red}>{@intro}</.status>
       <ul class="list-disc ps-5">
         <li :for={reason <- @reasons}>{reason}</li>
@@ -564,7 +567,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
     assigns = assign(assigns, text: empty(reason))
 
     ~H"""
-    <p id="split-empty" class="text-sm text-base-content/70">{@text}</p>
+    <p id="split-empty" class="text-sm text-muted">{@text}</p>
     """
   end
 
@@ -598,7 +601,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
       id="split-review-panel"
       role="region"
       aria-label={gettext("Review the split")}
-      class="max-w-2xl space-y-2 rounded-box bg-base-200 p-3 text-sm"
+      class="max-w-2xl space-y-2 rounded-box bg-base-200 p-4"
     >
       <p id="split-review-summary">
         <%!-- Only hours to refresh: say that, not "0 days". --%>
