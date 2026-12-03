@@ -17,6 +17,10 @@ defmodule Overlander.Trips do
   Whenever a leg's stops change, `Overlander.Trips.RouteLeg` is enqueued to
   find the road between them (#145); whenever the overnight places change, to
   find the road between each two (#119).
+
+  Every change the owner makes here writes a line of the trip's history
+  (`Overlander.Trips.Change`) in the same transaction (#10, ADR 0021); a
+  removal keeps what it took away, so `undo_change/2` can put it back.
   """
 
   use Gettext, backend: OverlanderWeb.Gettext
@@ -32,6 +36,7 @@ defmodule Overlander.Trips do
   alias Overlander.Telemetry
 
   alias Overlander.Trips.{
+    Change,
     ChecklistItem,
     Contact,
     Day,
@@ -101,7 +106,7 @@ defmodule Overlander.Trips do
   @spec create_trip(Scope.t(), map()) :: {:ok, Trip.t()} | {:error, term()}
   def create_trip(%Scope{} = scope, attrs) do
     with :ok <- require_owner(scope) do
-      %Trip{} |> Trip.changeset(attrs) |> Repo.insert()
+      tracked(fn -> %Trip{} |> Trip.changeset(attrs) |> Repo.insert() end, added(scope))
     end
   end
 
@@ -112,7 +117,7 @@ defmodule Overlander.Trips do
   @spec update_trip(Scope.t(), Trip.t(), map()) :: {:ok, Trip.t()} | {:error, term()}
   def update_trip(%Scope{} = scope, %Trip{} = trip, attrs) do
     with :ok <- require_owner(scope) do
-      trip |> Trip.changeset(attrs) |> Repo.update()
+      tracked(fn -> trip |> Trip.changeset(attrs) |> Repo.update() end, edited(scope, trip))
     end
   end
 
@@ -122,7 +127,7 @@ defmodule Overlander.Trips do
   @spec start_trip(Scope.t(), Trip.t(), DateTime.t()) :: {:ok, Trip.t()} | {:error, term()}
   def start_trip(%Scope{} = scope, %Trip{} = trip, now \\ DateTime.utc_now()) do
     with :ok <- require_owner(scope) do
-      transition(trip, "planned", "in_progress", now)
+      transition(trip, "planned", "in_progress", now, scope)
     end
   end
 
@@ -130,7 +135,7 @@ defmodule Overlander.Trips do
   @spec finish_trip(Scope.t(), Trip.t(), DateTime.t()) :: {:ok, Trip.t()} | {:error, term()}
   def finish_trip(%Scope{} = scope, %Trip{} = trip, now \\ DateTime.utc_now()) do
     with :ok <- require_owner(scope) do
-      transition(trip, "in_progress", "finished", now)
+      transition(trip, "in_progress", "finished", now, scope)
     end
   end
 
@@ -151,7 +156,7 @@ defmodule Overlander.Trips do
         DateTime.compare(departs, trip.inserted_at) == :gt
     end)
     |> Enum.flat_map(fn trip ->
-      case transition(trip, "planned", "in_progress", now) do
+      case transition(trip, "planned", "in_progress", now, nil) do
         {:ok, started} -> [started]
         {:error, _} -> []
       end
@@ -226,9 +231,12 @@ defmodule Overlander.Trips do
 
   # Conditional update so a button press and the autostart tick cannot both
   # win. The trip start/end notifications (#144) are queued in the same
-  # transaction: a state change never goes unannounced, nor the reverse.
-  defp transition(%Trip{id: id}, from, to, now) do
-    stamp = if to == "in_progress", do: :started_at, else: :finished_at
+  # transaction: a state change never goes unannounced, nor the reverse; so is
+  # its history line, without a person when the ticker started it.
+  defp transition(%Trip{id: id}, from, to, now, scope) do
+    {stamp, action} =
+      if to == "in_progress", do: {:started_at, "started"}, else: {:finished_at, "finished"}
+
     at = DateTime.truncate(now, :second)
 
     Repo.transact(fn ->
@@ -237,6 +245,7 @@ defmodule Overlander.Trips do
       |> case do
         {1, [trip]} ->
           :ok = Notifications.trip_changed(trip, now)
+          record(scope, trip, action)
           {:ok, trip}
 
         _ ->
@@ -252,7 +261,11 @@ defmodule Overlander.Trips do
   def add_day(%Scope{} = scope, %Trip{id: trip_id} = trip, attrs \\ %{}) do
     with :ok <- require_owner(scope) do
       changeset = %Day{} |> Day.changeset(attrs) |> Day.validate_driving_hours(trip)
-      insert_last(%Day{trip_id: trip_id}, changeset, :trip_id, trip_id)
+
+      tracked(
+        fn -> insert_last(%Day{trip_id: trip_id}, changeset, :trip_id, trip_id) end,
+        added(scope)
+      )
     end
   end
 
@@ -260,7 +273,12 @@ defmodule Overlander.Trips do
   @spec add_leg(Scope.t(), Day.t(), map()) :: {:ok, Leg.t()} | {:error, term()}
   def add_leg(%Scope{} = scope, %Day{id: day_id}, attrs) do
     with :ok <- require_owner(scope) do
-      insert_last(%Leg{day_id: day_id}, Leg.changeset(%Leg{}, attrs), :day_id, day_id)
+      tracked(
+        fn ->
+          insert_last(%Leg{day_id: day_id}, Leg.changeset(%Leg{}, attrs), :day_id, day_id)
+        end,
+        added(scope)
+      )
     end
   end
 
@@ -269,7 +287,12 @@ defmodule Overlander.Trips do
   def add_stop(%Scope{} = scope, %Leg{id: leg_id}, attrs) do
     with :ok <- require_owner(scope),
          {:ok, stop} <-
-           insert_last(%Stop{leg_id: leg_id}, Stop.changeset(%Stop{}, attrs), :leg_id, leg_id) do
+           tracked(
+             fn ->
+               insert_last(%Stop{leg_id: leg_id}, Stop.changeset(%Stop{}, attrs), :leg_id, leg_id)
+             end,
+             added(scope)
+           ) do
       reroute(stop)
       {:ok, stop}
     end
@@ -279,7 +302,12 @@ defmodule Overlander.Trips do
   @spec add_road(Scope.t(), Day.t(), map()) :: {:ok, Road.t()} | {:error, term()}
   def add_road(%Scope{} = scope, %Day{id: day_id}, attrs) do
     with :ok <- require_owner(scope) do
-      insert_last(%Road{day_id: day_id}, Road.changeset(%Road{}, attrs), :day_id, day_id)
+      tracked(
+        fn ->
+          insert_last(%Road{day_id: day_id}, Road.changeset(%Road{}, attrs), :day_id, day_id)
+        end,
+        added(scope)
+      )
     end
   end
 
@@ -308,11 +336,13 @@ defmodule Overlander.Trips do
   @spec add_lodging(Scope.t(), Day.t(), map()) :: {:ok, Lodging.t()} | {:error, term()}
   def add_lodging(%Scope{} = scope, %Day{} = day, attrs) do
     with :ok <- require_owner(scope) do
-      %Lodging{day_id: day.id}
-      |> Lodging.changeset(attrs)
-      |> Ecto.Changeset.unique_constraint(:day_id)
-      |> check_stay(day)
-      |> Repo.insert()
+      changeset =
+        %Lodging{day_id: day.id}
+        |> Lodging.changeset(attrs)
+        |> Ecto.Changeset.unique_constraint(:day_id)
+        |> check_stay(day)
+
+      tracked(fn -> Repo.insert(changeset) end, added(scope))
     end
   end
 
@@ -321,7 +351,8 @@ defmodule Overlander.Trips do
           {:ok, StayCandidate.t()} | {:error, term()}
   def add_stay_candidate(%Scope{} = scope, %Day{id: day_id}, attrs) do
     with :ok <- require_owner(scope) do
-      %StayCandidate{day_id: day_id} |> StayCandidate.changeset(attrs) |> Repo.insert()
+      changeset = StayCandidate.changeset(%StayCandidate{day_id: day_id}, attrs)
+      tracked(fn -> Repo.insert(changeset) end, added(scope))
     end
   end
 
@@ -331,11 +362,16 @@ defmodule Overlander.Trips do
   def add_overnight_place(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
     with :ok <- require_owner(scope),
          {:ok, place} <-
-           insert_last(
-             %OvernightPlace{trip_id: trip_id},
-             OvernightPlace.changeset(%OvernightPlace{}, attrs),
-             :trip_id,
-             trip_id
+           tracked(
+             fn ->
+               insert_last(
+                 %OvernightPlace{trip_id: trip_id},
+                 OvernightPlace.changeset(%OvernightPlace{}, attrs),
+                 :trip_id,
+                 trip_id
+               )
+             end,
+             added(scope)
            ) do
       reroute(place)
       {:ok, place}
@@ -346,7 +382,8 @@ defmodule Overlander.Trips do
   @spec add_contact(Scope.t(), Trip.t(), map()) :: {:ok, Contact.t()} | {:error, term()}
   def add_contact(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
     with :ok <- require_owner(scope) do
-      %Contact{trip_id: trip_id} |> Contact.changeset(attrs) |> Repo.insert()
+      changeset = Contact.changeset(%Contact{trip_id: trip_id}, attrs)
+      tracked(fn -> Repo.insert(changeset) end, added(scope))
     end
   end
 
@@ -354,7 +391,8 @@ defmodule Overlander.Trips do
   @spec add_traveller(Scope.t(), Trip.t(), map()) :: {:ok, Traveller.t()} | {:error, term()}
   def add_traveller(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
     with :ok <- require_owner(scope) do
-      %Traveller{trip_id: trip_id} |> Traveller.changeset(attrs) |> Repo.insert()
+      changeset = Traveller.changeset(%Traveller{trip_id: trip_id}, attrs)
+      tracked(fn -> Repo.insert(changeset) end, added(scope))
     end
   end
 
@@ -365,10 +403,8 @@ defmodule Overlander.Trips do
   @spec add_document(Scope.t(), Trip.t(), map()) :: {:ok, Document.t()} | {:error, term()}
   def add_document(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
     with :ok <- require_owner(scope) do
-      %Document{trip_id: trip_id}
-      |> Document.changeset(attrs)
-      |> check_expiry()
-      |> Repo.insert()
+      changeset = %Document{trip_id: trip_id} |> Document.changeset(attrs) |> check_expiry()
+      tracked(fn -> Repo.insert(changeset) end, added(scope))
     end
   end
 
@@ -378,16 +414,17 @@ defmodule Overlander.Trips do
     with :ok <- require_owner(scope) do
       changeset = Requirement.changeset(%Requirement{day_id: day.id}, attrs)
 
-      if day.is_border_day do
-        Repo.insert(changeset)
-      else
-        changeset
-        |> Ecto.Changeset.add_error(
-          :document_kind,
-          dgettext_noop("errors", "only a border day requires documents")
-        )
-        |> Ecto.Changeset.apply_action(:insert)
-      end
+      changeset =
+        if day.is_border_day,
+          do: changeset,
+          else:
+            Ecto.Changeset.add_error(
+              changeset,
+              :document_kind,
+              dgettext_noop("errors", "only a border day requires documents")
+            )
+
+      tracked(fn -> Repo.insert(changeset) end, added(scope))
     end
   end
 
@@ -602,33 +639,39 @@ defmodule Overlander.Trips do
   @spec update_item(Scope.t(), item(), map()) :: {:ok, item()} | {:error, term()}
   def update_item(%Scope{} = scope, %Day{} = day, attrs) do
     with :ok <- require_owner(scope) do
-      day
-      |> Day.changeset(attrs)
-      |> Day.validate_driving_hours(Repo.get!(Trip, day.trip_id))
-      |> keep_requirements()
-      |> Repo.update()
+      changeset =
+        day
+        |> Day.changeset(attrs)
+        |> Day.validate_driving_hours(Repo.get!(Trip, day.trip_id))
+        |> keep_requirements()
+
+      tracked(fn -> Repo.update(changeset) end, edited(scope, day))
     end
   end
 
   def update_item(%Scope{} = scope, %Document{} = document, attrs) do
     with :ok <- require_owner(scope) do
-      document |> Document.changeset(attrs) |> check_expiry() |> Repo.update()
+      changeset = document |> Document.changeset(attrs) |> check_expiry()
+      tracked(fn -> Repo.update(changeset) end, edited(scope, document))
     end
   end
 
   def update_item(%Scope{} = scope, %Lodging{} = lodging, attrs) do
     with :ok <- require_owner(scope) do
-      lodging
-      |> change_lodging(attrs)
-      |> unmark_picked()
-      |> check_stay(Repo.get!(Day, lodging.day_id))
-      |> Repo.update()
+      changeset =
+        lodging
+        |> change_lodging(attrs)
+        |> unmark_picked()
+        |> check_stay(Repo.get!(Day, lodging.day_id))
+
+      tracked(fn -> Repo.update(changeset) end, edited(scope, lodging))
     end
   end
 
   def update_item(%Scope{} = scope, %Stop{} = stop, attrs) do
     with :ok <- require_owner(scope),
-         {:ok, stop} <- stop |> change_stop(attrs) |> Repo.update() do
+         {:ok, stop} <-
+           tracked(fn -> stop |> change_stop(attrs) |> Repo.update() end, edited(scope, stop)) do
       reroute(stop)
       {:ok, stop}
     end
@@ -636,7 +679,11 @@ defmodule Overlander.Trips do
 
   def update_item(%Scope{} = scope, %OvernightPlace{} = place, attrs) do
     with :ok <- require_owner(scope),
-         {:ok, place} <- place |> change_overnight_place(attrs) |> Repo.update() do
+         {:ok, place} <-
+           tracked(
+             fn -> place |> change_overnight_place(attrs) |> Repo.update() end,
+             edited(scope, place)
+           ) do
       reroute(place)
       {:ok, place}
     end
@@ -644,19 +691,25 @@ defmodule Overlander.Trips do
 
   def update_item(%Scope{} = scope, item, attrs) do
     with :ok <- require_owner(scope) do
-      item |> changeset_for(attrs) |> Repo.update()
+      tracked(fn -> item |> changeset_for(attrs) |> Repo.update() end, edited(scope, item))
     end
   end
 
   @doc """
   Deletes a day, leg, stop or overnight place (and what it holds) or road and
   closes the gap; or a lodging, stay candidate (a stay picked from it stays),
-  contact, traveller, document or requirement.
+  contact, traveller, document or requirement. Its history line keeps what it
+  took away, for `undo_change/2`.
   """
   @spec delete_item(Scope.t(), item()) :: {:ok, item()} | {:error, term()}
   def delete_item(%Scope{} = scope, %schema{} = item)
       when schema in [Lodging, StayCandidate, Contact, Traveller, Document, Requirement] do
-    with :ok <- require_owner(scope), do: Repo.delete(item)
+    with :ok <- require_owner(scope) do
+      Repo.transact(fn ->
+        record(scope, item, "removed", snapshot: snapshot(item))
+        Repo.delete(item)
+      end)
+    end
   end
 
   def delete_item(%Scope{} = scope, item) do
@@ -664,6 +717,10 @@ defmodule Overlander.Trips do
       {parent_field, parent_id} = parent_of(item)
 
       Multi.new()
+      # Before anything goes, so the snapshot holds all of it.
+      |> Multi.run(:history, fn _repo, _ ->
+        {:ok, record(scope, item, "removed", snapshot: snapshot(item))}
+      end)
       |> delete_ticks(item)
       |> Multi.delete(:deleted, item)
       |> Multi.run(:renumber, fn repo, _ ->
@@ -691,13 +748,17 @@ defmodule Overlander.Trips do
       {parent_field, parent_id} = parent_of(item)
 
       Repo.transact(fn repo ->
-        renumber(
-          repo,
-          item.__struct__,
-          parent_field,
-          parent_id,
-          &place(&1, item.id, new_position)
-        )
+        {:ok, count} =
+          renumber(
+            repo,
+            item.__struct__,
+            parent_field,
+            parent_id,
+            &place(&1, item.id, new_position)
+          )
+
+        record_move(scope, item, clamp(new_position, count))
+        {:ok, count}
       end)
       |> case do
         {:ok, _} -> reroute(item)
@@ -705,6 +766,11 @@ defmodule Overlander.Trips do
       end
     end
   end
+
+  defp record_move(_scope, %{position: same}, same), do: :ok
+
+  defp record_move(scope, item, to),
+    do: record(scope, item, "moved", diff: %{"position" => [item.position, to]})
 
   @doc "An item of a trip by type and id, or nil when it belongs elsewhere."
   @spec get_item(
@@ -860,24 +926,37 @@ defmodule Overlander.Trips do
       # Picking the same place again (after editing the candidate) keeps its times.
       same? = stay.stay_candidate_id == candidate.id
 
-      stay
-      |> Lodging.changeset(%{
-        name: candidate.name,
-        coordinates: Stop.coordinates_text(candidate),
-        nights: candidate.nights,
-        check_in: if(same?, do: stay.check_in),
-        check_out: if(same?, do: stay.check_out),
-        address: candidate.address,
-        phone: candidate.phone,
-        booking_url: candidate.booking_url,
-        pet_policy: candidate.pet_policy,
-        parking: candidate.parking
-      })
-      |> Ecto.Changeset.put_change(:stay_candidate_id, candidate.id)
-      |> Ecto.Changeset.foreign_key_constraint(:stay_candidate_id)
-      |> Ecto.Changeset.unique_constraint(:day_id)
-      |> check_stay(day)
-      |> Repo.insert_or_update()
+      changeset =
+        stay
+        |> Lodging.changeset(%{
+          name: candidate.name,
+          coordinates: Stop.coordinates_text(candidate),
+          nights: candidate.nights,
+          check_in: if(same?, do: stay.check_in),
+          check_out: if(same?, do: stay.check_out),
+          address: candidate.address,
+          phone: candidate.phone,
+          booking_url: candidate.booking_url,
+          pet_policy: candidate.pet_policy,
+          parking: candidate.parking
+        })
+        |> Ecto.Changeset.put_change(:stay_candidate_id, candidate.id)
+        |> Ecto.Changeset.foreign_key_constraint(:stay_candidate_id)
+        |> Ecto.Changeset.unique_constraint(:day_id)
+        |> check_stay(day)
+
+      # A stay it replaced keeps what it was in the line.
+      tracked(fn -> Repo.insert_or_update(changeset) end, &record_pick(scope, stay, &1))
+    end
+  end
+
+  defp record_pick(scope, %Lodging{id: nil}, picked), do: record(scope, picked, "picked")
+
+  # Picking the chosen candidate again with nothing new writes no line.
+  defp record_pick(scope, replaced, picked) do
+    case Change.diff(replaced, picked) do
+      diff when diff == %{} -> :ok
+      diff -> record(scope, picked, "picked", diff: diff)
     end
   end
 
@@ -902,16 +981,7 @@ defmodule Overlander.Trips do
   end
 
   defp add_overlap_error(changeset, stay, day_id, trip_id) do
-    others =
-      from(l in Lodging,
-        join: d in assoc(l, :day),
-        where: d.trip_id == ^trip_id and d.id != ^day_id,
-        order_by: d.position,
-        select: {d.position, l.nights}
-      )
-      |> Repo.all()
-
-    case overlap(stay, others) do
+    case stay_overlap(stay, day_id, trip_id) do
       nil ->
         changeset
 
@@ -923,6 +993,21 @@ defmodule Overlander.Trips do
           day: day
         )
     end
+  end
+
+  # The start day of another stay of the trip that shares a night with `stay`
+  # ({start day, nights}) on the day `day_id`, or nil.
+  defp stay_overlap(stay, day_id, trip_id) do
+    others =
+      from(l in Lodging,
+        join: d in assoc(l, :day),
+        where: d.trip_id == ^trip_id and d.id != ^day_id,
+        order_by: d.position,
+        select: {d.position, l.nights}
+      )
+      |> Repo.all()
+
+    overlap(stay, others)
   end
 
   # {key, start day, nights} → {key, start day of an earlier stay sharing a night}.
@@ -954,10 +1039,10 @@ defmodule Overlander.Trips do
           {:ok, ChecklistItem.t()} | {:error, term()}
   def add_checklist_item(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
     with :ok <- require_owner(scope) do
-      %ChecklistItem{trip_id: trip_id}
-      |> ChecklistItem.changeset(attrs)
-      |> check_day()
-      |> Repo.insert()
+      changeset =
+        %ChecklistItem{trip_id: trip_id} |> ChecklistItem.changeset(attrs) |> check_day()
+
+      tracked(fn -> Repo.insert(changeset) end, added(scope))
     end
   end
 
@@ -970,11 +1055,13 @@ defmodule Overlander.Trips do
           {:ok, ChecklistItem.t()} | {:error, term()}
   def update_checklist_item(%Scope{} = scope, %ChecklistItem{} = item, attrs) do
     with :ok <- require_owner(scope) do
-      item |> ChecklistItem.changeset(attrs) |> check_day() |> Repo.update()
+      changeset = item |> ChecklistItem.changeset(attrs) |> check_day()
+      tracked(fn -> Repo.update(changeset) end, edited(scope, item))
     end
   end
 
   # Forced, so a copy read before another tab changed it still sets the value.
+  # Not history: progress on the list, not a change to the plan (ADR 0021).
   @doc "Ticks an item (`done` true) or unticks it."
   @spec tick_checklist_item(Scope.t(), ChecklistItem.t(), boolean()) ::
           {:ok, ChecklistItem.t()} | {:error, term()}
@@ -990,18 +1077,46 @@ defmodule Overlander.Trips do
           {:ok, ChecklistItem.t()} | {:error, term()}
   def remove_checklist_item(%Scope{} = scope, %ChecklistItem{} = item, now \\ DateTime.utc_now()) do
     with :ok <- require_owner(scope) do
-      item |> Ecto.Changeset.change(removed_at: DateTime.truncate(now, :second)) |> Repo.update()
+      changeset = Ecto.Changeset.change(item, removed_at: DateTime.truncate(now, :second))
+      tracked(fn -> Repo.update(changeset) end, &record(scope, &1, "removed"))
     end
   end
 
+  @doc """
+  Puts a removed item back on the list, from the list or by undoing its
+  removal in the history (its removal lines count as undone).
+  """
   @spec restore_checklist_item(Scope.t(), ChecklistItem.t()) ::
           {:ok, ChecklistItem.t()} | {:error, term()}
   def restore_checklist_item(%Scope{} = scope, %ChecklistItem{} = item) do
     with :ok <- require_owner(scope) do
-      item
-      |> Ecto.Changeset.change()
-      |> Ecto.Changeset.force_change(:removed_at, nil)
-      |> Repo.update()
+      # Read again under a lock, so a copy from a stale tab is not restored twice.
+      Repo.transact(fn ->
+        from(i in ChecklistItem, where: i.id == ^item.id, lock: "FOR UPDATE")
+        |> Repo.one!()
+        |> then(&put_back_checklist_item(scope, &1))
+      end)
+    end
+  end
+
+  # Already on the list (another tab, a second click): nothing to put back.
+  defp put_back_checklist_item(_scope, %ChecklistItem{removed_at: nil} = item), do: {:ok, item}
+
+  defp put_back_checklist_item(scope, item) do
+    from(c in Change,
+      where:
+        c.trip_id == ^item.trip_id and c.item_type == "checklist_item" and c.item_id == ^item.id and
+          c.action == "removed" and is_nil(c.undone_at)
+    )
+    |> Repo.update_all(set: [undone_at: DateTime.utc_now(:second)])
+
+    with {:ok, item} <-
+           item
+           |> Ecto.Changeset.change()
+           |> Ecto.Changeset.force_change(:removed_at, nil)
+           |> Repo.update() do
+      record(scope, item, "restored")
+      {:ok, item}
     end
   end
 
@@ -1328,10 +1443,17 @@ defmodule Overlander.Trips do
            |> Trip.split_limits()
            |> SplitLimits.changeset(attrs)
            |> Ecto.Changeset.apply_action(:update) do
-      trip
-      |> Ecto.Changeset.change()
-      |> Ecto.Changeset.put_embed(:split_limits, limits)
-      |> Repo.update()
+      changeset =
+        trip
+        |> Ecto.Changeset.change()
+        |> Ecto.Changeset.put_embed(:split_limits, limits)
+
+      diff = Change.diff(Trip.split_limits(trip), limits)
+
+      tracked(
+        fn -> Repo.update(changeset) end,
+        &record_edit(scope, &1, diff, type: "split_limits", label: nil)
+      )
     end
   end
 
@@ -1542,9 +1664,20 @@ defmodule Overlander.Trips do
     trip = get_trip(scope, trip_id)
 
     with {:ok, fresh} <- day_split(trip),
-         true <- split_signature(fresh) == split_signature(days) do
-      write_split(trip, fresh, replace?)
+         true <- split_signature(fresh) == split_signature(days),
+         {:ok, written} <- write_split(trip, fresh, replace?) do
+      # One line for the whole split: its legs are the split's, not edits.
+      if written > 0,
+        do:
+          record(scope, trip, "applied",
+            type: "day_split",
+            label: nil,
+            diff: %{"days" => written}
+          )
+
+      {:ok, written}
     else
+      {:error, %Ecto.Changeset{}} = error -> error
       _ -> {:error, :changed}
     end
   end
@@ -1581,6 +1714,7 @@ defmodule Overlander.Trips do
           |> Repo.insert()
 
         %Day{} = day ->
+          # shortcut: replaced legs keep no snapshot, so the history cannot bring them back, revisit with #188
           Repo.delete_all(from l in Leg, where: l.day_id == ^day.id)
           day |> Day.changeset(hours) |> Day.validate_driving_hours(trip) |> Repo.update()
       end
@@ -1834,7 +1968,7 @@ defmodule Overlander.Trips do
          :ok <- check_stays(data["days"]),
          :ok <- check_requirements(data),
          :ok <- check_checklists(data) do
-      case insert_trip(data) do
+      case insert_trip(scope, data) do
         {:ok, trip} ->
           route_imported(trip)
           {:ok, get_trip(scope, trip.id)}
@@ -1848,10 +1982,11 @@ defmodule Overlander.Trips do
     end
   end
 
-  defp insert_trip(data) do
+  defp insert_trip(scope, data) do
     Repo.transact(fn ->
       with {:ok, trip} <- data |> trip_changeset() |> Repo.insert(),
            :ok <- insert_checklist(trip, data),
+           :ok <- record(scope, trip, "imported"),
            do: {:ok, trip}
     end)
   end
@@ -2153,6 +2288,345 @@ defmodule Overlander.Trips do
   end
 
   defp compact(map), do: map |> Enum.reject(fn {_key, value} -> is_nil(value) end) |> Map.new()
+
+  # ── History (#10) ──────────────────────────────────────────────────────
+
+  @history_page 50
+
+  def history_page, do: @history_page
+
+  @doc """
+  The trip's history, newest first: up to `limit` lines (#{@history_page}
+  unless given) older than the line `before` (an id; nil for the newest),
+  each with who made it. Owner only.
+  """
+  @spec list_changes(Scope.t(), Trip.t(), integer() | nil, pos_integer()) :: [Change.t()]
+  def list_changes(%Scope{} = scope, %Trip{id: trip_id}, before \\ nil, limit \\ @history_page) do
+    if Scope.owner?(scope) do
+      query =
+        from c in Change,
+          where: c.trip_id == ^trip_id,
+          order_by: [desc: c.id],
+          limit: ^limit
+
+      if(before, do: where(query, [c], c.id < ^before), else: query)
+      |> Repo.all()
+      |> Repo.preload(:user)
+    else
+      []
+    end
+  end
+
+  @doc "A line of the trip's history with who made it, or nil when it is another trip's."
+  @spec get_change(Trip.t(), integer()) :: Change.t() | nil
+  def get_change(%Trip{id: trip_id}, id),
+    do: Change |> Repo.get_by(id: id, trip_id: trip_id) |> Repo.preload(:user)
+
+  @type undo_refusal ::
+          :not_undoable
+          | :already_undone
+          | :parent_gone
+          | :day_has_stay
+          | {:overlaps, pos_integer()}
+          | :not_border_day
+          | :already_there
+          | {:expires, pos_integer()}
+
+  @doc """
+  Undoes a removal (ADR 0021): the item comes back as it was, with what it
+  held and its own ids, in its place among its siblings (renumbering them),
+  and the line counts as undone; a new line says it was restored. All or
+  nothing, refused with a reason when it cannot be put back cleanly:
+
+    * `:not_undoable` (not a removal), `:already_undone`;
+    * `:parent_gone`: the day, leg or trip it belonged to is gone (undo
+      that removal first);
+    * `:day_has_stay`, `{:overlaps, day}`: a stay would share its day, or a
+      night with the stay that starts on `day`;
+    * `:not_border_day`, `:already_there` (a required document kind or a
+      traveller that is back already);
+    * `{:expires, day}`: a document that expires before a border day that
+      now requires it.
+  """
+  @spec undo_change(Scope.t(), Change.t()) ::
+          {:ok, Change.t()} | {:error, :forbidden | undo_refusal()}
+  def undo_change(%Scope{} = scope, %Change{id: id}) do
+    with :ok <- require_owner(scope), do: Repo.transact(fn -> undo_locked(scope, id) end)
+  end
+
+  # The line is locked, so two undos of it cannot both put the item back.
+  defp undo_locked(scope, id) do
+    change = Repo.one!(from c in Change, where: c.id == ^id, lock: "FOR UPDATE")
+
+    with :ok <- undoable(change),
+         {:ok, item} <- put_back(scope, change),
+         {:ok, change} <-
+           change |> Ecto.Changeset.change(undone_at: DateTime.utc_now(:second)) |> Repo.update() do
+      # A checklist item's own restore records its line.
+      if change.item_type != "checklist_item", do: record(scope, item, "restored")
+      {:ok, change}
+    end
+  end
+
+  defp undoable(%Change{action: "removed", undone_at: nil}), do: :ok
+  defp undoable(%Change{action: "removed"}), do: {:error, :already_undone}
+  defp undoable(_change), do: {:error, :not_undoable}
+
+  # Its own function records the line and marks every removal line undone.
+  defp put_back(scope, %Change{item_type: "checklist_item", item_id: id, trip_id: trip_id}) do
+    case Repo.get_by(ChecklistItem, id: id, trip_id: trip_id) do
+      %ChecklistItem{removed_at: %DateTime{}} = item -> put_back_checklist_item(scope, item)
+      _ -> {:error, :already_undone}
+    end
+  end
+
+  defp put_back(_scope, %Change{item_type: "day", snapshot: snapshot}) do
+    day = Change.load("day", snapshot)
+
+    with {:ok, day} <- put_back_positioned(day, :trip_id),
+         :ok <- put_back_all(snapshot["stay_candidates"], "stay_candidate"),
+         :ok <- put_back_day_stay(day, snapshot["lodging"]),
+         :ok <- put_back_all(snapshot["requirements"], "requirement"),
+         :ok <- put_back_all(snapshot["roads"], "road"),
+         :ok <- put_back_all(snapshot["ticks"], "checklist_item"),
+         :ok <- put_back_legs(snapshot["legs"]) do
+      # Deadlines that counted from the day count from it again, unless the
+      # owner gave them another day or another kind of deadline meanwhile.
+      from(i in ChecklistItem,
+        where:
+          i.id in ^(snapshot["deadline_items"] || []) and i.trip_id == ^day.trip_id and
+            is_nil(i.day_id) and i.deadline == "day"
+      )
+      |> Repo.update_all(set: [day_id: day.id])
+
+      {:ok, day}
+    end
+  end
+
+  defp put_back(_scope, %Change{item_type: "leg", snapshot: snapshot}) do
+    with {:ok, leg} <- put_back_positioned(Change.load("leg", snapshot), :day_id),
+         :ok <- put_back_all(snapshot["stops"], "stop") do
+      route_later(leg.id)
+      {:ok, leg}
+    end
+  end
+
+  defp put_back(_scope, %Change{item_type: type, snapshot: snapshot})
+       when type in ~w(stop road overnight_place) do
+    item = Change.load(type, snapshot)
+    {parent_field, _} = parent_of(item)
+
+    with {:ok, item} <- put_back_positioned(item, parent_field) do
+      reroute(item)
+      {:ok, item}
+    end
+  end
+
+  defp put_back(_scope, %Change{item_type: "lodging", snapshot: snapshot}) do
+    stay = Change.load("lodging", snapshot)
+
+    with %Day{} = day <- locked(Day, stay.day_id),
+         :ok <- put_back_day_stay(day, snapshot) do
+      {:ok, Repo.get!(Lodging, stay.id)}
+    end
+  end
+
+  defp put_back(_scope, %Change{item_type: "requirement", snapshot: snapshot}) do
+    requirement = Change.load("requirement", snapshot)
+
+    case locked(Day, requirement.day_id) do
+      %Day{is_border_day: true} -> insert_back(requirement, [:day_id, :document_kind])
+      %Day{} -> {:error, :not_border_day}
+      error -> error
+    end
+  end
+
+  defp put_back(_scope, %Change{item_type: "traveller", snapshot: snapshot}),
+    do: insert_back(Change.load("traveller", snapshot), [:trip_id, :type, :name])
+
+  defp put_back(_scope, %Change{item_type: "document", snapshot: snapshot}) do
+    document = Change.load("document", snapshot)
+
+    case document |> Ecto.Changeset.change() |> check_expiry() do
+      %Ecto.Changeset{valid?: true} -> Repo.insert(document)
+      %{errors: [valid_until: {_message, opts}]} -> {:error, {:expires, opts[:day]}}
+    end
+  end
+
+  defp put_back(_scope, %Change{item_type: "stay_candidate", snapshot: snapshot}) do
+    candidate = Change.load("stay_candidate", snapshot)
+
+    with %Day{} <- locked(Day, candidate.day_id), do: Repo.insert(candidate)
+  end
+
+  defp put_back(_scope, %Change{item_type: "contact", snapshot: snapshot}),
+    do: Repo.insert(Change.load("contact", snapshot))
+
+  # In its own place among its siblings, under a parent still there (locked,
+  # so it cannot go meanwhile).
+  defp put_back_positioned(item, parent_field) do
+    parent_id = Map.fetch!(item, parent_field)
+
+    with %{} <- locked(parent_schema(parent_field), parent_id),
+         {:ok, inserted} <- Repo.insert(item) do
+      {:ok, _count} =
+        renumber(
+          Repo,
+          item.__struct__,
+          parent_field,
+          parent_id,
+          &place(&1, inserted.id, item.position)
+        )
+
+      {:ok, Repo.get!(item.__struct__, inserted.id)}
+    end
+  end
+
+  defp locked(schema, id),
+    do:
+      Repo.one(from p in schema, where: p.id == ^id, lock: "FOR UPDATE") || {:error, :parent_gone}
+
+  defp put_back_all(items, type) do
+    Enum.each(items || [], &Repo.insert!(Change.load(type, &1)))
+  end
+
+  defp put_back_legs(legs) do
+    for data <- legs || [] do
+      leg = Repo.insert!(Change.load("leg", data))
+      :ok = put_back_all(data["stops"], "stop")
+      route_later(leg.id)
+    end
+
+    :ok
+  end
+
+  # On the day as it is now: no other stay on it, no night shared with
+  # another. A candidate it was picked from that is gone no longer marks it.
+  defp put_back_day_stay(_day, nil), do: :ok
+
+  defp put_back_day_stay(%Day{} = day, data) do
+    stay = Change.load("lodging", data)
+
+    stay =
+      if stay.stay_candidate_id && !Repo.get(StayCandidate, stay.stay_candidate_id),
+        do: %{stay | stay_candidate_id: nil},
+        else: stay
+
+    cond do
+      Repo.exists?(from l in Lodging, where: l.day_id == ^day.id) ->
+        {:error, :day_has_stay}
+
+      overlap = stay_overlap({day.position, stay.nights}, day.id, day.trip_id) ->
+        {:error, {:overlaps, overlap}}
+
+      true ->
+        Repo.insert!(stay)
+        :ok
+    end
+  end
+
+  defp insert_back(item, unique) do
+    item
+    |> Ecto.Changeset.change()
+    |> Ecto.Changeset.unique_constraint(unique)
+    |> Repo.insert()
+    |> case do
+      {:ok, item} -> {:ok, item}
+      {:error, _changeset} -> {:error, :already_there}
+    end
+  end
+
+  # What a removal takes away: the item and, for a day or a leg, all it holds.
+  defp snapshot(%Day{} = day) do
+    day =
+      Repo.preload(day, [:lodging, :requirements, :roads, :stay_candidates, legs: :stops],
+        force: true
+      )
+
+    lists =
+      from(i in ChecklistItem, where: i.day_id == ^day.id)
+      |> Repo.all()
+      |> Enum.group_by(&(&1.applies_to == "before_departure"))
+
+    Map.merge(Change.dump(day), %{
+      "legs" => Enum.map(day.legs, &snapshot/1),
+      "lodging" => day.lodging && Change.dump(day.lodging),
+      "requirements" => Enum.map(day.requirements, &Change.dump/1),
+      "roads" => Enum.map(day.roads, &Change.dump/1),
+      "stay_candidates" => Enum.map(day.stay_candidates, &Change.dump/1),
+      # The day's checklist ticks go with it; the deadlines that count from it
+      # stay on the list without a day.
+      "ticks" => Enum.map(lists[false] || [], &Change.dump/1),
+      "deadline_items" => Enum.map(lists[true] || [], & &1.id)
+    })
+  end
+
+  defp snapshot(%Leg{} = leg) do
+    leg = Repo.preload(leg, :stops, force: true)
+    Map.put(Change.dump(leg), "stops", Enum.map(leg.stops, &Change.dump/1))
+  end
+
+  defp snapshot(item), do: Change.dump(item)
+
+  # The write and its history line in one transaction: `line` gets what the
+  # write gave and records it, so neither is ever stored without the other.
+  defp tracked(write, line) do
+    Repo.transact(fn ->
+      with {:ok, result} <- write.() do
+        line.(result)
+        {:ok, result}
+      end
+    end)
+  end
+
+  defp added(scope), do: &record(scope, &1, "added")
+
+  defp edited(scope, before), do: &record_edit(scope, &1, Change.diff(before, &1))
+
+  # Only the fields that changed; saving a form unchanged writes no line.
+  defp record_edit(scope, item, diff, opts \\ [])
+  defp record_edit(_scope, _item, diff, _opts) when diff == %{}, do: :ok
+
+  defp record_edit(scope, item, diff, opts),
+    do: record(scope, item, "edited", [diff: diff] ++ opts)
+
+  defp record(scope, item, action, opts \\ []) do
+    {trip_id, day} = whereabouts(item)
+
+    Repo.insert!(%Change{
+      trip_id: trip_id,
+      user_id: scope && scope.user && scope.user.id,
+      item_type: opts[:type] || Change.type(item),
+      item_id: item.id,
+      label: Keyword.get_lazy(opts, :label, fn -> Change.label(item) end),
+      day: day,
+      action: action,
+      diff: opts[:diff],
+      snapshot: opts[:snapshot]
+    })
+
+    :ok
+  end
+
+  # The trip an item belongs to and the number of the day it is on, if any.
+  defp whereabouts(%Trip{id: id}), do: {id, nil}
+  defp whereabouts(%Day{trip_id: trip_id, position: position}), do: {trip_id, position}
+
+  defp whereabouts(%ChecklistItem{trip_id: trip_id}), do: {trip_id, nil}
+
+  defp whereabouts(%Stop{leg_id: leg_id}),
+    do:
+      Repo.one!(
+        from l in Leg,
+          join: d in assoc(l, :day),
+          where: l.id == ^leg_id,
+          select: {d.trip_id, d.position}
+      )
+
+  defp whereabouts(%{day_id: day_id}) when is_integer(day_id),
+    do: Repo.one!(from d in Day, where: d.id == ^day_id, select: {d.trip_id, d.position})
+
+  defp whereabouts(%{trip_id: trip_id}), do: {trip_id, nil}
 
   # ── Helpers ────────────────────────────────────────────────────────────
 
