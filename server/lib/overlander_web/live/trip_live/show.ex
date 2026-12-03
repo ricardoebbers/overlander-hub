@@ -23,8 +23,9 @@ defmodule OverlanderWeb.TripLive.Show do
   day before such a day, the page says so above the days. After the days,
   their split from the places where the car could stop for the night
   (`SplitPlanner`, #119), the places compared for each day's stay
-  (`StayCandidates`, #120), then the trip's "before departure" list
-  (`Checklist`, #116).
+  (`StayCandidates`, #120), the border waits and their holiday calendar
+  (`BorderWaits`, #121; each border day shows its own expected wait), then
+  the trip's "before departure" list (`Checklist`, #116).
   Printing the page gives the itinerary (`Itinerary`) instead.
   """
   use OverlanderWeb, :live_view
@@ -32,6 +33,7 @@ defmodule OverlanderWeb.TripLive.Show do
   alias Overlander.Trips
 
   alias Overlander.Trips.{
+    BorderWait,
     ChecklistItem,
     Contact,
     Day,
@@ -48,6 +50,7 @@ defmodule OverlanderWeb.TripLive.Show do
   }
 
   alias OverlanderWeb.TripLive.{
+    BorderWaits,
     Checklist,
     Itinerary,
     Labels,
@@ -156,6 +159,9 @@ defmodule OverlanderWeb.TripLive.Show do
 
     {:noreply, reload(socket)}
   end
+
+  # The holiday calendar or its checked date changed (#121).
+  def handle_info({BorderWaits, :changed}, socket), do: {:noreply, reload(socket)}
 
   # The overnight places or the split's limits changed (#119).
   def handle_info({SplitPlanner, :changed}, socket), do: {:noreply, reload(socket)}
@@ -584,6 +590,7 @@ defmodule OverlanderWeb.TripLive.Show do
       checklist: checklist,
       road_reminder: Trips.road_reminder(trip, checklist.today),
       daylight: Map.new(trip.days, &{&1.id, Daylight.day(trip, &1)}),
+      waits: BorderWait.days(trip),
       # Suggestions for both kind fields, so a requirement and a document
       # are typed the same way.
       document_kinds:
@@ -787,6 +794,23 @@ defmodule OverlanderWeb.TripLive.Show do
             <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <legend class="text-sm">
                 {gettext(
+                  "On a border day: the countries it leaves and enters, whose holidays count for its expected wait."
+                )}
+              </legend>
+              <.input
+                field={@edit_form[:leaving_country]}
+                label={gettext("Country left")}
+                list="holiday-countries"
+              />
+              <.input
+                field={@edit_form[:entering_country]}
+                label={gettext("Country entered")}
+                list="holiday-countries"
+              />
+            </fieldset>
+            <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <legend class="text-sm">
+                {gettext(
                   "Blank time zone: the trip's. Fill in where the day ends only when it crosses into another time zone: driving ends and check-in are in that one."
                 )}
               </legend>
@@ -924,6 +948,13 @@ defmodule OverlanderWeb.TripLive.Show do
               + {gettext("Required document")}
             </button>
           </div>
+
+          <BorderWaits.day_wait
+            :if={day.is_border_day}
+            trip={@trip}
+            day={day}
+            wait={@waits[day.id]}
+          />
 
           <div
             :if={day.lodging}
@@ -1272,6 +1303,14 @@ defmodule OverlanderWeb.TripLive.Show do
         scope={@current_scope}
       />
 
+      <.live_component
+        module={BorderWaits}
+        id="border-waits"
+        trip={@trip}
+        scope={@current_scope}
+        today={@checklist.today}
+      />
+
       <Checklist.section
         trip={@trip}
         checklist={@checklist}
@@ -1507,7 +1546,7 @@ defmodule OverlanderWeb.TripLive.Show do
         <option :for={kind <- @document_kinds} value={kind} />
       </datalist>
 
-      <Itinerary.itinerary trip={@trip} today={@checklist.today} />
+      <Itinerary.itinerary trip={@trip} today={@checklist.today} waits={@waits} />
     </Layouts.app>
     """
   end
