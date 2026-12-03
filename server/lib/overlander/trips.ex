@@ -3,7 +3,7 @@ defmodule Overlander.Trips do
   Trip admin (AD-01, AD-02, AD-03, AD-07, AD-08, AD-10, AD-11): trips, their
   days (border days and the document kinds each requires, the stay that
   starts on each), the legs of each day and the stops of each leg, the trip's
-  contacts and documents, and the whole trip as a JSON file. Only the owner reads or changes them here; readers will get their own
+  contacts, travellers and documents, and the whole trip as a JSON file. Only the owner reads or changes them here; readers will get their own
   filtered view.
 
   Days, legs and stops keep a 1-based `position` among their siblings. Adding
@@ -19,7 +19,18 @@ defmodule Overlander.Trips do
   alias Overlander.Accounts.Scope
   alias Overlander.Contracts.Trip, as: TripContract
   alias Overlander.Repo
-  alias Overlander.Trips.{Contact, Day, Document, Leg, Lodging, Requirement, Stop, Trip}
+
+  alias Overlander.Trips.{
+    Contact,
+    Day,
+    Document,
+    Leg,
+    Lodging,
+    Requirement,
+    Stop,
+    Traveller,
+    Trip
+  }
 
   @type item ::
           Day.t()
@@ -29,6 +40,7 @@ defmodule Overlander.Trips do
           | Contact.t()
           | Document.t()
           | Requirement.t()
+          | Traveller.t()
 
   # ── Trips ──────────────────────────────────────────────────────────────
 
@@ -41,15 +53,20 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  A trip with its contacts, documents, days (with their lodging and
-  requirements), legs and stops in order, or nil.
+  A trip with its contacts, travellers, documents, days (with their lodging
+  and requirements), legs and stops in order, or nil.
   """
   @spec get_trip(Scope.t(), integer() | String.t()) :: Trip.t() | nil
   def get_trip(%Scope{} = scope, id) do
     if Scope.owner?(scope) do
       Trip
       |> Repo.get(id)
-      |> Repo.preload([:contacts, :documents, days: [:lodging, :requirements, legs: :stops]])
+      |> Repo.preload([
+        :contacts,
+        :travellers,
+        :documents,
+        days: [:lodging, :requirements, legs: :stops]
+      ])
     end
   end
 
@@ -221,6 +238,14 @@ defmodule Overlander.Trips do
     end
   end
 
+  @doc "Puts someone (a person, the pet or the car) on the trip's list of travellers."
+  @spec add_traveller(Scope.t(), Trip.t(), map()) :: {:ok, Traveller.t()} | {:error, term()}
+  def add_traveller(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
+    with :ok <- require_owner(scope) do
+      %Traveller{trip_id: trip_id} |> Traveller.changeset(attrs) |> Repo.insert()
+    end
+  end
+
   @doc """
   Adds a document to the trip. Refused when it expires before a border day
   that requires its kind.
@@ -271,19 +296,33 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  Border day id → what its requirements lack: `{:missing, kind}` when the
-  trip has no document of that kind, `{:expires, document}` for each one of
-  that kind that expires before the day. Saving a document refuses the
-  second case, but adding a requirement or moving days or the departure
-  afterwards can still create it, so the editor shows them. While the
-  departure is undecided, days have no date and only missing kinds count.
+  Border day id → what its requirements lack (ADR 0012):
+
+    * `{:missing, kind}` when the trip has no document of that kind;
+    * `{:lacks, kind, traveller}` for each traveller the kind concerns who
+      holds none of it. A kind concerns the travellers of each holder type
+      its documents have (a person's passport: every person on the list).
+      A document is a traveller's when its holder type is theirs and its
+      holder's name is theirs, or it has no name and they are the only one
+      of their type. With nobody on the list, any document of the kind does;
+    * `{:expires, document}` for each document of that kind that expires
+      before the day.
+
+  Saving a document refuses the last case, but adding a requirement or
+  moving days or the departure afterwards can still create it, so the
+  editor shows them. While the departure is undecided, days have no date
+  and expiry does not count.
   """
   @spec uncovered_requirements(Trip.t()) :: %{
-          integer() => [{:missing, String.t()} | {:expires, Document.t()}]
+          integer() => [
+            {:missing, String.t()}
+            | {:lacks, String.t(), Traveller.t()}
+            | {:expires, Document.t()}
+          ]
         }
-  def uncovered_requirements(%Trip{days: days, documents: documents} = trip) do
+  def uncovered_requirements(%Trip{days: days} = trip) do
     for %Day{is_border_day: true} = day <- days,
-        gaps = requirement_gaps(day.requirements, documents, Trip.day_date(trip, day.position)),
+        gaps = requirement_gaps(day.requirements, trip, Trip.day_date(trip, day.position)),
         gaps != [],
         into: %{},
         do: {day.id, gaps}
@@ -301,7 +340,7 @@ defmodule Overlander.Trips do
     if Scope.owner?(scope) do
       from(t in Trip, where: t.state != "finished", order_by: t.id)
       |> Repo.all()
-      |> Repo.preload([:documents, days: :requirements])
+      |> Repo.preload([:travellers, :documents, days: :requirements])
       |> Enum.flat_map(&upcoming_gaps(&1, now))
     else
       []
@@ -323,24 +362,39 @@ defmodule Overlander.Trips do
     now |> DateTime.shift_zone!(end_zone) |> DateTime.to_date()
   end
 
-  defp requirement_gaps(requirements, documents, date),
-    do: Enum.flat_map(requirements, &kind_gaps(&1.document_kind, documents, date))
+  defp requirement_gaps(requirements, trip, date),
+    do: Enum.flat_map(requirements, &kind_gaps(&1.document_kind, trip, date))
 
-  # shortcut: any document of the kind meets it, so one traveller without one is missed; revisit with travellers (#106)
-  defp kind_gaps(kind, documents, date) do
+  defp kind_gaps(kind, %Trip{documents: documents, travellers: travellers}, date) do
     case Enum.filter(documents, &(&1.kind == kind)) do
       [] ->
         [{:missing, kind}]
 
       of_kind ->
-        for document <- of_kind, expires_before?(document, date), do: {:expires, document}
+        holder_types = Enum.map(of_kind, & &1.owner)
+
+        lacking =
+          for traveller <- travellers,
+              traveller.type in holder_types,
+              not Enum.any?(of_kind, &holds?(traveller, &1, travellers)),
+              do: {:lacks, kind, traveller}
+
+        lacking ++
+          for document <- of_kind, expires_before?(document, date), do: {:expires, document}
     end
   end
+
+  # A document with no holder's name can only be the one traveller of its type.
+  defp holds?(traveller, %Document{owner: type, owner_name: nil}, travellers),
+    do: traveller.type == type and Enum.count(travellers, &(&1.type == type)) == 1
+
+  defp holds?(traveller, %Document{owner: type, owner_name: name}, _travellers),
+    do: traveller.type == type and traveller.name == name
 
   defp expires_before?(%Document{valid_until: until}, date),
     do: until != nil and date != nil and Date.compare(until, date) == :lt
 
-  @doc "Changeset for a day, leg, stop, lodging, contact, document or requirement form."
+  @doc "Changeset for a day, leg, stop, lodging, contact, traveller, document or requirement form."
   def change_day(%Day{} = day, attrs \\ %{}), do: Day.changeset(day, attrs)
   def change_leg(%Leg{} = leg, attrs \\ %{}), do: Leg.changeset(leg, attrs)
 
@@ -354,6 +408,9 @@ defmodule Overlander.Trips do
 
   def change_document(%Document{} = document, attrs \\ %{}),
     do: Document.changeset(document, attrs)
+
+  def change_traveller(%Traveller{} = traveller, attrs \\ %{}),
+    do: Traveller.changeset(traveller, attrs)
 
   def change_requirement(%Requirement{} = requirement, attrs \\ %{}),
     do: Requirement.changeset(requirement, attrs)
@@ -393,11 +450,11 @@ defmodule Overlander.Trips do
 
   @doc """
   Deletes a day, leg or stop (and what it holds) and closes the gap; or a
-  lodging, contact, document or requirement.
+  lodging, contact, traveller, document or requirement.
   """
   @spec delete_item(Scope.t(), item()) :: {:ok, item()} | {:error, term()}
   def delete_item(%Scope{} = scope, %schema{} = item)
-      when schema in [Lodging, Contact, Document, Requirement] do
+      when schema in [Lodging, Contact, Traveller, Document, Requirement] do
     with :ok <- require_owner(scope), do: Repo.delete(item)
   end
 
@@ -446,7 +503,7 @@ defmodule Overlander.Trips do
   @doc "An item of a trip by type and id, or nil when it belongs elsewhere."
   @spec get_item(
           Trip.t(),
-          :day | :leg | :stop | :lodging | :contact | :document | :requirement,
+          :day | :leg | :stop | :lodging | :contact | :traveller | :document | :requirement,
           integer() | String.t()
         ) :: item() | nil
   def get_item(%Trip{id: trip_id}, :day, id),
@@ -479,6 +536,9 @@ defmodule Overlander.Trips do
 
   def get_item(%Trip{id: trip_id}, :contact, id),
     do: Repo.one(from c in Contact, where: c.id == ^id and c.trip_id == ^trip_id)
+
+  def get_item(%Trip{id: trip_id}, :traveller, id),
+    do: Repo.one(from t in Traveller, where: t.id == ^id and t.trip_id == ^trip_id)
 
   def get_item(%Trip{id: trip_id}, :document, id),
     do: Repo.one(from d in Document, where: d.id == ^id and d.trip_id == ^trip_id)
@@ -652,11 +712,15 @@ defmodule Overlander.Trips do
               "notes" => contact.notes
             })
           end,
+        "travellers" => Enum.map(trip.travellers, &export_traveller/1),
         "documents" => Enum.map(trip.documents, &export_document/1),
         "requirements" => export_requirements(trip.days)
       }
     }
   end
+
+  defp export_traveller(%Traveller{} = traveller),
+    do: %{"type" => traveller.type, "name" => traveller.name}
 
   defp export_document(%Document{} = document) do
     compact(%{
@@ -792,6 +856,10 @@ defmodule Overlander.Trips do
     |> Ecto.Changeset.put_assoc(
       :contacts,
       Enum.map(data["contacts"] || [], &Contact.changeset(%Contact{}, &1))
+    )
+    |> Ecto.Changeset.put_assoc(
+      :travellers,
+      Enum.map(data["travellers"] || [], &Traveller.changeset(%Traveller{}, &1))
     )
     |> Ecto.Changeset.put_assoc(
       :documents,

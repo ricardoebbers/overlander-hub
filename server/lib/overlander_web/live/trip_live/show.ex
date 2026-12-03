@@ -2,8 +2,9 @@ defmodule OverlanderWeb.TripLive.Show do
   @moduledoc """
   Owner's editor for one trip: departure and state, then days → legs → stops,
   each day's border mark, time zones, driving hours and lodging, the document kinds each
-  border day requires (with what the trip's documents lack for it), and the
-  trip's contacts and documents. Order changes
+  border day requires (with what the trip's documents lack for it, per
+  traveller once the trip lists them), and the trip's contacts, travellers and
+  documents. Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
   desktop (the `Sortable` hook). Stop and lodging forms come with a map and an
   address search (`StopPicker`). Printing the page gives the itinerary
@@ -12,7 +13,7 @@ defmodule OverlanderWeb.TripLive.Show do
   use OverlanderWeb, :live_view
 
   alias Overlander.Trips
-  alias Overlander.Trips.{Contact, Day, Document, Leg, Lodging, Requirement, Stop}
+  alias Overlander.Trips.{Contact, Day, Document, Leg, Lodging, Requirement, Stop, Traveller}
   alias OverlanderWeb.TripLive.{Itinerary, Labels, StopPicker}
 
   @types %{
@@ -22,7 +23,8 @@ defmodule OverlanderWeb.TripLive.Show do
     "lodging" => :lodging,
     "contact" => :contact,
     "document" => :document,
-    "requirement" => :requirement
+    "requirement" => :requirement,
+    "traveller" => :traveller
   }
 
   @impl true
@@ -113,6 +115,13 @@ defmodule OverlanderWeb.TripLive.Show do
      assign(socket, adding: {:requirement, to_int(day_id)}, add_form: form, editing: nil)}
   end
 
+  def handle_event("show_add", %{"type" => "traveller"}, socket) do
+    form = to_form(Trips.change_traveller(%Traveller{type: "person"}))
+
+    {:noreply,
+     assign(socket, adding: {:traveller, socket.assigns.trip.id}, add_form: form, editing: nil)}
+  end
+
   def handle_event("show_add", %{"type" => "document"}, socket) do
     form = to_form(Trips.change_document(%Document{owner: "person"}))
 
@@ -133,8 +142,9 @@ defmodule OverlanderWeb.TripLive.Show do
 
   # ── Editing, deleting, moving ──────────────────────────────────────────
 
-  # A requirement is only added or removed.
-  def handle_event("edit", %{"type" => "requirement"}, socket), do: {:noreply, socket}
+  # A requirement or a traveller is only added or removed.
+  def handle_event("edit", %{"type" => type}, socket) when type in ~w(requirement traveller),
+    do: {:noreply, socket}
 
   def handle_event("edit", %{"type" => type, "id" => id}, socket) do
     with_item(socket, type, id, fn item ->
@@ -215,6 +225,9 @@ defmodule OverlanderWeb.TripLive.Show do
       day -> Trips.add_requirement(scope, day, params["requirement"] || %{})
     end
   end
+
+  defp add_child(%{current_scope: scope, trip: trip, adding: {:traveller, _}}, params),
+    do: Trips.add_traveller(scope, trip, params["traveller"] || %{})
 
   defp add_child(%{current_scope: scope, trip: trip, adding: {:document, _}}, params),
     do: Trips.add_document(scope, trip, params["document"] || %{})
@@ -760,6 +773,61 @@ defmodule OverlanderWeb.TripLive.Show do
           class="btn btn-sm"
         >
           + {gettext("Contact")}
+        </button>
+      </section>
+
+      <section id="travellers" class="space-y-2 print:hidden">
+        <h2 class="text-lg font-semibold">{gettext("Travellers")}</h2>
+        <p :if={@trip.travellers == []} class="text-sm text-zinc-500">
+          {gettext(
+            "No one listed yet, so any document of a kind meets a border day. List the people, the pet and the car to see who lacks one."
+          )}
+        </p>
+        <ul id="traveller-list" class="flex flex-wrap gap-2 text-sm">
+          <li
+            :for={traveller <- @trip.travellers}
+            id={"traveller-#{traveller.id}"}
+            class="inline-flex items-center gap-1 rounded border pl-2"
+          >
+            <span class="badge badge-xs">{Labels.document_owner(traveller.type)}</span>
+            {traveller.name}
+            <button
+              phx-click="delete"
+              phx-value-type="traveller"
+              phx-value-id={traveller.id}
+              aria-label={gettext("Remove %{name}", name: traveller.name)}
+              class="btn btn-ghost btn-xs text-red-600"
+            >
+              ×
+            </button>
+          </li>
+        </ul>
+        <.form
+          :if={match?({:traveller, _}, @adding)}
+          for={@add_form}
+          id="add-traveller"
+          phx-submit="create"
+          class="space-y-2"
+        >
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <.input
+              field={@add_form[:type]}
+              type="select"
+              label={gettext("Type")}
+              options={Labels.document_owner_options()}
+            />
+            <.input field={@add_form[:name]} label={gettext("Name")} required />
+          </div>
+          <.form_buttons />
+        </.form>
+        <button
+          :if={!match?({:traveller, _}, @adding)}
+          id="show-add-traveller"
+          phx-click="show_add"
+          phx-value-type="traveller"
+          class="btn btn-sm"
+        >
+          + {gettext("Traveller")}
         </button>
       </section>
 

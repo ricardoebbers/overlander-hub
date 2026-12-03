@@ -1,8 +1,9 @@
 defmodule Overlander.Trips.Requirement do
   @moduledoc """
   A document kind a border day requires. It is met when the trip has
-  a document whose `kind` is the same text and none of that kind expires
-  before the day.
+  a document whose `kind` is the same text, every listed traveller of a holder
+  type those documents have holds one, and none of that kind expires before
+  the day (`Overlander.Trips.uncovered_requirements/1`).
   """
   use Ecto.Schema
 

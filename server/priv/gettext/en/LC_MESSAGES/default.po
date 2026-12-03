@@ -46,6 +46,11 @@ msgstr ""
 msgid "%{kind}: no document of this kind"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{kind}: none for %{name}"
+msgstr ""
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "%{n} h ago"
@@ -888,6 +893,11 @@ msgstr ""
 msgid "No notifications yet."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "No one listed yet, so any document of a kind meets a border day. List the people, the pet and the car to see who lacks one."
+msgstr ""
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "No open alerts."
@@ -1188,6 +1198,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Remove %{kind}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{name}"
 msgstr ""
 
 #: lib/overlander_web/live/people_live.ex
@@ -1549,6 +1564,16 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "Time zone: %{zone}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Traveller"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Travellers"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/index.ex

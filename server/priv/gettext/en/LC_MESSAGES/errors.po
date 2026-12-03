@@ -54,6 +54,11 @@ msgstr ""
 msgid "has invalid format"
 msgstr ""
 
+#: lib/overlander/trips/traveller.ex
+#, elixir-autogen, elixir-format
+msgid "is already on the list"
+msgstr ""
+
 ## From Ecto.Changeset.put_change/3
 msgid "is invalid"
 msgstr ""

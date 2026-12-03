@@ -6,7 +6,7 @@
   "type": "object",
   "required": ["schema_version", "trip"],
   "properties": {
-    "schema_version": { "description": "Written as 0.4.0. A 0.3.0 file (no day time zones) still reads the same: every day in the trip's time zone.", "enum": ["0.4.0", "0.3.0"] },
+    "schema_version": { "description": "Written as 0.5.0. A 0.4.0 file (no travellers) or a 0.3.0 file (no travellers, no day time zones) still reads the same: any document of a kind meets a requirement, every day without a zone is in the trip's.", "enum": ["0.5.0", "0.4.0", "0.3.0"] },
     "trip": {
       "type": "object",
       "required": ["name", "time_zone", "state", "days"],
@@ -30,6 +30,7 @@
           "type": "array",
           "items": { "$ref": "#/$defs/day" }
         },
+        "travellers": { "type": "array", "items": { "$ref": "#/$defs/traveller" } },
         "documents": { "type": "array", "items": { "$ref": "#/$defs/document" } },
         "requirements": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
         "checklist_templates": { "type": "array", "items": { "$ref": "#/$defs/checklist_template" } },
@@ -107,20 +108,29 @@
         "check_out": { "description": "Local time in the zone the check-out day starts in (the check-in's after the last day), 24 h.", "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$" }
       }
     },
+    "traveller": {
+      "description": "Someone or something on the trip whose documents a border day checks. Type and name together are unique in a trip.",
+      "type": "object",
+      "required": ["type", "name"],
+      "properties": {
+        "type": { "description": "A person, the pet or the car: the same list as a document's `owner`.", "enum": ["person", "pet", "car"] },
+        "name": { "description": "A document whose `owner` is this type and whose `owner_name` is this name is theirs; so is one with no `owner_name` when they are the only one of their type.", "type": "string" }
+      }
+    },
     "document": {
       "description": "A paper the trip carries, for a person, the pet or the car.",
       "type": "object",
       "required": ["owner", "kind"],
       "properties": {
         "owner": { "description": "Whom the document is for.", "enum": ["person", "pet", "car"] },
-        "owner_name": { "description": "Which person, pet or car, when there is more than one.", "type": "string" },
+        "owner_name": { "description": "Which person, pet or car: a traveller's `name`. May be left out when the trip lists only one traveller of this type.", "type": "string" },
         "kind": { "description": "Free text, e.g. passport; a requirement names the same text.", "type": "string" },
         "valid_until": { "description": "Last valid day. Unset means it does not expire.", "type": "string", "format": "date" },
         "physical_location": { "description": "Where the paper copy is kept.", "type": "string" }
       }
     },
     "requirement": {
-      "description": "A document kind a border day requires: met when the trip has a document of that kind and none of that kind expires before the day.",
+      "description": "A document kind a border day requires: met when the trip has a document of that kind, every traveller of a holder type those documents have holds one, and none of that kind expires before the day. With no travellers, any document of the kind meets it.",
       "type": "object",
       "required": ["day", "document_kind"],
       "properties": {
