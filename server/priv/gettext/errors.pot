@@ -145,7 +145,7 @@ msgstr ""
 msgid "must be a link starting with https:// or http://"
 msgstr ""
 
-#: lib/overlander/trips.ex:345
+#: lib/overlander/trips.ex:349
 #, elixir-autogen, elixir-format
 msgid "overlaps the stay that starts on day %{day}"
 msgstr ""
