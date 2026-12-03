@@ -331,7 +331,8 @@ defmodule OverlanderWeb.TripLive.Show do
               type="checkbox"
               label={gettext("Border day (crosses into another country)")}
             />
-            <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <%!-- Only a day with legs is a driving day (Trips.mode_at/1). --%>
+            <fieldset :if={day.legs != []} class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <legend class="text-sm">
                 {gettext(
                   "Driving hours: outside them, alerts treat the car as parked. Blank means all day."
