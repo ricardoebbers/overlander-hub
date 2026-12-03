@@ -16,6 +16,9 @@ defmodule OverlanderWeb.TripLive.Show do
   and lodging forms come with a map (the leg's or the day's route on it, along
   the road once it is known) and an address search (`StopPicker`). The
   trip's "before departure" list (`Checklist`, #116) comes after the days.
+  Each day lists the roads it uses (#122), its worst state as a status and
+  each road whose information is older than the trip's limit marked "check
+  again"; the day before such a day, the page says so above the days.
   Printing the page gives the itinerary (`Itinerary`) instead.
   """
   use OverlanderWeb, :live_view
@@ -31,6 +34,7 @@ defmodule OverlanderWeb.TripLive.Show do
     Leg,
     Lodging,
     Requirement,
+    Road,
     RouteLeg,
     Stop,
     Traveller,
@@ -47,7 +51,8 @@ defmodule OverlanderWeb.TripLive.Show do
     "contact" => :contact,
     "document" => :document,
     "requirement" => :requirement,
-    "traveller" => :traveller
+    "traveller" => :traveller,
+    "road" => :road
   }
 
   @impl true
@@ -95,10 +100,14 @@ defmodule OverlanderWeb.TripLive.Show do
 
   # A new day where the trip starts changes what is overdue or due soon (#116).
   # Only the list is worked out again, so open forms and the map are left alone.
-  def handle_info(:checklist_day, socket),
-    do:
-      {:noreply,
-       socket |> assign(checklist: Trips.checklist(socket.assigns.trip)) |> next_checklist_day()}
+  def handle_info(:checklist_day, %{assigns: %{trip: trip}} = socket) do
+    checklist = Trips.checklist(trip)
+
+    {:noreply,
+     socket
+     |> assign(checklist: checklist, road_reminder: Trips.road_reminder(trip, checklist.today))
+     |> next_checklist_day()}
+  end
 
   # ── Trip ───────────────────────────────────────────────────────────────
 
@@ -239,6 +248,13 @@ defmodule OverlanderWeb.TripLive.Show do
     {:noreply, assign(socket, adding: {:lodging, to_int(day_id)}, add_form: form, editing: nil)}
   end
 
+  # Checked today, as the owner usually adds a road right after reading its sources.
+  def handle_event("show_add", %{"type" => "road", "parent" => day_id}, socket) do
+    road = %Road{state: "no_recent_data", checked_on: socket.assigns.checklist.today}
+    form = to_form(Trips.change_road(road))
+    {:noreply, assign(socket, adding: {:road, to_int(day_id)}, add_form: form, editing: nil)}
+  end
+
   def handle_event("show_add", %{"type" => "contact"}, socket) do
     form = to_form(Trips.change_contact(%Contact{category: "other"}))
 
@@ -325,7 +341,7 @@ defmodule OverlanderWeb.TripLive.Show do
   end
 
   # Lodgings and contacts have no position.
-  def handle_event("move", %{"type" => type}, socket) when type not in ~w(day leg stop),
+  def handle_event("move", %{"type" => type}, socket) when type not in ~w(day leg stop road),
     do: {:noreply, socket}
 
   def handle_event("move", %{"type" => type, "id" => id, "position" => position}, socket) do
@@ -353,6 +369,13 @@ defmodule OverlanderWeb.TripLive.Show do
     case Trips.get_item(trip, :day, day_id) do
       nil -> {:error, :not_found}
       day -> Trips.add_lodging(scope, day, params["lodging"] || %{})
+    end
+  end
+
+  defp add_child(%{current_scope: scope, trip: trip, adding: {:road, day_id}}, params) do
+    case Trips.get_item(trip, :day, day_id) do
+      nil -> {:error, :not_found}
+      day -> Trips.add_road(scope, day, params["road"] || %{})
     end
   end
 
@@ -423,6 +446,7 @@ defmodule OverlanderWeb.TripLive.Show do
   defp change(%Lodging{} = lodging), do: Trips.change_lodging(lodging)
   defp change(%Contact{} = contact), do: Trips.change_contact(contact)
   defp change(%Document{} = document), do: Trips.change_document(document)
+  defp change(%Road{} = road), do: Trips.change_road(road)
 
   defp schema_type(Day), do: :day
   defp schema_type(Leg), do: :leg
@@ -430,6 +454,7 @@ defmodule OverlanderWeb.TripLive.Show do
   defp schema_type(Lodging), do: :lodging
   defp schema_type(Contact), do: :contact
   defp schema_type(Document), do: :document
+  defp schema_type(Road), do: :road
 
   defp reload(socket),
     do: assign_trip(socket, Trips.get_trip(socket.assigns.current_scope, socket.assigns.trip.id))
@@ -443,6 +468,7 @@ defmodule OverlanderWeb.TripLive.Show do
 
   defp assign_trip(socket, trip) do
     now = DateTime.utc_now()
+    checklist = Trips.checklist(trip, now)
 
     help =
       if trip.state == "in_progress",
@@ -459,7 +485,8 @@ defmodule OverlanderWeb.TripLive.Show do
       overlaps: Trips.overlapping_stays(trip),
       road: Trips.road_figures(trip),
       gaps: Trips.uncovered_requirements(trip),
-      checklist: Trips.checklist(trip, now),
+      checklist: checklist,
+      road_reminder: Trips.road_reminder(trip, checklist.today),
       daylight: Map.new(trip.days, &{&1.id, Daylight.day(trip, &1)}),
       # Suggestions for both kind fields, so a requirement and a document
       # are typed the same way.
@@ -520,6 +547,11 @@ defmodule OverlanderWeb.TripLive.Show do
         <p :if={@trip.days != []} id="trip-totals" class="text-sm">
           {Labels.totals(@trip, @road)}
         </p>
+        <p :if={@road_reminder} id="road-reminder" role="alert">
+          <a href={"#day-#{elem(@road_reminder, 0).id}"} class="inline-flex min-h-11 items-center">
+            <.status level={:yellow}>{Labels.road_reminder(@trip, @road_reminder)}</.status>
+          </a>
+        </p>
         <div class="flex flex-wrap gap-2">
           <button :if={!@trip_form} id="edit-trip" phx-click="edit_trip" class="btn btn-sm">{gettext(
             "Edit trip"
@@ -564,6 +596,14 @@ defmodule OverlanderWeb.TripLive.Show do
         <p class="text-xs text-base-content/70">
           {gettext("Changing the departure date recalculates the date of every day.")}
         </p>
+        <.input
+          field={@trip_form[:road_check_days]}
+          type="number"
+          min="1"
+          max="365"
+          label={gettext("Check a road's information again after (days)")}
+          required
+        />
         <div class="flex gap-2">
           <button class="btn btn-primary btn-sm">{gettext("Save")}</button>
           <button type="button" phx-click="cancel" class="btn btn-ghost btn-sm">{gettext("Cancel")}</button>
@@ -593,6 +633,11 @@ defmodule OverlanderWeb.TripLive.Show do
               class="badge badge-warning badge-sm"
             >
               {gettext("Border day")}
+            </span>
+            <span :if={day.roads != []} id={"day-roads-state-#{day.id}"}>
+              <.status level={Labels.road_level(Road.worst(day.roads))}>
+                {Labels.day_roads(Road.worst(day.roads))}
+              </.status>
             </span>
             <span
               :if={Labels.day_zone(@trip, day)}
@@ -980,6 +1025,79 @@ defmodule OverlanderWeb.TripLive.Show do
             <.input field={@add_form[:name]} label={gettext("Leg name")} required />
             <.form_buttons />
           </.form>
+
+          <div
+            :if={day.roads != [] || @adding == {:road, day.id}}
+            id={"roads-#{day.id}"}
+            class="rounded-box bg-base-200 p-3 text-sm space-y-2"
+          >
+            <span class="badge badge-sm">{gettext("Roads")}</span>
+            <ol
+              id={"road-list-#{day.id}"}
+              phx-hook="Sortable"
+              data-type="road"
+              class="divide-y divide-base-300"
+            >
+              <li
+                :for={road <- day.roads}
+                id={"road-#{road.id}"}
+                data-sortable-item
+                data-id={road.id}
+                data-state={road.state}
+                draggable={to_string(@editing == nil and @adding == nil)}
+                class="py-2 space-y-1"
+              >
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-medium flex-1">{road.name}</span>
+                  <.status level={Labels.road_level(road.state)}>
+                    {Labels.road_state(road.state)}
+                  </.status>
+                  <.item_actions type="road" item={road} count={length(day.roads)} />
+                </div>
+                <p :if={Labels.road_facts(road) != ""}>{Labels.road_facts(road)}</p>
+                <p :if={road.notes} class="max-w-prose whitespace-pre-line">{road.notes}</p>
+                <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span>{Labels.road_checked(road)}</span>
+                  <span
+                    :if={Road.check_again?(road, @trip.road_check_days, @checklist.today)}
+                    id={"road-check-again-#{road.id}"}
+                  >
+                    <.status level={:yellow}>{Labels.check_again(@trip, road)}</.status>
+                  </span>
+                  <a
+                    :for={{url, i} <- Enum.with_index(road.sources, 1)}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={gettext("Source %{n} for %{road}", n: i, road: road.name)}
+                    class="link inline-flex min-h-11 items-center"
+                  >
+                    {URI.parse(url).host}
+                  </a>
+                </p>
+                <.form
+                  :if={editing?(@editing, road)}
+                  for={@edit_form}
+                  id={"edit-road-#{road.id}"}
+                  phx-submit="save"
+                  class="max-w-2xl space-y-2"
+                >
+                  <.road_fields form={@edit_form} />
+                  <.form_buttons />
+                </.form>
+              </li>
+            </ol>
+            <.form
+              :if={@adding == {:road, day.id}}
+              for={@add_form}
+              id={"add-road-#{day.id}"}
+              phx-submit="create"
+              class="max-w-2xl space-y-2"
+            >
+              <.road_fields form={@add_form} />
+              <.form_buttons />
+            </.form>
+          </div>
           <div class="flex flex-wrap gap-2">
             <button
               :if={@adding != {:leg, day.id}}
@@ -990,6 +1108,16 @@ defmodule OverlanderWeb.TripLive.Show do
               class="btn btn-ghost btn-sm"
             >
               + {gettext("Leg")}
+            </button>
+            <button
+              :if={@adding != {:road, day.id}}
+              id={"show-add-road-#{day.id}"}
+              phx-click="show_add"
+              phx-value-type="road"
+              phx-value-parent={day.id}
+              class="btn btn-ghost btn-sm"
+            >
+              + {gettext("Road")}
             </button>
             <button
               :if={!day.lodging && @adding != {:lodging, day.id}}
@@ -1242,7 +1370,7 @@ defmodule OverlanderWeb.TripLive.Show do
         <option :for={kind <- @document_kinds} value={kind} />
       </datalist>
 
-      <Itinerary.itinerary trip={@trip} />
+      <Itinerary.itinerary trip={@trip} today={@checklist.today} />
     </Layouts.app>
     """
   end
@@ -1448,6 +1576,52 @@ defmodule OverlanderWeb.TripLive.Show do
     </div>
     """
   end
+
+  attr :form, :map, required: true
+
+  defp road_fields(assigns) do
+    ~H"""
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <.input field={@form[:name]} label={gettext("Road name or number")} required />
+      <.input
+        field={@form[:state]}
+        type="select"
+        label={gettext("State")}
+        options={Labels.road_state_options()}
+      />
+      <.input
+        field={@form[:distance_km]}
+        type="number"
+        step="any"
+        min="0"
+        label={gettext("Distance (km)")}
+      />
+      <.input
+        field={@form[:dual_carriageway_pct]}
+        type="number"
+        min="0"
+        max="100"
+        label={gettext("Dual carriageway (%)")}
+      />
+      <.input field={@form[:toll]} label={gettext("Toll")} />
+      <.input field={@form[:operator]} label={gettext("Operator")} />
+      <.input field={@form[:surface]} label={gettext("Surface")} />
+      <.input field={@form[:checked_on]} type="date" label={gettext("Checked on")} />
+    </div>
+    <.input field={@form[:notes]} type="textarea" maxlength="500" label={gettext("Note")} />
+    <.input
+      field={@form[:sources]}
+      type="textarea"
+      value={sources_text(@form[:sources].value)}
+      label={gettext("Source links, one per line")}
+      placeholder="https://"
+    />
+    """
+  end
+
+  # The links as the form shows them: one per line, or the text as typed.
+  defp sources_text(links) when is_list(links), do: Enum.join(links, "\n")
+  defp sources_text(text), do: text
 
   attr :form, :map, required: true
 

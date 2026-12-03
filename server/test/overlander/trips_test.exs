@@ -1111,7 +1111,7 @@ defmodule Overlander.TripsTest do
     test "carries the travellers and still reads a 0.4.0 file, where any document meets a kind",
          %{scope: scope} do
       export = scope |> built_trip() |> Trips.export_trip()
-      assert export["schema_version"] == "0.7.0"
+      assert export["schema_version"] == "0.8.0"
 
       assert [%{"type" => "person", "name" => "Pessoa Teste"}, %{"type" => "car"}] =
                export["trip"]["travellers"]

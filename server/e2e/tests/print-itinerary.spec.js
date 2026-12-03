@@ -14,7 +14,7 @@ const ocean = { lat: -30.5, lon: -20.25 };
 
 function sampleTrip(name) {
   return {
-    schema_version: '0.3.0',
+    schema_version: '0.8.0',
     trip: {
       name,
       departure_date: '2030-05-10',
@@ -55,6 +55,19 @@ function sampleTrip(name) {
           title: 'Fronteira',
           is_border_day: true,
           legs: [{ name: 'Trecho 2', stops: [{ name: 'Posto de fronteira teste', kind: 'border', location: ocean }] }],
+          roads: [
+            {
+              name: 'Rodovia Teste 1',
+              distance_km: 120,
+              dual_carriageway_pct: 30,
+              toll: '1 praça',
+              state: 'risk',
+              notes: 'Buracos depois da ponte.',
+              sources: ['https://estradas.example.com/boletins/rodovia-teste-1/situacao-atual-com-um-endereco-bem-comprido-para-testar-a-margem'],
+              checked_on: '2026-11-20',
+            },
+            { name: 'Rodovia Teste 2', state: 'fine', checked_on: '2026-11-20' },
+          ],
           lodging: { name: 'Hotel Teste', location: ocean, phone: '+00 0000 1111' },
         },
       ],
@@ -114,6 +127,12 @@ test('prints the trip as an itinerary @desktop-only', async ({ page }, testInfo)
   await expect(days.nth(0)).toContainText('+00 (00) 0000-0000');
   await expect(days.nth(2).locator('h2')).toContainText('Dia de fronteira');
   await expect(days.nth(0).locator('h2')).not.toContainText('Dia de fronteira');
+  const roads = days.nth(2).locator('div[id^="itinerary-roads-"]');
+  await expect(roads).toContainText('Estradas: risco');
+  await expect(roads.locator('ol > li')).toHaveText([
+    /Rodovia Teste 1 · Risco · 120 km · 30% em pista dupla · pedágio: 1 praça · conferida em 20\/11\/2026 · .*Buracos depois da ponte\..*https:\/\/estradas\.example\.com/s,
+    /Rodovia Teste 2 · Boa · conferida em 20\/11\/2026/,
+  ]);
   await expect(itinerary.locator('#itinerary-contacts h3')).toHaveText(['Seguradora', 'Veterinário', 'Consulado']);
   await expect(page.locator('#itinerary-contacts-insurer')).toContainText('Seguradora Teste · +00 0000 0000');
   await expect(page.locator('#itinerary-documents')).toContainText('Passaporte · Pessoa Teste · válido até 31/01/2031 · cópia em papel: Pasta azul, porta-luvas');

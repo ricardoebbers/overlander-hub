@@ -64,8 +64,11 @@ defmodule Overlander.Trips.Lodging do
     )
   end
 
-  # Rendered as a link, so web addresses only: never javascript: or data: URLs.
-  defp web_link(field, url) do
+  @doc """
+  A `validate_change/3` check for a link the page renders: web addresses only,
+  never javascript: or data: URLs. Also checks a road's sources.
+  """
+  def web_link(field, url) do
     case URI.new(url) do
       {:ok, %URI{scheme: scheme, host: host}}
       when scheme in ["http", "https"] and is_binary(host) and host != "" ->
