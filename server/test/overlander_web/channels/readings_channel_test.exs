@@ -158,6 +158,17 @@ defmodule OverlanderWeb.ReadingsChannelTest do
       refute_push "restart", _
     end
 
+    test "a hub that reconnected while its old channel lingers gets the request once", ctx do
+      {:ok, again} = connect(HubSocket, %{}, connect_info: %{auth_token: ctx.raw})
+      {:ok, _reply, _newest} = subscribe_and_join(again, "readings", %{})
+
+      {:ok, _request} = Health.request_restart(ctx.scope, "obd")
+
+      # Both channels push to this test process: one push means one channel.
+      assert_push "restart", %{"target" => "obd"}
+      refute_push "restart", _
+    end
+
     test "a reply outside the contract, or for no open request of this device, is rejected",
          ctx do
       {:ok, request} = Health.request_restart(ctx.scope, "obd")

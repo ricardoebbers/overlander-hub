@@ -79,7 +79,7 @@ mix dialyzer                  # first run builds PLTs in priv/plts (about 2 minu
 | `Hub.Queue` | Outbox: `push/1` (seq + validate + insert in one transaction), `enqueue/1`, `peek/2`, `ack/1`, `depth/0` |
 | `Hub.Uplink` | Drains the outbox in seq order with a window of in-flight messages; deletes after the server's ack; exponential backoff while the server is unreachable (see [Uplink](#uplink)) |
 | `Hub.Publisher` | Behaviour (`publish_async/2` + reply message); `Hub.Publisher.Channel` (Slipstream, the server's `readings` channel; also hands the server's `restart` pushes to `Hub.Restart` and pushes the reply) and `Hub.Publisher.Memory` (tests; can delay, hold, lose and fail acks) |
-| `Hub.Restart` | The server's `restart` request (`contracts/restart.schema.json`, [ADR 0023](../docs/adr/0023-restart-a-hub-process-from-the-health-board.md)): validates it, kills the named source runner (or `uplink`) so its supervisor starts it again, answers `ok`, `unknown_source` or `refused`; never calls a source or a driver |
+| `Hub.Restart` | The server's `restart` request (`contracts/restart.schema.json`, [ADR 0023](../docs/adr/0023-restart-a-hub-process-from-the-health-board.md)): validates it, has the supervisor of the named source runner (or of `uplink`) stop it and start it again (not counted as a crash), answers `ok`, `unknown_source` or `refused`; never calls a source or a driver |
 | `Hub.Heartbeat` | Every 30 s: `hub` / `heartbeat` with `active_collector` and `queue_depth` |
 | `Hub.Health` | Per source: status, last reading, last error; `Hub.Health.snapshot/0` |
 | `Hub.Config` | Turns the `:hub` app env into pipeline options |

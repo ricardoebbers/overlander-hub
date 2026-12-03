@@ -167,14 +167,34 @@ defmodule Overlander.Health.RestartTest do
       assert Health.restart_outcome(request, DateTime.add(request.inserted_at, 600)) == :back
     end
 
-    test "a reading taken before the request, or from another device, is not a comeback", %{
+    test "a reading stale on arrival (a backlog), or from another device, is not a comeback", %{
       request: request
     } do
       :ok = Health.record_restart_reply(@device, reply(request, "ok"))
-      reading("obd", 5)
+      # obd is stale after 10 s.
+      reading("obd", 30)
       reading("obd", 0, "other-hub")
 
       assert Health.restart_outcome(Repo.reload!(request), DateTime.utc_now()) == :restarted
+    end
+
+    test "arrival is the server's clock: a hub clock a few seconds behind still comes back", %{
+      request: request
+    } do
+      :ok = Health.record_restart_reply(@device, reply(request, "ok"))
+      # Taken "before" the request by the hub's clock, received after it, fresh on arrival.
+      reading("obd", 5)
+
+      assert Health.restart_outcome(Repo.reload!(request), DateTime.utc_now()) == :back
+    end
+
+    test "a reading that arrived only after the minute is not a comeback", %{request: request} do
+      :ok = Health.record_restart_reply(@device, reply(request, "ok"))
+      # As if the request was made two minutes ago: today's reading came too late.
+      request = %{Repo.reload!(request) | inserted_at: DateTime.add(DateTime.utc_now(), -120)}
+      reading("obd", 0)
+
+      assert Health.restart_outcome(request, DateTime.utc_now()) == :not_back
     end
 
     test "unknown source and refused say nothing was done", %{request: request} = ctx do
@@ -214,9 +234,36 @@ defmodule Overlander.Health.RestartTest do
       request: request,
       owner: owner
     } do
-      assert [{listed, :asked}] = Health.restart_requests()
+      now = DateTime.utc_now()
+      assert [{listed, :asked}] = Health.restart_requests(DateTime.add(now, -300), now)
       assert listed.id == request.id
       assert listed.user.name == owner.name
+    end
+
+    test "restart_requests/2 keeps every request since the given time, and at least five", %{
+      owner: owner
+    } do
+      now = DateTime.utc_now()
+
+      old =
+        for minutes <- 10..17 do
+          Repo.insert!(%RestartRequest{
+            id: Ecto.UUID.generate(),
+            device: @device,
+            source: "imu",
+            target: "imu",
+            user_id: owner.id,
+            inserted_at: DateTime.add(now, -minutes * 60)
+          })
+        end
+
+      # Since 5 minutes ago: the one from the setup, then the four latest old ones.
+      ids = Health.restart_requests(DateTime.add(now, -300), now) |> Enum.map(&elem(&1, 0).id)
+      assert length(ids) == 5
+      assert tl(ids) == old |> Enum.take(4) |> Enum.map(& &1.id)
+
+      # Since 15 minutes ago: six old ones and the setup's, more than five.
+      assert length(Health.restart_requests(DateTime.add(now, -15 * 60 - 1), now)) == 7
     end
   end
 end

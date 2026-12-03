@@ -7,11 +7,15 @@ defmodule Hub.Restart do
   `Hub.Publisher.Channel` sends back the reply this module builds
   (`contracts/restart-reply.schema.json`).
 
-  The process is killed and its own supervisor starts it again, exactly as
-  after a crash: a runner runs its source's `init/1` again, the uplink
-  re-sends from the lowest unacknowledged seq. Nothing here calls into a
-  source or a driver, so a restart never sends anything to the car, the
-  power station or the cameras (FD-01). The outbox is untouched.
+  Its own supervisor stops it (`Supervisor.terminate_child/2`: neither the
+  runner nor the uplink traps exits, so a stuck one stops at once) and starts
+  it again (`Supervisor.restart_child/2`). Unlike a crash, this does not count
+  towards the supervisor's restart limit, so restarts asked from the board
+  can never take the other sources down with it. A runner then runs its
+  source's `init/1` again, as at boot; the uplink re-sends from the lowest
+  unacknowledged seq. Nothing here calls into a source or a driver, so a
+  restart never sends anything to the car, the power station or the cameras
+  (FD-01). The outbox is untouched.
 
   Only the names below can match. A name the hub does not supervise is
   `"unknown_source"`; a request that breaks the contract (or comes from a
@@ -72,36 +76,30 @@ defmodule Hub.Restart do
   defp id(_request), do: nil
 
   defp restart(target) do
-    case whereis(target) do
-      nil ->
-        Logger.warning(
-          "restart: the server asked for #{inspect(target)}, which the hub does not run"
-        )
+    {supervisor, id} = child(target)
 
-        "unknown_source"
-
-      pid ->
+    case Supervisor.terminate_child(supervisor, id) do
+      :ok ->
         Logger.warning("restart: the server asked to restart #{target}")
-        ref = Process.monitor(pid)
-        # Killed, not stopped: a stuck process may not answer a shutdown.
-        # Its supervisor restarts it like after any crash.
-        Process.exit(pid, :kill)
+        # Cannot fail: neither child's init/1 does work that can (a runner
+        # opens its source on its first poll, after init/1).
+        {:ok, _pid} = Supervisor.restart_child(supervisor, id)
+        "ok"
 
-        receive do
-          {:DOWN, ^ref, :process, ^pid, _reason} -> "ok"
-        end
+      {:error, :not_found} ->
+        unknown(target)
     end
+  catch
+    # No such supervisor (the hub is starting or shutting down).
+    :exit, _reason -> unknown(target)
   end
 
-  defp whereis("uplink"), do: Process.whereis(Hub.Uplink)
+  # "uplink" is the uplink, so no source may take that name.
+  defp child("uplink"), do: {Hub.Pipeline, Hub.Uplink}
+  defp child(name), do: {Hub.Source.Supervisor, {Hub.Source.Runner, name}}
 
-  defp whereis(name) do
-    Enum.find_value(Supervisor.which_children(Hub.Source.Supervisor), fn
-      {{Hub.Source.Runner, ^name}, pid, _type, _modules} when is_pid(pid) -> pid
-      _child -> nil
-    end)
-  catch
-    # No source supervisor (the hub is starting or shutting down).
-    :exit, _reason -> nil
+  defp unknown(target) do
+    Logger.warning("restart: the server asked for #{inspect(target)}, which the hub does not run")
+    "unknown_source"
   end
 end

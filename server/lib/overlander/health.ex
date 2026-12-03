@@ -227,7 +227,7 @@ defmodule Overlander.Health do
   @doc "Called by a hub's channel process when it joins, so requests can reach it."
   @spec register_hub_channel(String.t()) :: :ok
   def register_hub_channel(device) do
-    {:ok, _owner} = Registry.register(@hub_channels, device, nil)
+    {:ok, _owner} = Registry.register(@hub_channels, device, System.monotonic_time())
     :ok
   end
 
@@ -249,7 +249,7 @@ defmodule Overlander.Health do
          device = tile.reading.device,
          target = restart_target(source),
          :ok <- not_asked_since(device, target, DateTime.add(now, -@restart_window_seconds)),
-         {:ok, channels} <- hub_channels(device) do
+         {:ok, channel} <- hub_channel(device) do
       id = Ecto.UUID.generate()
       {:ok, payload} = Restart.request(id, target)
 
@@ -263,7 +263,7 @@ defmodule Overlander.Health do
           inserted_at: now
         })
 
-      for {pid, _value} <- channels, do: send(pid, {:restart, payload})
+      send(channel, {:restart, payload})
       broadcast_restarts()
       {:ok, request}
     end
@@ -290,10 +290,12 @@ defmodule Overlander.Health do
     if asked?, do: {:error, :too_soon}, else: :ok
   end
 
-  defp hub_channels(device) do
+  # The channel that joined last: after a reconnect the old one can linger
+  # until its socket times out, and the hub must get the request once.
+  defp hub_channel(device) do
     case Registry.lookup(@hub_channels, device) do
       [] -> {:error, :not_connected}
-      channels -> {:ok, channels}
+      channels -> {:ok, channels |> Enum.max_by(fn {_pid, joined} -> joined end) |> elem(0)}
     end
   end
 
@@ -339,20 +341,31 @@ defmodule Overlander.Health do
   @type restart_outcome ::
           :asked | :no_answer | :restarted | :back | :not_back | :unknown_source | :refused
 
-  @doc "The latest restart requests, newest first, with who asked and each one's outcome."
-  @spec restart_requests(pos_integer(), DateTime.t()) :: [
+  @doc """
+  Restart requests made after `since`, and at least the five latest, newest
+  first, with who asked and each one's outcome at `now`.
+  """
+  @spec restart_requests(DateTime.t(), DateTime.t()) :: [
           {RestartRequest.t(), restart_outcome()}
         ]
-  def restart_requests(limit \\ 5, now \\ DateTime.utc_now()) do
-    from(r in RestartRequest, order_by: [desc: r.inserted_at], limit: ^limit, preload: :user)
+  def restart_requests(since, now \\ DateTime.utc_now()) do
+    latest = from(r in RestartRequest, order_by: [desc: r.inserted_at], limit: 5, select: r.id)
+
+    from(r in RestartRequest,
+      where: r.inserted_at > ^since or r.id in subquery(latest),
+      order_by: [desc: r.inserted_at],
+      preload: :user
+    )
     |> Repo.all()
     |> Enum.map(&{&1, restart_outcome(&1, now)})
   end
 
   @doc """
-  Where a request stands at `now`. A source came back when a reading taken
-  after the request reached the server within the minute and was fresh then,
-  by the tiles' own limit.
+  Where a request stands at `now`. A source came back when one of its
+  readings reached the server within the minute after the request and was
+  fresh on arrival, by the tile's own limit (`stale_after/1`). Arrival is the
+  server's clock, so a hub clock that is off only matters as it does for the
+  tiles.
   """
   @spec restart_outcome(RestartRequest.t(), DateTime.t()) :: restart_outcome()
   def restart_outcome(%RestartRequest{} = request, now) do
@@ -370,18 +383,18 @@ defmodule Overlander.Health do
   defp ok_outcome(true = _over?), do: :not_back
   defp ok_outcome(false), do: :restarted
 
+  # Fresh on arrival is `tile/3`'s rule (age at most `stale_after/1`), in SQL.
+  # The bound on ts follows from it and lets the (source, ts) index find them.
   defp came_back?(request, deadline) do
-    from(r in Reading,
-      where:
-        r.device == ^request.device and r.source == ^request.source and
-          r.ts >= ^request.inserted_at and r.received_at <= ^deadline,
-      order_by: [desc: r.ts],
-      limit: 1
+    stale = stale_after(request.source)
+
+    Repo.exists?(
+      from r in Reading,
+        where:
+          r.source == ^request.source and r.device == ^request.device and
+            r.ts >= ^DateTime.add(request.inserted_at, -stale) and
+            r.received_at >= ^request.inserted_at and r.received_at <= ^deadline and
+            r.ts >= datetime_add(r.received_at, ^(-stale), "second")
     )
-    |> Repo.one()
-    |> case do
-      nil -> false
-      reading -> tile(request.source, reading, reading.received_at).status == :fresh
-    end
   end
 end

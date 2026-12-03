@@ -44,7 +44,7 @@ The one message the server sends the hub ([ADR 0023](../docs/adr/0023-restart-a-
 | --- | --- |
 | Event (server → hub) | `restart`, payload `restart.schema.json`: `v` (1), `id` (lowercase UUID), `target` (a source's name as the hub supervises it, or `uplink`) |
 | Event (hub → server) | `restart_reply`, payload `restart-reply.schema.json`: `v` (1), the request's `id`, `result` |
-| `result` `ok` | the hub killed that process of its own and its supervisor starts it again |
+| `result` `ok` | the hub had its supervisor stop that process of its own and start it again |
 | `result` `unknown_source` | the hub supervises nothing by that name: nothing done |
 | `result` `refused` | the request breaks the contract or comes from a newer one: nothing done |
 | Server's reply to `restart_reply` | `ok` when stored; `error` with `rejected` when it breaks the contract or answers no open request of the device; the hub ignores both |

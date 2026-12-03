@@ -40,7 +40,8 @@ defmodule OverlanderWeb.HealthLive do
   # Problem tiles come first; within a level, contract order (the sort is stable).
   @worst_first %{red: 0, yellow: 1, green: 2}
 
-  # A tile shows its latest restart request for this long.
+  # A tile shows its latest restart request for this long; the list under the
+  # tiles shows every request of that time, and at least the five latest.
   @restart_shown_seconds 300
 
   @impl true
@@ -119,7 +120,8 @@ defmodule OverlanderWeb.HealthLive do
     expected = Health.expected_state()
     tiles = Health.snapshot(expected, now)
     {grey_tiles, live_tiles} = Enum.split_with(tiles, &(&1.level == :grey))
-    restarts = Health.restart_requests(5, now)
+    since = DateTime.add(now, -@restart_shown_seconds)
+    restarts = Health.restart_requests(since, now)
 
     assign(socket,
       expected: expected,
@@ -129,16 +131,14 @@ defmodule OverlanderWeb.HealthLive do
       band: Health.band(tiles),
       backup: Backup.judge(Backup.status(), Date.utc_today()),
       restarts: restarts,
-      tile_restarts: tile_restarts(restarts, now)
+      tile_restarts: tile_restarts(restarts, since)
     )
   end
 
   # The latest recent request of each tile (the list is newest first).
-  defp tile_restarts(restarts, now) do
+  defp tile_restarts(restarts, since) do
     restarts
-    |> Enum.filter(fn {request, _outcome} ->
-      DateTime.diff(now, request.inserted_at) < @restart_shown_seconds
-    end)
+    |> Enum.filter(fn {request, _outcome} -> DateTime.after?(request.inserted_at, since) end)
     |> Enum.reverse()
     |> Map.new(fn {request, outcome} -> {request.source, outcome} end)
   end
@@ -415,8 +415,10 @@ defmodule OverlanderWeb.HealthLive do
   defp restart_error(:too_soon),
     do: gettext("A restart of this was asked less than a minute ago.")
 
-  defp restart_error(_not_restartable),
+  defp restart_error(:not_restartable),
     do: gettext("Only a late or stopped source of the car hub can be restarted.")
+
+  defp restart_error(:forbidden), do: gettext("Only the owner can restart a part of the car hub.")
 
   defp outcome_level(:back), do: :green
   defp outcome_level(outcome) when outcome in [:asked, :restarted], do: :yellow

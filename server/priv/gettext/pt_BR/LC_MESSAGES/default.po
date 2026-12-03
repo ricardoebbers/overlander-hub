@@ -2005,6 +2005,11 @@ msgstr "Só uma fonte atrasada ou parada do centro do carro pode ser reiniciada.
 msgid "Only places stored on the trip: contacts with a place, and supermarkets near its stays."
 msgstr "Só lugares guardados na viagem: contatos com lugar e supermercados perto das hospedagens."
 
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
+msgid "Only the owner can restart a part of the car hub."
+msgstr "Só o dono pode reiniciar uma parte do centro do carro."
+
 #: lib/overlander_web/live/trip_live/show.ex
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format

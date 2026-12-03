@@ -67,6 +67,20 @@ defmodule Hub.RestartTest do
       eventually(fn -> Health.get("obd").readings > readings end)
     end
 
+    test "restarts do not use up the supervisor's crash limit, so other sources stay up" do
+      supervisor = Process.whereis(Hub.Source.Supervisor)
+      other = runner("starlink")
+
+      # More than Hub.Source.Supervisor's 10 restarts in 60 s.
+      capture_log(fn ->
+        for _ <- 1..12, do: assert({:ok, %{"result" => "ok"}} = Restart.run(request("obd")))
+      end)
+
+      assert Process.whereis(Hub.Source.Supervisor) == supervisor
+      assert runner("starlink") == other
+      assert is_pid(runner("obd"))
+    end
+
     test "answers ok with the request's id, in the reply contract" do
       {reply, _log} = with_log(fn -> Restart.run(request("starlink")) end)
       assert {:ok, %{"v" => 1, "id" => @id, "result" => "ok"} = body} = reply

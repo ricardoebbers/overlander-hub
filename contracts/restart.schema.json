@@ -17,7 +17,7 @@
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     },
     "target": {
-      "description": "Name of the hub process to restart: a source's name as the hub supervises it (e.g. obd, starlink), or `uplink`.",
+      "description": "Name of the hub process to restart: a source's runner by the name the hub supervises it under (its source id unless configured otherwise, e.g. obd, starlink), or `uplink`, which no source may be named.",
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
     }
