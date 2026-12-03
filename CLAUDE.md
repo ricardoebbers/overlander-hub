@@ -14,7 +14,7 @@ Prefix every shell command with `export LANG=C.UTF-8 LC_ALL=C.UTF-8` (Elixir war
 | --- | --- |
 | `hub/` | `mix format --check-formatted && mix compile --warnings-as-errors && mix credo --strict && mix test` |
 | `server/` | same four, plus `mix gettext.extract --check-up-to-date`, with PostgreSQL on localhost (`postgres`/`postgres`) |
-| root | `check-jsonschema --check-metaschema contracts/*.schema.json`, `check-jsonschema --schemafile contracts/message.schema.json contracts/examples/message/valid/*.json`, `shellcheck scripts/*.sh .claude/hooks/*.sh .github/scripts/*.sh server/e2e/*.sh server/rel/overlays/bin/*`, `.github/scripts/*.test.sh`, `ansible-playbook -i 'pi4-a.local,' --syntax-check infra/ansible/pi.yml` |
+| root | `check-jsonschema --check-metaschema contracts/*.schema.json`, `check-jsonschema --schemafile contracts/message.schema.json contracts/examples/message/valid/*.json`, `shellcheck scripts/*.sh .claude/hooks/*.sh .github/scripts/*.sh server/e2e/*.sh server/rel/overlays/bin/*`, `.github/scripts/*.test.sh`, `scripts/backup-restore-test.test.sh` (needs Docker), `ansible-playbook -i 'pi4-a.local,' --syntax-check infra/ansible/pi.yml` |
 
 End to end without hardware: `cd server && mix phx.server` + an ingest token for the hub's device (`mix overlander.ingest_token.create NAME dev-hub`) + `cd hub && HUB_INGEST_TOKEN=... mix run --no-halt` (fake sources) → `/health` shows fresh tiles.
 
