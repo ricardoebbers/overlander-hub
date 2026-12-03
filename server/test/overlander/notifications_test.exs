@@ -412,8 +412,6 @@ defmodule Overlander.NotificationsTest do
 
       {:ok, reader} =
         Accounts.update_profile(scope, reader, %{
-          location_precision: "exact",
-          location_delay: "live",
           can_live_video: true,
           can_album: true,
           can_chat: true
@@ -670,37 +668,21 @@ defmodule Overlander.NotificationsTest do
       )
     end
 
-    test "a reader whose view is delayed hears it when their dashboard shows it", %{
+    test "a reader hears it at once, as the owner does (#153)", %{
       scope: scope,
       owner: owner,
       updates: updates
     } do
-      delayed = fn delay, name ->
-        {reader, _} = reader_fixture(owner, "custom", name)
-        {:ok, reader} = Accounts.update_profile(scope, reader, %{location_delay: delay})
-        linked_telegram(Scope.for_user(reader), updates)
-        wants_trips(Scope.for_user(reader))
-        reader
-      end
+      {reader, _} = reader_fixture(owner, "amigo", "Pessoa Leitora")
+      linked_telegram(Scope.for_user(reader), updates)
+      wants_trips(Scope.for_user(reader))
 
-      half_hour = delayed.("30min", "Pessoa Meia Hora")
-      end_of_day = delayed.("end_of_day", "Pessoa Fim do Dia")
-      trip = trip_fixture(scope, %{time_zone: "Etc/UTC"})
-      {:ok, _} = Trips.start_trip(scope, trip, ~U[2026-03-10 09:00:00Z])
+      {:ok, _} = Trips.start_trip(scope, trip_fixture(scope))
 
-      to = fn reader -> Enum.find(deliveries(), &(&1.user_id == reader.id)) end
-
-      assert_enqueued(
-        worker: Deliver,
-        args: %{delivery_id: to.(half_hour).id},
-        scheduled_at: ~U[2026-03-10 09:30:00Z]
-      )
-
-      assert_enqueued(
-        worker: Deliver,
-        args: %{delivery_id: to.(end_of_day).id},
-        scheduled_at: ~U[2026-03-11 00:00:00Z]
-      )
+      [delivery] = deliveries()
+      assert delivery.user_id == reader.id
+      [job] = all_enqueued(worker: Deliver, args: %{delivery_id: delivery.id})
+      assert DateTime.diff(job.scheduled_at, DateTime.utc_now()) <= 0
     end
 
     test "says the trip's name and that it started or ended, nothing more", %{

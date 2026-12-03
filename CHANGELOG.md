@@ -46,6 +46,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- Readers see the dashboard live and exact (#153): invited people are a shortlist the owner approved, so the access profile no longer has a delay (30 min, end of day) or a precision (city grid). Everyone sees the latest position, today's route with stop names and live cards, and hears a trip start or end at once (quiet hours still apply). A migration drops both columns, so readers already invited switch with nothing to edit; invite templates now differ only in video, album and chat.
+
 - Notifications for readers (#94): alerts, the only kind of notification so far, are about the car and the hub, so they stay the owner's whatever a reader's access profile allows; a test raises every rule's alert for a reader with the widest profile and a confirmed channel, and none reaches them. Readers get notifications once a kind made for them exists (trip start and end, #144).
 - Translation files (#130) no longer record line numbers and are sorted by msgid, so moving code leaves them unchanged and strings added on two branches no longer conflict at the end of the file.
 
