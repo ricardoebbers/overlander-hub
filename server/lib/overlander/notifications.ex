@@ -5,8 +5,10 @@ defmodule Overlander.Notifications do
   delivery of raised alerts through Oban with retries, logged per person.
 
   `alert_raised/2` is called by `Overlander.Alerts` each time an alert is
-  raised. Alerts are the owner's (the alerts page is owner only), so only the
-  owner is notified of them for now.
+  raised. Alerts, the only kind of notification so far, are about the car and
+  the hub (power station, phone, Starlink, OBD): they are the owner's, like
+  the alerts and health pages, whatever a reader's access profile allows.
+  Readers get no notification until a kind made for them exists (#94).
 
   Channel and preference functions act on the scope's own person only.
   """
@@ -138,7 +140,7 @@ defmodule Overlander.Notifications do
   """
   @spec alert_raised(Alert.t(), DateTime.t()) :: :ok
   def alert_raised(%Alert{} = alert, now \\ DateTime.utc_now()) do
-    # shortcut: only the owner is notified, since alerts are the owner's; revisit when readers get notifications (#94)
+    # Alerts go to the owner only, whatever a reader's access profile allows (#94).
     from(c in Channel,
       join: u in assoc(c, :user),
       left_join: s in Settings,

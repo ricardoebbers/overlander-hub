@@ -159,7 +159,7 @@ defmodule OverlanderWeb.AccountLive do
     end
   end
 
-  # Alerts, the only notifications so far, are the owner's (readers: #94).
+  # Alerts, the only notifications so far, are the owner's (#94).
   defp load_notifications(socket) do
     scope = socket.assigns.current_scope
 

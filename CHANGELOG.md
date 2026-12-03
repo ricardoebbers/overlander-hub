@@ -36,6 +36,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Changed
 
+- Notifications for readers (#94): alerts, the only kind of notification so far, are about the car and the hub, so they stay the owner's whatever a reader's access profile allows; a test raises every rule's alert for a reader with the widest profile and a confirmed channel, and none reaches them. Readers get notifications once a kind made for them (such as trip progress) exists.
 - Translation files (#130) no longer record line numbers and are sorted by msgid, so moving code leaves them unchanged and strings added on two branches no longer conflict at the end of the file.
 
 - The server deploys to Fly.io on every push to `main` that touches the server and whose CI jobs pass, from a CI job with an app-scoped deploy token that only `main` can use, instead of only when the owner pressed Deploy.

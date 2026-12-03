@@ -5,6 +5,7 @@ defmodule Overlander.NotificationsTest do
 
   import Overlander.AccountsFixtures
 
+  alias Overlander.Accounts
   alias Overlander.Accounts.Scope
   alias Overlander.Alerts
   alias Overlander.Alerts.{Alert, Rule}
@@ -232,6 +233,39 @@ defmodule Overlander.NotificationsTest do
 
       assert deliveries() == []
       refute_enqueued(worker: Deliver)
+    end
+
+    # Alerts are about the car and the hub: owner only, whatever the profile (#94).
+    test "a reader never gets an alert, even with the widest profile", %{
+      scope: scope,
+      owner: owner
+    } do
+      {reader, _} = reader_fixture(owner, "custom", "Pessoa Leitora")
+
+      {:ok, reader} =
+        Accounts.update_profile(scope, reader, %{
+          location_precision: "exact",
+          location_delay: "live",
+          can_live_video: true,
+          can_album: true,
+          can_chat: true
+        })
+
+      # The reader's defaults want every alert.
+      confirmed_channel(Scope.for_user(reader), @other_key)
+      confirmed_channel(scope)
+
+      # Each rule's alert, raised as a warning and then again as critical.
+      for %Rule{key: key} <- Repo.all(Rule) do
+        warning = alert(key, "warning")
+        :ok = Notifications.alert_raised(warning)
+        critical = warning |> Ecto.Changeset.change(severity: "critical") |> Repo.update!()
+        :ok = Notifications.alert_raised(critical)
+      end
+
+      assert [_ | _] = sent = deliveries()
+      assert length(sent) == 2 * Repo.aggregate(Rule, :count)
+      assert Enum.all?(sent, &(&1.user_id == owner.id))
     end
 
     test "follows the person's choice of alerts", %{scope: scope} do
