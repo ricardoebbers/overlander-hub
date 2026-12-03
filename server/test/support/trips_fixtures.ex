@@ -15,4 +15,7 @@ defmodule Overlander.TripsFixtures do
 
   def lodging_attrs(attrs \\ %{}),
     do: Map.merge(%{name: "Pousada Teste", coordinates: "-30.5, -20.25"}, attrs)
+
+  def document_attrs(attrs \\ %{}),
+    do: Map.merge(%{owner: "person", owner_name: "Pessoa Teste", kind: "Passaporte"}, attrs)
 end

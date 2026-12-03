@@ -120,7 +120,7 @@ msgid "enter coordinates as \"lat, lon\""
 msgstr ""
 
 #: lib/overlander/notifications/settings.ex:36
-#: lib/overlander/trips/trip.ex:47
+#: lib/overlander/trips/trip.ex:48
 #, elixir-autogen, elixir-format
 msgid "is not a known IANA time zone"
 msgstr ""
@@ -145,7 +145,7 @@ msgstr ""
 msgid "must be a link starting with https:// or http://"
 msgstr ""
 
-#: lib/overlander/trips.ex:357
+#: lib/overlander/trips.ex:551
 #, elixir-autogen, elixir-format
 msgid "overlaps the stay that starts on day %{day}"
 msgstr ""
@@ -165,7 +165,27 @@ msgstr ""
 msgid "must be the 30 letters and digits of a Pushover user key"
 msgstr ""
 
-#: lib/overlander/trips/day.ex:48
+#: lib/overlander/trips/day.ex:50
 #, elixir-autogen, elixir-format
 msgid "must be after the start"
+msgstr ""
+
+#: lib/overlander/trips.ex:488
+#, elixir-autogen, elixir-format
+msgid "expires before day %{day}, a border day that requires it"
+msgstr ""
+
+#: lib/overlander/trips.ex:238
+#, elixir-autogen, elixir-format
+msgid "only a border day requires documents"
+msgstr ""
+
+#: lib/overlander/trips.ex:514
+#, elixir-autogen, elixir-format
+msgid "remove the documents this day requires first"
+msgstr ""
+
+#: lib/overlander/trips/requirement.ex:34
+#, elixir-autogen, elixir-format
+msgid "this day already requires it"
 msgstr ""

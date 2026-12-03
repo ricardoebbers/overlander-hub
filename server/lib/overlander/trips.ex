@@ -1,9 +1,9 @@
 defmodule Overlander.Trips do
   @moduledoc """
   Trip admin (AD-01, AD-02, AD-03, AD-07, AD-08, AD-10, AD-11): trips, their
-  days (border days, the stay that starts on each), the legs of each day and
-  the stops of each leg, the trip's contacts, and the whole trip as a JSON
-  file. Only the owner reads or changes them here; readers will get their own
+  days (border days and the document kinds each requires, the stay that
+  starts on each), the legs of each day and the stops of each leg, the trip's
+  contacts and documents, and the whole trip as a JSON file. Only the owner reads or changes them here; readers will get their own
   filtered view.
 
   Days, legs and stops keep a 1-based `position` among their siblings. Adding
@@ -19,9 +19,16 @@ defmodule Overlander.Trips do
   alias Overlander.Accounts.Scope
   alias Overlander.Contracts.Trip, as: TripContract
   alias Overlander.Repo
-  alias Overlander.Trips.{Contact, Day, Leg, Lodging, Stop, Trip}
+  alias Overlander.Trips.{Contact, Day, Document, Leg, Lodging, Requirement, Stop, Trip}
 
-  @type item :: Day.t() | Leg.t() | Stop.t() | Lodging.t() | Contact.t()
+  @type item ::
+          Day.t()
+          | Leg.t()
+          | Stop.t()
+          | Lodging.t()
+          | Contact.t()
+          | Document.t()
+          | Requirement.t()
 
   # ── Trips ──────────────────────────────────────────────────────────────
 
@@ -33,11 +40,16 @@ defmodule Overlander.Trips do
       else: []
   end
 
-  @doc "A trip with its contacts, days (with their lodging), legs and stops in order, or nil."
+  @doc """
+  A trip with its contacts, documents, days (with their lodging and
+  requirements), legs and stops in order, or nil.
+  """
   @spec get_trip(Scope.t(), integer() | String.t()) :: Trip.t() | nil
   def get_trip(%Scope{} = scope, id) do
     if Scope.owner?(scope) do
-      Trip |> Repo.get(id) |> Repo.preload([:contacts, days: [:lodging, legs: :stops]])
+      Trip
+      |> Repo.get(id)
+      |> Repo.preload([:contacts, :documents, days: [:lodging, :requirements, legs: :stops]])
     end
   end
 
@@ -198,6 +210,39 @@ defmodule Overlander.Trips do
   end
 
   @doc """
+  Adds a document to the trip. Refused when it expires before a border day
+  that requires its kind.
+  """
+  @spec add_document(Scope.t(), Trip.t(), map()) :: {:ok, Document.t()} | {:error, term()}
+  def add_document(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
+    with :ok <- require_owner(scope) do
+      %Document{trip_id: trip_id}
+      |> Document.changeset(attrs)
+      |> check_expiry()
+      |> Repo.insert()
+    end
+  end
+
+  @doc "A border day requires a document kind. Only border days require documents."
+  @spec add_requirement(Scope.t(), Day.t(), map()) :: {:ok, Requirement.t()} | {:error, term()}
+  def add_requirement(%Scope{} = scope, %Day{} = day, attrs) do
+    with :ok <- require_owner(scope) do
+      changeset = Requirement.changeset(%Requirement{day_id: day.id}, attrs)
+
+      if day.is_border_day do
+        Repo.insert(changeset)
+      else
+        changeset
+        |> Ecto.Changeset.add_error(
+          :document_kind,
+          dgettext_noop("errors", "only a border day requires documents")
+        )
+        |> Ecto.Changeset.apply_action(:insert)
+      end
+    end
+  end
+
+  @doc """
   Day id → start day of an earlier stay it shares a night with. Saving refuses
   overlaps, but moving or removing days afterwards can still create one, so
   the editor shows them.
@@ -213,7 +258,73 @@ defmodule Overlander.Trips do
     |> Map.new()
   end
 
-  @doc "Changeset for a day, leg, stop, lodging or contact form."
+  @doc """
+  Border day id → what its requirements lack: `{:missing, kind}` when the
+  trip has no document of that kind, `{:expires, document}` for each one of
+  that kind that expires before the day. Saving a document refuses the
+  second case, but adding a requirement or moving days or the departure
+  afterwards can still create it, so the editor shows them. While the
+  departure is undecided, days have no date and only missing kinds count.
+  """
+  @spec uncovered_requirements(Trip.t()) :: %{
+          integer() => [{:missing, String.t()} | {:expires, Document.t()}]
+        }
+  def uncovered_requirements(%Trip{days: days, documents: documents} = trip) do
+    for %Day{is_border_day: true} = day <- days,
+        gaps = requirement_gaps(day.requirements, documents, Trip.day_date(trip, day.position)),
+        gaps != [],
+        into: %{},
+        do: {day.id, gaps}
+  end
+
+  @doc """
+  Border days still ahead whose requirements lack a document (see
+  `uncovered_requirements/1`), for the health board: `{trip, day position,
+  gaps}` for every trip not finished, in day order. A day is ahead until its
+  date has passed in the trip's time zone, or while the departure is
+  undecided. Owner only.
+  """
+  @spec document_gaps(Scope.t(), DateTime.t()) :: [{Trip.t(), pos_integer(), list()}]
+  def document_gaps(%Scope{} = scope, now \\ DateTime.utc_now()) do
+    if Scope.owner?(scope) do
+      from(t in Trip, where: t.state != "finished", order_by: t.id)
+      |> Repo.all()
+      |> Repo.preload([:documents, days: :requirements])
+      |> Enum.flat_map(&upcoming_gaps(&1, now))
+    else
+      []
+    end
+  end
+
+  defp upcoming_gaps(trip, now) do
+    today = now |> DateTime.shift_zone!(trip.time_zone) |> DateTime.to_date()
+    gaps = uncovered_requirements(trip)
+
+    for day <- trip.days,
+        Map.has_key?(gaps, day.id),
+        date = Trip.day_date(trip, day.position),
+        date == nil or Date.compare(date, today) != :lt,
+        do: {trip, day.position, gaps[day.id]}
+  end
+
+  defp requirement_gaps(requirements, documents, date),
+    do: Enum.flat_map(requirements, &kind_gaps(&1.document_kind, documents, date))
+
+  # shortcut: any document of the kind meets it, so one traveller without one is missed; revisit with travellers (#106)
+  defp kind_gaps(kind, documents, date) do
+    case Enum.filter(documents, &(&1.kind == kind)) do
+      [] ->
+        [{:missing, kind}]
+
+      of_kind ->
+        for document <- of_kind, expires_before?(document, date), do: {:expires, document}
+    end
+  end
+
+  defp expires_before?(%Document{valid_until: until}, date),
+    do: until != nil and date != nil and Date.compare(until, date) == :lt
+
+  @doc "Changeset for a day, leg, stop, lodging, contact, document or requirement form."
   def change_day(%Day{} = day, attrs \\ %{}), do: Day.changeset(day, attrs)
   def change_leg(%Leg{} = leg, attrs \\ %{}), do: Leg.changeset(leg, attrs)
 
@@ -225,8 +336,26 @@ defmodule Overlander.Trips do
 
   def change_contact(%Contact{} = contact, attrs \\ %{}), do: Contact.changeset(contact, attrs)
 
-  @doc "Edits a day, leg, stop, lodging or contact."
+  def change_document(%Document{} = document, attrs \\ %{}),
+    do: Document.changeset(document, attrs)
+
+  def change_requirement(%Requirement{} = requirement, attrs \\ %{}),
+    do: Requirement.changeset(requirement, attrs)
+
+  @doc "Edits a day, leg, stop, lodging, contact or document."
   @spec update_item(Scope.t(), item(), map()) :: {:ok, item()} | {:error, term()}
+  def update_item(%Scope{} = scope, %Day{} = day, attrs) do
+    with :ok <- require_owner(scope) do
+      day |> Day.changeset(attrs) |> keep_requirements() |> Repo.update()
+    end
+  end
+
+  def update_item(%Scope{} = scope, %Document{} = document, attrs) do
+    with :ok <- require_owner(scope) do
+      document |> Document.changeset(attrs) |> check_expiry() |> Repo.update()
+    end
+  end
+
   def update_item(%Scope{} = scope, %Lodging{} = lodging, attrs) do
     with :ok <- require_owner(scope) do
       lodging
@@ -242,9 +371,13 @@ defmodule Overlander.Trips do
     end
   end
 
-  @doc "Deletes a day, leg or stop (and what it holds) and closes the gap; or a lodging or contact."
+  @doc """
+  Deletes a day, leg or stop (and what it holds) and closes the gap; or a
+  lodging, contact, document or requirement.
+  """
   @spec delete_item(Scope.t(), item()) :: {:ok, item()} | {:error, term()}
-  def delete_item(%Scope{} = scope, %schema{} = item) when schema in [Lodging, Contact] do
+  def delete_item(%Scope{} = scope, %schema{} = item)
+      when schema in [Lodging, Contact, Document, Requirement] do
     with :ok <- require_owner(scope), do: Repo.delete(item)
   end
 
@@ -290,9 +423,12 @@ defmodule Overlander.Trips do
     end
   end
 
-  @doc "A day, leg, stop, lodging or contact of a trip by id, or nil when it belongs elsewhere."
-  @spec get_item(Trip.t(), :day | :leg | :stop | :lodging | :contact, integer() | String.t()) ::
-          item() | nil
+  @doc "An item of a trip by type and id, or nil when it belongs elsewhere."
+  @spec get_item(
+          Trip.t(),
+          :day | :leg | :stop | :lodging | :contact | :document | :requirement,
+          integer() | String.t()
+        ) :: item() | nil
   def get_item(%Trip{id: trip_id}, :day, id),
     do: Repo.one(from d in Day, where: d.id == ^id and d.trip_id == ^trip_id)
 
@@ -323,6 +459,64 @@ defmodule Overlander.Trips do
 
   def get_item(%Trip{id: trip_id}, :contact, id),
     do: Repo.one(from c in Contact, where: c.id == ^id and c.trip_id == ^trip_id)
+
+  def get_item(%Trip{id: trip_id}, :document, id),
+    do: Repo.one(from d in Document, where: d.id == ^id and d.trip_id == ^trip_id)
+
+  def get_item(%Trip{id: trip_id}, :requirement, id),
+    do:
+      Repo.one(
+        from r in Requirement,
+          join: d in assoc(r, :day),
+          where: r.id == ^id and d.trip_id == ^trip_id
+      )
+
+  # ── Documents ──────────────────────────────────────────────────────────
+
+  # The trip is read again, so a departure changed elsewhere counts.
+  defp check_expiry(changeset) do
+    kind = Ecto.Changeset.get_field(changeset, :kind)
+    until = Ecto.Changeset.get_field(changeset, :valid_until)
+    trip_id = Ecto.Changeset.get_field(changeset, :trip_id)
+
+    with true <- kind != nil and until != nil,
+         %Trip{departure_date: %Date{}} = trip <- Repo.get(Trip, trip_id),
+         position when is_integer(position) <- first_day_after(trip, kind, until) do
+      Ecto.Changeset.add_error(
+        changeset,
+        :valid_until,
+        dgettext_noop("errors", "expires before day %{day}, a border day that requires it"),
+        day: position
+      )
+    else
+      _ -> changeset
+    end
+  end
+
+  defp first_day_after(trip, kind, until) do
+    from(r in Requirement,
+      join: d in assoc(r, :day),
+      where: d.trip_id == ^trip.id and r.document_kind == ^kind,
+      order_by: d.position,
+      select: d.position
+    )
+    |> Repo.all()
+    |> Enum.find(&(Date.compare(until, Trip.day_date(trip, &1)) == :lt))
+  end
+
+  # Clearing the mark would leave requirements that nothing checks any more.
+  defp keep_requirements(changeset) do
+    if Ecto.Changeset.get_change(changeset, :is_border_day) == false and
+         Repo.exists?(from r in Requirement, where: r.day_id == ^changeset.data.id) do
+      Ecto.Changeset.add_error(
+        changeset,
+        :is_border_day,
+        dgettext_noop("errors", "remove the documents this day requires first")
+      )
+    else
+      changeset
+    end
+  end
 
   # ── Stays ──────────────────────────────────────────────────────────────
 
@@ -435,9 +629,27 @@ defmodule Overlander.Trips do
               "phone" => contact.phone,
               "notes" => contact.notes
             })
-          end
+          end,
+        "documents" => Enum.map(trip.documents, &export_document/1),
+        "requirements" => export_requirements(trip.days)
       }
     }
+  end
+
+  defp export_document(%Document{} = document) do
+    compact(%{
+      "owner" => document.owner,
+      "owner_name" => document.owner_name,
+      "kind" => document.kind,
+      "valid_until" => document.valid_until && Date.to_iso8601(document.valid_until),
+      "physical_location" => document.physical_location
+    })
+  end
+
+  defp export_requirements(days) do
+    for day <- days, requirement <- day.requirements do
+      %{"day" => day.position, "document_kind" => requirement.document_kind}
+    end
   end
 
   defp time_text(nil), do: nil
@@ -460,9 +672,9 @@ defmodule Overlander.Trips do
     })
   end
 
-  # Sections the schema plans but no screen stores yet (#9, #24, #29). Importing
+  # Sections the schema plans but no screen stores yet (#24, #29). Importing
   # them would drop them without a word, so a file that fills them is refused.
-  @not_stored_yet ~w(documents requirements checklist_templates alert_params)
+  @not_stored_yet ~w(checklist_templates alert_params)
 
   @doc """
   Creates a new trip from a decoded export, all or nothing. The trip comes in
@@ -477,7 +689,8 @@ defmodule Overlander.Trips do
          {:ok, %{"trip" => data}} <- TripContract.validate(export),
          :ok <- check_stored(data),
          :ok <- check_day_numbers(data["days"]),
-         :ok <- check_stays(data["days"]) do
+         :ok <- check_stays(data["days"]),
+         :ok <- check_requirements(data) do
       case data |> trip_changeset() |> Repo.insert() do
         {:ok, trip} -> {:ok, get_trip(scope, trip.id)}
         {:error, changeset} -> {:error, changeset_problems(changeset)}
@@ -523,23 +736,50 @@ defmodule Overlander.Trips do
     end
   end
 
+  # Only border days require documents. A document that expires before a day
+  # that requires it is not refused here: the editor shows it, and an export
+  # must import back as it was.
+  defp check_requirements(data) do
+    border_days = for %{"index" => i, "is_border_day" => true} <- data["days"], do: i
+
+    case for {%{"day" => day}, i} <- Enum.with_index(data["requirements"] || []),
+             day not in border_days,
+             do: "#/trip/requirements/#{i}/day: day #{day} is not a border day" do
+      [] -> :ok
+      problems -> {:error, problems}
+    end
+  end
+
   # One nested changeset, so Repo.insert/1 stores the whole tree in one
   # transaction and any invalid field leaves nothing behind.
   defp trip_changeset(data) do
+    requirements = Enum.group_by(data["requirements"] || [], & &1["day"])
+
     %Trip{}
     |> Trip.changeset(Map.take(data, ~w(name departure_date departure_time time_zone)))
-    |> Ecto.Changeset.put_assoc(:days, positioned(data["days"], &day_changeset/1))
+    |> Ecto.Changeset.put_assoc(
+      :days,
+      positioned(data["days"], &day_changeset(&1, Map.get(requirements, &1["index"], [])))
+    )
     |> Ecto.Changeset.put_assoc(
       :contacts,
       Enum.map(data["contacts"] || [], &Contact.changeset(%Contact{}, &1))
     )
+    |> Ecto.Changeset.put_assoc(
+      :documents,
+      Enum.map(data["documents"] || [], &Document.changeset(%Document{}, &1))
+    )
   end
 
-  defp day_changeset(day) do
+  defp day_changeset(day, requirements) do
     %Day{}
     |> Day.changeset(day)
     |> Ecto.Changeset.put_assoc(:legs, positioned(day["legs"], &leg_changeset/1))
     |> Ecto.Changeset.put_assoc(:lodging, day["lodging"] && lodging_changeset(day["lodging"]))
+    |> Ecto.Changeset.put_assoc(
+      :requirements,
+      Enum.map(requirements, &Requirement.changeset(%Requirement{}, &1))
+    )
   end
 
   defp lodging_changeset(%{"location" => %{"lat" => lat, "lon" => lon}} = lodging),
@@ -644,7 +884,6 @@ defmodule Overlander.Trips do
   defp parent_of(%Leg{day_id: id}), do: {:day_id, id}
   defp parent_of(%Stop{leg_id: id}), do: {:leg_id, id}
 
-  defp changeset_for(%Day{} = day, attrs), do: Day.changeset(day, attrs)
   defp changeset_for(%Leg{} = leg, attrs), do: Leg.changeset(leg, attrs)
   defp changeset_for(%Stop{} = stop, attrs), do: change_stop(stop, attrs)
   defp changeset_for(%Contact{} = contact, attrs), do: change_contact(contact, attrs)
