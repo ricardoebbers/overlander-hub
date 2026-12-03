@@ -13,7 +13,15 @@ defmodule Overlander.Trips.Trip do
 
   import Ecto.Changeset
 
-  alias Overlander.Trips.{ChecklistItem, Contact, Day, Document, Traveller}
+  alias Overlander.Trips.{
+    ChecklistItem,
+    Contact,
+    Day,
+    Document,
+    OvernightPlace,
+    SplitLimits,
+    Traveller
+  }
 
   @type t :: %__MODULE__{}
 
@@ -40,6 +48,10 @@ defmodule Overlander.Trips.Trip do
       where: [applies_to: "before_departure"],
       preload_order: [asc: :id]
 
+    has_many :overnight_places, OvernightPlace, preload_order: [asc: :position]
+    # Nil until the owner saves them: `split_limits/1` gives the defaults.
+    embeds_one :split_limits, SplitLimits, on_replace: :delete
+
     timestamps(type: :utc_datetime)
   end
 
@@ -56,6 +68,11 @@ defmodule Overlander.Trips.Trip do
     |> validate_number(:road_check_days, greater_than_or_equal_to: 1, less_than_or_equal_to: 365)
     |> validate_zone(:time_zone)
   end
+
+  @doc "The owner's limits for the day split (#119), or the defaults until they save some."
+  @spec split_limits(t()) :: SplitLimits.t()
+  def split_limits(%__MODULE__{split_limits: nil}), do: %SplitLimits{}
+  def split_limits(%__MODULE__{split_limits: limits}), do: limits
 
   @doc "Refuses a `field` that is not a known IANA time zone."
   def validate_zone(changeset, field) do
