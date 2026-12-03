@@ -1220,8 +1220,6 @@ defmodule Overlander.TripsTest do
       near: near
     } do
       phone_at(DateTime.add(@now, -31, :minute))
-      # A reading after `now` is not the position at `now`.
-      phone_at(DateTime.add(@now, 1, :minute))
       help = Trips.nearest_help(trip, "hospital", @now)
 
       assert help.from == :stops

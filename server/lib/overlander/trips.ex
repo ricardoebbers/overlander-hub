@@ -5,8 +5,8 @@ defmodule Overlander.Trips do
   starts on each), the legs of each day and the stops of each leg, the trip's
   contacts (and the nearest of them on the road), travellers and documents,
   and the whole trip as a JSON file. Only the owner
-  changes them; readers see the trip in progress through the dashboard's
-  filtered view (`Overlander.Dashboard`).
+  changes them; readers see the trip in progress on the dashboard
+  (`Overlander.Dashboard`).
 
   Days, legs and stops keep a 1-based `position` among their siblings. Adding
   appends; moving and deleting renumber the siblings in one transaction (the
