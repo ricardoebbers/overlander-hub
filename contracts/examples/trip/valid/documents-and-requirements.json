@@ -1,0 +1,23 @@
+{
+  "schema_version": "0.3.0",
+  "trip": {
+    "name": "Viagem teste com documentos",
+    "departure_date": "2026-05-10",
+    "time_zone": "Etc/UTC",
+    "state": "planned",
+    "days": [
+      { "index": 1, "legs": [] },
+      { "index": 2, "title": "Fronteira", "is_border_day": true, "legs": [] }
+    ],
+    "documents": [
+      { "owner": "person", "owner_name": "Pessoa Teste", "kind": "Passaporte", "valid_until": "2030-01-31", "physical_location": "Pasta azul, porta-luvas" },
+      { "owner": "pet", "kind": "Atestado de saúde", "valid_until": "2026-05-20" },
+      { "owner": "car", "kind": "Documento do carro" }
+    ],
+    "requirements": [
+      { "day": 2, "document_kind": "Passaporte" },
+      { "day": 2, "document_kind": "Atestado de saúde" },
+      { "day": 2, "document_kind": "Seguro" }
+    ]
+  }
+}

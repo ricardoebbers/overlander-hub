@@ -1269,6 +1269,69 @@ msgstr ""
 msgid "Telephone"
 msgstr ""
 
+msgid "%{kind} (%{whose}) expires on %{date}, before this day"
+msgstr ""
+
+msgid "%{kind}: no document of this kind"
+msgstr ""
+
+msgid "Car"
+msgstr ""
+
+msgid "Document"
+msgstr ""
+
+msgid "Document kind"
+msgstr ""
+
+msgid "Documents"
+msgstr ""
+
+msgid "Documents for border days ahead"
+msgstr ""
+
+msgid "Holder"
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "No documents yet: passports, the pet's health papers, the car's papers."
+msgstr ""
+
+msgid "Person"
+msgstr ""
+
+msgid "Pet"
+msgstr ""
+
+msgid "Remove %{kind}"
+msgstr ""
+
+msgid "Required document"
+msgstr ""
+
+msgid "Required documents"
+msgstr ""
+
+msgid "Valid until"
+msgstr ""
+
+msgid "Where the paper copy is kept"
+msgstr ""
+
+msgid "Holder's name"
+msgstr ""
+
+msgid "none yet"
+msgstr ""
+
+msgid "paper copy: %{place}"
+msgstr ""
+
+msgid "valid until %{date}"
+msgstr ""
+
 msgid "On the road all day"
 msgstr ""
 

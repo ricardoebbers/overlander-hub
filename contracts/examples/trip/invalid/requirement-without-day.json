@@ -1,0 +1,1 @@
+{"schema_version": "0.3.0", "trip": {"name": "Viagem teste", "time_zone": "Etc/UTC", "state": "planned", "days": [{"index": 1, "is_border_day": true, "legs": []}], "requirements": [{"where": "XX", "document_kind": "Passaporte"}]}}

@@ -3,7 +3,7 @@ defmodule OverlanderWeb.TripLive.Labels do
 
   use Gettext, backend: OverlanderWeb.Gettext
 
-  alias Overlander.Trips.{Contact, Day, Lodging, Stop, Trip}
+  alias Overlander.Trips.{Contact, Day, Document, Lodging, Stop, Trip}
 
   def state("planned"), do: gettext("Planned")
   def state("in_progress"), do: gettext("In progress")
@@ -31,6 +31,24 @@ defmodule OverlanderWeb.TripLive.Labels do
   def category(other), do: other
 
   def category_options, do: Enum.map(Contact.categories(), &{category(&1), &1})
+
+  def document_owner("person"), do: gettext("Person")
+  def document_owner("pet"), do: gettext("Pet")
+  def document_owner("car"), do: gettext("Car")
+  def document_owner(other), do: other
+
+  def document_owner_options, do: Enum.map(Document.owners(), &{document_owner(&1), &1})
+
+  @doc ~s|What a border day's requirement lacks, from `Overlander.Trips.uncovered_requirements/1`.|
+  def gap({:missing, kind}), do: gettext("%{kind}: no document of this kind", kind: kind)
+
+  def gap({:expires, %Document{} = document}) do
+    gettext("%{kind} (%{whose}) expires on %{date}, before this day",
+      kind: document.kind,
+      whose: document.owner_name || document_owner(document.owner),
+      date: date(document.valid_until)
+    )
+  end
 
   @doc ~s|"2 nights, check-out Day 3 · Tue 12/05 · check-in from 14:00 · check-out by 11:00"|
   def stay(%Trip{} = trip, position, %Lodging{} = lodging) do
@@ -74,13 +92,16 @@ defmodule OverlanderWeb.TripLive.Labels do
   def departure(%Trip{departure_date: nil}), do: gettext("Departure date to be decided")
 
   def departure(%Trip{} = trip) do
-    date = Calendar.strftime(trip.departure_date, gettext("%d/%m/%Y"))
+    date = date(trip.departure_date)
 
     time =
       if trip.departure_time, do: " " <> Calendar.strftime(trip.departure_time, "%H:%M"), else: ""
 
     gettext("Departure: %{when} (%{zone})", when: date <> time, zone: trip.time_zone)
   end
+
+  @doc ~s|"10/05/2026" in the UI language's order.|
+  def date(%Date{} = date), do: Calendar.strftime(date, gettext("%d/%m/%Y"))
 
   @doc ~s|"Day 3 · Wed 12/05", or just "Day 3" while the departure is undecided.|
   def day_heading(%Trip{} = trip, position) do

@@ -1,1 +1,1 @@
-{"schema_version": "0.2.0", "trip": {"name": "Viagem teste", "time_zone": "Etc/UTC", "state": "planned", "departure_time": "24:30", "days": []}}
+{"schema_version": "0.3.0", "trip": {"name": "Viagem teste", "time_zone": "Etc/UTC", "state": "planned", "departure_time": "24:30", "days": []}}
