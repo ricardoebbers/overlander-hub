@@ -98,6 +98,8 @@ defmodule OverlanderWeb.InviteLive do
             />
             <button id="invite-button" class="btn btn-primary w-full">{gettext("Create passkey")}</button>
           </.form>
+        <% else %>
+          <.header>{gettext("Invite")}</.header>
         <% end %>
         <.error :if={@error} id="invite-error" role="alert">{@error}</.error>
       </div>

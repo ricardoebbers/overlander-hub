@@ -289,6 +289,11 @@ msgstr "Bateria de 12 V do carro baixa"
 msgid "Car hub"
 msgstr "Centro do carro"
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Car, internet, power and phone are not reporting"
+msgstr "Carro, internet, energia e celular não estão enviando"
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Changing the departure date recalculates the date of every day."
@@ -824,6 +829,11 @@ msgstr "Última posição conhecida às %{time}"
 msgid "Late"
 msgstr "Atrasada"
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Late: %{names}"
+msgstr "Com atraso: %{names}"
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Later than usual"
@@ -1074,6 +1084,11 @@ msgstr "Nenhuma viagem em andamento"
 msgid "No trips yet."
 msgstr "Nenhuma viagem cadastrada."
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Not sending: %{names}"
+msgstr "Sem enviar: %{names}"
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "Not sent"
@@ -1083,6 +1098,11 @@ msgstr "Não enviada"
 #, elixir-autogen, elixir-format
 msgid "Notes"
 msgstr "Notas"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing wrong with the car, internet, power or phone"
+msgstr "Nada errado com carro, internet, energia ou celular"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format

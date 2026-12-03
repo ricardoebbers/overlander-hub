@@ -50,7 +50,7 @@ defmodule OverlanderWeb.HomeLive do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <.header>{gettext("Hello, %{name}", name: @current_scope.user.name)}</.header>
 
-      <%!-- The same look as the health board's band, over the cards below. --%>
+      <%!-- The health board's look, about the cards below only. --%>
       <section
         id="dashboard-band"
         role="status"
@@ -58,12 +58,7 @@ defmodule OverlanderWeb.HomeLive do
         data-level={@band}
         class="rounded-box border p-4 mb-4 space-y-1"
       >
-        <.status level={@band} class="text-base">{HealthLive.band_title(@band)}</.status>
-        <p :if={@band in [:yellow, :red]} class="text-sm">
-          {@view.cards
-          |> Enum.filter(&(&1.level == @band))
-          |> Enum.map_join(", ", &card_title(&1.source))}
-        </p>
+        <.status level={@band} class="text-base">{band_title(@band, @view.cards)}</.status>
         <%= if @view.trip_name do %>
           <p class="font-semibold break-words">{@view.trip_name}</p>
           <p :if={@view.day} class="text-sm">
@@ -137,6 +132,23 @@ defmodule OverlanderWeb.HomeLive do
 
   defp mode_label(:road), do: gettext("On the road, by the plan")
   defp mode_label(:parked), do: gettext("Parked, by the plan")
+
+  # Only the cards: the hub, cameras and motion sensor are on /health, for the owner.
+  defp band_title(:green, _cards),
+    do: gettext("Nothing wrong with the car, internet, power or phone")
+
+  defp band_title(:grey, _cards),
+    do: gettext("Car, internet, power and phone are not reporting")
+
+  defp band_title(level, cards) do
+    names =
+      cards |> Enum.filter(&(&1.level == level)) |> Enum.map_join(", ", &card_title(&1.source))
+
+    case level do
+      :yellow -> gettext("Late: %{names}", names: names)
+      :red -> gettext("Not sending: %{names}", names: names)
+    end
+  end
 
   defp card_title("obd"), do: gettext("Car")
   defp card_title("starlink"), do: gettext("Internet")

@@ -289,6 +289,11 @@ msgstr ""
 msgid "Car hub"
 msgstr ""
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Car, internet, power and phone are not reporting"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Changing the departure date recalculates the date of every day."
@@ -824,6 +829,11 @@ msgstr ""
 msgid "Late"
 msgstr ""
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Late: %{names}"
+msgstr ""
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Later than usual"
@@ -1074,6 +1084,11 @@ msgstr ""
 msgid "No trips yet."
 msgstr ""
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Not sending: %{names}"
+msgstr ""
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "Not sent"
@@ -1082,6 +1097,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Notes"
+msgstr ""
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing wrong with the car, internet, power or phone"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex

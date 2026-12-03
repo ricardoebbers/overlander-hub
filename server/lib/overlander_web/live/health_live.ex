@@ -268,12 +268,10 @@ defmodule OverlanderWeb.HealthLive do
   defp label("iphone"), do: gettext("Phone")
   defp label(source), do: source
 
-  # band_title/1 also titles the dashboard's band (`OverlanderWeb.HomeLive`).
-  @doc false
-  def band_title(:green), do: gettext("Everything that should report is reporting")
-  def band_title(:yellow), do: gettext("Attention: late sources")
-  def band_title(:red), do: gettext("Problem: sources stopped sending")
-  def band_title(:grey), do: gettext("No source is reporting")
+  defp band_title(:green), do: gettext("Everything that should report is reporting")
+  defp band_title(:yellow), do: gettext("Attention: late sources")
+  defp band_title(:red), do: gettext("Problem: sources stopped sending")
+  defp band_title(:grey), do: gettext("No source is reporting")
 
   defp backup_title(nil), do: gettext("Database backup up to date")
 

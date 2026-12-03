@@ -59,12 +59,13 @@ test('a reader joins by invite and signs in again with the passkey', async ({ pa
   // The owner sees the reader with finger-sized actions; removal is at the far end.
   await page.goto('/people');
   await liveReady(page);
-  // The desktop and phone journeys share the database: the latest Pessoa Amiga is this one.
-  const person = page.locator('#people > li', { hasText: 'Pessoa Amiga' }).last();
+  // The desktop and phone journeys share the database; either Pessoa Amiga has the same actions.
+  const person = page.locator('#people > li', { hasText: 'Pessoa Amiga' }).first();
   const remove = person.getByRole('button', { name: 'Remover' });
   const row = await person.boundingBox();
   const removeBox = await remove.boundingBox();
   expect(Math.abs(removeBox.x + removeBox.width - (row.x + row.width))).toBeLessThanOrEqual(1);
+  // After this page's first shots: the touch sizes hold here through the phone's width alone.
   if (phone) await expectFingerSized(page);
   await shot(page, testInfo, 'people');
   await nightShot(page, testInfo, 'people');
