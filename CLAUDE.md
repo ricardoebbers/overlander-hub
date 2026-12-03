@@ -53,7 +53,7 @@ Read the task and every piece of code it touches first: callers, tests, fixtures
    - **Backend-only changes:** contract tests. Add or update examples in `contracts/examples/` (valid and invalid); hub and server run the same corpus.
 5. `/code-review` (or an independent reviewer) ran on the diff and its findings were fixed or answered.
 6. The PR's "Smallest change" and "Left out or not verified" sections are filled in and the `pr-body` check passes.
-7. The app README (module map, run instructions) and `CHANGELOG.md` reflect the change.
+7. The app README (module map, run instructions) reflects the change.
 
 Report what was run and what was not. Never claim a check that did not run.
 

@@ -220,6 +220,44 @@ defmodule Overlander.NotificationsTest do
       assert length(confirmed) == 1
     end
 
+    test "a code replaced by a later send is told apart from a wrong one, and spends no try",
+         %{scope: scope} do
+      FakePushover.start!()
+
+      # Two tabs (#195): either push may reach the phone last.
+      [{:ok, _}, {:ok, _}] =
+        twice_at_once(fn -> Notifications.send_code(scope, %{"address" => @key}) end)
+
+      codes = [code_from_pushover(), code_from_pushover()]
+      %Channel{code_hash: stored} = Notifications.get_channel(scope, "pushover")
+      {[code], [replaced]} = Enum.split_with(codes, &(:crypto.hash(:sha256, &1) == stored))
+
+      for _ <- 1..6, do: assert(Notifications.confirm(scope, replaced) == {:error, :replaced})
+      assert Notifications.get_channel(scope, "pushover").code_attempts == 0
+      wrong = Enum.find(["000000", "111111", "222222"], &(&1 not in codes))
+      assert Notifications.confirm(scope, wrong) == {:error, :wrong_code}
+
+      assert {:ok, %Channel{confirmed_at: %DateTime{}, replaced_code_hash: nil}} =
+               Notifications.confirm(scope, code)
+
+      assert Notifications.confirm(scope, replaced) == {:error, :expired}
+    end
+
+    test "a replaced code gets no try past the limit, nor confirms another key", %{scope: scope} do
+      FakePushover.start!()
+      {:ok, _} = Notifications.send_code(scope, %{"address" => @key})
+      replaced = code_from_pushover()
+      {:ok, _} = Notifications.send_code(scope, %{"address" => @other_key})
+      code = code_from_pushover()
+      assert Notifications.confirm(scope, replaced) == {:error, :replaced}
+
+      wrong = Enum.find(["000000", "111111", "222222"], &(&1 not in [code, replaced]))
+      for _ <- 1..5, do: assert(Notifications.confirm(scope, wrong) == {:error, :wrong_code})
+      assert Notifications.confirm(scope, replaced) == {:error, :expired}
+      assert Notifications.confirm(scope, code) == {:error, :expired}
+      assert Notifications.get_channel(scope, "pushover").confirmed_at == nil
+    end
+
     test "clearing a saved key is a form error, not a crash", %{scope: scope} do
       confirmed_channel(scope)
 
@@ -252,7 +290,7 @@ defmodule Overlander.NotificationsTest do
     defp linked_telegram(scope, updates) do
       {:ok, %{code: code}} = Notifications.start_telegram(scope)
       FakeTelegram.message(updates, @chat, "/start " <> code)
-      {:ok, channel} = Notifications.check_telegram(scope)
+      {:ok, channel} = Notifications.check_telegram(scope, code)
       channel
     end
 
@@ -264,13 +302,13 @@ defmodule Overlander.NotificationsTest do
                channel = Notifications.get_channel(scope, "telegram")
 
       refute channel.code_hash == code
-      assert Notifications.check_telegram(scope) == {:error, :waiting}
+      assert Notifications.check_telegram(scope, code) == {:error, :waiting}
 
       # The t.me link sends "/start CODE"; the code typed on its own works too.
       FakeTelegram.message(updates, @chat, "  #{code}\n")
 
       assert {:ok, %Channel{kind: "telegram", address: "100200300", code_hash: nil} = linked} =
-               Notifications.check_telegram(scope)
+               Notifications.check_telegram(scope, code)
 
       assert linked.confirmed_at
       # What was read is confirmed to Telegram (offset past the last update).
@@ -286,7 +324,7 @@ defmodule Overlander.NotificationsTest do
       FakeTelegram.message(updates, @chat, "/start " <> String.duplicate("A", 22))
       FakeTelegram.message(updates, @chat, "/start " <> code <> " extra")
 
-      assert Notifications.check_telegram(scope) == {:error, :waiting}
+      assert Notifications.check_telegram(scope, code) == {:error, :waiting}
 
       FakeTelegram.start!(fn
         "getUpdates", %{"offset" => "0"} ->
@@ -297,11 +335,11 @@ defmodule Overlander.NotificationsTest do
           nil
       end)
 
-      assert Notifications.check_telegram(scope) == {:error, :waiting}
+      assert Notifications.check_telegram(scope, code) == {:error, :waiting}
       assert_received {:telegram, "getUpdates", %{"offset" => "9"}}
 
       FakeTelegram.start!(fn _method, _fields -> {200, ~s({"ok":true,"result":{"a":1}})} end)
-      assert Notifications.check_telegram(scope) == {:error, :unavailable}
+      assert Notifications.check_telegram(scope, code) == {:error, :unavailable}
       assert Notifications.get_channel(scope, "telegram").confirmed_at == nil
     end
 
@@ -313,7 +351,7 @@ defmodule Overlander.NotificationsTest do
       )
 
       FakeTelegram.message(updates, @chat, code)
-      assert Notifications.check_telegram(scope) == {:error, :expired}
+      assert Notifications.check_telegram(scope, code) == {:error, :expired}
       assert Notifications.get_channel(scope, "telegram").confirmed_at == nil
     end
 
@@ -325,10 +363,10 @@ defmodule Overlander.NotificationsTest do
       {reader, _} = reader_fixture(owner)
       reader_scope = Scope.for_user(reader)
       {:ok, %{code: reader_code}} = Notifications.start_telegram(reader_scope)
-      {:ok, _} = Notifications.start_telegram(scope)
+      {:ok, %{code: code}} = Notifications.start_telegram(scope)
       FakeTelegram.message(updates, 555, "/start " <> reader_code)
 
-      assert Notifications.check_telegram(scope) == {:error, :waiting}
+      assert Notifications.check_telegram(scope, code) == {:error, :waiting}
 
       assert %Channel{address: "555", confirmed_at: %DateTime{}} =
                Notifications.get_channel(reader_scope, "telegram")
@@ -350,7 +388,7 @@ defmodule Overlander.NotificationsTest do
 
       # Linked second, so second in the order until the person moves it up.
       FakeTelegram.message(updates, @chat, code)
-      {:ok, telegram} = Notifications.check_telegram(scope)
+      {:ok, telegram} = Notifications.check_telegram(scope, code)
       assert Enum.map(Notifications.list_channels(scope), & &1.id) == [pushover.id, telegram.id]
 
       :ok = Notifications.put_channel_first(scope, "telegram")
@@ -375,7 +413,36 @@ defmodule Overlander.NotificationsTest do
       [code] = Enum.filter([a, b], &(:crypto.hash(:sha256, &1) == stored))
 
       FakeTelegram.message(updates, @chat, code)
-      assert {:ok, %Channel{confirmed_at: %DateTime{}}} = Notifications.check_telegram(scope)
+
+      assert {:ok, %Channel{confirmed_at: %DateTime{}}} =
+               Notifications.check_telegram(scope, code)
+    end
+
+    test "a code replaced from another tab is told so; the stored one links", %{
+      scope: scope,
+      updates: updates
+    } do
+      [{:ok, %{code: a}}, {:ok, %{code: b}}] =
+        twice_at_once(fn -> Notifications.start_telegram(scope) end)
+
+      # The page holds its code: the server keeps no hash of the one replaced.
+      %Channel{code_hash: stored, replaced_code_hash: nil} =
+        Notifications.get_channel(scope, "telegram")
+
+      {[code], [replaced]} = Enum.split_with([a, b], &(:crypto.hash(:sha256, &1) == stored))
+
+      assert Notifications.check_telegram(scope, replaced) == {:error, :replaced}
+      assert Notifications.check_telegram(scope, code) == {:error, :waiting}
+      # Sent to the bot, the replaced code links nothing.
+      FakeTelegram.message(updates, @chat, replaced)
+      assert Notifications.check_telegram(scope, replaced) == {:error, :replaced}
+      assert Notifications.get_channel(scope, "telegram").confirmed_at == nil
+
+      # Once the other tab's code is sent, both pages see the chat linked.
+      FakeTelegram.message(updates, @chat, code)
+
+      assert {:ok, %Channel{confirmed_at: %DateTime{}}} =
+               Notifications.check_telegram(scope, replaced)
     end
 
     test "a refused or missing bot token starts nothing", %{scope: scope} do
@@ -390,7 +457,10 @@ defmodule Overlander.NotificationsTest do
       on_exit(fn -> Application.put_env(:overlander, :telegram, previous) end)
 
       assert Notifications.start_telegram(scope) == {:error, :not_configured}
-      assert Notifications.check_telegram(scope) == {:error, :not_configured}
+
+      assert Notifications.check_telegram(scope, String.duplicate("A", 22)) ==
+               {:error, :not_configured}
+
       assert Notifications.get_channel(scope, "telegram") == nil
     end
 
