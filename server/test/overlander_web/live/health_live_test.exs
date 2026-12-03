@@ -109,6 +109,41 @@ defmodule OverlanderWeb.HealthLiveTest do
     end
   end
 
+  describe "tiles at a glance" do
+    test "red, then yellow, then green; grey sources share one row of outlined statuses", %{
+      conn: conn
+    } do
+      for {source, type, ago} <- [
+            {"bluetti", "bluetti.status", 1},
+            {"obd", "obd.speed", 600},
+            {"iphone", "iphone.location", 400}
+          ] do
+        {:ok, :inserted, _} =
+          Telemetry.ingest(envelope(%{"source" => source, "type" => type, "ts" => ts_ago(ago)}))
+      end
+
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      assert view
+             |> render()
+             |> LazyHTML.from_document()
+             |> LazyHTML.query("#health-tiles > li")
+             |> LazyHTML.attribute("id") == ["tile-obd", "tile-iphone", "tile-bluetti"]
+
+      # Each status has an icon and a word as well as a colour.
+      assert has_element?(view, "#tile-obd .hero-x-circle-mini")
+      assert has_element?(view, "#tile-obd", "Parada")
+      assert has_element?(view, "#tile-iphone .hero-clock-mini")
+      assert has_element?(view, "#tile-iphone", "Atrasada")
+      assert has_element?(view, "#tile-bluetti .hero-check-circle-mini")
+      assert has_element?(view, "#tile-bluetti", "OK")
+
+      assert has_element?(view, ~s(#health-grey #tile-hub[data-level="grey"] .hero-minus-circle))
+      assert has_element?(view, "#health-grey #tile-hub", "Nunca vista")
+      refute has_element?(view, "#health-tiles #tile-hub")
+    end
+  end
+
   describe "database backup" do
     setup do
       on_exit(fn -> :persistent_term.erase(Overlander.Backup) end)

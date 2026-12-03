@@ -4,7 +4,7 @@
 // sign-in and account is finger-sized. The theme buttons have spoken names.
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot } = require('../support/shots');
+const { shot, useLook } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
 
@@ -38,16 +38,6 @@ function sampleTrip(name) {
       contacts: [{ name: 'Pessoa Teste', category: 'vet', phone: '+00 1111 1111' }],
     },
   };
-}
-
-// The theme script follows the system's dark mode while the choice is "system".
-async function useLook(page, look) {
-  await page.emulateMedia({ colorScheme: look === 'night' ? 'dark' : 'light' });
-  await expect(page.locator('html')).toHaveAttribute('data-theme', look === 'night' ? 'dark' : 'light');
-  // Buttons fade to the new colours; shoot once they got there.
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))),
-  );
 }
 
 test('every page has a day look and a night look', async ({ page, browser }, testInfo) => {

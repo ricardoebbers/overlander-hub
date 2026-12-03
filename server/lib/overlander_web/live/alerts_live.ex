@@ -232,7 +232,7 @@ defmodule OverlanderWeb.AlertsLive do
             class="flex flex-wrap items-center gap-2 py-2"
           >
             <span class={["badge badge-sm", status_class(delivery.status)]}>
-              {status(delivery.status)}
+              {delivery_word(delivery.status)}
             </span>
             <span class="flex-1">{about(delivery)} → {delivery.user.name}</span>
             <span class="text-zinc-500">{ago(@now, delivery.sent_at || delivery.inserted_at)}</span>
@@ -250,10 +250,10 @@ defmodule OverlanderWeb.AlertsLive do
   defp about(%{kind: "trip_started", trip: trip}), do: "#{trip.name} · #{gettext("Trip started")}"
   defp about(%{kind: "trip_finished", trip: trip}), do: "#{trip.name} · #{gettext("Trip ended")}"
 
-  defp status("sent"), do: gettext("Sent")
-  defp status("failed"), do: gettext("Failed")
-  defp status("cancelled"), do: gettext("Not sent")
-  defp status(_queued), do: gettext("Queued")
+  defp delivery_word("sent"), do: gettext("Sent")
+  defp delivery_word("failed"), do: gettext("Failed")
+  defp delivery_word("cancelled"), do: gettext("Not sent")
+  defp delivery_word(_queued), do: gettext("Queued")
 
   defp status_class("sent"), do: "badge-success"
   defp status_class("failed"), do: "badge-error"
