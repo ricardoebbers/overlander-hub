@@ -221,13 +221,8 @@ test('a reader sees the dashboard live and exact, as the owner does', async ({
   await expect(band).toHaveAttribute('data-level', 'green');
   await expect(band.locator('.hero-check-circle-mini')).toBeVisible();
   await expect(band).toContainText('Nada errado com carro, internet, energia ou celular');
-  if (testInfo.project.name === 'phone') {
-    // shortcut: the map's zoom buttons (30 px) and marker (22 px) are left out, revisit when the maps fit a finger (#162)
-    const mapControls = reader.locator('#dashboard-map :is(.leaflet-control-zoom, .leaflet-marker-icon)');
-    await mapControls.evaluateAll((els) => els.forEach((el) => (el.style.display = 'none')));
-    await expectFingerSized(reader);
-    await mapControls.evaluateAll((els) => els.forEach((el) => (el.style.display = '')));
-  }
+  // The map's zoom buttons and marker included.
+  if (testInfo.project.name === 'phone') await expectFingerSized(reader);
   await shot(reader, testInfo, 'reader-dashboard');
   await statusShots(reader, testInfo, 'reader-dashboard');
   await readerFlip.step('reader-map');

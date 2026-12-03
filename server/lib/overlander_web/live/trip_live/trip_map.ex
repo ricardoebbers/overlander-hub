@@ -41,7 +41,6 @@ defmodule OverlanderWeb.TripLive.TripMap do
           {gettext("Whole trip")}
         </button>
       </div>
-      <%!-- Zoom buttons at least 44 px: Leaflet's are 30 px. --%>
       <div
         id="trip-map-canvas"
         phx-hook="TripMap"
@@ -51,7 +50,7 @@ defmodule OverlanderWeb.TripLive.TripMap do
         role="region"
         aria-label={gettext("Map of the whole trip, day by day")}
         aria-describedby="trip-map-legend"
-        class="h-72 sm:h-96 w-full rounded-lg border isolate [&_.leaflet-bar_a]:size-11! [&_.leaflet-bar_a]:leading-11!"
+        class="h-72 sm:h-96 w-full rounded-lg border isolate"
       >
       </div>
       <ul id="trip-map-legend" class="text-sm grid grid-cols-1 sm:grid-cols-2 gap-1">
