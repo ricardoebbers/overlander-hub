@@ -1682,6 +1682,11 @@ msgstr "Fuso horário onde o dia termina"
 msgid "Time zone: %{zone}"
 msgstr "Fuso horário: %{zone}"
 
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Today's route"
+msgstr "Rota do dia"
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Traveller"
@@ -1691,10 +1696,6 @@ msgstr "Viajante"
 #, elixir-autogen, elixir-format
 msgid "Travellers"
 msgstr "Viajantes"
-#: lib/overlander_web/live/home_live.ex
-#, elixir-autogen, elixir-format
-msgid "Today's route"
-msgstr "Rota do dia"
 
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
