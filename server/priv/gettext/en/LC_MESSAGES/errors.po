@@ -154,3 +154,6 @@ msgstr ""
 #: lib/overlander/trips/contact.ex:49
 msgid "use digits, spaces and + ( ) - . only"
 msgstr ""
+
+msgid "must be after the start"
+msgstr ""

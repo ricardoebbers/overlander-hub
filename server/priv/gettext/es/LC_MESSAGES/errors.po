@@ -144,3 +144,6 @@ msgstr "comparte noches con el alojamiento que empieza el día %{day}"
 #: lib/overlander/trips/contact.ex:49
 msgid "use digits, spaces and + ( ) - . only"
 msgstr "usa solo dígitos, espacios y + ( ) - ."
+
+msgid "must be after the start"
+msgstr "debe ser después del inicio"

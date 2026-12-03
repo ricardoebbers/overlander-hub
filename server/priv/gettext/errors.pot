@@ -145,7 +145,7 @@ msgstr ""
 msgid "must be a link starting with https:// or http://"
 msgstr ""
 
-#: lib/overlander/trips.ex:349
+#: lib/overlander/trips.ex:357
 #, elixir-autogen, elixir-format
 msgid "overlaps the stay that starts on day %{day}"
 msgstr ""
@@ -163,4 +163,9 @@ msgstr ""
 #: lib/overlander/notifications/channel.ex:35
 #, elixir-autogen, elixir-format
 msgid "must be the 30 letters and digits of a Pushover user key"
+msgstr ""
+
+#: lib/overlander/trips/day.ex:48
+#, elixir-autogen, elixir-format
+msgid "must be after the start"
 msgstr ""
