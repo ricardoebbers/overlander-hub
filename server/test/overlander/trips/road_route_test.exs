@@ -90,6 +90,8 @@ defmodule Overlander.Trips.RoadRouteTest do
   end
 
   test "sends at most one request per second" do
+    Application.put_env(:overlander, :request_interval_ms, 1_000)
+    on_exit(fn -> Application.put_env(:overlander, :request_interval_ms, 0) end)
     FakeOsrm.start!(fn _ -> FakeOsrm.route(@line) end)
 
     assert {:ok, _} = RoadRoute.route(@stops)

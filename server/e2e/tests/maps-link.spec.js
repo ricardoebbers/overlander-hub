@@ -1,10 +1,11 @@
-// A day's leg from a Google Maps share link (#104), on desktop and phone.
+// A day's leg from a Google Maps share link (#104), and the same link shared
+// from the phone (#105), on desktop and phone.
 // Nothing reaches Google: the server asks for short links at a fake short-link
 // host on MAPS_SHORT_LINK_URL and searches names at a fake Nominatim on
 // NOMINATIM_URL (run.sh sets both). Every link is made up, its places at sea.
 const http = require('node:http');
 const { test, expect } = require('@playwright/test');
-const { liveReady } = require('../support/passkey');
+const { addVirtualAuthenticator, liveReady } = require('../support/passkey');
 const { shot } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
@@ -115,4 +116,81 @@ test('a Google Maps link becomes a leg after checking its stops; other links are
   await leg.scrollIntoViewIfNeeded();
   await flip.step('leg-saved');
   await shot(page, testInfo, 'maps-link-saved');
+});
+
+// The iPhone's share sheet runs a Shortcut that opens /trips/share with the
+// link; the owner picks the trip and the day there. Signed out, the passkey
+// brings them back to the same shared link.
+test('a link shared from the phone goes to the trip and day the owner picks, also after signing in', async ({ page, context }, testInfo) => {
+  const phone = testInfo.project.name === 'phone';
+  const flip = flipbook(page, testInfo, 'share-maps-link');
+  const shared = `/trips/share?url=${encodeURIComponent('https://maps.app.goo.gl/FakeLinkE2E?g_st=ic')}`;
+  const tripName = `Viagem compartilhada (${testInfo.project.name})`;
+
+  // A trip with two days to choose from.
+  await page.goto('/trips');
+  await liveReady(page);
+  await page.fill('#new-trip-form input[name="trip[name]"]', tripName);
+  await page.click('#new-trip-form button');
+  await expect(page).toHaveURL(/\/trips\/\d+$/);
+  const tripPath = new URL(page.url()).pathname;
+  await liveReady(page);
+  await page.click('#add-day');
+  await expect(page.locator('#days > li')).toHaveCount(1);
+  await page.click('#add-day');
+  await expect(page.locator('#days > li')).toHaveCount(2);
+  const [firstDay, secondDay] = await page.locator('#days > li').evaluateAll((days) => days.map((d) => d.dataset.id));
+
+  // What the Shortcut opens: the link's stops, read without pasting anything.
+  await page.goto(shared);
+  await liveReady(page);
+  // Names are looked up one per second.
+  await expect(page.locator('#share-link-preview')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#share-link-leg_name')).toHaveValue('Ilha Atalho Teste → Recife Sumido Teste');
+  await expect(page.locator('#share-link-stop-0_coordinates')).toHaveValue('-30.5, -20.25');
+  await expect(page.locator('#share-link-unplaced-2')).toContainText('Não encontrado no mapa');
+  await flip.step('shared-link-read');
+
+  const tripSelect = page.locator('#share-pick select[name="pick[trip_id]"]');
+  const daySelect = page.locator('#share-pick select[name="pick[day_id]"]');
+  await tripSelect.selectOption({ label: tripName });
+  await expect(daySelect.locator(`option[value="${secondDay}"]`)).toHaveCount(1);
+  await daySelect.selectOption(secondDay);
+  await expect(daySelect).toHaveValue(secondDay);
+  // The point the search could not find is placed by hand. (Leaving it out
+  // would make the same two points as the road-figures journey's leg, whose
+  // road the router would then reuse.)
+  await page.fill('#share-link-stop-2_coordinates', '-33, -23');
+  if (phone) await expectFingerSized(page, '#share');
+  await flip.step('trip-and-day-chosen');
+  await shot(page, testInfo, 'share-maps-link');
+
+  await page.getByRole('button', { name: 'Salvar trecho' }).click();
+  await expect(page).toHaveURL(new RegExp(`${tripPath}$`));
+  await expect(page.locator('#flash-info')).toContainText('Trecho criado');
+  const leg = page.locator(`#legs-${secondDay} > li`);
+  await expect(leg).toHaveCount(1);
+  await expect(leg.locator('ol > li')).toHaveCount(3);
+  await expect(page.locator(`#legs-${firstDay} > li`)).toHaveCount(0);
+  await leg.scrollIntoViewIfNeeded();
+  await flip.step('leg-saved-on-chosen-day');
+
+  // Signed out by dropping the cookies (signing out would end the owner
+  // session the other journeys share); a passkey on this browser signs in.
+  await addVirtualAuthenticator(context, page);
+  await page.goto('/account');
+  await liveReady(page);
+  await page.fill('#add-passkey-form input[name="passkey[label]"]', `Navegador do atalho (${testInfo.project.name})`);
+  await page.click('#add-passkey-form button');
+  await expect(page.locator('#flash-info')).toContainText('Passkey adicionada');
+  await context.clearCookies();
+
+  await page.goto(shared);
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await liveReady(page);
+  await flip.step('signed-out-sign-in');
+  await page.click('#login-button');
+  await expect(page).toHaveURL((url) => url.pathname + url.search === shared);
+  await expect(page.locator('#share-link-preview')).toBeVisible({ timeout: 15_000 });
+  await flip.step('back-on-shared-link');
 });

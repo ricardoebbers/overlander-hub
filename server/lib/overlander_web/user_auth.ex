@@ -14,6 +14,8 @@ defmodule OverlanderWeb.UserAuth do
   @session_key "user_token"
   @handoff_salt "passkey login handoff"
   @handoff_max_age 60
+  # The session cookie holds at most 4 kB; a longer path is not remembered.
+  @max_return_to_bytes 2_500
 
   # ── Handoff from LiveView to the session cookie ────────────────────────
 
@@ -34,16 +36,20 @@ defmodule OverlanderWeb.UserAuth do
         max_age: @handoff_max_age
       )
 
-  @doc "Puts a session token in a fresh cookie session and sends the user home."
+  @doc """
+  Puts a session token in a fresh cookie session and sends the user back to
+  where `store_return_to/2` saw them go while signed out, else home.
+  """
   def log_in(conn, session_token) do
     user = Accounts.get_user_by_session(session_token)
+    return_to = get_session(conn, :user_return_to)
 
     conn
     |> configure_session(renew: true)
     |> clear_session()
     |> put_session(@session_key, session_token)
     |> put_session(:live_socket_id, user && Accounts.live_socket_id(user))
-    |> redirect(to: ~p"/")
+    |> redirect(to: return_to || ~p"/")
   end
 
   @doc "Ends the session in the database and the cookie, and closes its live sockets."
@@ -68,6 +74,22 @@ defmodule OverlanderWeb.UserAuth do
     user = conn |> get_session(@session_key) |> then(&(&1 && Accounts.get_user_by_session(&1)))
     assign(conn, :current_scope, Scope.for_user(user))
   end
+
+  @doc """
+  Remembers the page a signed-out visitor asked for, for `log_in/2` to send
+  them back to after the passkey (a link shared from the phone, #105). Only
+  this app's own path is kept (`current_path/1`, never a host), and only
+  when it fits in the session cookie.
+  """
+  def store_return_to(%{method: "GET", assigns: %{current_scope: nil}} = conn, _opts) do
+    path = current_path(conn)
+
+    if byte_size(path) <= @max_return_to_bytes,
+      do: put_session(conn, :user_return_to, path),
+      else: conn
+  end
+
+  def store_return_to(conn, _opts), do: conn
 
   @doc "Sends signed-out visitors to the sign-in page."
   def require_authenticated(conn, _opts) do
