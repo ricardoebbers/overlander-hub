@@ -1,10 +1,13 @@
 defmodule OverlanderWeb.TripLive.Index do
-  @moduledoc "Owner's list of trips, with a form for a new one."
+  @moduledoc "Owner's list of trips, with a form for a new one and an import from a file or pasted text."
   use OverlanderWeb, :live_view
 
   alias Overlander.Trips
   alias Overlander.Trips.Trip
   alias OverlanderWeb.TripLive.Labels
+
+  # Same limit for a chosen file and for pasted text.
+  @max_bytes 2_000_000
 
   @impl true
   def mount(_params, _session, socket) do
@@ -13,21 +16,52 @@ defmodule OverlanderWeb.TripLive.Index do
      |> assign(page_title: gettext("Trips"))
      |> assign(form: to_form(Trips.change_trip(%Trip{})))
      |> assign(import_form: to_form(%{}, as: :import), import_problems: [])
-     |> allow_upload(:trip_file, accept: ~w(.json), max_entries: 1, max_file_size: 2_000_000)
+     |> allow_upload(:trip_file, accept: ~w(.json), max_entries: 1, max_file_size: @max_bytes)
      |> load()}
   end
 
   @impl true
-  def handle_event("validate_import", _params, socket),
-    do: {:noreply, assign(socket, import_problems: [])}
+  def handle_event("validate_import", params, socket),
+    do: {:noreply, assign(socket, import_form: import_form(params), import_problems: [])}
 
-  def handle_event("import", _params, socket) do
+  # A chosen file or pasted text, never both, so the one imported is never a guess.
+  def handle_event("import", params, socket) do
     scope = socket.assigns.current_scope
+    text = pasted(params)
+    socket = assign(socket, import_form: import_form(params))
 
-    consume_uploaded_entries(socket, :trip_file, fn %{path: path}, _entry ->
-      {:ok, import_file(scope, File.read!(path))}
-    end)
-    |> case do
+    case {socket.assigns.uploads.trip_file.entries, String.trim(text)} do
+      {[], ""} ->
+        refused(socket, gettext("Choose a file or paste its text."))
+
+      {[_ | _], pasted} when pasted != "" ->
+        refused(socket, gettext("Choose a file or paste its text, not both."))
+
+      {[], _} ->
+        imported(socket, [import_text(scope, text)])
+
+      {_, ""} ->
+        imported(
+          socket,
+          consume_uploaded_entries(socket, :trip_file, fn %{path: path}, _entry ->
+            {:ok, import_json(scope, File.read!(path), gettext("The file is not valid JSON."))}
+          end)
+        )
+    end
+  end
+
+  def handle_event("create", %{"trip" => params}, socket) do
+    case Trips.create_trip(socket.assigns.current_scope, params) do
+      {:ok, trip} ->
+        {:noreply, push_navigate(socket, to: ~p"/trips/#{trip.id}")}
+
+      {:error, %Ecto.Changeset{} = cs} ->
+        {:noreply, assign(socket, form: to_form(cs))}
+    end
+  end
+
+  defp imported(socket, results) do
+    case results do
       [{:ok, trip}] ->
         {:noreply,
          socket
@@ -45,22 +79,26 @@ defmodule OverlanderWeb.TripLive.Index do
     end
   end
 
-  def handle_event("create", %{"trip" => params}, socket) do
-    case Trips.create_trip(socket.assigns.current_scope, params) do
-      {:ok, trip} ->
-        {:noreply, push_navigate(socket, to: ~p"/trips/#{trip.id}")}
+  defp refused(socket, problem), do: {:noreply, assign(socket, import_problems: [problem])}
 
-      {:error, %Ecto.Changeset{} = cs} ->
-        {:noreply, assign(socket, form: to_form(cs))}
-    end
-  end
+  defp import_form(params), do: to_form(%{"text" => pasted(params)}, as: :import)
+
+  # Event params come from the browser: anything but a string counts as nothing pasted.
+  defp pasted(%{"import" => %{"text" => text}}) when is_binary(text), do: text
+  defp pasted(_params), do: ""
 
   defp load(socket), do: assign(socket, trips: Trips.list_trips(socket.assigns.current_scope))
 
-  defp import_file(scope, json) do
+  defp import_text(_scope, text) when byte_size(text) > @max_bytes,
+    do: {:error, [gettext("The pasted text is larger than 2 MB.")]}
+
+  defp import_text(scope, text),
+    do: import_json(scope, text, gettext("The pasted text is not valid JSON."))
+
+  defp import_json(scope, json, not_json) do
     case JSON.decode(json) do
       {:ok, export} -> Trips.import_trip(scope, export)
-      {:error, _reason} -> {:error, [gettext("The file is not valid JSON.")]}
+      {:error, _reason} -> {:error, [not_json]}
     end
   end
 
@@ -111,7 +149,7 @@ defmodule OverlanderWeb.TripLive.Index do
         <h2 class="font-semibold">{gettext("Import a trip")}</h2>
         <p class="text-xs text-zinc-500">
           {gettext(
-            "A JSON file exported from a trip page becomes a new trip. If anything in the file is wrong, nothing is imported."
+            "A JSON file exported from a trip page, or its text pasted below, becomes a new trip. If anything in it is wrong, nothing is imported."
           )}
         </p>
         <.form
@@ -129,10 +167,17 @@ defmodule OverlanderWeb.TripLive.Index do
           <p :for={message <- upload_messages(@uploads.trip_file)} class="text-sm text-red-600">
             {message}
           </p>
+          <.input
+            field={@import_form[:text]}
+            type="textarea"
+            label={gettext("Or paste the file's text")}
+            rows="4"
+            phx-debounce="blur"
+          />
           <button
             id="import-trip-button"
             class="btn"
-            disabled={@uploads.trip_file.entries == [] or upload_messages(@uploads.trip_file) != []}
+            disabled={upload_messages(@uploads.trip_file) != []}
           >
             {gettext("Import")}
           </button>
@@ -143,7 +188,7 @@ defmodule OverlanderWeb.TripLive.Index do
           role="alert"
           class="text-sm text-red-600"
         >
-          <p class="font-medium">{gettext("The file was not imported. Nothing was changed.")}</p>
+          <p class="font-medium">{gettext("The trip was not imported. Nothing was changed.")}</p>
           <ul class="list-disc pl-5 break-all">
             <li :for={problem <- Enum.take(@import_problems, 10)}>{problem}</li>
           </ul>
