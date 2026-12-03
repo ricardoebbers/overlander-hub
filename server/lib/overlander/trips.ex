@@ -1674,7 +1674,9 @@ defmodule Overlander.Trips do
   the split's legs, stops and driving hours, and so is each `:shaped` day
   when `replace?` (its legs are replaced); each `:sun` day gets the split's
   driving hours when `refresh_sun?` (its legs, their notes and roads stay);
-  the other days are left as they are. Refused with `{:error, :changed}`, and
+  the other days are left as they are. Each leg a day loses gets a
+  "replaced" history line with what it held, which `undo_change/2` puts back
+  in its old place on the day, the split's legs staying (#188). Refused with `{:error, :changed}`, and
   nothing written, when the split worked out again from the stored trip is no
   longer the one seen. The new legs' roads come from `RouteLeg`, which finds
   them already known from the places'. Returns the number of days written.
@@ -1696,7 +1698,7 @@ defmodule Overlander.Trips do
 
     with {:ok, fresh} <- day_split(trip),
          true <- split_signature(fresh) == split_signature(days),
-         {:ok, written} <- write_split(trip, fresh, choices) do
+         {:ok, written} <- write_split(scope, trip, fresh, choices) do
       # One line for the whole split: its legs are the split's, not edits.
       if written > 0,
         do:
@@ -1720,14 +1722,14 @@ defmodule Overlander.Trips do
         do: {d.position, d.day && d.day.id, d.action, d.legs, d.drive_start, d.drive_end}
       )
 
-  defp write_split(trip, days, {replace?, refresh_sun?}) do
+  defp write_split(scope, trip, days, {replace?, refresh_sun?}) do
     days
     |> Enum.filter(
       &(&1.action in [:new, :fill] or (&1.action == :shaped and replace?) or
           (&1.action == :sun and refresh_sun?))
     )
     |> Enum.reduce_while({:ok, 0}, fn split, {:ok, count} ->
-      case write_split_day(trip, split) do
+      case write_split_day(scope, trip, split) do
         {:ok, _} -> {:cont, {:ok, count + 1}}
         error -> {:halt, error}
       end
@@ -1735,14 +1737,14 @@ defmodule Overlander.Trips do
   end
 
   # Only the hours moved with the sun: the legs, their notes and roads stay.
-  defp write_split_day(trip, %{action: :sun} = split) do
+  defp write_split_day(_scope, trip, %{action: :sun} = split) do
     split.day
     |> Day.changeset(%{drive_start: split.drive_start, drive_end: split.drive_end})
     |> Day.validate_driving_hours(trip)
     |> Repo.update()
   end
 
-  defp write_split_day(trip, split) do
+  defp write_split_day(scope, trip, split) do
     hours = %{drive_start: split.drive_start, drive_end: split.drive_end}
 
     day_result =
@@ -1756,7 +1758,10 @@ defmodule Overlander.Trips do
           |> Repo.insert()
 
         %Day{} = day ->
-          # shortcut: replaced legs keep no snapshot, so the history cannot bring them back, revisit with #188
+          # Each replaced leg keeps its line and snapshot, as a removal does.
+          for leg <- Repo.all(from l in Leg, where: l.day_id == ^day.id, order_by: l.position),
+              do: record(scope, leg, "replaced", snapshot: snapshot(leg))
+
           Repo.delete_all(from l in Leg, where: l.day_id == ^day.id)
           day |> Day.changeset(hours) |> Day.validate_driving_hours(trip) |> Repo.update()
       end
@@ -2450,12 +2455,14 @@ defmodule Overlander.Trips do
           | {:expires, pos_integer()}
 
   @doc """
-  Undoes a removal (ADR 0021): the item comes back as it was, with what it
-  held and its own ids, in its place among its siblings (renumbering them),
-  and the line counts as undone; a new line says it was restored. All or
-  nothing, refused with a reason when it cannot be put back cleanly:
+  Undoes a removal (ADR 0021), or a leg a day split replaced (#188): the item
+  comes back as it was, with what it held and its own ids, in its place among
+  its siblings (renumbering them; the legs of the split that replaced a leg
+  stay), and the line counts as undone; a new line says it was
+  restored. All or nothing, refused with a reason when it cannot be put back
+  cleanly:
 
-    * `:not_undoable` (not a removal), `:already_undone`;
+    * `:not_undoable` (neither), `:already_undone`;
     * `:parent_gone`: the day, leg or trip it belonged to is gone (undo
       that removal first);
     * `:day_has_stay`, `{:overlaps, day}`: a stay would share its day, or a
@@ -2485,8 +2492,9 @@ defmodule Overlander.Trips do
     end
   end
 
-  defp undoable(%Change{action: "removed", undone_at: nil}), do: :ok
-  defp undoable(%Change{action: "removed"}), do: {:error, :already_undone}
+  # A removal, and a leg a day split replaced: both keep what they took away.
+  defp undoable(%Change{action: a, undone_at: nil}) when a in ~w(removed replaced), do: :ok
+  defp undoable(%Change{action: a}) when a in ~w(removed replaced), do: {:error, :already_undone}
   defp undoable(_change), do: {:error, :not_undoable}
 
   # Its own function records the line and marks every removal line undone.

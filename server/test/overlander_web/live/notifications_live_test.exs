@@ -100,6 +100,60 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     assert has_element?(view, "#start-telegram")
   end
 
+  # Two tabs (#195): each sends a code; the one sent last works.
+  test "a Pushover code replaced from another tab is told apart from a wrong one", %{conn: conn} do
+    FakePushover.start!()
+    {:ok, tab, _} = live(conn, ~p"/account")
+    {:ok, other, _} = live(conn, ~p"/account")
+
+    tab |> form("#channel-form", channel: %{address: @key}) |> render_submit()
+    other |> form("#channel-form", channel: %{address: @key}) |> render_submit()
+
+    [replaced, code] =
+      for _ <- 1..2 do
+        assert_receive {:pushover, %{"message" => message}}
+        hd(Regex.run(~r/\d{6}/, message))
+      end
+
+    for view <- [tab, other] do
+      view |> form("#confirm-form", confirm: %{code: replaced}) |> render_submit()
+      assert render(view) =~ "Este código foi trocado por um mais novo."
+    end
+
+    tab |> form("#confirm-form", confirm: %{code: code}) |> render_submit()
+    assert has_element?(tab, "#pushover-confirmed", "1234")
+  end
+
+  test "a Telegram code replaced from another tab says so, and links again", %{conn: conn} do
+    updates = FakeTelegram.start!()
+    {:ok, tab, _} = live(conn, ~p"/account")
+    {:ok, other, _} = live(conn, ~p"/account")
+    tab |> element("#start-telegram") |> render_click()
+    other |> element("#start-telegram") |> render_click()
+
+    tab |> element("#check-telegram") |> render_click()
+    assert render(tab) =~ "Um código mais novo foi criado em outra aba ou dispositivo"
+    refute has_element?(tab, "#telegram-code")
+    assert has_element?(tab, "#start-telegram")
+    # A stale "I sent it" from before the link closed checks nothing.
+    render_click(tab, "check_telegram", %{})
+    assert has_element?(tab, "#start-telegram")
+
+    other |> element("#check-telegram") |> render_click()
+    assert render(other) =~ "O bot ainda não recebeu o código."
+
+    code =
+      other
+      |> element("#telegram-code")
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.text()
+
+    FakeTelegram.message(updates, 100_200_300, "/start " <> code)
+    other |> element("#check-telegram") |> render_click()
+    assert has_element?(other, "#telegram-confirmed", "Vinculado")
+  end
+
   test "without a bot token Telegram is not offered", %{conn: conn} do
     previous = Application.fetch_env!(:overlander, :telegram)
     Application.put_env(:overlander, :telegram, Keyword.put(previous, :bot_token, nil))
@@ -185,7 +239,7 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     updates = FakeTelegram.start!()
     {:ok, %{code: code}} = Notifications.start_telegram(scope)
     FakeTelegram.message(updates, 100_200_300, code)
-    {:ok, _} = Notifications.check_telegram(scope)
+    {:ok, _} = Notifications.check_telegram(scope, code)
   end
 
   test "a linked Telegram stays removable after the bot token is unset", %{conn: conn} do

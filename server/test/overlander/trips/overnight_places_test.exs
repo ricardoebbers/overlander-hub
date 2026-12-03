@@ -324,6 +324,73 @@ defmodule Overlander.Trips.OvernightPlacesTest do
       assert {replaced.title, replaced.lodging.name} == {"Dia teste", "Pousada Teste"}
     end
 
+    test "the legs a split replaced, with their stops, can be put back from the history beside its own (#188)",
+         %{scope: scope, owner: owner, trip: trip} do
+      {:ok, day} = Trips.add_day(scope, trip)
+      {:ok, first} = Trips.add_leg(scope, day, %{name: "Feito à mão", notes: "Nota teste"})
+      {:ok, stop} = Trips.add_stop(scope, first, stop_attrs(%{name: "Parada Teste"}))
+      {:ok, second} = Trips.add_leg(scope, day, %{name: "Outro à mão"})
+
+      days = split(scope, trip)
+      assert Enum.map(days, & &1.action) == [:shaped, :new]
+      assert {:ok, 2} = Trips.apply_day_split(scope, trip, days, true, false)
+
+      # The split's own line, and one for each leg it replaced, holding what it held.
+      assert [
+               %{action: "applied", item_type: "day_split"},
+               %{action: "replaced", item_type: "leg", day: 1} = second_line,
+               %{action: "replaced", item_type: "leg", day: 1} = first_line
+               | _
+             ] = Trips.list_changes(scope, trip)
+
+      assert {first_line.item_id, first_line.label} == {first.id, "Feito à mão"}
+      assert second_line.item_id == second.id
+
+      assert {:error, :forbidden} = Trips.undo_change(reader_scope(owner), first_line)
+
+      # Each back at its old number among the day's legs (as a removed leg is);
+      # the split's legs stay.
+      assert {:ok, _} = Trips.undo_change(scope, first_line)
+      assert {:ok, _} = Trips.undo_change(scope, second_line)
+      [back, _] = reload(scope, trip).days
+
+      assert Enum.map(back.legs, &{&1.id, &1.name}) == [
+               {first.id, "Feito à mão"},
+               {second.id, "Outro à mão"},
+               {Enum.at(back.legs, 2).id, "Lugar 0 → Lugar 1"},
+               {Enum.at(back.legs, 3).id, "Lugar 1 → Lugar 2"}
+             ]
+
+      assert hd(back.legs).notes == "Nota teste"
+      assert [%{id: stop_id, name: "Parada Teste"}] = hd(back.legs).stops
+      assert stop_id == stop.id
+
+      assert [%{action: "restored", item_type: "leg"} | _] = Trips.list_changes(scope, trip)
+      assert {:error, :already_undone} = Trips.undo_change(scope, first_line)
+    end
+
+    test "a replaced leg whose day is gone says so and stays in the history (#188)",
+         %{scope: scope, trip: trip} do
+      {:ok, day} = Trips.add_day(scope, trip)
+      {:ok, _} = Trips.add_leg(scope, day, %{name: "Feito à mão"})
+      assert {:ok, 2} = Trips.apply_day_split(scope, trip, split(scope, trip), true, false)
+      [_applied, replaced | _] = Trips.list_changes(scope, trip)
+      {:ok, _} = Trips.delete_item(scope, Trips.get_item(reload(scope, trip), :day, day.id))
+
+      assert {:error, :parent_gone} = Trips.undo_change(scope, replaced)
+      assert Repo.reload!(replaced).undone_at == nil
+    end
+
+    test "days filled, added or with hours refreshed replace no legs and write no such line",
+         %{scope: scope, trip: trip} do
+      {:ok, _} = Trips.add_day(scope, trip)
+      assert {:ok, 2} = Trips.apply_day_split(scope, trip, split(scope, trip), false, false)
+      {:ok, _} = Trips.update_trip(scope, trip, %{departure_date: "2030-05-20"})
+      assert {:ok, 2} = Trips.apply_day_split(scope, trip, split(scope, trip), false, true)
+
+      refute Enum.any?(Trips.list_changes(scope, trip), &(&1.action == "replaced"))
+    end
+
     test "after the departure moves, offers to refresh the hours of the days on the sun, keeping their legs (#184)",
          %{scope: scope, trip: trip} do
       assert {:ok, 2} = Trips.apply_day_split(scope, trip, split(scope, trip), false, false)
