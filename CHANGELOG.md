@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Added
 
+- Backup restore check (#132): `scripts/backup-restore-test.sh` decrypts a downloaded backup with the private key (a file or a 1Password reference), restores it into a throwaway PostgreSQL 17 in Docker and prints the newest migration and row counts, leaving nothing behind; CI runs it against a made-up backup.
+
 - Monorepo layout, license, leak guards and draft contracts.
 - Server: MQTT ingest validated against the contract, dedupe by `(device, stream, seq)`, health board.
 - Hub: supervised sources with fakes, ELM327 decoder, SQLite outbox, MQTT uplink, heartbeat, replay.
