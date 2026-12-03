@@ -131,6 +131,41 @@ defmodule Overlander.TripsTest do
       assert [%{stops: [%{name: "Início"}, %{name: "Fim"}]}] = loaded_d1.legs
     end
 
+    test "a leg comes with its stops in order, all or nothing, from the owner only", %{
+      scope: scope,
+      owner: owner,
+      trip: trip
+    } do
+      {:ok, day} = Trips.add_day(scope, trip)
+      {:ok, _} = Trips.add_leg(scope, day, %{name: "Antes"})
+
+      stops = [
+        stop_attrs(%{name: "Ilha Teste", kind: "start"}),
+        stop_attrs(%{name: "Boia Teste", kind: "end", coordinates: "-31, -21"})
+      ]
+
+      assert {:ok, %Leg{name: "Do link", position: 2}} =
+               Trips.add_leg_with_stops(scope, day, %{name: "Do link"}, stops)
+
+      assert [
+               _,
+               %{stops: [%{name: "Ilha Teste", position: 1}, %{name: "Boia Teste", lat: -31.0}]}
+             ] =
+               hd(days(scope, trip)).legs
+
+      bad = [stop_attrs(%{name: "Boa"}), stop_attrs(%{name: "Sem lugar", coordinates: ""})]
+      assert {:error, cs} = Trips.add_leg_with_stops(scope, day, %{name: "Meio"}, bad)
+      assert %{lat: [_]} = errors_on(cs)
+      assert {:error, _} = Trips.add_leg_with_stops(scope, day, %{name: ""}, stops)
+
+      {reader, _} = reader_fixture(owner)
+
+      assert {:error, :forbidden} =
+               Trips.add_leg_with_stops(Scope.for_user(reader), day, %{name: "x"}, stops)
+
+      assert length(hd(days(scope, trip)).legs) == 2
+    end
+
     test "clearing a trip, leg or stop name on edit is a form error, not a crash", %{
       scope: scope,
       trip: trip
