@@ -3,7 +3,7 @@
 // view only moves when the data changes, so a person's panning survives the
 // periodic reloads.
 import {layerGroup, marker, latLngBounds} from "../vendor/leaflet/leaflet-src.esm.js"
-import {osmMap, pin, drawRoute} from "./stop_map_hook"
+import {osmMap, pin, drawRoute, still} from "./stop_map_hook"
 
 export const DashboardMap = {
   mounted() {
@@ -29,9 +29,10 @@ export const DashboardMap = {
       marker(here, {icon: pin}).addTo(this.layers)
     }
 
-    if (points.length === 0) this.map.setView([0, 0], 1)
-    else if (points.length === 1) this.map.setView(points[0], 13)
-    else this.map.fitBounds(latLngBounds(points), {padding: [24, 24], maxZoom: 15})
+    const animate = !still()
+    if (points.length === 0) this.map.setView([0, 0], 1, {animate})
+    else if (points.length === 1) this.map.setView(points[0], 13, {animate})
+    else this.map.fitBounds(latLngBounds(points), {padding: [24, 24], maxZoom: 15, animate})
   },
 
   destroyed() {

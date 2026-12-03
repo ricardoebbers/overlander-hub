@@ -703,6 +703,11 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
+msgid "Driving ends before it starts on this day, so alerts treat the car as parked all day. Change its driving hours."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
 msgid "Driving hours: outside them, alerts treat the car as parked. Blank means all day."
 msgstr ""
 
