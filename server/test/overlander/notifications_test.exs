@@ -670,6 +670,39 @@ defmodule Overlander.NotificationsTest do
       )
     end
 
+    test "a reader whose view is delayed hears it when their dashboard shows it", %{
+      scope: scope,
+      owner: owner,
+      updates: updates
+    } do
+      delayed = fn delay, name ->
+        {reader, _} = reader_fixture(owner, "custom", name)
+        {:ok, reader} = Accounts.update_profile(scope, reader, %{location_delay: delay})
+        linked_telegram(Scope.for_user(reader), updates)
+        wants_trips(Scope.for_user(reader))
+        reader
+      end
+
+      half_hour = delayed.("30min", "Pessoa Meia Hora")
+      end_of_day = delayed.("end_of_day", "Pessoa Fim do Dia")
+      trip = trip_fixture(scope, %{time_zone: "Etc/UTC"})
+      {:ok, _} = Trips.start_trip(scope, trip, ~U[2026-03-10 09:00:00Z])
+
+      to = fn reader -> Enum.find(deliveries(), &(&1.user_id == reader.id)) end
+
+      assert_enqueued(
+        worker: Deliver,
+        args: %{delivery_id: to.(half_hour).id},
+        scheduled_at: ~U[2026-03-10 09:30:00Z]
+      )
+
+      assert_enqueued(
+        worker: Deliver,
+        args: %{delivery_id: to.(end_of_day).id},
+        scheduled_at: ~U[2026-03-11 00:00:00Z]
+      )
+    end
+
     test "says the trip's name and that it started or ended, nothing more", %{
       scope: scope,
       owner: owner,

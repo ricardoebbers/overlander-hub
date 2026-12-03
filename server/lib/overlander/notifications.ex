@@ -27,6 +27,7 @@ defmodule Overlander.Notifications do
   alias Ecto.Multi
   alias Overlander.Accounts.{Scope, User}
   alias Overlander.Alerts.Alert
+  alias Overlander.Dashboard
   alias Overlander.Notifications.{Channel, Deliver, Delivery, Pushover, Settings, Telegram}
   alias Overlander.Repo
   alias Overlander.Trips.Trip
@@ -252,8 +253,9 @@ defmodule Overlander.Notifications do
   @doc """
   Queues "the trip started" (`trip` in progress) or "the trip ended" (`trip`
   finished) for each active person, owner or reader, who chose to hear it and
-  has a confirmed channel. It waits for the person's quiet hours, as a warning
-  does. Called by `Overlander.Trips` in the transaction that changes the
+  has a confirmed channel. A reader whose view is delayed hears it once their
+  dashboard shows it (`Overlander.Dashboard.visible_at/3`); then it waits for
+  the person's quiet hours, as a warning does. Called by `Overlander.Trips` in the transaction that changes the
   trip's state.
   """
   @spec trip_changed(Trip.t(), DateTime.t()) :: :ok
@@ -265,12 +267,27 @@ defmodule Overlander.Notifications do
       join: s in Settings,
       on: s.user_id == u.id,
       where: not is_nil(c.confirmed_at) and u.status == "active" and s.trip_start_end,
-      select: {c, s}
+      select: {c, s, u}
     )
     |> Repo.all()
-    |> Enum.each(fn {channel, settings} ->
-      queue(%Delivery{kind: kind, trip_id: trip.id}, channel, Settings.quiet_until(settings, now))
+    |> Enum.each(fn {channel, settings, user} ->
+      queue(
+        %Delivery{kind: kind, trip_id: trip.id},
+        channel,
+        trip_wait(user, settings, trip, now)
+      )
     end)
+  end
+
+  # A delayed reader hears of it when their dashboard shows it, not before;
+  # then quiet hours, as for a warning.
+  defp trip_wait(user, settings, trip, now) do
+    visible = Dashboard.visible_at(user, now, trip)
+
+    case Settings.quiet_until(settings, visible) do
+      nil -> if DateTime.compare(visible, now) == :gt, do: visible
+      quiet_end -> quiet_end
+    end
   end
 
   defp queue(%Delivery{} = delivery, channel, wait_until) do

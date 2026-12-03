@@ -51,9 +51,10 @@ defmodule Overlander.Dashboard do
   @spec view(Scope.t(), DateTime.t()) :: t()
   def view(%Scope{} = scope, now \\ DateTime.utc_now()) do
     {precision, delay} = profile(scope)
-    trip = Trips.trip_in_progress()
-    zone = zone_at(trip, now)
+    zone = zone_at(Trips.trip_at(now), now)
     as_of = as_of(delay, now, zone)
+    # The trip as it was then: a delayed reader does not see it start early.
+    trip = Trips.trip_at(as_of)
     date = as_of |> DateTime.shift_zone!(zone) |> DateTime.to_date()
     day = trip && Trips.day_on(trip, date)
     latest = Telemetry.latest_by_source(as_of)
@@ -70,6 +71,29 @@ defmodule Overlander.Dashboard do
       position: position(latest["iphone"], precision),
       cards: cards(latest, as_of, now)
     }
+  end
+
+  @doc """
+  When `user` first sees on their dashboard something that happened at `at`
+  (a trip starting or ending): at once for the owner and live readers, 30
+  minutes later, or once the local day of `at` has ended in the zone `trip`'s
+  day starts in. Notifications wait for it too (#144).
+  """
+  @spec visible_at(User.t(), DateTime.t(), Trip.t() | nil) :: DateTime.t()
+  def visible_at(%User{} = user, at, trip) do
+    case profile(%Scope{user: user}) do
+      {_precision, "live"} -> at
+      {_precision, "30min"} -> DateTime.add(at, 30, :minute)
+      {_precision, "end_of_day"} -> next_midnight(at, zone_at(trip, at))
+    end
+  end
+
+  defp next_midnight(at, zone) do
+    at
+    |> DateTime.shift_zone!(zone)
+    |> DateTime.to_date()
+    |> Date.add(1)
+    |> Trip.instant(~T[00:00:00], zone)
   end
 
   defp profile(scope) do

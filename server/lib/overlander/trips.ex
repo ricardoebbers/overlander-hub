@@ -159,15 +159,17 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  The trip in progress (the latest started, should there be more than one),
-  or nil. Not filtered: callers that show it to a reader filter it
+  The trip that was in progress at `at`: started by then and not yet finished
+  (the latest started, should there be more than one), or nil. With `at` in
+  the past it answers for a delayed reader, who must not see a later start.
+  Not filtered: callers that show it to a reader filter it
   (`Overlander.Dashboard`).
   """
-  @spec trip_in_progress() :: Trip.t() | nil
-  def trip_in_progress do
+  @spec trip_at(DateTime.t()) :: Trip.t() | nil
+  def trip_at(%DateTime{} = at) do
     Repo.one(
       from t in Trip,
-        where: t.state == "in_progress",
+        where: t.started_at <= ^at and (t.state == "in_progress" or t.finished_at > ^at),
         order_by: [desc: t.started_at, desc: t.id],
         limit: 1
     )
