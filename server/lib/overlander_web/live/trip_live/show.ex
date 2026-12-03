@@ -132,6 +132,9 @@ defmodule OverlanderWeb.TripLive.Show do
 
   # ── Editing, deleting, moving ──────────────────────────────────────────
 
+  # A requirement is only added or removed.
+  def handle_event("edit", %{"type" => "requirement"}, socket), do: {:noreply, socket}
+
   def handle_event("edit", %{"type" => type, "id" => id}, socket) do
     with_item(socket, type, id, fn item ->
       {:noreply,

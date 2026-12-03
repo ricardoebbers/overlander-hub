@@ -345,6 +345,28 @@ defmodule OverlanderWeb.TripLiveTest do
     refute has_element?(view, "#document-#{document.id}")
   end
 
+  test "documents and requirements of another trip are left alone", %{conn: conn, scope: scope} do
+    trip = trip_fixture(scope)
+    other = trip_fixture(scope, %{name: "Outra"})
+    {:ok, border} = Trips.add_day(scope, other, %{is_border_day: true})
+    {:ok, requirement} = Trips.add_requirement(scope, border, %{document_kind: "Passaporte"})
+    {:ok, document} = Trips.add_document(scope, other, document_attrs())
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    render_hook(view, "delete", %{"type" => "requirement", "id" => to_string(requirement.id)})
+    render_hook(view, "delete", %{"type" => "document", "id" => to_string(document.id)})
+    # A requirement has no edit form; a crafted event does nothing.
+    render_hook(view, "edit", %{"type" => "requirement", "id" => to_string(requirement.id)})
+
+    render_hook(view, "move", %{
+      "type" => "document",
+      "id" => to_string(document.id),
+      "position" => 2
+    })
+
+    assert %{days: [%{requirements: [_]}], documents: [_]} = Trips.get_trip(scope, other.id)
+  end
+
   test "ignores ids from another trip", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
     other = trip_fixture(scope, %{name: "Outra"})
