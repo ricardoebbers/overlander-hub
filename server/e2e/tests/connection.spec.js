@@ -23,7 +23,8 @@ test('a lost connection is one line under the header', async ({ page }, testInfo
 
   await goOffline(page);
   await expect(bar).toBeVisible();
-  await expect(bar).toHaveText(/Sem conexão com a internet\s+Tentando reconectar/);
+  await settled(page);
+  await expect(bar).toHaveText('Sem conexão. Reconectando…');
   // Nothing else appears over the page.
   await expect(page.locator('#flash-group [role=alert]')).toHaveCount(0);
 
@@ -32,6 +33,13 @@ test('a lost connection is one line under the header', async ({ page }, testInfo
   const box = await bar.boundingBox();
   expect(Math.round(box.y)).toBe(Math.round(header.y + header.height));
   expect(box.height).toBeLessThan(44);
+  if (phone) {
+    // Still one line on a narrow (360 px) phone.
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 360, height: size.height });
+    expect((await bar.boundingBox()).height).toBeLessThan(44);
+    await page.setViewportSize(size);
+  }
 
   for (const look of phone ? ['day', 'night'] : ['day']) {
     await useLook(page, look);

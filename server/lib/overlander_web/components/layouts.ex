@@ -81,36 +81,34 @@ defmodule OverlanderWeb.Layouts do
       socket) or .phx-server-error (the page crashed) to the view; and, on a
       laptop, the flashes below it, wherever the header ends. --%>
     <div class="sticky top-0 z-1001 print:hidden">
-      <div aria-live="polite">
-        <p
-          id="client-error"
-          class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
-          phx-disconnected={
-            show(".phx-client-error #client-error")
-            |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
-          }
-          phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
-          hidden
-        >
-          <span class="font-semibold">{gettext("We can't find the internet")}</span>
-          {gettext("Attempting to reconnect")}
-          <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
-        </p>
-        <p
-          id="server-error"
-          class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
-          phx-disconnected={
-            show(".phx-server-error #server-error")
-            |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
-          }
-          phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
-          hidden
-        >
-          <span class="font-semibold">{gettext("Something went wrong!")}</span>
-          {gettext("Attempting to reconnect")}
-          <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
-        </p>
-      </div>
+      <p
+        id="client-error"
+        role="alert"
+        class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
+        phx-disconnected={
+          show(".phx-client-error #client-error")
+          |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
+        }
+        phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
+        hidden
+      >
+        {gettext("No connection. Reconnecting…")}
+        <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
+      </p>
+      <p
+        id="server-error"
+        role="alert"
+        class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
+        phx-disconnected={
+          show(".phx-server-error #server-error")
+          |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
+        }
+        phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
+        hidden
+      >
+        {gettext("Server error. Reconnecting…")}
+        <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
+      </p>
       <.flash_group flash={@flash} dock={@dock?} />
     </div>
 
@@ -154,7 +152,9 @@ defmodule OverlanderWeb.Layouts do
 
   ## Examples
 
-      <.flash_group flash={@flash} />
+      <div class="sticky top-0">
+        <.flash_group flash={@flash} />
+      </div>
   """
   attr :flash, :map, required: true, doc: "the map of flash messages"
   attr :id, :string, default: "flash-group", doc: "the optional id of flash container"
