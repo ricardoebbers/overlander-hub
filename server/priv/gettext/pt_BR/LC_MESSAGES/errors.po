@@ -120,10 +120,20 @@ msgstr "deve ser menor que o limite de atenção"
 msgid "must be the 30 letters and digits of a Pushover user key"
 msgstr "deve ter as 30 letras e números de uma chave de usuário do Pushover"
 
+#: lib/overlander/trips/holiday.ex
+#, elixir-autogen, elixir-format
+msgid "must be within a year of the start"
+msgstr "deve ficar a até um ano do início"
+
 #: lib/overlander/trips/checklist_item.ex
 #, elixir-autogen, elixir-format
 msgid "must not be after the deadline"
 msgstr "não pode ser depois do prazo"
+
+#: lib/overlander/trips/holiday.ex
+#, elixir-autogen, elixir-format
+msgid "must not be before the start"
+msgstr "não pode ser antes do início"
 
 #: lib/overlander/trips/road.ex
 #, elixir-autogen, elixir-format

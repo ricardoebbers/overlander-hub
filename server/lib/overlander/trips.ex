@@ -6,7 +6,9 @@ defmodule Overlander.Trips do
   the legs of each day and the stops of each leg, the trip's
   contacts (and the nearest of them on the road), travellers and documents,
   its "before departure" list, the places where it could stop for the night and
-  a proposed split of them into days (#119), and the whole trip as a JSON file. Only the owner
+  a proposed split of them into days (#119), the holiday calendar a border
+  day's expected wait is estimated from (#121, `Trips.BorderWait`), and the
+  whole trip as a JSON file. Only the owner
   changes them; readers see the trip in progress on the dashboard
   (`Overlander.Dashboard`).
 
@@ -42,6 +44,7 @@ defmodule Overlander.Trips do
     Day,
     DaySplit,
     Document,
+    Holiday,
     Leg,
     Lodging,
     OvernightPlace,
@@ -67,6 +70,7 @@ defmodule Overlander.Trips do
           | Road.t()
           | StayCandidate.t()
           | OvernightPlace.t()
+          | Holiday.t()
 
   # ── Trips ──────────────────────────────────────────────────────────────
 
@@ -79,8 +83,8 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  A trip with its contacts, travellers, documents, checklist items (removed
-  ones too), overnight places in order, days (with their lodging,
+  A trip with its contacts, travellers, documents, holidays, checklist items
+  (removed ones too), overnight places in order, days (with their lodging,
   requirements, roads and stay candidates, favourites first), legs and stops
   in order, or nil.
   """
@@ -93,6 +97,7 @@ defmodule Overlander.Trips do
         :contacts,
         :travellers,
         :documents,
+        :holidays,
         :checklist_items,
         :overnight_places,
         days: [:lodging, :requirements, :roads, :stay_candidates, legs: :stops]
@@ -387,6 +392,15 @@ defmodule Overlander.Trips do
     end
   end
 
+  @doc "Adds a public holiday or a school-holiday period to the trip's calendar (#121)."
+  @spec add_holiday(Scope.t(), Trip.t(), map()) :: {:ok, Holiday.t()} | {:error, term()}
+  def add_holiday(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
+    with :ok <- require_owner(scope) do
+      changeset = Holiday.changeset(%Holiday{trip_id: trip_id}, attrs)
+      tracked(fn -> Repo.insert(changeset) end, added(scope))
+    end
+  end
+
   @doc "Puts someone (a person, the pet or the car) on the trip's list of travellers."
   @spec add_traveller(Scope.t(), Trip.t(), map()) :: {:ok, Traveller.t()} | {:error, term()}
   def add_traveller(%Scope{} = scope, %Trip{id: trip_id}, attrs) do
@@ -635,7 +649,10 @@ defmodule Overlander.Trips do
 
   def change_road(%Road{} = road, attrs \\ %{}), do: Road.changeset(road, attrs)
 
-  @doc "Edits a day, leg, stop, lodging, stay candidate, contact, document or road."
+  def change_holiday(%Holiday{} = holiday, attrs \\ %{}),
+    do: Holiday.changeset(holiday, attrs)
+
+  @doc "Edits a day, leg, stop, lodging, stay candidate, contact, document, road or holiday."
   @spec update_item(Scope.t(), item(), map()) :: {:ok, item()} | {:error, term()}
   def update_item(%Scope{} = scope, %Day{} = day, attrs) do
     with :ok <- require_owner(scope) do
@@ -698,12 +715,12 @@ defmodule Overlander.Trips do
   @doc """
   Deletes a day, leg, stop or overnight place (and what it holds) or road and
   closes the gap; or a lodging, stay candidate (a stay picked from it stays),
-  contact, traveller, document or requirement. Its history line keeps what it
+  contact, traveller, document, requirement or holiday. Its history line keeps what it
   took away, for `undo_change/2`.
   """
   @spec delete_item(Scope.t(), item()) :: {:ok, item()} | {:error, term()}
   def delete_item(%Scope{} = scope, %schema{} = item)
-      when schema in [Lodging, StayCandidate, Contact, Traveller, Document, Requirement] do
+      when schema in [Lodging, StayCandidate, Contact, Traveller, Document, Requirement, Holiday] do
     with :ok <- require_owner(scope) do
       Repo.transact(fn ->
         record(scope, item, "removed", snapshot: snapshot(item))
@@ -786,7 +803,8 @@ defmodule Overlander.Trips do
           | :requirement
           | :road
           | :checklist_item
-          | :overnight_place,
+          | :overnight_place
+          | :holiday,
           integer() | String.t()
         ) :: item() | ChecklistItem.t() | nil
   def get_item(%Trip{id: trip_id}, :day, id),
@@ -859,6 +877,9 @@ defmodule Overlander.Trips do
 
   def get_item(%Trip{id: trip_id}, :overnight_place, id),
     do: Repo.one(from p in OvernightPlace, where: p.id == ^id and p.trip_id == ^trip_id)
+
+  def get_item(%Trip{id: trip_id}, :holiday, id),
+    do: Repo.one(from h in Holiday, where: h.id == ^id and h.trip_id == ^trip_id)
 
   # ── Documents ──────────────────────────────────────────────────────────
 
@@ -1783,6 +1804,8 @@ defmodule Overlander.Trips do
         "departure_time" => trip.departure_time && Time.to_iso8601(trip.departure_time),
         "time_zone" => trip.time_zone,
         "road_check_days" => trip.road_check_days,
+        "holidays_checked_on" =>
+          trip.holidays_checked_on && Date.to_iso8601(trip.holidays_checked_on),
         "state" => trip.state,
         "started_at" => trip.started_at && DateTime.to_iso8601(trip.started_at),
         "finished_at" => trip.finished_at && DateTime.to_iso8601(trip.finished_at),
@@ -1797,6 +1820,8 @@ defmodule Overlander.Trips do
               "drive_end" => time_text(day.drive_end),
               "time_zone" => day.time_zone,
               "end_time_zone" => day.end_time_zone,
+              "leaving_country" => day.leaving_country,
+              "entering_country" => day.entering_country,
               "lodging" => export_lodging(day.lodging),
               "roads" => export_roads(day.roads),
               "legs" =>
@@ -1821,6 +1846,7 @@ defmodule Overlander.Trips do
         "travellers" => Enum.map(trip.travellers, &export_traveller/1),
         "documents" => Enum.map(trip.documents, &export_document/1),
         "requirements" => export_requirements(trip.days),
+        "holidays" => Enum.map(trip.holidays, &export_holiday/1),
         "checklist_templates" => export_checklist(trip)
       }
     }
@@ -1837,6 +1863,16 @@ defmodule Overlander.Trips do
       "notes" => contact.notes,
       "location" => contact.lat && %{"lat" => contact.lat, "lon" => contact.lon},
       "open_24h" => contact.open_24h || nil
+    })
+  end
+
+  defp export_holiday(%Holiday{} = holiday) do
+    compact(%{
+      "country" => holiday.country,
+      "kind" => holiday.kind,
+      "name" => holiday.name,
+      "starts_on" => Date.to_iso8601(holiday.starts_on),
+      "ends_on" => holiday.ends_on && Date.to_iso8601(holiday.ends_on)
     })
   end
 
@@ -2197,7 +2233,10 @@ defmodule Overlander.Trips do
     changeset =
       Trip.changeset(
         %Trip{},
-        Map.take(data, ~w(name departure_date departure_time time_zone road_check_days))
+        Map.take(
+          data,
+          ~w(name departure_date departure_time time_zone road_check_days holidays_checked_on)
+        )
       )
 
     trip = Ecto.Changeset.apply_changes(changeset)
@@ -2220,6 +2259,10 @@ defmodule Overlander.Trips do
     |> Ecto.Changeset.put_assoc(
       :documents,
       Enum.map(data["documents"] || [], &Document.changeset(%Document{}, &1))
+    )
+    |> Ecto.Changeset.put_assoc(
+      :holidays,
+      Enum.map(data["holidays"] || [], &Holiday.changeset(%Holiday{}, &1))
     )
   end
 
@@ -2459,8 +2502,9 @@ defmodule Overlander.Trips do
     with %Day{} <- locked(Day, candidate.day_id), do: Repo.insert(candidate)
   end
 
-  defp put_back(_scope, %Change{item_type: "contact", snapshot: snapshot}),
-    do: Repo.insert(Change.load("contact", snapshot))
+  defp put_back(_scope, %Change{item_type: type, snapshot: snapshot})
+       when type in ~w(contact holiday),
+       do: Repo.insert(Change.load(type, snapshot))
 
   # In its own place among its siblings, under a parent still there (locked,
   # so it cannot go meanwhile).
@@ -2700,6 +2744,7 @@ defmodule Overlander.Trips do
   defp changeset_for(%Leg{} = leg, attrs), do: Leg.changeset(leg, attrs)
   defp changeset_for(%Contact{} = contact, attrs), do: change_contact(contact, attrs)
   defp changeset_for(%Road{} = road, attrs), do: Road.changeset(road, attrs)
+  defp changeset_for(%Holiday{} = holiday, attrs), do: Holiday.changeset(holiday, attrs)
 
   defp changeset_for(%StayCandidate{} = candidate, attrs),
     do: change_stay_candidate(candidate, attrs)

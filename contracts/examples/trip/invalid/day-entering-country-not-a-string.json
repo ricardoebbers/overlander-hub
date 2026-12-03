@@ -1,0 +1,1 @@
+{"schema_version": "0.10.0", "trip": {"name": "Viagem teste", "time_zone": "Etc/UTC", "state": "planned", "days": [{"index": 1, "is_border_day": true, "entering_country": 2, "legs": []}]}}

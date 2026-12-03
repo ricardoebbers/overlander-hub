@@ -26,6 +26,7 @@ msgstr "%d/%m %H:%M"
 #: lib/overlander_web/live/account_live.ex
 #: lib/overlander_web/live/health_live.ex
 #: lib/overlander_web/live/home_live.ex
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "%d/%m/%Y"
@@ -58,6 +59,20 @@ msgid "%{count} day before departure"
 msgid_plural "%{count} days before departure"
 msgstr[0] "%{count} dia antes da saída"
 msgstr[1] "%{count} dias antes da saída"
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} day earlier: departure %{date}"
+msgid_plural "%{count} days earlier: departure %{date}"
+msgstr[0] "%{count} dia antes: partida %{date}"
+msgstr[1] "%{count} dias antes: partida %{date}"
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} day later: departure %{date}"
+msgid_plural "%{count} days later: departure %{date}"
+msgstr[0] "%{count} dia depois: partida %{date}"
+msgstr[1] "%{count} dias depois: partida %{date}"
 
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
@@ -277,6 +292,11 @@ msgstr "%{time} ao volante"
 msgid "%{time} of daylight left on arrival"
 msgstr "%{time} de luz do dia ao chegar"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{weekday} %{date}"
+msgstr "%{weekday} %{date}"
+
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "(blank)"
@@ -286,6 +306,11 @@ msgstr "(em branco)"
 #, elixir-autogen, elixir-format
 msgid "A JSON file exported from a trip page, or its text pasted below, becomes a new trip. If anything in it is wrong, nothing is imported."
 msgstr "Um arquivo JSON exportado da página de uma viagem, ou o texto dele colado abaixo, vira uma nova viagem. Se algo nele estiver errado, nada é importado."
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "A border day starts as a short wait. A Friday, Sunday or Monday, or the day before or after a public holiday in either country, makes it medium. A public holiday in either country, or a long weekend around one (three days off or more in a row), makes it long. School holidays in either country raise it one step."
+msgstr "Um dia de fronteira começa como espera curta. Sexta, domingo ou segunda, ou a véspera ou o dia seguinte a um feriado em qualquer dos dois países, a torna média. Um feriado em qualquer dos dois países, ou um feriado prolongado em torno de um (três dias de folga ou mais seguidos), a torna longa. Férias escolares em qualquer dos dois países a sobem um nível."
 
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
@@ -534,6 +559,11 @@ msgstr "Dia de fronteira"
 msgid "Border day (crosses into another country)"
 msgstr "Dia de fronteira (entra em outro país)"
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "Border waits"
+msgstr "Espera nas fronteiras"
+
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
@@ -555,8 +585,15 @@ msgstr "Pela estrada: %{distance} · %{time}"
 msgid "Cabin camera"
 msgstr "Câmera da cabine"
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#: lib/overlander_web/live/trip_live/history.ex
+#, elixir-autogen, elixir-format
+msgid "Calendar checked on"
+msgstr "Calendário conferido em"
+
 #: lib/overlander_web/live/alerts_live.ex
 #: lib/overlander_web/live/people_live.ex
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/checklist.ex
 #: lib/overlander_web/live/trip_live/maps_link_form.ex
 #: lib/overlander_web/live/trip_live/show.ex
@@ -845,11 +882,24 @@ msgstr "Não foi possível ler este link. Adicione as paradas do trecho à mão.
 msgid "Could not remove it."
 msgstr "Não foi possível remover."
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Country"
 msgstr "País"
+
+#: lib/overlander_web/live/trip_live/history.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Country entered"
+msgstr "País de entrada"
+
+#: lib/overlander_web/live/trip_live/history.ex
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Country left"
+msgstr "País de saída"
 
 #: lib/overlander_web/live/invite_live.ex
 #, elixir-autogen, elixir-format
@@ -944,6 +994,7 @@ msgid "Day"
 msgstr "Dia"
 
 #: lib/overlander_web/live/home_live.ex
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
@@ -959,6 +1010,16 @@ msgstr "Dia %{n} · %{weekday} %{date}"
 #, elixir-autogen, elixir-format
 msgid "Day 1 is on %{date}."
 msgstr "O Dia 1 é em %{date}."
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Day after a public holiday in %{country} (%{name})"
+msgstr "Dia seguinte a feriado em %{country} (%{name})"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Day before a public holiday in %{country} (%{name})"
+msgstr "Véspera de feriado em %{country} (%{name})"
 
 #: lib/overlander_web/components/layouts.ex
 #, elixir-autogen, elixir-format
@@ -1171,6 +1232,7 @@ msgid "Due today"
 msgstr "Vence hoje"
 
 #: lib/overlander_web/live/alerts_live.ex
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/checklist.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #: lib/overlander_web/live/trip_live/split_planner.ex
@@ -1179,6 +1241,7 @@ msgstr "Vence hoje"
 msgid "Edit"
 msgstr "Editar"
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/checklist.ex
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
@@ -1202,6 +1265,21 @@ msgstr "Edição"
 msgid "Emergency"
 msgstr "Emergência"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Estimate · holiday calendar checked on %{date}"
+msgstr "Estimativa · calendário de feriados conferido em %{date}"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Estimate · holiday calendar not checked yet"
+msgstr "Estimativa · calendário de feriados ainda não conferido"
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "Every border day looks like a short wait on this departure."
+msgstr "Todos os dias de fronteira parecem de espera curta com esta partida."
+
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "Every change to the trip, newest first, on the trip's clock (%{zone}). A removal can be undone: it comes back in its place with all it held."
@@ -1211,6 +1289,12 @@ msgstr "Cada mudança na viagem, da mais recente à mais antiga, no relógio da 
 #, elixir-autogen, elixir-format
 msgid "Everything that should report is reporting"
 msgstr "Tudo o que deveria enviar está enviando"
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#: lib/overlander_web/live/trip_live/itinerary.ex
+#, elixir-autogen, elixir-format
+msgid "Expected wait at the border"
+msgstr "Espera prevista na fronteira"
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -1294,10 +1378,21 @@ msgctxt "weekday"
 msgid "Fri"
 msgstr "sex"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Friday"
+msgstr "Sexta-feira"
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Friend"
 msgstr "Amigo"
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#: lib/overlander_web/live/trip_live/history.ex
+#, elixir-autogen, elixir-format
+msgid "From"
+msgstr "De"
 
 #: lib/overlander_web/live/trip_live/checklist.ex
 #, elixir-autogen, elixir-format
@@ -1403,6 +1498,21 @@ msgstr "Titular"
 msgid "Holder's name"
 msgstr "Nome do titular"
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "Holiday"
+msgstr "Feriado"
+
+#: lib/overlander_web/live/trip_live/history.ex
+#, elixir-autogen, elixir-format
+msgid "Holiday %{name}"
+msgstr "Feriado %{name}"
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "Holiday calendar"
+msgstr "Calendário de feriados"
+
 #: lib/overlander_web/components/layouts.ex
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
@@ -1413,6 +1523,11 @@ msgstr "Início"
 #, elixir-autogen, elixir-format
 msgid "Hospital"
 msgstr "Hospital"
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "How this is estimated"
+msgstr "Como é estimado"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
@@ -1643,6 +1758,16 @@ msgstr "Hospedagem"
 msgid "Lodging name"
 msgstr "Nome da hospedagem"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Long wait"
+msgstr "Espera longa"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Long weekend in %{country} (%{name})"
+msgstr "Feriado prolongado em %{country} (%{name})"
+
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "Longitude"
@@ -1668,6 +1793,11 @@ msgstr "Mapa: toque ou clique para marcar a parada e arraste o marcador para mov
 msgid "Measured: %{value}"
 msgstr "Medido: %{value}"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Medium wait"
+msgstr "Espera média"
+
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "Messages wait until quiet hours end."
@@ -1678,6 +1808,11 @@ msgstr "As mensagens esperam o horário de silêncio acabar."
 msgctxt "weekday"
 msgid "Mon"
 msgstr "seg"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Monday"
+msgstr "Segunda-feira"
 
 #: lib/overlander/trips/checklist_item.ex
 #, elixir-autogen, elixir-format
@@ -1730,6 +1865,7 @@ msgid "My account"
 msgstr "Minha conta"
 
 #: lib/overlander_web/live/account_live.ex
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/index.ex
 #: lib/overlander_web/live/trip_live/show.ex
@@ -1747,6 +1883,11 @@ msgstr "Nome (opcional)"
 #, elixir-autogen, elixir-format
 msgid "Name of this device (optional)"
 msgstr "Nome deste aparelho (opcional)"
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "Name the countries this day leaves and enters (Edit) to count their holidays; until then only the weekday counts."
+msgstr "Informe os países que este dia deixa e em que entra (Editar) para contar seus feriados; até lá, só o dia da semana conta."
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
@@ -1810,6 +1951,16 @@ msgstr "Tema noturno"
 msgid "Nights"
 msgstr "Noites"
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "No border days yet: mark a day as one to estimate its wait."
+msgstr "Nenhum dia de fronteira ainda: marque um dia como fronteira para estimar a espera."
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "No busy weekday or holiday on this date."
+msgstr "Nenhum dia da semana movimentado nem feriado nesta data."
+
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "No changes yet."
@@ -1840,10 +1991,25 @@ msgstr "Nenhum contato ainda: seguradora, veterinário, consulados, oficinas."
 msgid "No documents yet: passports, the pet's health papers, the car's papers."
 msgstr "Nenhum documento ainda: passaportes, papéis de saúde do pet, documentos do carro."
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "No earlier departure within %{days} days (and not before today) has quieter border days."
+msgstr "Nenhuma partida até %{days} dias antes (e não antes de hoje) tem fronteiras mais tranquilas."
+
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
 msgid "No favourites yet: mark the candidates you prefer with the star."
 msgstr "Nenhuma favorita ainda: marque com a estrela as candidatas que preferir."
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "No holidays yet."
+msgstr "Nenhum feriado ainda."
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "No later departure within %{days} days has quieter border days."
+msgstr "Nenhuma partida até %{days} dias depois tem fronteiras mais tranquilas."
 
 #: lib/overlander_web/live/today_live.ex
 #, elixir-autogen, elixir-format
@@ -2035,6 +2201,11 @@ msgstr "Observação"
 msgid "Notes"
 msgstr "Notas"
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing changes until you edit the trip's departure."
+msgstr "Nada muda até você editar a partida da viagem."
+
 #: lib/overlander/trips/checklist_item.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing left behind where we slept"
@@ -2111,6 +2282,11 @@ msgstr "Ligada"
 msgid "On Day %{n}"
 msgstr "No Dia %{n}"
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "On a border day: the countries it leaves and enters, whose holidays count for its expected wait."
+msgstr "Em um dia de fronteira: os países que ele deixa e em que entra, cujos feriados contam para a espera prevista."
+
 #: lib/overlander_web/live/trip_live/checklist.ex
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
@@ -2181,6 +2357,11 @@ msgstr "Só uma remoção pode ser desfeita."
 #, elixir-autogen, elixir-format
 msgid "Only places stored on the trip: contacts with a place, and supermarkets near its stays."
 msgstr "Só lugares guardados na viagem: contatos com lugar e supermercados perto das hospedagens."
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "Only the holidays in this calendar count, for the countries each border day names. It is an estimate, not a measured wait."
+msgstr "Só contam os feriados deste calendário, dos países que cada dia de fronteira informa. É uma estimativa, não uma espera medida."
 
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
@@ -2489,6 +2670,21 @@ msgstr "Perfil atualizado."
 msgid "Proposal"
 msgstr "Proposta"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Public holiday"
+msgstr "Feriado"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Public holiday in %{country}: %{name}"
+msgstr "Feriado em %{country}: %{name}"
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "Public holidays and school holidays of the countries the border days name, as you check them. Nothing is looked up elsewhere."
+msgstr "Feriados e férias escolares dos países que os dias de fronteira informam, conforme você os confere. Nada é buscado em outro lugar."
+
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "Pushover confirmed."
@@ -2540,6 +2736,11 @@ msgstr "Na fila"
 msgid "Quiet hours from"
 msgstr "Silêncio das"
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "Quieter departures"
+msgstr "Partidas mais tranquilas"
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "Raised %{ago}"
@@ -2573,6 +2774,7 @@ msgstr "Lendo…"
 
 #: lib/overlander_web/live/account_live.ex
 #: lib/overlander_web/live/people_live.ex
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/checklist.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #: lib/overlander_web/live/trip_live/split_planner.ex
@@ -2601,6 +2803,7 @@ msgstr "Remover %{kind}"
 msgid "Remove %{kind}?"
 msgstr "Remover %{kind}?"
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
@@ -2608,6 +2811,7 @@ msgstr "Remover %{kind}?"
 msgid "Remove %{name}"
 msgstr "Remover %{name}"
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
@@ -2816,6 +3020,7 @@ msgstr "sáb"
 #: lib/overlander_web/live/account_live.ex
 #: lib/overlander_web/live/alerts_live.ex
 #: lib/overlander_web/live/people_live.ex
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/checklist.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #: lib/overlander_web/live/trip_live/split_planner.ex
@@ -2833,6 +3038,16 @@ msgstr "Salvar trecho"
 #, elixir-autogen, elixir-format
 msgid "Save limits"
 msgstr "Salvar limites"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "School holidays"
+msgstr "Férias escolares"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "School holidays in %{country} (%{name})"
+msgstr "Férias escolares em %{country} (%{name})"
 
 #: lib/overlander_web/live/trip_live/stop_picker.ex
 #, elixir-autogen, elixir-format
@@ -2869,6 +3084,11 @@ msgstr "Enviada"
 msgid "Server error. Reconnecting…"
 msgstr "Erro no servidor. Reconectando…"
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "Set the departure date to estimate the border waits."
+msgstr "Defina a data de partida para estimar a espera nas fronteiras."
+
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
 msgid "Set the departure date: each day's sun times depend on it."
@@ -2878,6 +3098,11 @@ msgstr "Defina a data de partida: os horários do sol de cada dia dependem dela.
 #, elixir-autogen, elixir-format
 msgid "Shares a night with the stay that starts on day %{day}. Change one of them."
 msgstr "Divide uma noite com a hospedagem que começa no dia %{day}. Altere uma delas."
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Short wait"
+msgstr "Espera curta"
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -3050,6 +3275,11 @@ msgctxt "weekday"
 msgid "Sun"
 msgstr "dom"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Sunday"
+msgstr "Domingo"
+
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
 msgid "Supermarket"
@@ -3204,6 +3434,11 @@ msgstr "O arquivo tem mais de 2 MB."
 msgid "The file is not valid JSON."
 msgstr "O arquivo não é um JSON válido."
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "The holiday calendar has nothing for %{countries}: check the name is typed as in the calendar."
+msgstr "O calendário de feriados não tem nada para %{countries}: confira se o nome está escrito como no calendário."
+
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "The pasted text is larger than 2 MB."
@@ -3243,6 +3478,11 @@ msgstr "A viagem ainda não tem dias."
 #, elixir-autogen, elixir-format
 msgid "The trip has not started yet."
 msgstr "A viagem ainda não começou."
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "The trip has started: the departure no longer moves."
+msgstr "A viagem já começou: a partida não muda mais."
 
 #: lib/overlander/notifications/deliver.ex
 #, elixir-autogen, elixir-format
@@ -3354,6 +3594,12 @@ msgstr "Fuso horário: %{zone}"
 #, elixir-autogen, elixir-format
 msgid "Titles, notes, time zones, stays, candidates and required documents stay as they are."
 msgstr "Títulos, notas, fusos horários, hospedagens, candidatas e documentos exigidos ficam como estão."
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#: lib/overlander_web/live/trip_live/history.ex
+#, elixir-autogen, elixir-format
+msgid "To (blank: one day)"
+msgstr "Até (em branco: um dia)"
 
 #: lib/overlander_web/live/trip_live/checklist.ex
 #: lib/overlander_web/live/trip_live/history.ex
@@ -3473,6 +3719,7 @@ msgctxt "weekday"
 msgid "Tue"
 msgstr "ter"
 
+#: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -3653,6 +3900,11 @@ msgstr "ar-condicionado"
 #, elixir-autogen, elixir-format
 msgid "album"
 msgstr "álbum"
+
+#: lib/overlander_web/live/trip_live/border_waits.ex
+#, elixir-autogen, elixir-format
+msgid "becomes"
+msgstr "passa a"
 
 #: lib/overlander_web/live/today_live.ex
 #: lib/overlander_web/live/trip_live/show.ex

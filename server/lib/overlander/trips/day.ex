@@ -4,7 +4,9 @@ defmodule Overlander.Trips.Day do
   day is one that crosses into another country, and only a border day holds
   `requirements` (the document kinds it needs); the stay that starts on a day
   is its `lodging`, the roads it uses its `roads` (#122), and the places
-  compared for it its `stay_candidates` (#120). On a day with legs,
+  compared for it its `stay_candidates` (#120). A border day may name the
+  countries it leaves and enters, whose holidays its expected wait counts
+  (`Overlander.Trips.BorderWait`, #121). On a day with legs,
   `drive_start` and `drive_end` say when the car is expected to be driving;
   a blank one means the start or the end of the day.
 
@@ -33,6 +35,10 @@ defmodule Overlander.Trips.Day do
     field :drive_end, :time
     field :time_zone, :string
     field :end_time_zone, :string
+    # As the owner names them on a border day, for its expected wait (#121).
+    # shortcut: free text matched exactly against the holiday calendar, revisit when days know their country (#126)
+    field :leaving_country, :string
+    field :entering_country, :string
 
     belongs_to :trip, Trip
     has_many :legs, Leg, preload_order: [asc: :position]
@@ -54,11 +60,17 @@ defmodule Overlander.Trips.Day do
       :drive_start,
       :drive_end,
       :time_zone,
-      :end_time_zone
+      :end_time_zone,
+      :leaving_country,
+      :entering_country
     ])
     |> update_change(:time_zone, &(&1 && String.trim(&1)))
     |> update_change(:end_time_zone, &(&1 && String.trim(&1)))
+    |> update_change(:leaving_country, &(&1 && String.trim(&1)))
+    |> update_change(:entering_country, &(&1 && String.trim(&1)))
     |> validate_length(:title, max: 120)
+    |> validate_length(:leaving_country, max: 120)
+    |> validate_length(:entering_country, max: 120)
     |> Trip.validate_zone(:time_zone)
     |> Trip.validate_zone(:end_time_zone)
   end
