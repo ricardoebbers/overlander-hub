@@ -9,7 +9,7 @@
 // ("trip-map:show", detail {id}), not when the data changes, so a road
 // arriving or an edit keeps the person's panning.
 import {layerGroup, marker, divIcon, polyline, circleMarker, latLngBounds} from "../vendor/leaflet/leaflet-src.esm.js"
-import {osmMap} from "./stop_map_hook"
+import {osmMap, casing} from "./stop_map_hook"
 
 // Theme tokens (ADR 0014), so both looks keep their contrast; the legend uses the same.
 const looks = [
@@ -87,8 +87,10 @@ export const TripMap = {
       const add = (layer, tip) => layer.bindTooltip(span("", tip), {sticky: true}).on("click", pick).addTo(this.layers)
       const points = []
 
+      const weight = day.id === picked ? 6 : 4
       day.lines.forEach((line) => {
-        add(polyline(line, {className: look.line, dashArray: look.dash, weight: day.id === picked ? 6 : 4, opacity: faded ? 0.3 : 0.85}), day.label)
+        casing(line, weight, faded ? 0.3 : 0.85).addTo(this.layers)
+        add(polyline(line, {className: look.line, dashArray: look.dash, weight, opacity: faded ? 0.3 : 0.85}), day.label)
         points.push(...line)
       })
       day.stops.forEach((stop) => {

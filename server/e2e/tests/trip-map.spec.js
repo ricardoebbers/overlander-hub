@@ -5,11 +5,12 @@
 // view; what has no place yet is listed under the map, and the map follows an
 // edit without a reload. Roads come from a fake OSRM on OSRM_URL (run.sh sets
 // it). On desktop and phone. Everything is made up (open ocean); map tiles get
-// a plain sea-blue tile in the browser.
+// a plain sea-blue tile in the browser. Shot by night too, and a day's end is
+// picked by a tap beside its number, within the marker's 44 px target (#162).
 const http = require('node:http');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot } = require('../support/shots');
+const { shot, nightShot } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
 
@@ -155,12 +156,17 @@ test('the owner sees the whole trip on one map, day by day', async ({ page }, te
   await page.locator('#trip-map').scrollIntoViewIfNeeded();
   await flip.step('whole-trip');
   await shot(page, testInfo, 'trip-map');
+  await nightShot(page, testInfo, 'trip-map');
 
   // A day tapped on the map, the whole trip in view: its card comes into view.
   const zoomWhole = await tileZoom(page);
   const three = ends.filter({ hasText: '3' });
-  if (phone) await three.tap();
-  else await three.click();
+  // Above the 24 px circle, still within the marker's 44 px target.
+  await three.scrollIntoViewIfNeeded();
+  const end = await three.boundingBox();
+  const beside = { x: end.x + end.width / 2, y: end.y - 8 };
+  if (phone) await page.touchscreen.tap(beside.x, beside.y);
+  else await page.mouse.click(beside.x, beside.y);
   await expect(page.locator(`#show-on-map-${road}`)).toHaveAttribute('aria-pressed', 'true');
   await expect(map).toHaveAttribute('data-selected', road);
   await expect(page.locator(`#day-${road} h2`)).toBeInViewport();

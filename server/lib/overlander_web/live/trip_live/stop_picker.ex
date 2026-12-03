@@ -97,7 +97,7 @@ defmodule OverlanderWeb.TripLive.StopPicker do
         data-route={route_data(@legs)}
         role="region"
         aria-label={map_hint()}
-        class="h-64 lg:h-96 rounded-box border isolate [&_.leaflet-bar_a]:size-11! [&_.leaflet-bar_a]:leading-11!"
+        class="h-64 lg:h-96 rounded-box border isolate"
       >
       </div>
       <p class="text-xs text-base-content/70">{map_hint()}</p>
