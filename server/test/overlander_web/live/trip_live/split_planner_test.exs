@@ -190,6 +190,43 @@ defmodule OverlanderWeb.TripLive.SplitPlannerTest do
     assert has_element?(view, "#split-same")
   end
 
+  test "a leg the split replaced comes back from the history, beside the split's legs (#188)",
+       %{conn: conn, scope: scope, trip: trip} do
+    for {name, lon} <- [{"Lugar A", -20.0}, {"Lugar B", -21.0}] do
+      {:ok, _} =
+        Trips.add_overnight_place(scope, trip, %{name: name, coordinates: "-30.0, #{lon}"})
+    end
+
+    assert :ok = perform_job(RouteLeg, %{trip_id: trip.id})
+    {:ok, day} = Trips.add_day(scope, trip)
+    {:ok, leg} = Trips.add_leg(scope, day, %{name: "Feito à mão"})
+    {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{name: "Parada Teste"}))
+    {:ok, days} = Trips.day_split(Trips.get_trip(scope, trip.id))
+    assert {:ok, 1} = Trips.apply_day_split(scope, trip, days, true, false)
+    [_applied, replaced | _] = Trips.list_changes(scope, trip)
+
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}/history")
+    line = "#changes-#{replaced.id}[data-action=replaced]"
+    assert has_element?(view, line, "Substituição pela divisão em dias")
+    assert has_element?(view, line, "Dia 1 · Trecho “Feito à mão”")
+
+    assert has_element?(
+             view,
+             line,
+             "Desfazer devolve o trecho ao dia, ao lado dos trechos da divisão."
+           )
+
+    view |> element("#undo-#{replaced.id}") |> render_click()
+
+    assert has_element?(view, "#flash-info", "Restaurado: Dia 1 · Trecho “Feito à mão”.")
+    assert has_element?(view, "#changes-#{replaced.id}[data-undone=true]")
+    refute has_element?(view, "#undo-#{replaced.id}")
+
+    [back] = Trips.get_trip(scope, trip.id).days
+    assert Enum.map(back.legs, & &1.name) == ["Feito à mão", "Lugar A → Lugar B"]
+    assert [%{name: "Parada Teste"}] = hd(back.legs).stops
+  end
+
   test "a split that changed since the review is not applied", %{
     conn: conn,
     scope: scope,

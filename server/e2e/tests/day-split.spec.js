@@ -5,7 +5,8 @@
 // only after a review that keeps a day shaped by hand unless the owner
 // replaces it. When the departure then moves, the days whose hours followed
 // sunrise say so, and applying again moves only their hours when the owner
-// chooses to refresh them (#184). On desktop and phone. Made-up places on a grid in open ocean;
+// chooses to refresh them (#184). The leg the split replaced on the day shaped
+// by hand comes back from the history, ahead of the split's legs (#188). On desktop and phone. Made-up places on a grid in open ocean;
 // the fake drives a degree of longitude in two hours. Map tiles are a plain
 // sea-blue tile served in the browser.
 const http = require('node:http');
@@ -220,4 +221,37 @@ test('the owner lists overnight places, sets limits, reviews the proposed days a
   await expect(page.locator(`#legs-${first} > li`)).toHaveCount(2);
   await page.locator(`#day-${first}`).scrollIntoViewIfNeeded();
   await flip.step('sun-refreshed');
+
+  // The leg the split replaced on day 2 is in the history, and comes back
+  // with its stops, ahead of the split's legs, which stay (#188).
+  await page.click('#trip-history');
+  await expect(page).toHaveURL(/\/trips\/\d+\/history$/);
+  await liveReady(page);
+  const replaced = page
+    .locator('#history > li[data-action="replaced"]')
+    .filter({ hasText: 'Dia 2 · Trecho “Trecho à mão”' });
+  await expect(replaced).toHaveCount(1);
+  await expect(replaced).toContainText('Substituição pela divisão em dias');
+  await expect(replaced).toContainText('Desfazer devolve o trecho ao dia, ao lado dos trechos da divisão.');
+  await replaced.scrollIntoViewIfNeeded();
+  if (phone) await expectFingerSized(page, 'main');
+  await flip.step('history-replaced');
+  await shot(page, testInfo, 'day-split-history-replaced');
+
+  await replaced.getByRole('button', { name: 'Desfazer: Dia 2 · Trecho “Trecho à mão”' }).click();
+  await expect(page.locator('#flash-info')).toContainText('Restaurado: Dia 2 · Trecho “Trecho à mão”.');
+  await expect(replaced).toHaveAttribute('data-undone', 'true');
+  await expect(replaced.getByRole('button', { name: /Desfazer/ })).toHaveCount(0);
+  await flip.step('replaced-undone');
+
+  await page.click('#back-to-trip');
+  await expect(page).toHaveURL(/\/trips\/\d+$/);
+  await liveReady(page);
+  const legs = page.locator(`#legs-${second} > li`);
+  await expect(legs).toHaveCount(3);
+  await expect(legs.first()).toContainText('Trecho à mão');
+  await expect(legs.nth(1)).toContainText('Lugar C → Lugar D');
+  await page.locator(`#day-${second}`).scrollIntoViewIfNeeded();
+  await flip.step('replaced-leg-back');
+  await shot(page, testInfo, 'day-split-replaced-leg-back');
 });
