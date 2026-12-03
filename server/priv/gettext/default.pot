@@ -1264,7 +1264,6 @@ msgid "People"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex
-#: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "People and invites"
 msgstr ""
@@ -1549,7 +1548,6 @@ msgid "Something went wrong!"
 msgstr ""
 
 #: lib/overlander_web/live/health_live.ex
-#: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "Source health"
 msgstr ""
@@ -1855,7 +1853,6 @@ msgid "Trip started"
 msgstr ""
 
 #: lib/overlander_web/components/layouts.ex
-#: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/trip_live/index.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format

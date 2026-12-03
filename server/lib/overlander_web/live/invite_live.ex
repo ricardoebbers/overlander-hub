@@ -74,16 +74,16 @@ defmodule OverlanderWeb.InviteLive do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div id="invite" phx-hook="Passkey" class="mx-auto max-w-sm space-y-4">
         <%= if @invite do %>
-          <h1 class="text-2xl font-semibold">
+          <.header>
             {if @invite.user,
               do: gettext("New device for %{name}", name: @invite.user.name),
               else: gettext("Welcome to the trip")}
-          </h1>
-          <p class="text-sm text-zinc-500">
-            {gettext(
-              "Create a passkey on this device. From now on it opens the dashboard, no password needed."
-            )}
-          </p>
+            <:subtitle>
+              {gettext(
+                "Create a passkey on this device. From now on it opens the dashboard, no password needed."
+              )}
+            </:subtitle>
+          </.header>
           <.form for={@form} id="invite-form" phx-submit="start" class="space-y-3">
             <.input
               :if={is_nil(@invite.user)}
@@ -99,7 +99,7 @@ defmodule OverlanderWeb.InviteLive do
             <button id="invite-button" class="btn btn-primary w-full">{gettext("Create passkey")}</button>
           </.form>
         <% end %>
-        <p :if={@error} id="invite-error" class="text-sm text-red-600">{@error}</p>
+        <.error :if={@error} id="invite-error" role="alert">{@error}</.error>
       </div>
     </Layouts.app>
     """
