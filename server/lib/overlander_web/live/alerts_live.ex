@@ -4,7 +4,9 @@ defmodule OverlanderWeb.AlertsLive do
   severity as a `CoreComponents.status/1` and "I'm fine" and "Resolved" as
   finger-sized buttons (AL-03), then the rules with their thresholds, minimum
   duration and on/off (AL-01), then the latest notifications sent (#25), trip
-  start and end included (#144), as plain lists. Updates when an alert is
+  start and end included (#144), as plain lists; each notification with its
+  channel, its state in words and, for a critical alert sent on to the
+  person's next channel, why (#88). Updates when an alert is
   raised or answered, and re-ages every 30 s.
   """
   use OverlanderWeb, :live_view
@@ -14,6 +16,7 @@ defmodule OverlanderWeb.AlertsLive do
   alias Overlander.Alerts
   alias Overlander.Alerts.Rule
   alias Overlander.Notifications
+  alias Overlander.Notifications.Channel
 
   @reage_every_ms 30_000
 
@@ -233,9 +236,21 @@ defmodule OverlanderWeb.AlertsLive do
             <.status level={delivery_level(delivery.status)}>
               {delivery_word(delivery.status)}
             </.status>
-            <span class="flex-1">{about(delivery)} → {delivery.user.name}</span>
+            <span class="flex-1">
+              {about(delivery)} → {delivery.user.name}<span :if={delivery.channel}> · {Channel.kind_name(
+                delivery.channel.kind
+              )}</span>
+            </span>
             <span class="text-base-content/70">
               {ago(@now, delivery.sent_at || delivery.inserted_at)}
+            </span>
+            <span
+              :if={delivery.escalation}
+              data-escalation={delivery.escalation}
+              class="w-full text-base-content/70"
+            >
+              <.icon name="hero-arrow-turn-down-right-mini" class="size-4" />
+              {escalation(delivery.escalation)}
             </span>
             <span :if={delivery.error} class="w-full text-error">{delivery.error}</span>
           </li>
@@ -252,16 +267,22 @@ defmodule OverlanderWeb.AlertsLive do
   defp about(%{kind: "trip_finished", trip: trip}), do: "#{trip.name} · #{gettext("Trip ended")}"
 
   defp delivery_word("sent"), do: gettext("Sent")
-  defp delivery_word("failed"), do: gettext("Failed")
+  defp delivery_word("refused"), do: gettext("Refused")
+  defp delivery_word("failed"), do: gettext("Gave up")
   defp delivery_word("cancelled"), do: gettext("Not sent")
   defp delivery_word(_queued), do: gettext("Queued")
+
+  defp escalation("undelivered"),
+    do: gettext("Sent on: the channel before did not deliver it")
+
+  defp escalation(_unanswered), do: gettext("Sent on: not answered in time")
 
   defp severity_level("critical"), do: :red
   defp severity_level(_warning), do: :yellow
 
   # Queued is waiting (a clock), not wrong; "not sent" was cancelled on purpose.
   defp delivery_level("sent"), do: :green
-  defp delivery_level("failed"), do: :red
+  defp delivery_level(status) when status in ["refused", "failed"], do: :red
   defp delivery_level("cancelled"), do: :grey
   defp delivery_level(_queued), do: :yellow
 

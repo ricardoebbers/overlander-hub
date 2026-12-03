@@ -270,6 +270,11 @@ msgstr "%{time} de luz del día al llegar"
 msgid "A JSON file exported from a trip page, or its text pasted below, becomes a new trip. If anything in it is wrong, nothing is imported."
 msgstr "Un archivo JSON exportado desde la página de un viaje, o su texto pegado abajo, se convierte en un viaje nuevo. Si algo en él está mal, no se importa nada."
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "A critical alert nobody answers on the alerts page goes to your next channel after these minutes; 0: never."
+msgstr "Una alerta crítica que nadie responde en la página de alertas va a tu siguiente canal después de estos minutos; 0: nunca."
+
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
 msgid "A day's whole route takes the worst state among the roads listed for the day; a road has no line of its own."
@@ -1107,11 +1112,6 @@ msgstr "Todo lo que debería enviar está enviando"
 msgid "Export (JSON)"
 msgstr "Exportar (JSON)"
 
-#: lib/overlander_web/live/alerts_live.ex
-#, elixir-autogen, elixir-format
-msgid "Failed"
-msgstr "Falló"
-
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
 msgid "Favourite: %{name}"
@@ -1232,6 +1232,11 @@ msgstr "Combustible bajo"
 #, elixir-autogen, elixir-format
 msgid "Garage"
 msgstr "Taller"
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Gave up"
+msgstr "Abandonada"
 
 #: lib/overlander_web/live/trip_live/maps_link_form.ex
 #, elixir-autogen, elixir-format
@@ -1476,6 +1481,11 @@ msgstr "Alojamiento"
 msgid "Lodging name"
 msgstr "Nombre del alojamiento"
 
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Make first"
+msgstr "Poner primero"
+
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "Map of the day's route and the last known position"
@@ -1498,8 +1508,23 @@ msgstr "Medido: %{value}"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
+msgid "Messages go to the first channel."
+msgstr "Los mensajes van al primer canal."
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Messages go to the first channel. A critical alert also goes to the next one when the first does not deliver it, or when it is not answered on the alerts page in the time set below."
+msgstr "Los mensajes van al primer canal. Una alerta crítica va también al siguiente cuando el primero no la entrega, o cuando no se responde en la página de alertas en el tiempo indicado abajo."
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
 msgid "Messages wait until quiet hours end."
 msgstr "Los mensajes esperan a que termine el horario de silencio."
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Minutes to the next channel"
+msgstr "Minutos hasta el siguiente canal"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
@@ -2336,6 +2361,11 @@ msgstr "Leyendo el enlace y buscando sus lugares…"
 msgid "Reading…"
 msgstr "Leyendo…"
 
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Refused"
+msgstr "Rechazada"
+
 #: lib/overlander_web/live/account_live.ex
 #: lib/overlander_web/live/people_live.ex
 #: lib/overlander_web/live/trip_live/checklist.ex
@@ -2611,6 +2641,16 @@ msgstr "Enviar código"
 #, elixir-autogen, elixir-format
 msgid "Sent"
 msgstr "Enviada"
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Sent on: not answered in time"
+msgstr "Reenviada: sin respuesta a tiempo"
+
+#: lib/overlander_web/live/alerts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Sent on: the channel before did not deliver it"
+msgstr "Reenviada: el canal anterior no la entregó"
 
 #: lib/overlander_web/components/layouts.ex
 #, elixir-autogen, elixir-format

@@ -6,14 +6,18 @@ defmodule Overlander.Notifications.Deliver do
   or Telegram outage is retried with Oban's backoff, 10 attempts over about
   20 minutes (an alert still bad after that is raised again at 30 minutes); a
   request Pushover or Telegram refuses (a bot the person blocked) is not
-  repeated.
+  repeated. A critical alert refused, given up on after the last attempt, or
+  whose channel was removed goes at once to the person's next channel (#88,
+  `Overlander.Notifications.escalate/3`).
 
   The delivery is cancelled instead when, by the time it would go out, the
   person removed their channel or is no longer active (a suspended reader),
   or a later delivery to them carries the same alert or trip (an alert raised
   again, a trip that ended while its start waited: a night of quiet hours
-  ends in one message). An alert is also cancelled once it was answered
-  ("I'm fine", "Resolved"). Critical alerts go with Pushover's high priority,
+  ends in one message). A critical alert sent on to the next channel neither
+  cancels nor is cancelled that way: it goes out while the first channel
+  retries or the alert is raised again. An alert is also cancelled once it
+  was answered ("I'm fine", "Resolved"). Critical alerts go with Pushover's high priority,
   which sounds even during the phone's own quiet hours; Telegram has no such
   priority.
   """
@@ -23,6 +27,7 @@ defmodule Overlander.Notifications.Deliver do
 
   import Ecto.Query
 
+  alias Overlander.Notifications
   alias Overlander.Notifications.{Delivery, Pushover, Telegram}
   alias Overlander.Repo
   alias OverlanderWeb.AlertLabels
@@ -50,8 +55,12 @@ defmodule Overlander.Notifications.Deliver do
       alert && (alert.resolved_at || alert.acknowledged_at) ->
         finish(delivery, "cancelled", nil)
 
-      channel == nil or channel.confirmed_at == nil or delivery.user.status != "active" ->
+      delivery.user.status != "active" ->
         finish(delivery, "cancelled", nil)
+
+      channel == nil or channel.confirmed_at == nil ->
+        finish(delivery, "cancelled", nil)
+        Notifications.escalate(delivery.id, :undelivered)
 
       superseded?(delivery) ->
         finish(delivery, "cancelled", nil)
@@ -61,7 +70,7 @@ defmodule Overlander.Notifications.Deliver do
     end
   end
 
-  defp superseded?(delivery) do
+  defp superseded?(%Delivery{escalation: nil} = delivery) do
     same =
       if delivery.alert_id,
         do: [alert_id: delivery.alert_id],
@@ -70,9 +79,11 @@ defmodule Overlander.Notifications.Deliver do
     Repo.exists?(
       from d in Delivery,
         where: ^same,
-        where: d.user_id == ^delivery.user_id and d.id > ^delivery.id
+        where: d.user_id == ^delivery.user_id and d.id > ^delivery.id and is_nil(d.escalation)
     )
   end
+
+  defp superseded?(_sent_on), do: false
 
   defp push(%Delivery{channel: channel, user: user} = delivery) do
     Gettext.with_locale(user.locale || Overlander.Locales.default(), fn ->
@@ -111,13 +122,21 @@ defmodule Overlander.Notifications.Deliver do
   defp result(:ok, delivery, _job), do: finish(delivery, "sent", nil)
 
   defp result({:error, {:rejected, reason}}, delivery, _job) do
-    finish(delivery, "failed", reason)
+    finish(delivery, "refused", reason)
+    :ok = Notifications.escalate(delivery.id, :undelivered)
     {:cancel, reason}
   end
 
   defp result({:error, reason}, delivery, job) do
-    status = if job.attempt >= job.max_attempts, do: "failed", else: "queued"
-    finish(delivery, status, error_text(reason, delivery.channel.kind))
+    last? = job.attempt >= job.max_attempts
+
+    finish(
+      delivery,
+      if(last?, do: "failed", else: "queued"),
+      error_text(reason, delivery.channel.kind)
+    )
+
+    if last?, do: :ok = Notifications.escalate(delivery.id, :undelivered)
     {:error, reason}
   end
 

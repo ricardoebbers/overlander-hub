@@ -1,10 +1,15 @@
 defmodule Overlander.Notifications.Channel do
   @moduledoc """
-  Where a person gets notifications, one channel per person: a Pushover user
-  key (`kind` "pushover"), confirmed when the person types back the code sent
-  to it, or a Telegram chat (`kind` "telegram", #89), linked when the person
-  sends the bot the code shown on `/account`; the chat id is only known then.
-  Nothing is sent before `confirmed_at`. Only the code's SHA-256 is stored.
+  Where a person gets notifications, at most one channel of each kind: a
+  Pushover user key (`kind` "pushover"), confirmed when the person types back
+  the code sent to it, and a Telegram chat (`kind` "telegram", #89), linked
+  when the person sends the bot the code shown on `/account`; the chat id is
+  only known then. Nothing is sent before `confirmed_at`. Only the code's
+  SHA-256 is stored.
+
+  A person's confirmed channels are in the order they choose: by `position`,
+  then in the order they were confirmed (#88). Messages go to the first; a
+  critical alert falls back to the next (`Overlander.Notifications.escalate/3`).
   """
   use Ecto.Schema
 
@@ -21,11 +26,16 @@ defmodule Overlander.Notifications.Channel do
     field :code_sent_at, :utc_datetime
     field :code_attempts, :integer, default: 0
     field :confirmed_at, :utc_datetime
+    field :position, :integer, default: 0
 
     belongs_to :user, Overlander.Accounts.User
 
     timestamps(type: :utc_datetime)
   end
+
+  @doc "The product's name for a `kind`, as shown on screen (not translated)."
+  def kind_name("telegram"), do: "Telegram"
+  def kind_name(_pushover), do: "Pushover"
 
   @doc "A new key, unconfirmed, with a fresh code."
   def address_changeset(channel, attrs, code_hash, now) do
