@@ -1,7 +1,8 @@
 defmodule Overlander.Accounts.User do
   @moduledoc """
-  A person who can see the trip. The owner edits everything; readers see what
-  their access profile allows (US-02) and edit only their own account.
+  A person who can see the trip. The owner edits everything; readers see the
+  dashboard as the owner does (#153), what else their access profile allows
+  (US-02), and edit only their own account.
   """
   use Ecto.Schema
 
@@ -13,8 +14,6 @@ defmodule Overlander.Accounts.User do
 
   @roles ~w(owner reader)
   @statuses ~w(active suspended)
-  @precisions ~w(exact city)
-  @delays ~w(live 30min end_of_day)
 
   schema "users" do
     field :name, :string
@@ -22,8 +21,6 @@ defmodule Overlander.Accounts.User do
     field :status, :string, default: "active"
     field :webauthn_handle, :binary, redact: true
 
-    field :location_precision, :string, default: "exact"
-    field :location_delay, :string, default: "live"
     field :can_live_video, :boolean, default: false
     field :can_album, :boolean, default: false
     field :can_chat, :boolean, default: false
@@ -34,14 +31,12 @@ defmodule Overlander.Accounts.User do
     timestamps(type: :utc_datetime)
   end
 
-  @profile_fields ~w(location_precision location_delay can_live_video can_album can_chat)a
+  @profile_fields ~w(can_live_video can_album can_chat)a
 
   def roles, do: @roles
 
   @doc "Fresh random WebAuthn user handle (64 bytes is the spec's maximum; 32 is plenty)."
   def new_webauthn_handle, do: :crypto.strong_rand_bytes(32)
-  def precisions, do: @precisions
-  def delays, do: @delays
 
   @doc "A new person created from an invite."
   def create_changeset(user, attrs) do
@@ -50,7 +45,6 @@ defmodule Overlander.Accounts.User do
     |> validate_name()
     |> validate_required([:role, :webauthn_handle])
     |> validate_inclusion(:role, @roles)
-    |> validate_profile()
     |> unique_constraint(:role,
       name: :users_single_owner,
       message: dgettext_noop("errors", "already has an owner")
@@ -64,7 +58,7 @@ defmodule Overlander.Accounts.User do
 
   @doc "Access profile change, by the owner only."
   def profile_changeset(user, attrs) do
-    user |> cast(attrs, @profile_fields) |> validate_profile()
+    user |> cast(attrs, @profile_fields)
   end
 
   @doc "UI language chosen by the person; nil follows the browser."
@@ -87,11 +81,5 @@ defmodule Overlander.Accounts.User do
     |> update_change(:name, &(&1 && String.trim(&1)))
     |> validate_required([:name])
     |> validate_length(:name, min: 1, max: 80)
-  end
-
-  defp validate_profile(changeset) do
-    changeset
-    |> validate_inclusion(:location_precision, @precisions)
-    |> validate_inclusion(:location_delay, @delays)
   end
 end

@@ -60,17 +60,13 @@ defmodule Overlander.Telemetry do
     end
   end
 
-  @doc """
-  Most recent reading for each source, across all devices. With `until`, only
-  readings taken at or before it count (a delayed reader's dashboard).
-  """
-  @spec latest_by_source(DateTime.t() | nil) :: %{String.t() => Reading.t()}
-  def latest_by_source(until \\ nil) do
+  @doc "Most recent reading for each source, across all devices."
+  @spec latest_by_source() :: %{String.t() => Reading.t()}
+  def latest_by_source do
     from(r in Reading,
       distinct: r.source,
       order_by: [asc: r.source, desc: r.ts, desc: r.seq]
     )
-    |> then(&if(until, do: where(&1, [r], r.ts <= ^until), else: &1))
     |> Repo.all()
     |> Map.new(&{&1.source, &1})
   end

@@ -57,8 +57,7 @@ test('a reader who chose it hears when the trip starts and ends', async ({ page,
   const sentToReader = () =>
     calls.filter((c) => c.method === 'sendMessage' && c.fields.chat_id === String(chat)).map((c) => c.fields.text);
 
-  // The owner invites the reader, who joins on their own device. A live view
-  // ("esposa"): a delayed reader hears it only once their view gets there.
+  // The owner invites the reader, who joins on their own device.
   await page.goto('/people');
   await liveReady(page);
   await page.selectOption('#invite-form select[name="invite[template]"]', 'esposa');

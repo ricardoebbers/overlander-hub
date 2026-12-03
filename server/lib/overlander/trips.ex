@@ -164,18 +164,12 @@ defmodule Overlander.Trips do
     |> if(do: :road, else: :parked)
   end
 
-  @doc """
-  The trip that was in progress at `at`: started by then and not yet finished
-  (the latest started, should there be more than one), or nil. With `at` in
-  the past it answers for a delayed reader, who must not see a later start.
-  Not filtered: callers that show it to a reader filter it
-  (`Overlander.Dashboard`).
-  """
-  @spec trip_at(DateTime.t()) :: Trip.t() | nil
-  def trip_at(%DateTime{} = at) do
+  @doc "The trip in progress (the latest started, should there be more than one), or nil."
+  @spec trip_in_progress() :: Trip.t() | nil
+  def trip_in_progress do
     Repo.one(
       from t in Trip,
-        where: t.started_at <= ^at and (t.state == "in_progress" or t.finished_at > ^at),
+        where: t.state == "in_progress",
         order_by: [desc: t.started_at, desc: t.id],
         limit: 1
     )
@@ -755,7 +749,7 @@ defmodule Overlander.Trips do
   # The phone's latest position if recent, else today's stops (the day on
   # today's date in the trip's zone, as the dashboard picks it).
   defp help_origin(trip, now) do
-    case Telemetry.latest_by_source(now)["iphone"] do
+    case Telemetry.latest_by_source()["iphone"] do
       %{data: %{"lat" => lat, "lon" => lon}, ts: ts} when is_number(lat) and is_number(lon) ->
         if DateTime.diff(now, ts, :second) <= @recent_position_minutes * 60,
           do: {{:phone, ts}, [{lat, lon}]},
