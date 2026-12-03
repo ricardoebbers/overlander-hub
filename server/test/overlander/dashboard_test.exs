@@ -166,6 +166,24 @@ defmodule Overlander.DashboardTest do
     refute_exact(view)
   end
 
+  test "a delayed reader's cards follow the state the owner had set by then", %{
+    owner: owner,
+    scope: scope
+  } do
+    # The owner says "at the hotel" 10 minutes before now.
+    {1, _} =
+      Overlander.Repo.insert_all("health_expected_states", [
+        %{state: "hotel", inserted_at: ~U[2026-06-10 14:50:00Z]}
+      ])
+
+    off = fn view -> for card <- view.cards, card.reason == :off, do: card.source end
+
+    assert off.(Dashboard.view(scope, @now)) == ["obd", "starlink", "bluetti"]
+
+    delayed = reader(owner, %{location_precision: "exact", location_delay: "30min"})
+    assert off.(Dashboard.view(delayed, @now)) == []
+  end
+
   test "no trip in progress: no day, no route, the position still shows", %{owner: owner} do
     Repo.update_all(Overlander.Trips.Trip, set: [state: "finished"])
 

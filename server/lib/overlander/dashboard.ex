@@ -121,13 +121,13 @@ defmodule Overlander.Dashboard do
 
   defp position(_reading, _precision), do: nil
 
-  # Judged as they were at `as_of` (so a delayed reader sees the values that
-  # were current then), aged from `now`, and without the reading itself: a
+  # Judged as they were at `as_of`, in the state the owner had set by then (so
+  # a delayed reader sees neither later values nor a later parking), aged from `now`, and without the reading itself: a
   # reading's data can hold coordinates.
   defp cards(latest, as_of, now) do
     Health.tile_sources()
     |> Enum.map(&Health.tile(&1, latest[&1], as_of))
-    |> Health.judge(Health.expected_state())
+    |> Health.judge(Health.expected_state(as_of))
     |> Enum.filter(&(&1.source in @card_sources))
     |> Enum.sort_by(&Enum.find_index(@card_sources, fn source -> source == &1.source end))
     |> Enum.map(fn tile ->
