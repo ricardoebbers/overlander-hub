@@ -89,8 +89,18 @@ defmodule OverlanderWeb.TripLive.Show do
 
   def handle_info({:routed, _leg_id}, socket), do: {:noreply, socket}
 
-  # A candidate stay changed or was picked (#120): the day's stay may have too.
-  def handle_info(:stay_candidates_changed, socket), do: {:noreply, reload(socket)}
+  # A candidate stay changed or was picked (#120): the day's stay may have too,
+  # so a stay form left open would write over it and is closed.
+  def handle_info(:stay_candidates_changed, socket) do
+    socket =
+      case socket.assigns do
+        %{editing: {Lodging, _}} -> assign(socket, editing: nil, edit_form: nil)
+        %{adding: {:lodging, _}} -> assign(socket, adding: nil, add_form: nil)
+        _other -> socket
+      end
+
+    {:noreply, reload(socket)}
+  end
 
   # ── Trip ───────────────────────────────────────────────────────────────
 

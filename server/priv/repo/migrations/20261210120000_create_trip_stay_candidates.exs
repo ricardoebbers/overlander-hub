@@ -34,5 +34,7 @@ defmodule Overlander.Repo.Migrations.CreateTripStayCandidates do
     alter table(:trip_lodgings) do
       add :stay_candidate_id, references(:trip_stay_candidates, on_delete: :nilify_all)
     end
+
+    create index(:trip_lodgings, [:stay_candidate_id])
   end
 end

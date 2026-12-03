@@ -150,8 +150,11 @@ defmodule Overlander.Trips.StayCandidatesTest do
 
     assert {first.id, second.id} == {liked.id, plain.id}
 
+    # With the stay picked from one of them, both go.
+    {:ok, stay} = Trips.pick_stay_candidate(scope, plain)
     {:ok, _} = Trips.delete_item(scope, a)
     assert Repo.get(StayCandidate, plain.id) == nil
+    assert Repo.get(Lodging, stay.id) == nil
   end
 
   test "only the owner changes them, and only within their trip", %{
@@ -245,9 +248,33 @@ defmodule Overlander.Trips.StayCandidatesTest do
       assert length(day.stay_candidates) == 2
       assert day.lodging.name == "Hotel Teste"
 
+      # Edited and picked again, the same place keeps its times.
+      {:ok, _} = Trips.update_item(scope, replaced, %{check_in: "15:00"})
+      {:ok, second} = Trips.update_item(scope, second, %{nights: "1", phone: "+00 33 4444"})
+
+      assert {:ok, %Lodging{check_in: ~T[15:00:00], phone: "+00 33 4444"}} =
+               Trips.pick_stay_candidate(scope, second)
+
       # Removing the candidate leaves the stay.
       {:ok, _} = Trips.delete_item(scope, second)
       assert %Lodging{name: "Hotel Teste", stay_candidate_id: nil} = day(scope, trip, 1).lodging
+    end
+
+    test "a stay edited by hand is no longer its candidate's", %{
+      scope: scope,
+      trip: trip,
+      days: [a | _]
+    } do
+      {:ok, candidate} = Trips.add_stay_candidate(scope, a, candidate_attrs())
+      {:ok, stay} = Trips.pick_stay_candidate(scope, candidate)
+
+      # Times are the stay's own: still the candidate's place.
+      {:ok, stay} = Trips.update_item(scope, stay, %{check_in: "14:00", name: "Pousada Teste"})
+      assert stay.stay_candidate_id == candidate.id
+
+      {:ok, stay} = Trips.update_item(scope, stay, %{name: "Hotel Teste"})
+      assert stay.stay_candidate_id == nil
+      assert day(scope, trip, 1).lodging.name == "Hotel Teste"
     end
 
     test "is refused when it would share a night with another stay", %{

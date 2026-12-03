@@ -22,6 +22,13 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
   alias OverlanderWeb.TripLive.{Labels, StopPicker}
 
   @impl true
+  def update(assigns, socket) do
+    # A refusal says why a pick failed on the trip as it was.
+    refused = if assigns.trip == socket.assigns[:trip], do: socket.assigns.refused
+    {:ok, socket |> assign(assigns) |> assign(refused: refused)}
+  end
+
+  @impl true
   def mount(socket),
     do: {:ok, assign(socket, editing: nil, form: nil, favourites_only: false, refused: nil)}
 
@@ -98,6 +105,10 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
 
         {:error, %Ecto.Changeset{} = cs} ->
           {:noreply, assign(socket, refused: {candidate.id, reasons(cs)})}
+
+        # Its day was removed meanwhile.
+        {:error, :not_found} ->
+          {:noreply, changed(socket)}
       end
     end)
   end
@@ -349,13 +360,12 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
       as elsewhere on the trip page. --%>
     <div id={"candidate-actions-#{@candidate.id}"} class="flex items-center gap-1 max-sm:w-full">
       <button
-        :if={!@chosen?}
         id={"candidate-pick-#{@candidate.id}"}
         phx-click="pick"
         phx-value-id={@candidate.id}
         phx-target={@myself}
         data-confirm={
-          @day.lodging &&
+          @day.lodging && !@chosen? &&
             gettext(
               "Replace the stay %{current} with %{name}? Its check-in and check-out times are cleared.",
               current: @day.lodging.name,
@@ -364,7 +374,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
         }
         class="btn btn-sm"
       >
-        {gettext("Choose this stay")}
+        {if @chosen?, do: gettext("Update the stay"), else: gettext("Choose this stay")}
       </button>
       <button
         phx-click="edit"
@@ -398,6 +408,14 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
   # A place's search and map beside its form on a laptop, above it on a phone,
   # as for the editor's stops and lodgings.
   defp candidate_form(assigns) do
+    # Up to 5 (`StayCandidate.changeset/2`): the button goes at the fifth.
+    assigns =
+      assign(
+        assigns,
+        :markets,
+        length(Ecto.Changeset.get_field(assigns.form.source, :supermarkets))
+      )
+
     ~H"""
     <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
       <.live_component
@@ -511,8 +529,10 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
               </button>
             </div>
           </.inputs_for>
+          <.error :for={msg <- translate_errors(@form.errors, :supermarkets)}>{msg}</.error>
           <input type="hidden" name="stay_candidate[supermarkets_drop][]" />
           <button
+            :if={@markets < 5}
             type="button"
             id={"#{@form_id}-add-supermarket"}
             name="stay_candidate[supermarkets_sort][]"

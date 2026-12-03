@@ -555,6 +555,7 @@ defmodule Overlander.Trips do
     with :ok <- require_owner(scope) do
       lodging
       |> change_lodging(attrs)
+      |> unmark_picked()
       |> check_stay(Repo.get!(Day, lodging.day_id))
       |> Repo.update()
     end
@@ -752,22 +753,25 @@ defmodule Overlander.Trips do
   no night shared with another stay). A stay already on the day is replaced
   by the candidate's name, place, nights, address, phone, link, pets and
   parking; its check-in and check-out times are cleared, since they were the
-  other place's. The candidates stay as they are, so another can be picked
-  later.
+  other place's (picking the same candidate again keeps them). The candidates
+  stay as they are, so another can be picked later.
   """
   @spec pick_stay_candidate(Scope.t(), StayCandidate.t()) ::
           {:ok, Lodging.t()} | {:error, term()}
   def pick_stay_candidate(%Scope{} = scope, %StayCandidate{} = candidate) do
-    with :ok <- require_owner(scope) do
-      day = Repo.get!(Day, candidate.day_id)
+    with :ok <- require_owner(scope),
+         %Day{} = day <- Repo.get(Day, candidate.day_id) || {:error, :not_found} do
+      stay = Repo.get_by(Lodging, day_id: day.id) || %Lodging{day_id: day.id}
+      # Picking the same place again (after editing the candidate) keeps its times.
+      same? = stay.stay_candidate_id == candidate.id
 
-      (Repo.get_by(Lodging, day_id: day.id) || %Lodging{day_id: day.id})
+      stay
       |> Lodging.changeset(%{
         name: candidate.name,
         coordinates: Stop.coordinates_text(candidate),
         nights: candidate.nights,
-        check_in: nil,
-        check_out: nil,
+        check_in: if(same?, do: stay.check_in),
+        check_out: if(same?, do: stay.check_out),
         address: candidate.address,
         phone: candidate.phone,
         booking_url: candidate.booking_url,
@@ -775,10 +779,21 @@ defmodule Overlander.Trips do
         parking: candidate.parking
       })
       |> Ecto.Changeset.put_change(:stay_candidate_id, candidate.id)
+      |> Ecto.Changeset.foreign_key_constraint(:stay_candidate_id)
       |> Ecto.Changeset.unique_constraint(:day_id)
       |> check_stay(day)
       |> Repo.insert_or_update()
     end
+  end
+
+  # A stay edited by hand is no longer what its candidate says, so the
+  # candidate stops showing as chosen and can be picked again.
+  @picked_fields ~w(name lat lon nights address phone booking_url pet_policy parking)a
+
+  defp unmark_picked(changeset) do
+    if Enum.any?(@picked_fields, &Map.has_key?(changeset.changes, &1)),
+      do: Ecto.Changeset.put_change(changeset, :stay_candidate_id, nil),
+      else: changeset
   end
 
   defp check_stay(changeset, %Day{id: day_id, trip_id: trip_id, position: position}) do

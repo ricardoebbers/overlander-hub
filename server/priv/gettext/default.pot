@@ -2174,6 +2174,11 @@ msgstr ""
 msgid "Unknown language."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/stay_candidates.ex
+#, elixir-autogen, elixir-format
+msgid "Update the stay"
+msgstr ""
+
 #: lib/overlander_web/live/login_live.ex
 #, elixir-autogen, elixir-format
 msgid "Use the passkey you created from your invite."

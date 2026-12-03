@@ -189,7 +189,9 @@ defmodule OverlanderWeb.TripLive.StayCandidatesTest do
     assert has_element?(view, "#day-#{a.id}", "2 noites, check-out Dia 3")
     assert has_element?(view, "#candidates-stay-#{a.id}", "Hospedagem: Pousada Teste")
     assert has_element?(view, "#candidate-chosen-#{first.id}", "Hospedagem escolhida")
-    refute has_element?(view, "#candidate-pick-#{first.id}")
+    # The chosen one copies its edits to the stay, without asking.
+    assert has_element?(view, "#candidate-pick-#{first.id}", "Atualizar a hospedagem")
+    refute has_element?(view, "#candidate-pick-#{first.id}[data-confirm]")
 
     assert has_element?(
              view,
@@ -206,6 +208,50 @@ defmodule OverlanderWeb.TripLive.StayCandidatesTest do
     view |> element("#candidate-actions-#{second.id} button", "Remover") |> render_click()
     refute has_element?(view, "#candidate-#{second.id}")
     assert has_element?(view, "#candidates-stay-#{a.id}", "Hospedagem: Hotel Teste")
+  end
+
+  test "a stay form left open is closed by a pick, so it cannot write over it", %{
+    conn: conn,
+    scope: scope,
+    trip: trip,
+    days: [a | _]
+  } do
+    {:ok, stay} = Trips.add_lodging(scope, a, lodging_attrs(%{name: "Hotel Teste"}))
+    {:ok, candidate} = Trips.add_stay_candidate(scope, a, candidate_attrs())
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    view |> element("#actions-lodging-#{stay.id} button", "Editar") |> render_click()
+    assert has_element?(view, "#edit-lodging-#{stay.id}")
+    view |> element("#candidate-pick-#{candidate.id}") |> render_click()
+    refute has_element?(view, "#edit-lodging-#{stay.id}")
+    assert has_element?(view, "#lodging-#{stay.id}", "Pousada Teste")
+  end
+
+  test "up to 5 supermarkets: the add button goes at the fifth", %{
+    conn: conn,
+    trip: trip,
+    days: [a | _]
+  } do
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    view |> element("#show-add-candidate-#{a.id}") |> render_click()
+    market = %{"name" => "Mercado Teste", "coordinates" => "-30.5, -20.25"}
+
+    for n <- 1..5 do
+      markets = for i <- 0..(n - 2)//1, into: %{}, do: {"#{i}", market}
+
+      view
+      |> element("#add-candidate-#{a.id}")
+      |> render_change(%{
+        "stay_candidate" => %{
+          "name" => "Pousada Teste",
+          "supermarkets" => markets,
+          "supermarkets_sort" => Enum.map(0..(n - 2)//1, &to_string/1) ++ ["new"]
+        }
+      })
+    end
+
+    assert has_element?(view, ~s(input[name="stay_candidate[supermarkets][4][name]"]))
+    refute has_element?(view, "#add-candidate-#{a.id}-add-supermarket")
   end
 
   test "a pick that would share a night with another stay is refused on the candidate", %{
