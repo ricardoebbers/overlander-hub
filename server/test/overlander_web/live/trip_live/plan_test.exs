@@ -186,6 +186,40 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     refute has_element?(view, "#plan-retry")
   end
 
+  test "only the plan for what the page shows is offered and saved", %{conn: conn, scope: scope} do
+    {:ok, view, _} = live(conn, ~p"/trips/plan")
+    view |> ready() |> plan()
+    render_async(view, 10_000)
+    assert has_element?(view, "#plan-save-button")
+    assert_received {:osrm_request, _, _, _, _}
+
+    # The destination moved: the old plan goes and cannot be saved or changed.
+    place(view, "destination", "Cais Teste", "-30.0, -26.5")
+    refute has_element?(view, "#plan-proposal")
+    render_click(view, "save", %{})
+    render_click(view, "force", %{"id" => "102"})
+    refute has_element?(view, "#plan-proposal")
+    assert Trips.list_trips(scope) == []
+
+    # Planned there, OSRM is down; moved back, the road already found is
+    # planned again without asking, and the failure goes.
+    FakeOsrm.start!(fn _ -> {503, "busy"} end)
+    plan(view)
+    render_async(view, 10_000)
+    assert has_element?(view, "#plan-failed", "OSRM")
+    place(view, "destination", "Cais Teste", "-30.0, -26.0")
+    refute has_element?(view, "#plan-failed")
+    plan(view)
+    refute has_element?(view, "#plan-failed")
+    assert has_element?(view, "#split-day-2", "Vila Teste C → Cais Teste")
+
+    # A limit typed in, not planned yet: the plan goes too.
+    view |> form("#plan-form", plan: %{min_lodgings: "4"}) |> render_change()
+    refute has_element?(view, "#plan-proposal")
+    plan(view, %{min_lodgings: "4"})
+    assert has_element?(view, "#plan-save-button")
+  end
+
   test "checks what the browser sends", %{conn: conn} do
     {:ok, view, _} = live(conn, ~p"/trips/plan")
 

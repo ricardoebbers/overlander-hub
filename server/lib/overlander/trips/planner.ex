@@ -47,9 +47,12 @@ defmodule Overlander.Trips.Planner do
 
   @town_radius_m 5_000
   @lodging_radius_m 3_000
-  # The road is asked about in points at least this far apart (well within
-  # the town radius), so a long road takes few queries.
+  # The road is asked about in points this far apart along it, so a long road
+  # takes few queries. Between two of them the road strays at most half that
+  # from the straight line Overpass measures from, so the query reaches that
+  # much further and the towns are then kept by their distance from the road.
   @line_spacing_m 5_000
+  @query_radius_m @town_radius_m + div(@line_spacing_m, 2)
   # A town this close to the origin or the destination along the road is
   # the same stop.
   @end_gap_m 5_000
@@ -81,13 +84,14 @@ defmodule Overlander.Trips.Planner do
     with {:ok, routes} <- tag(RoadRoute.routes(points), :osrm),
          {route, fastest} = routes |> Enum.map(&weigh/1) |> choose(),
          {:ok, towns} <- find_towns(route.line, progress),
+         towns = place_towns(towns, route),
          {:ok, counts} <- count_lodgings(towns, progress) do
       {:ok,
        %{
          route: route,
          fastest: fastest,
          offered: length(routes),
-         towns: place_towns(Enum.zip(towns, counts), route)
+         towns: Enum.zip_with(towns, counts, &Map.put(&1, :lodgings, &2))
        }}
     end
   end
@@ -164,7 +168,7 @@ defmodule Overlander.Trips.Planner do
     |> Enum.reduce_while({:ok, []}, fn {chunk, n}, {:ok, acc} ->
       progress.({:towns, n, length(chunks)})
 
-      case Overpass.towns(chunk, @town_radius_m) do
+      case Overpass.towns(chunk, @query_radius_m) do
         {:ok, towns} -> {:cont, {:ok, acc ++ towns}}
         {:error, reason} -> {:halt, {:error, {:overpass, reason}}}
       end
@@ -175,17 +179,19 @@ defmodule Overlander.Trips.Planner do
     end
   end
 
-  # The line's points at least @line_spacing_m apart, and its last.
+  # The line's first point, then one each @line_spacing_m driven along it,
+  # and its last.
   defp thin([first | rest]) do
-    {kept, last_kept} =
-      Enum.reduce(rest, {[first], first}, fn point, {kept, last} ->
-        if distance(last, point) >= @line_spacing_m,
-          do: {[point | kept], point},
-          else: {kept, last}
+    {kept, _since, last} =
+      Enum.reduce(rest, {[first], 0.0, first}, fn point, {kept, since, previous} ->
+        since = since + distance(previous, point)
+
+        if since >= @line_spacing_m,
+          do: {[point | kept], 0.0, point},
+          else: {kept, since, point}
       end)
 
-    last = List.last(rest)
-    kept = if last && last != last_kept, do: [last | kept], else: kept
+    kept = if last != hd(kept), do: [last | kept], else: kept
     Enum.reverse(kept)
   end
 
@@ -204,22 +210,22 @@ defmodule Overlander.Trips.Planner do
     end)
   end
 
-  # Each town at the nearest point of the road, in road order, but those at
-  # its ends.
-  defp place_towns(pairs, route) do
+  # Each town within @town_radius_m of the road at its nearest point, in road
+  # order, but those at its ends.
+  defp place_towns(towns, route) do
     line = List.to_tuple(route.line)
     along = route.line |> cumulative() |> List.to_tuple()
     line_length = elem(along, tuple_size(along) - 1)
 
-    for {town, lodgings} <- pairs,
+    for town <- towns,
         {cut, on_line, offset} = project(line, along, [town.lat, town.lon]),
+        offset <= @town_radius_m,
         # The line is simplified: its length is scaled to the road's.
         metres = if(line_length > 0, do: on_line / line_length * route.metres, else: 0.0),
         metres >= @end_gap_m and metres <= route.metres - @end_gap_m do
       {seconds, good} = at(route.profile, metres)
 
       Map.merge(town, %{
-        lodgings: lodgings,
         offset: round(offset),
         metres: metres,
         seconds: seconds,

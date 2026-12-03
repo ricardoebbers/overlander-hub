@@ -143,9 +143,33 @@ defmodule Overlander.Trips.PlannerTest do
       assert_received {:osrm_request, _, %{"alternatives" => "3", "steps" => "true"}, _, _}
       # One query for the towns near the road, one for their lodgings.
       assert_received {:overpass_request, towns_query, _, _}
-      assert towns_query =~ "around:5000,-30.0,-20.0,"
+      # 5 km of the road, plus the most the road strays from the line asked.
+      assert towns_query =~ "around:7500,-30.0,-20.0,"
       assert_received {:overpass_request, lodgings_query, _, _}
       assert length(FakeOverpass.arounds(lodgings_query)) == 5
+    end
+
+    test "keeps only the towns within 5 km of the road, and counts only their lodgings" do
+      FakeOsrm.start!(fn _ ->
+        FakeOsrm.routes([PlanFixtures.fastest_road(), PlanFixtures.better_road()])
+      end)
+
+      # About 6.7 km off the road: Overpass returns it, the planner drops it.
+      far = {106, "Vila Teste Longe", -30.06, -21.5}
+
+      FakeOverpass.start!(fn query ->
+        if query =~ "out count",
+          do: query |> FakeOverpass.arounds() |> Enum.map(fn _ -> 9 end) |> FakeOverpass.counts(),
+          else: FakeOverpass.towns(PlanFixtures.towns() ++ [far])
+      end)
+
+      assert {:ok, found} = Planner.find(points())
+      refute Enum.any?(found.towns, &(&1.id == 106))
+      assert length(found.towns) == 5
+
+      assert_received {:overpass_request, _towns_query, _, _}
+      assert_received {:overpass_request, lodgings_query, _, _}
+      refute [[-30.06, -21.5]] in FakeOverpass.arounds(lodgings_query)
     end
 
     test "names the service that did not answer" do

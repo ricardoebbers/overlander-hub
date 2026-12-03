@@ -43,6 +43,9 @@ defmodule OverlanderWeb.TripLive.Plan do
        forced: MapSet.new(),
        dropped: MapSet.new(),
        plan: nil,
+       # A point or the form changed since the plan was asked for: the plan
+       # shown (and saved) is only ever the one for what the page shows.
+       changed: false,
        map_trip: nil,
        map_data: "[]",
        map_view: nil,
@@ -61,7 +64,7 @@ defmodule OverlanderWeb.TripLive.Plan do
       |> Map.put(:action, :validate)
       |> to_form(as: :plan)
 
-    {:noreply, assign(socket, form: form, note: nil)}
+    {:noreply, socket |> assign(form: form, note: nil) |> stale()}
   end
 
   def handle_event("plan", %{"plan" => params}, socket) do
@@ -86,7 +89,15 @@ defmodule OverlanderWeb.TripLive.Plan do
         if found && spots(found.points) == spots(points),
           do:
             {:noreply,
-             socket |> assign(request: request, found: %{found | points: points}) |> propose()},
+             socket
+             |> assign(
+               status: :found,
+               asked: {request, points},
+               changed: false,
+               request: request,
+               found: %{found | points: points}
+             )
+             |> propose()},
           else: {:noreply, find(socket, request, points)}
     end
   end
@@ -137,7 +148,7 @@ defmodule OverlanderWeb.TripLive.Plan do
 
     case Ecto.Changeset.apply_action(changeset, :insert) do
       {:ok, place} ->
-        {:noreply, socket |> put_point(socket.assigns.editing, place) |> close_point()}
+        {:noreply, socket |> put_point(socket.assigns.editing, place) |> close_point() |> stale()}
 
       {:error, changeset} ->
         {:noreply, assign(socket, point_form: to_form(changeset))}
@@ -153,7 +164,10 @@ defmodule OverlanderWeb.TripLive.Plan do
 
       index ->
         {:noreply,
-         socket |> assign(vias: List.delete_at(socket.assigns.vias, index)) |> close_point()}
+         socket
+         |> assign(vias: List.delete_at(socket.assigns.vias, index))
+         |> close_point()
+         |> stale()}
     end
   end
 
@@ -222,29 +236,40 @@ defmodule OverlanderWeb.TripLive.Plan do
   def handle_async(:find, {:ok, {:ok, found}}, socket) do
     {request, points} = socket.assigns.asked
 
-    {:noreply,
-     socket
-     |> assign(
-       status: :found,
-       found: Map.put(found, :points, points),
-       request: request,
-       forced: MapSet.new(),
-       dropped: MapSet.new()
-     )
-     |> propose()}
+    socket =
+      assign(socket,
+        status: :found,
+        found: Map.put(found, :points, points),
+        request: request,
+        forced: MapSet.new(),
+        dropped: MapSet.new()
+      )
+
+    # Changed while asking: the road is kept for "Plan the trip", not shown.
+    {:noreply, if(socket.assigns.changed, do: socket, else: propose(socket))}
   end
 
-  def handle_async(:find, {:ok, {:error, reason}}, socket),
-    do: {:noreply, assign(socket, status: {:failed, reason})}
+  def handle_async(:find, {:ok, {:error, reason}}, socket), do: failed(socket, reason)
+  def handle_async(:find, {:exit, _reason}, socket), do: failed(socket, :stopped)
 
-  def handle_async(:find, {:exit, _reason}, socket),
-    do: {:noreply, assign(socket, status: {:failed, :stopped})}
+  # Changed while asking: a retry would ask for the old inputs.
+  defp failed(%{assigns: %{changed: true}} = socket, _reason),
+    do: {:noreply, assign(socket, status: :idle)}
+
+  defp failed(socket, reason), do: {:noreply, assign(socket, status: {:failed, reason})}
 
   defp find(socket, request, points) do
     lv = self()
 
     socket
-    |> assign(status: :working, progress: nil, asked: {request, points}, plan: nil, note: nil)
+    |> assign(
+      status: :working,
+      progress: nil,
+      asked: {request, points},
+      plan: nil,
+      changed: false,
+      note: nil
+    )
     |> start_async(:find, fn -> Planner.find(points, &send(lv, {:plan_progress, &1})) end)
   end
 
@@ -276,7 +301,7 @@ defmodule OverlanderWeb.TripLive.Plan do
 
   defp named(place), do: %{name: place.name, lat: place.lat, lon: place.lon}
 
-  defp town_choice(%{assigns: %{found: %{towns: towns}}} = socket, id, choose) do
+  defp town_choice(%{assigns: %{found: %{towns: towns}, plan: %{}}} = socket, id, choose) do
     id = to_int(id)
 
     if Enum.any?(towns, &(&1.id == id)) do
@@ -331,6 +356,15 @@ defmodule OverlanderWeb.TripLive.Plan do
   end
 
   defp close_point(socket), do: assign(socket, editing: nil, point_form: nil)
+
+  # What the plan was made from changed: it goes, and so does "Try again"
+  # with the old inputs, until "Plan the trip" again.
+  defp stale(socket) do
+    status =
+      if match?({:failed, _}, socket.assigns.status), do: :idle, else: socket.assigns.status
+
+    assign(socket, plan: nil, changed: true, status: status)
+  end
 
   defp to_int(value) when is_integer(value), do: value
 

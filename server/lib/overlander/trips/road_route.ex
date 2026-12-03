@@ -25,9 +25,9 @@ defmodule Overlander.Trips.RoadRoute do
   @user_agent ~c"overlander-hub (+https://github.com/ricardoebbers/overlander-hub)"
   @interval_ms 1_000
   @http_timeout_ms 10_000
-  # One caller at a time (the `routes` queue runs one job), each waiting up to
-  # the interval plus the HTTP timeout.
-  @call_timeout_ms 30_000
+  # One leg at a time (the `routes` queue runs one job), but a planned trip's
+  # request (up to the interval, its HTTP and connect timeouts) may be ahead.
+  @call_timeout_ms 100_000
   @max_points 2_000
   @max_body_bytes 1_000_000
   # Fits the legs' integer columns.
