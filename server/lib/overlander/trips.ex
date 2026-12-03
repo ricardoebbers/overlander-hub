@@ -1505,8 +1505,11 @@ defmodule Overlander.Trips do
   two places, each with the two as its stops; `drive_start` and `drive_end`)
   and what happens to the day it lands on (`action`): `:new` (a day is
   added), `:fill` (an empty day: no legs and no driving hours), `:same` (it
-  already has exactly that) or `:shaped` (the owner shaped its legs or hours:
-  kept unless they choose to replace it). A day's title, notes, border mark,
+  already has exactly that), `:sun` (driving starts at sunrise or dawn and it
+  has those legs, but driving starts at another time: that of an earlier date
+  or zone, or set by hand; #184) or `:shaped` (the owner shaped its legs or
+  hours otherwise). `:sun` and `:shaped` days are kept unless the
+  owner chooses to refresh or replace them. A day's title, notes, border mark,
   requirements, time zones, stay and candidates are never changed.
 
   Errors: `:too_few` places, `:no_date` (sun times need the departure
@@ -1545,10 +1548,11 @@ defmodule Overlander.Trips do
 
     slots = split_slots(trip, length(places) - 1)
     places = List.to_tuple(places)
+    sun? = Trip.split_limits(trip).start != "time"
 
     case DaySplit.propose(inputs, Trip.split_limits(trip), slots) do
       {:ok, days} ->
-        {:ok, for({day, slot} <- Enum.zip(days, slots), do: split_day(day, slot, places))}
+        {:ok, for({day, slot} <- Enum.zip(days, slots), do: split_day(day, slot, places, sun?))}
 
       {:error, {:missing, missing}} ->
         {:error,
@@ -1593,7 +1597,7 @@ defmodule Overlander.Trips do
     end
   end
 
-  defp split_day(day, slot, places) do
+  defp split_day(day, slot, places, sun?) do
     stretch = for i <- day.from..day.to, do: elem(places, i)
     last = List.last(stretch)
 
@@ -1609,8 +1613,6 @@ defmodule Overlander.Trips do
         }
       end
 
-    # shortcut: hours from sunrise or dawn are stored as plain times, so a moved departure
-    # keeps the old date's until the split is applied again, revisit with #184
     drive_start = local_time(day.start, slot.from_zone)
     drive_end = local_time(day.arrival, slot.to_zone)
 
@@ -1626,7 +1628,7 @@ defmodule Overlander.Trips do
       legs: legs,
       drive_start: drive_start,
       drive_end: drive_end,
-      action: split_action(slot.day, legs, drive_start, drive_end)
+      action: split_action(slot.day, legs, {drive_start, drive_end}, sun?)
     })
   end
 
@@ -1643,12 +1645,12 @@ defmodule Overlander.Trips do
         microsecond: {0, 0}
     }
 
-  defp split_action(nil, _legs, _start, _end), do: :new
+  defp split_action(nil, _legs, _hours, _sun?), do: :new
 
-  defp split_action(%Day{legs: [], drive_start: nil, drive_end: nil}, _legs, _start, _end),
+  defp split_action(%Day{legs: [], drive_start: nil, drive_end: nil}, _legs, _hours, _sun?),
     do: :fill
 
-  defp split_action(%Day{} = day, legs, drive_start, drive_end) do
+  defp split_action(%Day{} = day, legs, hours, sun?) do
     written =
       for leg <- day.legs,
           do: %{
@@ -1656,37 +1658,45 @@ defmodule Overlander.Trips do
             stops: for(s <- leg.stops, do: %{name: s.name, kind: s.kind, lat: s.lat, lon: s.lon})
           }
 
-    if written == legs and day.drive_start == drive_start and day.drive_end == drive_end,
-      do: :same,
-      else: :shaped
+    # Without the day's earlier date, a start that moved with the sun cannot be
+    # told from one set by hand: either way, refreshing it is the owner's choice.
+    cond do
+      written != legs -> :shaped
+      {day.drive_start, day.drive_end} == hours -> :same
+      sun? and day.drive_start != elem(hours, 0) -> :sun
+      true -> :shaped
+    end
   end
 
   @doc """
   Applies a split the owner saw (`days`, from `day_split/1`), in one
   transaction: each `:new` day is added and each `:fill` day written with
   the split's legs, stops and driving hours, and so is each `:shaped` day
-  when `replace?` (its legs are replaced); `:same` days, and `:shaped` ones
-  otherwise, are left as they are. Refused with `{:error, :changed}`, and
+  when `replace?` (its legs are replaced); each `:sun` day gets the split's
+  driving hours when `refresh_sun?` (its legs, their notes and roads stay);
+  the other days are left as they are. Refused with `{:error, :changed}`, and
   nothing written, when the split worked out again from the stored trip is no
   longer the one seen. The new legs' roads come from `RouteLeg`, which finds
   them already known from the places'. Returns the number of days written.
   """
-  @spec apply_day_split(Scope.t(), Trip.t(), [map()], boolean()) ::
+  @spec apply_day_split(Scope.t(), Trip.t(), [map()], boolean(), boolean()) ::
           {:ok, non_neg_integer()} | {:error, :forbidden | :changed | Ecto.Changeset.t()}
-  def apply_day_split(%Scope{} = scope, %Trip{id: trip_id}, days, replace?) do
+  def apply_day_split(%Scope{} = scope, %Trip{id: trip_id}, days, replace?, refresh_sun?) do
     with :ok <- require_owner(scope) do
-      Repo.transact(fn -> apply_fresh_split(scope, trip_id, days, replace?) end)
+      Repo.transact(fn ->
+        apply_fresh_split(scope, trip_id, days, {replace?, refresh_sun?})
+      end)
     end
   end
 
-  defp apply_fresh_split(scope, trip_id, days, replace?) do
+  defp apply_fresh_split(scope, trip_id, days, choices) do
     # Two applies of the same trip one after the other, never interleaved.
     Repo.one!(from t in Trip, where: t.id == ^trip_id, lock: "FOR UPDATE")
     trip = get_trip(scope, trip_id)
 
     with {:ok, fresh} <- day_split(trip),
          true <- split_signature(fresh) == split_signature(days),
-         {:ok, written} <- write_split(trip, fresh, replace?) do
+         {:ok, written} <- write_split(trip, fresh, choices) do
       # One line for the whole split: its legs are the split's, not edits.
       if written > 0,
         do:
@@ -1710,15 +1720,26 @@ defmodule Overlander.Trips do
         do: {d.position, d.day && d.day.id, d.action, d.legs, d.drive_start, d.drive_end}
       )
 
-  defp write_split(trip, days, replace?) do
+  defp write_split(trip, days, {replace?, refresh_sun?}) do
     days
-    |> Enum.filter(&(&1.action in [:new, :fill] or (&1.action == :shaped and replace?)))
+    |> Enum.filter(
+      &(&1.action in [:new, :fill] or (&1.action == :shaped and replace?) or
+          (&1.action == :sun and refresh_sun?))
+    )
     |> Enum.reduce_while({:ok, 0}, fn split, {:ok, count} ->
       case write_split_day(trip, split) do
         {:ok, _} -> {:cont, {:ok, count + 1}}
         error -> {:halt, error}
       end
     end)
+  end
+
+  # Only the hours moved with the sun: the legs, their notes and roads stay.
+  defp write_split_day(trip, %{action: :sun} = split) do
+    split.day
+    |> Day.changeset(%{drive_start: split.drive_start, drive_end: split.drive_end})
+    |> Day.validate_driving_hours(trip)
+    |> Repo.update()
   end
 
   defp write_split_day(trip, split) do

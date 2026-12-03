@@ -465,6 +465,13 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
+msgid "Applying moves the driving hours of %{count} day to the sun."
+msgid_plural "Applying moves the driving hours of %{count} days to the sun."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
 msgid "Applying writes the legs, stops and driving hours of %{count} day."
 msgid_plural "Applying writes the legs, stops and driving hours of %{count} days."
 msgstr[0] ""
@@ -1008,6 +1015,13 @@ msgstr ""
 msgid "Day"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
+msgid "Day %{days} has the proposal's legs, but its driving hours are not the sun times of its date: they are kept unless you refresh them."
+msgid_plural "Days %{days} have the proposal's legs, but their driving hours are not the sun times of their dates: they are kept unless you refresh them."
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/history.ex
@@ -1537,6 +1551,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "Hospital"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
+msgid "Hours no longer match the sun"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/border_waits.ex
@@ -2820,6 +2839,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/maps_link_form.ex
 #, elixir-autogen, elixir-format
 msgid "Reading…"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
+msgid "Refresh their hours from the sun"
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex
