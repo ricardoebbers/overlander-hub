@@ -2,12 +2,14 @@ defmodule OverlanderWeb.TripLive.TripMap do
   @moduledoc """
   The whole trip on one map, day by day (#114), above the trip editor's days.
   Each leg follows the road once it is known (`Leg.road/1`), else joins its
-  stops; straight lines join one leg to the next, the last stop to the day's
-  stay and the night before to the day's first place, so the days follow each
-  other. Where a day ends carries its number: in a square at its stay, in a
-  circle at its last stop when it has no stay yet. Border crossings (stops of
-  the border type) are diamonds. Neighbouring days alternate colour and solid
-  or dashed lines, and the legend says all of it in words.
+  stops; straight lines join one leg to the next, the last stop to where the
+  day sleeps and the night before to the day's first place, so the days follow
+  each other. A day sleeps at its stay, or at an earlier day's stay of more
+  than one night. A stay is a square numbered by the days that sleep there
+  ("2–3"); a day with no stay ends in a numbered circle at its last stop.
+  Border crossings (stops of the border type) are diamonds. Neighbouring days
+  alternate colour and solid or dashed lines, and the legend says all of it in
+  words.
 
   Picking a day (its card's button, or the day on the map) zooms the map to
   it (`selected`); the `TripMap` hook draws the map and brings the card of a
@@ -16,21 +18,15 @@ defmodule OverlanderWeb.TripLive.TripMap do
   """
   use OverlanderWeb, :html
 
-  alias Overlander.Trips.{Day, Leg, Lodging, Trip}
+  alias Overlander.Trips.{Day, Leg, Trip}
   alias OverlanderWeb.TripLive.Labels
 
   attr :trip, Trip, required: true
-  attr :selected, :integer, default: nil
+  attr :data, :string, required: true, doc: "`data/1` of the trip"
+  attr :selected, :integer, default: nil, doc: "a day `on_map?/2`, or nil for the whole trip"
 
   def trip_map(assigns) do
-    %{trip: trip, selected: selected} = assigns
-
-    # A picked day that was removed since shows the whole trip again.
-    assigns =
-      assign(assigns,
-        missing: missing(trip),
-        selected: Enum.find_value(trip.days, &(&1.id == selected && selected))
-      )
+    assigns = assign(assigns, :missing, missing(assigns.trip))
 
     ~H"""
     <section id="trip-map" class="space-y-2 print:hidden">
@@ -38,7 +34,7 @@ defmodule OverlanderWeb.TripLive.TripMap do
         <h2 class="text-lg font-semibold flex-1">{gettext("Trip map")}</h2>
         <button
           id="trip-map-all"
-          phx-click="map_day"
+          phx-click={JS.push("map_day") |> JS.dispatch("trip-map:show", to: "#trip-map-canvas")}
           aria-pressed={to_string(@selected == nil)}
           class="btn btn-sm"
         >
@@ -50,7 +46,7 @@ defmodule OverlanderWeb.TripLive.TripMap do
         id="trip-map-canvas"
         phx-hook="TripMap"
         phx-update="ignore"
-        data-map={map_data(@trip)}
+        data-map={@data}
         data-selected={@selected}
         role="region"
         aria-label={gettext("Map of the whole trip, day by day")}
@@ -60,8 +56,10 @@ defmodule OverlanderWeb.TripLive.TripMap do
       </div>
       <ul id="trip-map-legend" class="text-sm grid grid-cols-1 sm:grid-cols-2 gap-1">
         <li class="flex items-center gap-2">
-          <span aria-hidden="true" class={[end_class(), "rounded-sm bg-primary text-primary-content"]}>1</span>
-          {gettext("Numbered square: where the day sleeps, its stay")}
+          <span aria-hidden="true" class={[end_class(), "rounded-sm bg-primary text-primary-content"]}>
+            1
+          </span>
+          {gettext("Numbered square: the stay where the day sleeps (2–3: days 2 and 3 sleep there)")}
         </li>
         <li class="flex items-center gap-2">
           <span
@@ -106,16 +104,32 @@ defmodule OverlanderWeb.TripLive.TripMap do
   # The numbered markers' look, in the legend as on the map (trip_map_hook.js).
   defp end_class,
     do:
-      "size-6 shrink-0 flex items-center justify-center text-xs font-bold border-2 border-base-100"
+      "min-w-6 h-6 px-1 shrink-0 flex items-center justify-center text-xs font-bold border-2 border-base-100"
 
-  @doc "Whether the day has a stop or a stay on the map."
-  @spec on_map?(Day.t()) :: boolean()
-  def on_map?(%Day{} = day), do: day.lodging != nil or Enum.any?(day.legs, &(&1.stops != []))
+  @doc "Whether the day has a stop or somewhere to sleep on the map."
+  @spec on_map?(Trip.t(), Day.t()) :: boolean()
+  def on_map?(%Trip{} = trip, %Day{} = day),
+    do: stay_day(trip, day) != nil or Enum.any?(day.legs, &(&1.stops != []))
 
-  # What the hook draws, day by day: %{id, n, label, lines, stops, end}. A
-  # stop is %{at: [lat, lon], text, border}; `end`, where the day ends (its
-  # stay, else its last stop), %{at, text, stay} or nil.
-  defp map_data(%Trip{} = trip) do
+  # The day whose stay the day sleeps at: its own, else an earlier day's of
+  # more than one night (stays sharing a night are flagged in the editor).
+  defp stay_day(_trip, %Day{lodging: %{}} = day), do: day
+
+  defp stay_day(%Trip{days: days}, %Day{position: position}) do
+    Enum.find(days, fn day ->
+      day.lodging && day.position < position && position < day.position + day.lodging.nights
+    end)
+  end
+
+  @doc """
+  What the hook draws, as JSON, day by day: %{id, n, label, lines, stops,
+  end}. A stop is %{at: [lat, lon], text, border}; `end`, where the day
+  sleeps or else ends, %{at, text, stay, number}, nil when the day has
+  neither. `number` is what the marker shows, nil on the second and later
+  nights of a stay, whose marker the first night has.
+  """
+  @spec data(Trip.t()) :: String.t()
+  def data(%Trip{} = trip) do
     trip.days
     |> Enum.map_reduce(nil, fn day, before -> day_data(trip, day, before) end)
     |> elem(0)
@@ -131,19 +145,25 @@ defmodule OverlanderWeb.TripLive.TripMap do
 
     placed = for leg <- day.legs, leg.stops != [], do: leg
     stops = Enum.flat_map(placed, & &1.stops)
-    stay = day.lodging && point(day.lodging)
+    host = stay_day(trip, day)
     roads = Enum.map(placed, &(Leg.road(&1) || Enum.map(&1.stops, fn stop -> point(stop) end)))
-    finish = finish(label, day.lodging, List.last(stops))
+    finish = finish(label, day, host, List.last(stops))
 
     data = %{
       id: day.id,
       n: day.position,
       label: label,
-      lines: Enum.filter(roads, &match?([_, _ | _], &1)) ++ joins(before, placed, stay),
+      lines:
+        Enum.filter(roads, &match?([_, _ | _], &1)) ++
+          joins(before, placed, host && point(host.lodging)),
       stops:
         for(
           stop <- stops,
-          do: %{at: point(stop), text: stop_text(label, stop), border: stop.kind == "border"}
+          do: %{
+            at: point(stop),
+            text: place_text(label, Labels.kind(stop.kind), stop.name),
+            border: stop.kind == "border"
+          }
         ),
       end: finish
     }
@@ -160,26 +180,43 @@ defmodule OverlanderWeb.TripLive.TripMap do
     |> Enum.filter(fn [from, to] -> from && to && from != to end)
   end
 
-  defp finish(label, %Lodging{} = lodging, _last),
+  defp finish(_label, _day, nil, nil), do: nil
+
+  defp finish(label, day, nil, last),
     do: %{
-      at: point(lodging),
-      text: "#{label} · #{gettext("Lodging")}: #{lodging.name}",
-      stay: true
+      at: point(last),
+      text: place_text(label, Labels.kind(last.kind), last.name),
+      stay: false,
+      number: "#{day.position}"
     }
 
-  defp finish(_label, nil, nil), do: nil
+  defp finish(label, day, host, _last) do
+    lodging = host.lodging
 
-  defp finish(label, nil, last),
-    do: %{at: point(last), text: stop_text(label, last), stay: false}
+    number =
+      cond do
+        host != day -> nil
+        lodging.nights == 1 -> "#{day.position}"
+        true -> "#{day.position}–#{day.position + lodging.nights - 1}"
+      end
 
-  defp stop_text(label, stop), do: "#{label} · #{Labels.kind(stop.kind)}: #{stop.name}"
+    %{
+      at: point(lodging),
+      text: place_text(label, gettext("Lodging"), lodging.name),
+      stay: true,
+      number: number
+    }
+  end
+
+  defp place_text(label, kind, name),
+    do: gettext("%{day} · %{kind}: %{name}", day: label, kind: kind, name: name)
 
   defp point(%{lat: lat, lon: lon}), do: [lat, lon]
 
-  defp missing(%Trip{days: days}), do: Enum.flat_map(days, &missing_in/1)
+  defp missing(%Trip{days: days} = trip), do: Enum.flat_map(days, &missing_in(trip, &1))
 
-  defp missing_in(day) do
-    if on_map?(day),
+  defp missing_in(trip, day) do
+    if on_map?(trip, day),
       do: for(%{stops: []} = leg <- day.legs, do: {day, leg}),
       else: [{day, nil}]
   end

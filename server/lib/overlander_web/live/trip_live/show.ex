@@ -128,12 +128,9 @@ defmodule OverlanderWeb.TripLive.Show do
 
   # ── Trip map ───────────────────────────────────────────────────────────
 
-  # The day the map zooms to; none (or one not in the trip) is the whole trip.
-  def handle_event("map_day", params, socket) do
-    id = to_int(params["id"] || "")
-    day = Enum.find(socket.assigns.trip.days, &(&1.id == id))
-    {:noreply, assign(socket, map_day: day && day.id)}
-  end
+  # The day the map zooms to; none (or one not on it) is the whole trip.
+  def handle_event("map_day", params, socket),
+    do: {:noreply, assign_map_day(socket, to_int(params["id"] || ""))}
 
   # ── Adding ─────────────────────────────────────────────────────────────
 
@@ -340,6 +337,8 @@ defmodule OverlanderWeb.TripLive.Show do
       help_from: help && Labels.help_from(help.from, now),
       contact_rows: if(help, do: help.contacts, else: Enum.map(trip.contacts, &{&1, nil})),
       page_title: trip.name,
+      # Only when it changes is the map's data sent again.
+      trip_map: TripMap.data(trip),
       overlaps: Trips.overlapping_stays(trip),
       road: Trips.road_figures(trip),
       gaps: Trips.uncovered_requirements(trip),
@@ -352,6 +351,12 @@ defmodule OverlanderWeb.TripLive.Show do
             for(day <- trip.days, r <- day.requirements, do: r.document_kind)
         )
     )
+    |> assign_map_day(socket.assigns.map_day)
+  end
+
+  defp assign_map_day(%{assigns: %{trip: trip}} = socket, id) do
+    day = Enum.find(trip.days, &(&1.id == id && TripMap.on_map?(trip, &1)))
+    assign(socket, map_day: day && day.id)
   end
 
   defp to_int(value) when is_integer(value), do: value
@@ -435,7 +440,7 @@ defmodule OverlanderWeb.TripLive.Show do
         </div>
       </.form>
 
-      <TripMap.trip_map :if={@trip.days != []} trip={@trip} selected={@map_day} />
+      <TripMap.trip_map :if={@trip.days != []} trip={@trip} data={@trip_map} selected={@map_day} />
 
       <ol id="days" phx-hook="Sortable" data-type="day" class="space-y-3 print:hidden">
         <li
@@ -465,11 +470,11 @@ defmodule OverlanderWeb.TripLive.Show do
               {Labels.day_zone(@trip, day)}
             </span>
             <button
-              :if={TripMap.on_map?(day)}
+              :if={TripMap.on_map?(@trip, day)}
               id={"show-on-map-#{day.id}"}
               phx-click={
                 JS.push("map_day", value: %{id: day.id})
-                |> JS.dispatch("trip-map:show", to: "#trip-map-canvas")
+                |> JS.dispatch("trip-map:show", to: "#trip-map-canvas", detail: %{id: day.id})
               }
               aria-pressed={to_string(@map_day == day.id)}
               aria-label={gettext("Show day %{n} on the map", n: day.position)}

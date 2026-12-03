@@ -93,7 +93,8 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
                "end" => %{
                  "at" => [-31.2, -21.3],
                  "text" => "Dia 1 · dom 10/05 · Travessia · Hospedagem: Pousada Teste",
-                 "stay" => true
+                 "stay" => true,
+                 "number" => "1"
                }
              },
              %{
@@ -118,7 +119,8 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
                "end" => %{
                  "at" => [-32.0, -22.0],
                  "text" => "Dia 2 · seg 11/05 · Posto: Posto Teste",
-                 "stay" => false
+                 "stay" => false,
+                 "number" => "2"
                }
              },
              %{
@@ -188,6 +190,32 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
     refute has_element?(view, "#trip-map-missing")
   end
 
+  test "the later nights of a stay sleep there too", %{
+    conn: conn,
+    scope: scope,
+    trip: trip,
+    days: [one, two, three]
+  } do
+    %{lodging: lodging} = scope |> Trips.get_trip(trip.id) |> Map.fetch!(:days) |> hd()
+    {:ok, _} = Trips.update_item(scope, lodging, %{nights: 3})
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    stay = [-31.2, -21.3]
+    [first, second, third] = map_data(view)
+    assert %{"at" => ^stay, "stay" => true, "number" => "1–3"} = first["end"]
+    # Day 2 drives a loop from the stay and back to it; no second number on the square.
+    assert %{"at" => ^stay, "stay" => true, "number" => nil} = second["end"]
+    assert [stay, [-31.5, -21.5]] in second["lines"]
+    assert [[-32.0, -22.0], stay] in second["lines"]
+    # Day 3 rests there: on the map, not listed as missing.
+    assert %{"at" => ^stay, "number" => nil} = third["end"]
+    assert third["lines"] == []
+    refute has_element?(view, "#trip-map-missing-day-#{three.id}")
+    assert has_element?(view, "#show-on-map-#{three.id}")
+    assert has_element?(view, "#show-on-map-#{one.id}")
+    assert has_element?(view, "#show-on-map-#{two.id}")
+  end
+
   test "picking a day in the list or on the map zooms to it", %{
     conn: conn,
     scope: scope,
@@ -228,6 +256,20 @@ defmodule OverlanderWeb.TripLive.TripMapTest do
     view |> element("#actions-day-#{two.id} button", "Remover") |> render_click()
     assert canvas(view, "data-selected") == []
     assert has_element?(view, "#trip-map-all[aria-pressed=true]")
+
+    # So is one that loses everything on the map, and it stays unpicked after.
+    [one_now | _] = Trips.get_trip(scope, trip.id).days
+    view |> element("#show-on-map-#{one.id}") |> render_click()
+    view |> element("#actions-lodging-#{one_now.lodging.id} button", "Remover") |> render_click()
+
+    for leg <- one_now.legs,
+        do: view |> element("#actions-leg-#{leg.id} button", "Remover") |> render_click()
+
+    assert canvas(view, "data-selected") == []
+    refute has_element?(view, "#show-on-map-#{one.id}")
+    {:ok, _} = Trips.add_lodging(scope, one_now, lodging_attrs())
+    view |> element("#trip-map-all") |> render_click()
+    assert canvas(view, "data-selected") == []
   end
 
   test "a trip without days has no map", %{conn: conn, scope: scope} do

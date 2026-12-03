@@ -106,6 +106,10 @@ const longestLine = (page) =>
     .locator('#trip-map-canvas path.leaflet-interactive')
     .evaluateAll((paths) => Math.max(0, ...paths.map((p) => (p.getAttribute('d').match(/L/g) || []).length)));
 
+// Each line's and dot's path; one clipped away entirely is "M0 0".
+const drawnPaths = (page) =>
+  page.locator('#trip-map-canvas path.leaflet-interactive').evaluateAll((paths) => paths.map((p) => p.getAttribute('d')));
+
 // The zoom level the map shows: the highest of its tiles ("z/x/y.png").
 const tileZoom = (page) =>
   page
@@ -183,7 +187,10 @@ test('the owner sees the whole trip on one map, day by day', async ({ page }, te
     'Dia 4 · qua 13/05: ainda sem parada nem hospedagem',
   ]);
   await expect(page.locator(`#show-on-map-${rest}`)).toHaveCount(0);
+  // "Whole trip" zooms back out to every day.
   await page.click('#trip-map-all');
+  await expect(page.locator('#trip-map-all')).toHaveAttribute('aria-pressed', 'true');
+  for (const n of ['1', '2', '3']) await expect(ends.filter({ hasText: n })).toBeInViewport();
   await missing.scrollIntoViewIfNeeded();
   await flip.step('not-on-the-map');
 
@@ -195,6 +202,9 @@ test('the owner sees the whole trip on one map, day by day', async ({ page }, te
   await expect(page.locator(`#add-lodging-${rest}`)).toHaveCount(0);
   await expect(missing.locator('li')).toHaveText(['Dia 3 · ter 12/05 · Trecho sem paradas: ainda sem paradas']);
   await expect(ends).toHaveText(['1', '2', '3', '4']);
+  // Every line drawn in full: roads and the joins, day 4's to its new stay too.
+  await expect.poll(() => longestLine(page)).toBeGreaterThanOrEqual(3);
+  expect(await drawnPaths(page)).not.toContain('M0 0');
   await page.locator('#trip-map').scrollIntoViewIfNeeded();
   await flip.step('map-follows-edit');
 });

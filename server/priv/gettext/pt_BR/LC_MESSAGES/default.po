@@ -61,6 +61,11 @@ msgstr[1] "%{count} noites, check-out %{day}"
 
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
+msgid "%{day} · %{kind}: %{name}"
+msgstr "%{day} · %{kind}: %{name}"
+
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
 msgid "%{day} · %{leg}: no stops yet"
 msgstr "%{day} · %{leg}: ainda sem paradas"
 
@@ -1136,8 +1141,8 @@ msgstr "Círculo numerado: onde o dia termina, ainda sem hospedagem"
 
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
-msgid "Numbered square: where the day sleeps, its stay"
-msgstr "Quadrado numerado: onde se dorme no dia, a hospedagem"
+msgid "Numbered square: the stay where the day sleeps (2–3: days 2 and 3 sleep there)"
+msgstr "Quadrado numerado: a hospedagem onde se dorme no dia (2–3: os dias 2 e 3 dormem lá)"
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format

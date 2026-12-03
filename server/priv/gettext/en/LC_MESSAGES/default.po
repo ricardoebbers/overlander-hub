@@ -61,6 +61,11 @@ msgstr[1] ""
 
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
+msgid "%{day} · %{kind}: %{name}"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/trip_map.ex
+#, elixir-autogen, elixir-format
 msgid "%{day} · %{leg}: no stops yet"
 msgstr ""
 
@@ -1136,7 +1141,7 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
-msgid "Numbered square: where the day sleeps, its stay"
+msgid "Numbered square: the stay where the day sleeps (2–3: days 2 and 3 sleep there)"
 msgstr ""
 
 #: lib/overlander_web/live/health_live.ex
