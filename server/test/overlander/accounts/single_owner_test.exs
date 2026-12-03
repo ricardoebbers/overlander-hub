@@ -4,6 +4,9 @@ defmodule Overlander.Accounts.SingleOwnerTest do
   # and removes what it made.
   use Overlander.DataCase, async: false
 
+  # Postgrex logs each failed commit and reopens that connection.
+  @moduletag :capture_log
+
   alias Ecto.Adapters.SQL.Sandbox
   alias Overlander.Accounts
   alias Overlander.Accounts.{Invite, User, WebAuthn}
@@ -18,8 +21,6 @@ defmodule Overlander.Accounts.SingleOwnerTest do
     end)
   end
 
-  # Postgrex logs the failed commit and reopens that connection.
-  @tag :capture_log
   test "two owner invites redeemed at the same time make one owner; the other is refused" do
     [first, second] =
       for _ <- 1..2 do
@@ -38,6 +39,21 @@ defmodule Overlander.Accounts.SingleOwnerTest do
 
     assert unboxed(fn -> Repo.aggregate(from(u in User, where: u.role == "owner"), :count) end) ==
              1
+  end
+
+  test "an owner invite redeemed once the trip has an owner is refused" do
+    [first, second] =
+      for _ <- 1..2 do
+        {:ok, raw, _invite} = unboxed(&Accounts.create_owner_invite/0)
+        raw
+      end
+
+    assert {:ok, %User{role: "owner"}, _session} =
+             unboxed(fn -> redeem(first, "Pessoa Teste") end)
+
+    assert unboxed(fn -> redeem(second, "Outra Pessoa") end) == {:error, :owner_exists}
+    # Nothing of the refused redemption is kept: its invite can still be read.
+    assert {:ok, _invite} = unboxed(fn -> Accounts.fetch_invite(second) end)
   end
 
   defp redeem(raw, name) do
