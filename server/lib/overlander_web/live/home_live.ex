@@ -56,21 +56,21 @@ defmodule OverlanderWeb.HomeLive do
         role="status"
         data-mode={@view.mode}
         data-level={@band}
-        class="rounded-box border p-4 mb-4 space-y-1"
+        class="rounded-box border p-4 space-y-2"
       >
         <.status level={@band} class="text-base">{band_title(@band, @view.cards)}</.status>
         <%= if @view.trip_name do %>
           <p class="font-semibold break-words">{@view.trip_name}</p>
-          <p :if={@view.day} class="text-sm">
+          <p :if={@view.day}>
             {day_line(@view.day)} · {mode_label(@view.mode)}
           </p>
-          <p :if={!@view.day} class="text-sm">{gettext("Outside the planned days")}</p>
+          <p :if={!@view.day}>{gettext("Outside the planned days")}</p>
         <% else %>
           <p class="font-semibold">{gettext("No trip in progress")}</p>
         <% end %>
       </section>
 
-      <section class="mb-4 space-y-2">
+      <section class="space-y-2">
         <div
           id="dashboard-map"
           phx-hook="DashboardMap"
@@ -80,7 +80,7 @@ defmodule OverlanderWeb.HomeLive do
           aria-label={gettext("Map of the day's route and the last known position")}
           class="h-72 sm:h-96 w-full rounded-box border"
         />
-        <p id="dashboard-position" class="text-sm">
+        <p id="dashboard-position" class="text-sm text-muted tabular-nums">
           <%= if @view.position do %>
             {gettext("Last known position at %{time}",
               time: local(@view.position.at, @view.zone, gettext("%d/%m %H:%M"))
@@ -91,29 +91,32 @@ defmodule OverlanderWeb.HomeLive do
         </p>
       </section>
 
-      <section :if={@view.legs != []} id="dashboard-route" class="mb-4">
-        <h2 class="text-lg font-semibold mb-2">{gettext("Today's route")}</h2>
-        <ol class="space-y-2">
-          <li :for={leg <- @view.legs} class="rounded-box border p-3">
-            <p class="font-medium break-words">{leg.name}</p>
-            <ol class="mt-1 text-sm list-decimal pl-5">
+      <section :if={@view.legs != []} id="dashboard-route" class="space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Today's route")}</h2>
+        <ol class="space-y-4">
+          <li :for={leg <- @view.legs} class="rounded-box border p-4">
+            <p class="text-lg font-semibold break-words">{leg.name}</p>
+            <ol class="mt-2 list-decimal pl-5">
               <li :for={stop <- leg.stops} class="break-words">{stop.name}</li>
             </ol>
           </li>
         </ol>
       </section>
 
-      <ul id="dashboard-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <ul
+        id="dashboard-cards"
+        class="grid grid-cols-[repeat(auto-fill,minmax(min(9rem,100%),1fr))] gap-4"
+      >
         <li
           :for={card <- @view.cards}
           id={"card-#{card.source}"}
           data-level={card.level}
-          class="rounded-box border p-3"
+          class="rounded-box border p-4 space-y-2"
         >
-          <p class="font-medium">{card_title(card.source)}</p>
-          <.status level={card.level} class="mt-1">{HealthLive.level_word(card)}</.status>
-          <p class="mt-2 text-2xl font-semibold tabular-nums">{card.headline || "—"}</p>
-          <p class="text-sm text-base-content/70">{HealthLive.age_text(card)}</p>
+          <p class="text-lg font-semibold">{card_title(card.source)}</p>
+          <.status level={card.level}>{HealthLive.level_word(card)}</.status>
+          <p class="text-4xl font-semibold tabular-nums break-words">{card.headline || "—"}</p>
+          <p class="text-sm text-muted tabular-nums">{HealthLive.age_text(card)}</p>
         </li>
       </ul>
     </Layouts.app>

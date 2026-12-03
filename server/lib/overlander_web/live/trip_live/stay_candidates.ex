@@ -241,9 +241,9 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
     assigns = assign(assigns, :days, shown_days(assigns.trip, assigns.favourites_only))
 
     ~H"""
-    <section id={@id} class="space-y-2 print:hidden">
+    <section id={@id} class="space-y-4 print:hidden">
       <div class="flex flex-wrap items-center gap-2">
-        <h2 class="flex-1 text-lg font-semibold">{gettext("Candidate stays")}</h2>
+        <h2 class="flex-1 text-xl font-semibold">{gettext("Candidate stays")}</h2>
         <button
           :if={@trip.days != []}
           id="candidates-favourites-only"
@@ -256,22 +256,22 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
           {gettext("Favourites only")}
         </button>
       </div>
-      <p :if={@trip.days == []} class="max-w-prose text-sm text-base-content/70">
+      <p :if={@trip.days == []} class="max-w-prose text-sm text-muted">
         {gettext("Add a day first: candidates are compared for the stay that starts on a day.")}
       </p>
       <p
         :if={@favourites_only and @days == []}
         id="candidates-no-favourites"
-        class="max-w-prose text-sm text-base-content/70"
+        class="max-w-prose text-sm text-muted"
       >
         {gettext("No favourites yet: mark the candidates you prefer with the star.")}
       </p>
       <ol id="candidate-days" class="divide-y">
         <li :for={day <- @days} id={"candidates-day-#{day.id}"} class="space-y-2 py-3">
           <div class="flex flex-wrap items-center gap-2">
-            <h3 class="flex-1 font-medium">
+            <h3 class="flex-1 text-lg font-semibold">
               {Labels.day_heading(@trip, day.position)}
-              <span id={"candidates-stay-#{day.id}"} class="block text-sm font-normal">
+              <span id={"candidates-stay-#{day.id}"} class="block text-base font-normal">
                 {if day.lodging,
                   do: gettext("Stay: %{name}", name: day.lodging.name),
                   else: gettext("No stay chosen")}
@@ -301,7 +301,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
             <li
               :for={candidate <- candidates(day, @favourites_only)}
               id={"candidate-#{candidate.id}"}
-              class="space-y-1 text-sm"
+              class="space-y-2"
             >
               <.candidate
                 trip={@trip}
@@ -625,7 +625,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
         </a>
       </li>
     </ul>
-    <p :if={@candidate.checked_on} class="text-xs text-base-content/70">
+    <p :if={@candidate.checked_on} class="text-sm text-muted">
       {gettext("Figures checked on %{date}", date: Labels.date(@candidate.checked_on))}
     </p>
     <.error :if={@refusal} id={"candidate-refused-#{@candidate.id}"} role="alert">
@@ -633,7 +633,10 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
     </.error>
     <%!-- On a phone the actions take their own line and Remove its far end,
       as elsewhere on the trip page. --%>
-    <div id={"candidate-actions-#{@candidate.id}"} class="flex items-center gap-1 max-sm:w-full">
+    <div
+      id={"candidate-actions-#{@candidate.id}"}
+      class="flex flex-wrap items-center gap-1 max-sm:w-full"
+    >
       <button
         id={"candidate-pick-#{@candidate.id}"}
         phx-click="pick"

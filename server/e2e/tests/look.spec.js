@@ -1,7 +1,8 @@
 // The day and night looks (#156): sign-in, account, health, alerts and a
 // made-up trip, shot by day and by night on desktop and phone, and health once
 // more as someone with deuteranopia sees it. On the phone every control on
-// sign-in and account is finger-sized and account is no wider than the screen.
+// sign-in and account is finger-sized and account is no wider than the screen,
+// also with its text zoomed to 200 % (#229).
 // A failed passkey prompt is readable by day and by night. The theme buttons
 // have spoken names and say which one is chosen.
 const { test, expect } = require('@playwright/test');
@@ -11,6 +12,15 @@ const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
 
 const ocean = { lat: -30.5, lon: -20.25 };
+
+// No wider than the screen (a wider page makes the phone zoom out, which grows innerWidth).
+async function expectNoWiderThanScreen(page) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    return { scrollWidth, clientWidth };
+  });
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+}
 
 function sampleTrip(name) {
   return {
@@ -89,12 +99,20 @@ test('every page has a day look and a night look', async ({ page, browser }, tes
     await liveReady(page);
     if (phone && name === 'account') {
       await expectFingerSized(page);
-      // No wider than the screen (a wider page makes the phone zoom out, which grows innerWidth).
-      const { scrollWidth, clientWidth } = await page.evaluate(() => {
-        const { scrollWidth, clientWidth } = document.documentElement;
-        return { scrollWidth, clientWidth };
-      });
-      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+      await expectNoWiderThanScreen(page);
+      // Text zoomed to 200 % (WCAG 1.4.4) still fits the phone's width.
+      const zoom = await page.addStyleTag({ content: 'html { font-size: 200% }' });
+      await expectNoWiderThanScreen(page);
+      // The bottom bar is fixed, so it never widens the page: its links must fit it.
+      const overflowing = await page.evaluate(() =>
+        [...document.querySelectorAll('nav ul, nav a')]
+          .filter((a) => a.checkVisibility() && a.scrollWidth > a.clientWidth + 0.5)
+          .map((a) => a.textContent.trim()),
+      );
+      expect(overflowing).toEqual([]);
+      await shot(page, testInfo, 'look-account-zoom');
+      await flip.step('account-zoom');
+      await zoom.evaluate((style) => style.remove());
     }
     for (const look of ['day', 'night']) {
       await useLook(page, look);

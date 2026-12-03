@@ -67,7 +67,7 @@ defmodule OverlanderWeb.CoreComponents do
       {@rest}
     >
       <div class={[
-        "alert w-80 sm:w-96 max-w-80 sm:max-w-96 text-wrap",
+        "alert w-80 sm:w-96 max-w-[calc(100vw-2rem)] text-wrap text-base",
         @kind == :info && "alert-info",
         @kind == :error && "alert-error"
       ]}>
@@ -217,7 +217,7 @@ defmodule OverlanderWeb.CoreComponents do
 
     ~H"""
     <div class="fieldset mb-2">
-      <label for={@id} class="inline-flex min-h-11 items-center">
+      <label for={@id} class="inline-flex min-h-11 cursor-pointer items-center">
         <input
           type="hidden"
           name={@name}
@@ -225,7 +225,7 @@ defmodule OverlanderWeb.CoreComponents do
           disabled={@rest[:disabled]}
           form={@rest[:form]}
         />
-        <span class="label">
+        <span class="flex items-center gap-2 text-base">
           <input
             type="checkbox"
             id={@id}
@@ -246,7 +246,7 @@ defmodule OverlanderWeb.CoreComponents do
     ~H"""
     <div class="fieldset mb-2">
       <label for={@id}>
-        <span :if={@label} class="label mb-1">{@label}</span>
+        <span :if={@label} class="mb-1 block text-sm font-medium">{@label}</span>
         <select
           id={@id}
           name={@name}
@@ -267,7 +267,7 @@ defmodule OverlanderWeb.CoreComponents do
     ~H"""
     <div class="fieldset mb-2">
       <label for={@id}>
-        <span :if={@label} class="label mb-1">{@label}</span>
+        <span :if={@label} class="mb-1 block text-sm font-medium">{@label}</span>
         <textarea
           id={@id}
           name={@name}
@@ -288,7 +288,7 @@ defmodule OverlanderWeb.CoreComponents do
     ~H"""
     <div class="fieldset mb-2">
       <label for={@id}>
-        <span :if={@label} class="label mb-1">{@label}</span>
+        <span :if={@label} class="mb-1 block text-sm font-medium">{@label}</span>
         <input
           type={@type}
           name={@name}
@@ -356,7 +356,7 @@ defmodule OverlanderWeb.CoreComponents do
   defp status_look(:green), do: "badge-success"
   defp status_look(:yellow), do: "badge-warning"
   defp status_look(:red), do: "badge-error"
-  defp status_look(:grey), do: "border-base-content/50 bg-transparent text-base-content/70"
+  defp status_look(:grey), do: "border-base-content/50 bg-transparent text-muted"
 
   defp status_icon(:green), do: "hero-check-circle-mini"
   defp status_icon(:yellow), do: "hero-clock-mini"
@@ -373,12 +373,12 @@ defmodule OverlanderWeb.CoreComponents do
 
   def header(assigns) do
     ~H"""
-    <header class={[@actions != [] && "flex items-center justify-between gap-6", "pb-2"]}>
-      <div>
-        <h1 class="text-2xl font-semibold break-words">
+    <header class={[@actions != [] && "flex flex-wrap items-center justify-between gap-x-6 gap-y-2"]}>
+      <div class="min-w-0">
+        <h1 class="text-2xl sm:text-3xl font-semibold break-words">
           {render_slot(@inner_block)}
         </h1>
-        <p :if={@subtitle != []} class="mt-1 text-sm text-base-content/70">
+        <p :if={@subtitle != []} class="mt-1 max-w-prose">
           {render_slot(@subtitle)}
         </p>
       </div>
