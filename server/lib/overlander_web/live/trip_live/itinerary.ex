@@ -6,10 +6,11 @@ defmodule OverlanderWeb.TripLive.Itinerary do
   """
   use OverlanderWeb, :html
 
-  alias Overlander.Trips.{Contact, Trip}
+  alias Overlander.Trips.{Contact, Road, Trip}
   alias OverlanderWeb.TripLive.Labels
 
   attr :trip, Trip, required: true
+  attr :today, Date, required: true, doc: "the date a road's information is aged on"
 
   def itinerary(assigns) do
     ~H"""
@@ -39,6 +40,31 @@ defmodule OverlanderWeb.TripLive.Itinerary do
             </ul>
           </li>
         </ol>
+        <div :if={day.roads != []} id={"itinerary-roads-#{day.id}"}>
+          <p class="font-medium">{Labels.day_roads(Road.worst(day.roads))}</p>
+          <ol class="list-decimal pl-5">
+            <li :for={road <- day.roads}>
+              {Enum.join(
+                Enum.reject(
+                  [
+                    road.name,
+                    Labels.road_state(road.state),
+                    Labels.road_facts(road),
+                    Labels.road_checked(road),
+                    Road.check_again?(road, @trip.road_check_days, @today) &&
+                      Labels.check_again(@trip, road),
+                    road.notes
+                  ],
+                  &(&1 in [nil, false, ""])
+                ),
+                " · "
+              )}
+              <ul :if={road.sources != []} class="list-none">
+                <li :for={url <- road.sources}>{url}</li>
+              </ul>
+            </li>
+          </ol>
+        </div>
         <div :if={day.lodging} id={"itinerary-lodging-#{day.lodging.id}"}>
           <p class="font-medium">{gettext("Lodging")}: {day.lodging.name}</p>
           <p>{Labels.stay(@trip, day.position, day.lodging)}</p>

@@ -50,11 +50,15 @@ defmodule Overlander.Dashboard do
     }
   end
 
-  # The zone the day `now` falls on starts in. Which day that is comes from
-  # the trip's zone, so it can be off by the zones' difference around midnight.
-  defp zone_at(nil, _now), do: "Etc/UTC"
+  @doc """
+  The zone the day `now` falls on starts in, whose date is "today" (UTC with
+  no trip). Which day that is comes from the trip's zone, so it can be off by
+  the zones' difference around midnight.
+  """
+  @spec zone_at(Overlander.Trips.Trip.t() | nil, DateTime.t()) :: String.t()
+  def zone_at(nil, _now), do: "Etc/UTC"
 
-  defp zone_at(trip, now) do
+  def zone_at(trip, now) do
     date = now |> DateTime.shift_zone!(trip.time_zone) |> DateTime.to_date()
 
     case Trips.day_on(trip, date) do

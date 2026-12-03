@@ -1,0 +1,54 @@
+{
+  "schema_version": "0.8.0",
+  "trip": {
+    "name": "Viagem teste com estradas",
+    "departure_date": "2030-03-01",
+    "time_zone": "Etc/UTC",
+    "road_check_days": 14,
+    "state": "planned",
+    "days": [
+      {
+        "index": 1,
+        "legs": [],
+        "roads": [
+          {
+            "name": "Rodovia Teste 1",
+            "distance_km": 182.5,
+            "dual_carriageway_pct": 60,
+            "toll": "2 praças",
+            "operator": "Concessionária Teste",
+            "surface": "asfalto",
+            "state": "fine",
+            "notes": "Obras perto do km 10.",
+            "sources": [
+              "https://example.com/rodovia-teste-1",
+              "http://estradas.example.com/boletim"
+            ],
+            "checked_on": "2026-11-20"
+          },
+          {
+            "name": "Rodovia Teste 2",
+            "distance_km": 40,
+            "state": "risk",
+            "surface": "cascalho"
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "legs": [],
+        "roads": [
+          {
+            "name": "Rodovia Teste 3",
+            "state": "no_recent_data"
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "legs": [],
+        "roads": []
+      }
+    ]
+  }
+}

@@ -4,7 +4,7 @@ Date: 2026-12-03
 
 ## Status
 
-Accepted (#116); the open decision was settled for the owner by the coordinator: the list lands on its own first, and #29 reuses it for the daily and border-day lists. Changes `contracts/trip.schema.json` from 0.6.0 to 0.7.0.
+Accepted (#116); the open decision was settled for the owner by the coordinator: the list lands on its own first, and #29 reuses it for the daily and border-day lists. Changes `contracts/trip.schema.json` from 0.6.0 to 0.7.0. The consequence about #29 is amended by [ADR 0017](0017-daily-checklist.md): the daily lists share the table but not the contract.
 
 ## Context
 

@@ -125,6 +125,11 @@ msgstr "deve ter as 30 letras e números de uma chave de usuário do Pushover"
 msgid "must not be after the deadline"
 msgstr "não pode ser depois do prazo"
 
+#: lib/overlander/trips/road.ex
+#, elixir-autogen, elixir-format
+msgid "must not be in the future"
+msgstr "não pode estar no futuro"
+
 #: lib/overlander/trips.ex
 #, elixir-autogen, elixir-format
 msgid "only a border day requires documents"

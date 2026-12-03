@@ -2,7 +2,8 @@ defmodule Overlander.Trips do
   @moduledoc """
   Trip admin (AD-01, AD-02, AD-03, AD-07, AD-08, AD-10, AD-11): trips, their
   days (border days and the document kinds each requires, the stay that
-  starts on each and the candidates compared for it), the legs of each day and the stops of each leg, the trip's
+  starts on each, the roads each uses and the candidates compared for it),
+  the legs of each day and the stops of each leg, the trip's
   contacts (and the nearest of them on the road), travellers and documents,
   its "before departure" list, the places where it could stop for the night and
   a proposed split of them into days (#119), and the whole trip as a JSON file. Only the owner
@@ -25,6 +26,7 @@ defmodule Overlander.Trips do
   alias Ecto.Multi
   alias Overlander.Accounts.Scope
   alias Overlander.Contracts.Trip, as: TripContract
+  alias Overlander.Health
   alias Overlander.Notifications
   alias Overlander.Repo
   alias Overlander.Telemetry
@@ -39,6 +41,7 @@ defmodule Overlander.Trips do
     Lodging,
     OvernightPlace,
     Requirement,
+    Road,
     RouteLeg,
     SplitLimits,
     StayCandidate,
@@ -56,6 +59,7 @@ defmodule Overlander.Trips do
           | Document.t()
           | Requirement.t()
           | Traveller.t()
+          | Road.t()
           | StayCandidate.t()
           | OvernightPlace.t()
 
@@ -72,8 +76,8 @@ defmodule Overlander.Trips do
   @doc """
   A trip with its contacts, travellers, documents, checklist items (removed
   ones too), overnight places in order, days (with their lodging,
-  requirements and stay candidates, favourites first), legs and stops in
-  order, or nil.
+  requirements, roads and stay candidates, favourites first), legs and stops
+  in order, or nil.
   """
   @spec get_trip(Scope.t(), integer() | String.t()) :: Trip.t() | nil
   def get_trip(%Scope{} = scope, id) do
@@ -86,7 +90,7 @@ defmodule Overlander.Trips do
         :documents,
         :checklist_items,
         :overnight_places,
-        days: [:lodging, :requirements, :stay_candidates, legs: :stops]
+        days: [:lodging, :requirements, :roads, :stay_candidates, legs: :stops]
       ])
     end
   end
@@ -268,6 +272,14 @@ defmodule Overlander.Trips do
            insert_last(%Stop{leg_id: leg_id}, Stop.changeset(%Stop{}, attrs), :leg_id, leg_id) do
       reroute(stop)
       {:ok, stop}
+    end
+  end
+
+  @doc "Appends a road to the roads a day uses (#122)."
+  @spec add_road(Scope.t(), Day.t(), map()) :: {:ok, Road.t()} | {:error, term()}
+  def add_road(%Scope{} = scope, %Day{id: day_id}, attrs) do
+    with :ok <- require_owner(scope) do
+      insert_last(%Road{day_id: day_id}, Road.changeset(%Road{}, attrs), :day_id, day_id)
     end
   end
 
@@ -548,7 +560,7 @@ defmodule Overlander.Trips do
   defp expires_before?(%Document{valid_until: until}, date),
     do: until != nil and date != nil and Date.compare(until, date) == :lt
 
-  @doc "Changeset for a day, leg, stop, lodging, contact, traveller, document or requirement form."
+  @doc "Changeset for a day, leg, stop, lodging, contact, traveller, document, requirement or road form."
   def change_day(%Day{} = day, attrs \\ %{}), do: Day.changeset(day, attrs)
   def change_leg(%Leg{} = leg, attrs \\ %{}), do: Leg.changeset(leg, attrs)
 
@@ -584,7 +596,9 @@ defmodule Overlander.Trips do
   def change_requirement(%Requirement{} = requirement, attrs \\ %{}),
     do: Requirement.changeset(requirement, attrs)
 
-  @doc "Edits a day, leg, stop, lodging, stay candidate, contact or document."
+  def change_road(%Road{} = road, attrs \\ %{}), do: Road.changeset(road, attrs)
+
+  @doc "Edits a day, leg, stop, lodging, stay candidate, contact, document or road."
   @spec update_item(Scope.t(), item(), map()) :: {:ok, item()} | {:error, term()}
   def update_item(%Scope{} = scope, %Day{} = day, attrs) do
     with :ok <- require_owner(scope) do
@@ -635,9 +649,9 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  Deletes a day, leg, stop or overnight place (and what it holds) and closes the gap; or a
-  lodging, stay candidate (a stay picked from it stays), contact, traveller,
-  document or requirement.
+  Deletes a day, leg, stop or overnight place (and what it holds) or road and
+  closes the gap; or a lodging, stay candidate (a stay picked from it stays),
+  contact, traveller, document or requirement.
   """
   @spec delete_item(Scope.t(), item()) :: {:ok, item()} | {:error, term()}
   def delete_item(%Scope{} = scope, %schema{} = item)
@@ -650,6 +664,7 @@ defmodule Overlander.Trips do
       {parent_field, parent_id} = parent_of(item)
 
       Multi.new()
+      |> delete_ticks(item)
       |> Multi.delete(:deleted, item)
       |> Multi.run(:renumber, fn repo, _ ->
         renumber(repo, item.__struct__, parent_field, parent_id, & &1)
@@ -667,7 +682,7 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  Moves a day, leg, stop or overnight place to `new_position` among its siblings (1-based,
+  Moves a day, leg, stop, road or overnight place to `new_position` among its siblings (1-based,
   clamped to the valid range) and renumbers the rest.
   """
   @spec move_item(Scope.t(), item(), integer()) :: :ok | {:error, term()}
@@ -703,6 +718,7 @@ defmodule Overlander.Trips do
           | :traveller
           | :document
           | :requirement
+          | :road
           | :checklist_item
           | :overnight_place,
           integer() | String.t()
@@ -760,8 +776,20 @@ defmodule Overlander.Trips do
           where: r.id == ^id and d.trip_id == ^trip_id
       )
 
+  def get_item(%Trip{id: trip_id}, :road, id),
+    do:
+      Repo.one(
+        from r in Road,
+          join: d in assoc(r, :day),
+          where: r.id == ^id and d.trip_id == ^trip_id
+      )
+
   def get_item(%Trip{id: trip_id}, :checklist_item, id),
-    do: Repo.one(from i in ChecklistItem, where: i.id == ^id and i.trip_id == ^trip_id)
+    do:
+      Repo.one(
+        from i in ChecklistItem,
+          where: i.id == ^id and i.trip_id == ^trip_id and i.applies_to == "before_departure"
+      )
 
   def get_item(%Trip{id: trip_id}, :overnight_place, id),
     do: Repo.one(from p in OvernightPlace, where: p.id == ^id and p.trip_id == ^trip_id)
@@ -1039,6 +1067,30 @@ defmodule Overlander.Trips do
 
   defp checklist_order({item, _due, status}), do: {@checklist_ranks[status], 1, 0, item.id}
 
+  # ── Roads (#122) ───────────────────────────────────────────────────────
+
+  @doc """
+  The reminder the day before a day: the trip day whose date is the day after
+  `today` and how many of its roads will be older than the limit on that day
+  (`Road.check_again?/3` on its date), or nil when there is no such day or
+  nothing on it to check.
+  """
+  @spec road_reminder(Trip.t(), Date.t()) :: {Day.t(), pos_integer()} | nil
+  # shortcut: shown on the trip page only, no push to the phone; revisit with #179
+  def road_reminder(%Trip{departure_date: nil}, _today), do: nil
+
+  def road_reminder(%Trip{days: days} = trip, today) do
+    tomorrow = Date.add(today, 1)
+
+    with %Day{} = day <- Enum.find(days, &(Trip.day_date(trip, &1.position) == tomorrow)),
+         count when count > 0 <-
+           Enum.count(day.roads, &Road.check_again?(&1, trip.road_check_days, tomorrow)) do
+      {day, count}
+    else
+      _ -> nil
+    end
+  end
+
   # A day of another trip (a forged form) is refused, not stored.
   defp check_day(changeset) do
     trip_id = Ecto.Changeset.get_field(changeset, :trip_id)
@@ -1056,6 +1108,122 @@ defmodule Overlander.Trips do
               :day_id,
               dgettext_noop("errors", "is not a day of this trip")
             )
+    end
+  end
+
+  # ── Today (#29) ────────────────────────────────────────────────────────
+
+  @doc """
+  The trip the owner's "Today" page is about, as `get_trip/2` gives it: the
+  trip in progress, else the planned trip that departs first (one whose
+  departure is undecided last), or nil. Owner only.
+  """
+  @spec current_trip(Scope.t()) :: Trip.t() | nil
+  def current_trip(%Scope{} = scope) do
+    trip =
+      trip_in_progress() ||
+        Repo.one(
+          from t in Trip,
+            where: t.state == "planned",
+            order_by: [asc_nulls_last: t.departure_date, asc: t.id],
+            limit: 1
+        )
+
+    trip && get_trip(scope, trip.id)
+  end
+
+  @doc """
+  A day's checklist (ADR 0017), from `ChecklistItem.daily_templates/2`, with
+  what the owner ticked on that day. An item with a measure also counts as
+  done when `latest` (`Telemetry.latest_by_source/0`, given only for today)
+  has a fresh reading (`Health.tile/3` at `now`) of its source whose field
+  reaches the item's minimum:
+
+    * `items`: `%{label, category, ticked, measure, done}`; `measure` is nil
+      for an item without one, `:not_today` when `latest` is nil,
+      `:no_reading` without a fresh number, or `{:met | :short, value}`;
+    * `done`, `total`.
+  """
+  @spec daily_checklist(Trip.t(), Day.t(), map() | nil, DateTime.t()) :: %{
+          items: [map()],
+          done: non_neg_integer(),
+          total: non_neg_integer()
+        }
+  def daily_checklist(%Trip{} = trip, %Day{id: day_id} = day, latest, now \\ DateTime.utc_now()) do
+    ticked =
+      from(i in ChecklistItem,
+        where: i.day_id == ^day_id and i.applies_to != "before_departure" and i.done,
+        select: i.label
+      )
+      |> Repo.all()
+      |> MapSet.new()
+
+    items =
+      for template <- ChecklistItem.daily_templates(trip, day) do
+        ticked? = MapSet.member?(ticked, template.label)
+        measure = measure(template.measure, latest, now)
+
+        template
+        |> Map.take([:label, :category])
+        |> Map.merge(%{
+          ticked: ticked?,
+          measure: measure,
+          done: ticked? or match?({:met, _}, measure)
+        })
+      end
+
+    %{items: items, done: Enum.count(items, & &1.done), total: length(items)}
+  end
+
+  defp measure(nil, _latest, _now), do: nil
+  defp measure(_measure, nil, _now), do: :not_today
+
+  defp measure({source, field, min}, latest, now) do
+    case Health.tile(source, latest[source], now) do
+      %{status: :fresh, reading: %{data: %{^field => value}}} when is_number(value) ->
+        {if(value >= min, do: :met, else: :short), value}
+
+      _ ->
+        :no_reading
+    end
+  end
+
+  @doc """
+  Ticks (`done` true) or unticks an item of `day`'s checklist, named by its
+  label. A label that is not on that day's list is refused. Takes the trip
+  from `get_trip/2` and one of its days.
+  """
+  @spec tick_daily_item(Scope.t(), Trip.t(), Day.t(), String.t(), boolean()) ::
+          {:ok, ChecklistItem.t()} | {:error, term()}
+  def tick_daily_item(
+        %Scope{} = scope,
+        %Trip{id: trip_id} = trip,
+        %Day{trip_id: trip_id} = day,
+        label,
+        done
+      )
+      when is_boolean(done) do
+    with :ok <- require_owner(scope),
+         %{} = template <-
+           Enum.find(ChecklistItem.daily_templates(trip, day), &(&1.label == label)) ||
+             {:error, :not_on_list} do
+      %ChecklistItem{
+        trip_id: trip_id,
+        day_id: day.id,
+        applies_to: template.applies_to,
+        label: template.label,
+        category: template.category,
+        done: done
+      }
+      |> Ecto.Changeset.change()
+      # The day or the trip removed meanwhile (another tab): an error, not a crash.
+      |> Ecto.Changeset.foreign_key_constraint(:day_id)
+      |> Ecto.Changeset.foreign_key_constraint(:trip_id)
+      |> Repo.insert(
+        on_conflict: [set: [done: done, updated_at: DateTime.utc_now(:second)]],
+        conflict_target:
+          {:unsafe_fragment, "(day_id, label) WHERE applies_to <> 'before_departure'"}
+      )
     end
   end
 
@@ -1480,6 +1648,7 @@ defmodule Overlander.Trips do
         "departure_date" => trip.departure_date && Date.to_iso8601(trip.departure_date),
         "departure_time" => trip.departure_time && Time.to_iso8601(trip.departure_time),
         "time_zone" => trip.time_zone,
+        "road_check_days" => trip.road_check_days,
         "state" => trip.state,
         "started_at" => trip.started_at && DateTime.to_iso8601(trip.started_at),
         "finished_at" => trip.finished_at && DateTime.to_iso8601(trip.finished_at),
@@ -1495,6 +1664,7 @@ defmodule Overlander.Trips do
               "time_zone" => day.time_zone,
               "end_time_zone" => day.end_time_zone,
               "lodging" => export_lodging(day.lodging),
+              "roads" => export_roads(day.roads),
               "legs" =>
                 for leg <- day.legs do
                   compact(%{
@@ -1606,6 +1776,26 @@ defmodule Overlander.Trips do
 
   defp time_text(nil), do: nil
   defp time_text(%Time{} = time), do: Time.to_iso8601(time)
+
+  # A day without roads leaves them out, as in a 0.7.0 file.
+  defp export_roads([]), do: nil
+
+  defp export_roads(roads) do
+    for road <- roads do
+      compact(%{
+        "name" => road.name,
+        "distance_km" => road.distance_km,
+        "dual_carriageway_pct" => road.dual_carriageway_pct,
+        "toll" => road.toll,
+        "operator" => road.operator,
+        "surface" => road.surface,
+        "state" => road.state,
+        "notes" => road.notes,
+        "sources" => if(road.sources != [], do: road.sources),
+        "checked_on" => road.checked_on && Date.to_iso8601(road.checked_on)
+      })
+    end
+  end
 
   defp export_lodging(nil), do: nil
 
@@ -1756,12 +1946,16 @@ defmodule Overlander.Trips do
     do: ["#{path}: a trip has one before_departure list"]
 
   defp template_problems(_template, path, _first, _days),
-    do: ["#{path}/applies_to: this server stores only the before_departure list yet"]
+    do: [
+      "#{path}/applies_to: this server imports only the before_departure list; the daily lists come from its own templates"
+    ]
 
   defp checklist_item_problems(item, path, day_count) do
     auto_check =
       if Map.has_key?(item, "auto_check"),
-        do: ["#{path}/auto_check: this server does not store it yet"],
+        do: [
+          "#{path}/auto_check: this server does not import it; measured items come from its own templates"
+        ],
         else: []
 
     auto_check ++ deadline_problems(item["deadline"], "#{path}/deadline", day_count)
@@ -1866,7 +2060,10 @@ defmodule Overlander.Trips do
     requirements = Enum.group_by(data["requirements"] || [], & &1["day"])
 
     changeset =
-      Trip.changeset(%Trip{}, Map.take(data, ~w(name departure_date departure_time time_zone)))
+      Trip.changeset(
+        %Trip{},
+        Map.take(data, ~w(name departure_date departure_time time_zone road_check_days))
+      )
 
     trip = Ecto.Changeset.apply_changes(changeset)
 
@@ -1896,6 +2093,10 @@ defmodule Overlander.Trips do
     |> Day.changeset(day)
     |> Ecto.Changeset.put_assoc(:legs, positioned(day["legs"], &leg_changeset/1))
     |> Ecto.Changeset.put_assoc(:lodging, day["lodging"] && lodging_changeset(day["lodging"]))
+    |> Ecto.Changeset.put_assoc(
+      :roads,
+      positioned(day["roads"] || [], &Road.changeset(%Road{}, &1))
+    )
     |> Ecto.Changeset.put_assoc(
       :requirements,
       Enum.map(requirements, &Requirement.changeset(%Requirement{}, &1))
@@ -2001,6 +2202,17 @@ defmodule Overlander.Trips do
     ids |> List.delete(id) |> List.insert_at(clamp(position, length(ids)) - 1, id)
   end
 
+  # A day's checklist ticks go with it; the database would only clear their day.
+  defp delete_ticks(multi, %Day{id: id}) do
+    Multi.delete_all(
+      multi,
+      :ticks,
+      from(i in ChecklistItem, where: i.day_id == ^id and i.applies_to != "before_departure")
+    )
+  end
+
+  defp delete_ticks(multi, _item), do: multi
+
   defp parent_schema(:trip_id), do: Trip
   defp parent_schema(:day_id), do: Day
   defp parent_schema(:leg_id), do: Leg
@@ -2009,9 +2221,11 @@ defmodule Overlander.Trips do
   defp parent_of(%Leg{day_id: id}), do: {:day_id, id}
   defp parent_of(%Stop{leg_id: id}), do: {:leg_id, id}
   defp parent_of(%OvernightPlace{trip_id: id}), do: {:trip_id, id}
+  defp parent_of(%Road{day_id: id}), do: {:day_id, id}
 
   defp changeset_for(%Leg{} = leg, attrs), do: Leg.changeset(leg, attrs)
   defp changeset_for(%Contact{} = contact, attrs), do: change_contact(contact, attrs)
+  defp changeset_for(%Road{} = road, attrs), do: Road.changeset(road, attrs)
 
   defp changeset_for(%StayCandidate{} = candidate, attrs),
     do: change_stay_candidate(candidate, attrs)

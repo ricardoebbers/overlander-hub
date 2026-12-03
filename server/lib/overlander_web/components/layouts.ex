@@ -135,6 +135,7 @@ defmodule OverlanderWeb.Layouts do
     if Scope.owner?(scope) do
       [
         {~p"/", "hero-home", gettext("Home"), nil},
+        {~p"/today", "hero-calendar-days", gettext("Today"), nil},
         {~p"/health", "hero-heart", gettext("Health"), nil},
         {~p"/alerts", "hero-bell", gettext("Alerts"), nil},
         {~p"/trips", "hero-map", gettext("Trips"), nil},
