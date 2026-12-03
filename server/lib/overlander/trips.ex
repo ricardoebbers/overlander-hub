@@ -11,6 +11,9 @@ defmodule Overlander.Trips do
   Days, legs and stops keep a 1-based `position` among their siblings. Adding
   appends; moving and deleting renumber the siblings in one transaction (the
   uniqueness check is deferred to commit).
+
+  Whenever a leg's stops change, `Overlander.Trips.RouteLeg` is enqueued to
+  find the road between them (#145).
   """
 
   use Gettext, backend: OverlanderWeb.Gettext
@@ -20,6 +23,7 @@ defmodule Overlander.Trips do
   alias Ecto.Multi
   alias Overlander.Accounts.Scope
   alias Overlander.Contracts.Trip, as: TripContract
+  alias Overlander.Notifications
   alias Overlander.Repo
   alias Overlander.Telemetry
 
@@ -30,6 +34,7 @@ defmodule Overlander.Trips do
     Leg,
     Lodging,
     Requirement,
+    RouteLeg,
     Stop,
     Traveller,
     Trip
@@ -160,15 +165,17 @@ defmodule Overlander.Trips do
   end
 
   @doc """
-  The trip in progress (the latest started, should there be more than one),
-  or nil. Not filtered: callers that show it to a reader filter it
+  The trip that was in progress at `at`: started by then and not yet finished
+  (the latest started, should there be more than one), or nil. With `at` in
+  the past it answers for a delayed reader, who must not see a later start.
+  Not filtered: callers that show it to a reader filter it
   (`Overlander.Dashboard`).
   """
-  @spec trip_in_progress() :: Trip.t() | nil
-  def trip_in_progress do
+  @spec trip_at(DateTime.t()) :: Trip.t() | nil
+  def trip_at(%DateTime{} = at) do
     Repo.one(
       from t in Trip,
-        where: t.state == "in_progress",
+        where: t.started_at <= ^at and (t.state == "in_progress" or t.finished_at > ^at),
         order_by: [desc: t.started_at, desc: t.id],
         limit: 1
     )
@@ -206,19 +213,25 @@ defmodule Overlander.Trips do
 
   defp local(now, zone), do: now |> DateTime.shift_zone!(zone) |> DateTime.to_naive()
 
-  # Conditional update so a button press and the autostart tick cannot both win.
+  # Conditional update so a button press and the autostart tick cannot both
+  # win. The trip start/end notifications (#144) are queued in the same
+  # transaction: a state change never goes unannounced, nor the reverse.
   defp transition(%Trip{id: id}, from, to, now) do
     stamp = if to == "in_progress", do: :started_at, else: :finished_at
     at = DateTime.truncate(now, :second)
 
-    {count, rows} =
+    Repo.transact(fn ->
       from(t in Trip, where: t.id == ^id and t.state == ^from, select: t)
       |> Repo.update_all(set: [{:state, to}, {stamp, at}, {:updated_at, at}])
+      |> case do
+        {1, [trip]} ->
+          :ok = Notifications.trip_changed(trip, now)
+          {:ok, trip}
 
-    case {count, rows} do
-      {1, [trip]} -> {:ok, trip}
-      _ -> {:error, :invalid_state}
-    end
+        _ ->
+          {:error, :invalid_state}
+      end
+    end)
   end
 
   # ── Days, legs, stops ──────────────────────────────────────────────────
@@ -243,8 +256,11 @@ defmodule Overlander.Trips do
   @doc "Appends a stop to a leg."
   @spec add_stop(Scope.t(), Leg.t(), map()) :: {:ok, Stop.t()} | {:error, term()}
   def add_stop(%Scope{} = scope, %Leg{id: leg_id}, attrs) do
-    with :ok <- require_owner(scope) do
-      insert_last(%Stop{leg_id: leg_id}, Stop.changeset(%Stop{}, attrs), :leg_id, leg_id)
+    with :ok <- require_owner(scope),
+         {:ok, stop} <-
+           insert_last(%Stop{leg_id: leg_id}, Stop.changeset(%Stop{}, attrs), :leg_id, leg_id) do
+      reroute(stop)
+      {:ok, stop}
     end
   end
 
@@ -473,6 +489,14 @@ defmodule Overlander.Trips do
     end
   end
 
+  def update_item(%Scope{} = scope, %Stop{} = stop, attrs) do
+    with :ok <- require_owner(scope),
+         {:ok, stop} <- stop |> change_stop(attrs) |> Repo.update() do
+      reroute(stop)
+      {:ok, stop}
+    end
+  end
+
   def update_item(%Scope{} = scope, item, attrs) do
     with :ok <- require_owner(scope) do
       item |> changeset_for(attrs) |> Repo.update()
@@ -500,8 +524,12 @@ defmodule Overlander.Trips do
       end)
       |> Repo.transact()
       |> case do
-        {:ok, %{deleted: deleted}} -> {:ok, deleted}
-        {:error, _step, reason, _} -> {:error, reason}
+        {:ok, %{deleted: deleted}} ->
+          reroute(deleted)
+          {:ok, deleted}
+
+        {:error, _step, reason, _} ->
+          {:error, reason}
       end
     end
   end
@@ -525,7 +553,7 @@ defmodule Overlander.Trips do
         )
       end)
       |> case do
-        {:ok, _} -> :ok
+        {:ok, _} -> reroute(item)
         error -> error
       end
     end
@@ -896,11 +924,20 @@ defmodule Overlander.Trips do
          :ok <- check_stays(data["days"]),
          :ok <- check_requirements(data) do
       case data |> trip_changeset() |> Repo.insert() do
-        {:ok, trip} -> {:ok, get_trip(scope, trip.id)}
-        {:error, changeset} -> {:error, changeset_problems(changeset)}
+        {:ok, trip} ->
+          route_imported(trip)
+          {:ok, get_trip(scope, trip.id)}
+
+        {:error, changeset} ->
+          {:error, changeset_problems(changeset)}
       end
     end
   end
+
+  # The road is not in the file: each leg's is found again (or reused, when
+  # the same stops are already known).
+  defp route_imported(%Trip{days: days}),
+    do: for(day <- days, leg <- day.legs, do: route_later(leg.id))
 
   defp check_stored(data) do
     case for(key <- @not_stored_yet, data[key] not in [nil, [], %{}], do: "#/trip/#{key}") do
@@ -1104,11 +1141,20 @@ defmodule Overlander.Trips do
   defp parent_of(%Stop{leg_id: id}), do: {:leg_id, id}
 
   defp changeset_for(%Leg{} = leg, attrs), do: Leg.changeset(leg, attrs)
-  defp changeset_for(%Stop{} = stop, attrs), do: change_stop(stop, attrs)
   defp changeset_for(%Contact{} = contact, attrs), do: change_contact(contact, attrs)
 
   defp clamp(_position, 0), do: 1
   defp clamp(position, count), do: position |> max(1) |> min(count)
+
+  # A stop added, edited, moved or deleted changes its leg's road. Saving never
+  # waits for it: the job asks OSRM later.
+  defp reroute(%Stop{leg_id: leg_id}), do: route_later(leg_id)
+  defp reroute(_item), do: :ok
+
+  defp route_later(leg_id) do
+    %{leg_id: leg_id} |> RouteLeg.new() |> Oban.insert()
+    :ok
+  end
 
   defp require_owner(scope), do: if(Scope.owner?(scope), do: :ok, else: {:error, :forbidden})
 end
