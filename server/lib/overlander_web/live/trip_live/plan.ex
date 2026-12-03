@@ -262,6 +262,9 @@ defmodule OverlanderWeb.TripLive.Plan do
     lv = self()
 
     socket
+    # An earlier search still running would keep its place in the services'
+    # queues and keep reporting its steps: it stops here.
+    |> cancel_async(:find)
     |> assign(
       status: :working,
       progress: nil,
