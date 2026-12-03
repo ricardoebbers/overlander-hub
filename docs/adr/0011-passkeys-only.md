@@ -1,4 +1,4 @@
-# 10. People sign in with passkeys only, after a single-use invite
+# 11. People sign in with passkeys only, after a single-use invite
 
 Date: 2026-12-03
 

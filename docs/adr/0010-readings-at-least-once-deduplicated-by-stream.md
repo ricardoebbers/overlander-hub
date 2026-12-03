@@ -1,4 +1,4 @@
-# 9. Readings are delivered at least once and deduplicated by `(device, stream, seq)`
+# 10. Readings are delivered at least once and deduplicated by `(device, stream, seq)`
 
 Date: 2026-12-03
 
