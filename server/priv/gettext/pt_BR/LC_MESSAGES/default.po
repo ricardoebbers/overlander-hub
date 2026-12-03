@@ -169,6 +169,11 @@ msgstr "Abaixo de %{warning} por %{duration}"
 
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
+msgid "Blank time zone: the trip's. Fill in where the day ends only when it crosses into another time zone: driving ends and check-in are in that one."
+msgstr "Fuso em branco: o da viagem. Preencha onde o dia termina só quando ele cruza para outro fuso horário: o fim da direção e o check-in valem nesse fuso."
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
 msgid "Booking link"
 msgstr "Link da reserva"
 
@@ -418,6 +423,11 @@ msgstr "Alertas críticos chegam também no horário de silêncio; os de atenç�
 #, elixir-autogen, elixir-format
 msgid "Critical at (%{unit})"
 msgstr "Crítico em (%{unit})"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Crosses time zones: %{from} → %{to}"
+msgstr "Cruza fusos horários: %{from} → %{to}"
 
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
@@ -1483,6 +1493,7 @@ msgid "Thu"
 msgstr "qui"
 
 #: lib/overlander_web/live/account_live.ex
+#: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Time zone"
 msgstr "Fuso horário"
@@ -1492,6 +1503,16 @@ msgstr "Fuso horário"
 #, elixir-autogen, elixir-format
 msgid "Time zone at the origin"
 msgstr "Fuso horário da origem"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Time zone where the day ends"
+msgstr "Fuso horário onde o dia termina"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Time zone: %{zone}"
+msgstr "Fuso horário: %{zone}"
 
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format

@@ -1,0 +1,1 @@
+{"schema_version": "0.4.0", "trip": {"name": "Viagem teste", "time_zone": "Pacific/Auckland", "state": "planned", "days": [{"index": 1, "end_time_zone": ["Pacific/Chatham"], "legs": []}]}}

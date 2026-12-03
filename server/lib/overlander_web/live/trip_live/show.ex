@@ -1,7 +1,7 @@
 defmodule OverlanderWeb.TripLive.Show do
   @moduledoc """
   Owner's editor for one trip: departure and state, then days → legs → stops,
-  each day's border mark, driving hours and lodging, the document kinds each
+  each day's border mark, time zones, driving hours and lodging, the document kinds each
   border day requires (with what the trip's documents lack for it), and the
   trip's contacts and documents. Order changes
   with ↑/↓ buttons (phones, keyboards, screen readers) or by dragging on a
@@ -362,6 +362,13 @@ defmodule OverlanderWeb.TripLive.Show do
             >
               {gettext("Border day")}
             </span>
+            <span
+              :if={Labels.day_zone(@trip, day)}
+              id={"day-zone-#{day.id}"}
+              class="badge badge-info badge-sm h-auto"
+            >
+              {Labels.day_zone(@trip, day)}
+            </span>
             <.item_actions type="day" item={day} count={length(@trip.days)} />
           </div>
           <.form
@@ -377,6 +384,22 @@ defmodule OverlanderWeb.TripLive.Show do
               type="checkbox"
               label={gettext("Border day (crosses into another country)")}
             />
+            <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <legend class="text-sm">
+                {gettext(
+                  "Blank time zone: the trip's. Fill in where the day ends only when it crosses into another time zone: driving ends and check-in are in that one."
+                )}
+              </legend>
+              <.input
+                field={@edit_form[:time_zone]}
+                label={gettext("Time zone")}
+                placeholder={@trip.time_zone}
+              />
+              <.input
+                field={@edit_form[:end_time_zone]}
+                label={gettext("Time zone where the day ends")}
+              />
+            </fieldset>
             <%!-- Only a day with legs is a driving day (Trips.mode_at/1). --%>
             <fieldset :if={day.legs != []} class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <legend class="text-sm">
@@ -395,11 +418,11 @@ defmodule OverlanderWeb.TripLive.Show do
             <.form_buttons />
           </.form>
           <p
-            :if={Labels.driving(day) && !editing?(@editing, day)}
+            :if={Labels.driving(@trip, day) && !editing?(@editing, day)}
             id={"driving-#{day.id}"}
             class="text-sm"
           >
-            {Labels.driving(day)}
+            {Labels.driving(@trip, day)}
           </p>
           <p :if={day.notes && !editing?(@editing, day)} class="text-sm whitespace-pre-line">
             {day.notes}

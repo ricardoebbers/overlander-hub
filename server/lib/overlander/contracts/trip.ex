@@ -9,9 +9,9 @@ defmodule Overlander.Contracts.Trip do
 
   @raw_contract @contract_path |> File.read!() |> JSON.decode!()
   @compiled_root JSV.build!(@raw_contract, formats: true)
-  @version @raw_contract["properties"]["schema_version"]["const"]
+  @version hd(@raw_contract["properties"]["schema_version"]["enum"])
 
-  @doc "The `schema_version` this server writes and reads."
+  @doc "The `schema_version` this server writes; the schema lists the older ones it still reads."
   @spec version() :: String.t()
   def version, do: @version
 
