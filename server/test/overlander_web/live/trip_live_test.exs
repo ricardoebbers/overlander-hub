@@ -83,6 +83,45 @@ defmodule OverlanderWeb.TripLiveTest do
     assert has_element?(view, "#day-#{day2.id}", "Dia 2 · ter 02/06")
   end
 
+  test "a leg with two stops or more opens in Google Maps, in parts when long", %{
+    conn: conn,
+    scope: scope
+  } do
+    trip = trip_fixture(scope)
+    {:ok, day} = Trips.add_day(scope, trip)
+    {:ok, short} = Trips.add_leg(scope, day, %{name: "Curto"})
+    {:ok, long} = Trips.add_leg(scope, day, %{name: "Longo"})
+    {:ok, _} = Trips.add_stop(scope, short, stop_attrs(%{coordinates: "-30.5, -20.25"}))
+
+    for i <- 1..6,
+        do: {:ok, _} = Trips.add_stop(scope, long, stop_attrs(%{coordinates: "-31, -2#{i}"}))
+
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    refute has_element?(view, "#directions-#{short.id}")
+    assert has_element?(view, "#directions-#{long.id}", "abra em partes")
+
+    assert has_element?(
+             view,
+             ~s|#directions-#{long.id} a[aria-label="Abrir no Google Maps: Longo, parte 1 de 2"][target=_blank][rel=noopener][href^="https://www.google.com/maps/dir/?api=1&origin=-31.0%2C-21.0&destination=-31.0%2C-25.0&waypoints="]|,
+             "Parte 1 de 2"
+           )
+
+    assert has_element?(
+             view,
+             ~s|#directions-#{long.id} a[aria-label$="parte 2 de 2"][href*="origin=-31.0%2C-25.0&destination=-31.0%2C-26.0&travelmode"]|
+           )
+
+    {:ok, _} = Trips.add_stop(scope, short, stop_attrs(%{coordinates: "-30.75, -20.5"}))
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    assert has_element?(
+             view,
+             ~s|#directions-#{short.id} a[aria-label="Abrir no Google Maps: Curto"][href*="destination=-30.75%2C-20.5"]|,
+             "Abrir no Google Maps"
+           )
+  end
+
   test "bad coordinates keep the form open with an error", %{conn: conn, scope: scope} do
     trip = trip_fixture(scope)
     {:ok, day} = Trips.add_day(scope, trip)

@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ### Added
 
+- Leg directions in Google Maps (#115): each leg with two stops or more links to Google Maps driving directions from its first stop to its last, through the others in order, built from the stops' positions (no API key, no request from the server). A leg with more than 5 stops, more than one link takes on a phone, opens in parts that share their boundary stop.
 - Backup restore check (#132): `scripts/backup-restore-test.sh` decrypts a downloaded backup with the private key (a file or a 1Password reference), restores it into a throwaway PostgreSQL 17 in Docker and prints the newest migration and row counts, leaving nothing behind; CI runs it against a made-up backup.
 
 - Monorepo layout, license, leak guards and draft contracts.
