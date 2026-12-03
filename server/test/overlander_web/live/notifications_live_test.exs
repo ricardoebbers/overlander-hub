@@ -3,8 +3,7 @@ defmodule OverlanderWeb.NotificationsLiveTest do
   Notification setup on /account, for the owner and readers (#25, #144), and
   the delivery log on /alerts.
   """
-  # Not async: FakePushover changes the application's Pushover URL.
-  use OverlanderWeb.ConnCase, async: false
+  use OverlanderWeb.ConnCase, async: true
   use Oban.Testing, repo: Overlander.Repo
 
   import Phoenix.LiveViewTest
@@ -12,6 +11,7 @@ defmodule OverlanderWeb.NotificationsLiveTest do
   alias Overlander.Accounts.Scope
   alias Overlander.Alerts
   alias Overlander.Alerts.Rule
+  alias Overlander.Config
   alias Overlander.FakePushover
   alias Overlander.FakeTelegram
   alias Overlander.Notifications
@@ -58,9 +58,7 @@ defmodule OverlanderWeb.NotificationsLiveTest do
   end
 
   test "without a Pushover token the page says so", %{conn: conn} do
-    previous = Application.fetch_env!(:overlander, :pushover)
-    Application.put_env(:overlander, :pushover, Keyword.put(previous, :app_token, nil))
-    on_exit(fn -> Application.put_env(:overlander, :pushover, previous) end)
+    Config.put(:pushover, Keyword.put(Config.fetch!(:pushover), :app_token, nil))
 
     {:ok, view, _} = live(conn, ~p"/account")
     assert has_element?(view, "#pushover-off")
@@ -155,9 +153,7 @@ defmodule OverlanderWeb.NotificationsLiveTest do
   end
 
   test "without a bot token Telegram is not offered", %{conn: conn} do
-    previous = Application.fetch_env!(:overlander, :telegram)
-    Application.put_env(:overlander, :telegram, Keyword.put(previous, :bot_token, nil))
-    on_exit(fn -> Application.put_env(:overlander, :telegram, previous) end)
+    Config.put(:telegram, Keyword.put(Config.fetch!(:telegram), :bot_token, nil))
 
     {:ok, view, _} = live(conn, ~p"/account")
     assert has_element?(view, "#channel-form")
@@ -253,8 +249,7 @@ defmodule OverlanderWeb.NotificationsLiveTest do
     FakeTelegram.message(updates, 100_200_300, "/start " <> code)
     view |> element("#check-telegram") |> render_click()
 
-    previous = Application.fetch_env!(:overlander, :telegram)
-    Application.put_env(:overlander, :telegram, Keyword.put(previous, :bot_token, nil))
+    Config.put(:telegram, Keyword.put(Config.fetch!(:telegram), :bot_token, nil))
 
     {:ok, view, _} = live(conn, ~p"/account")
     assert has_element?(view, "#telegram-confirmed")

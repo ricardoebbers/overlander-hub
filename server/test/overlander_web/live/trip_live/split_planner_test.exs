@@ -1,8 +1,7 @@
 defmodule OverlanderWeb.TripLive.SplitPlannerTest do
-  # The split into days on the trip page (#119). Not async: the fake OSRM
-  # changes shared config. Made-up places on a grid in open ocean; the fake
-  # drives a degree of longitude in two hours.
-  use OverlanderWeb.ConnCase, async: false
+  # The split into days on the trip page (#119). Made-up places on a grid in
+  # open ocean; the fake drives a degree of longitude in two hours.
+  use OverlanderWeb.ConnCase, async: true
   use Oban.Testing, repo: Overlander.Repo
 
   import Overlander.TripsFixtures

@@ -1,8 +1,7 @@
 defmodule OverlanderWeb.TripLive.ShareTest do
-  # Not async: the fake Nominatim and the fake short-link host change shared
-  # config, and the search cache outlives each test: these search their own
-  # words. Every link here is made up, its places named "Teste" and at sea.
-  use OverlanderWeb.ConnCase, async: false
+  # The search cache is shared: these search their own words. Every link here
+  # is made up, its places named "Teste" and at sea.
+  use OverlanderWeb.ConnCase, async: true
 
   import Overlander.TripsFixtures
   import Phoenix.LiveViewTest

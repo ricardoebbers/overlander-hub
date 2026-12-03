@@ -1,14 +1,14 @@
 defmodule Overlander.FakeTelegram do
   @moduledoc """
   A local stand-in for Telegram's Bot API (`/bot<token>/<method>`), so tests
-  never reach the real service. `start!/1` points `:telegram` at it until the
-  test ends and sends `{:telegram, method, fields}` to the test process for
-  every request. `getMe` answers with a made-up bot, `sendMessage` succeeds,
-  and `getUpdates` returns what `message/3` queued, from the requested offset
-  on, as Telegram does (lower ids count as confirmed). `reply`, a function of
-  the method and the form fields, overrides any answer by returning
-  `{status, body}`, or `nil` to keep the default. Tests that use it cannot be
-  async.
+  never reach the real service. `start!/1` points `:telegram` at it for the
+  calling test and the processes it starts (`Overlander.Config`) and sends
+  `{:telegram, method, fields}` to the test process for every request.
+  `getMe` answers with a made-up bot, `sendMessage` succeeds, and
+  `getUpdates` returns what `message/3` queued, from the requested offset on,
+  as Telegram does (lower ids count as confirmed). `reply`, a function of the
+  method and the form fields, overrides any answer by returning
+  `{status, body}`, or `nil` to keep the default.
   """
   @behaviour Plug
 
@@ -34,15 +34,8 @@ defmodule Overlander.FakeTelegram do
       )
 
     {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
-    previous = Application.fetch_env!(:overlander, :telegram)
-
-    Application.put_env(
-      :overlander,
-      :telegram,
-      Keyword.put(previous, :url, "http://127.0.0.1:#{port}")
-    )
-
-    on_exit(fn -> Application.put_env(:overlander, :telegram, previous) end)
+    config = Overlander.Config.fetch!(:telegram)
+    Overlander.Config.put(:telegram, Keyword.put(config, :url, "http://127.0.0.1:#{port}"))
     updates
   end
 

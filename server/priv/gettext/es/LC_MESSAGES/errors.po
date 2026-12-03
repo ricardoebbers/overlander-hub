@@ -11,11 +11,6 @@ msgstr ""
 "Language: es\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/overlander/accounts/user.ex
-#, elixir-autogen, elixir-format
-msgid "already has an owner"
-msgstr "ya tiene un dueño"
-
 msgid "are still associated with this entry"
 msgstr "todavía están asociados a este registro"
 

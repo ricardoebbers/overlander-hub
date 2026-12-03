@@ -3,9 +3,9 @@ defmodule Overlander.FakePushover do
   A local stand-in for Pushover's `/1/messages.json`, so tests never reach the
   real service. `start!/1` serves `reply` (a function of the request's form
   fields returning `{status, body}`, by default Pushover's success reply),
-  points `:pushover` at it until the test ends, and sends
-  `{:pushover, fields}` to the test process for every request. Tests that use
-  it cannot be async.
+  points `:pushover` at it for the calling test and the processes it starts
+  (`Overlander.Config`), and sends `{:pushover, fields}` to the test process
+  for every request.
   """
   @behaviour Plug
 
@@ -24,15 +24,12 @@ defmodule Overlander.FakePushover do
       )
 
     {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
-    previous = Application.fetch_env!(:overlander, :pushover)
+    config = Overlander.Config.fetch!(:pushover)
 
-    Application.put_env(
-      :overlander,
+    Overlander.Config.put(
       :pushover,
-      Keyword.put(previous, :url, "http://127.0.0.1:#{port}/1/messages.json")
+      Keyword.put(config, :url, "http://127.0.0.1:#{port}/1/messages.json")
     )
-
-    on_exit(fn -> Application.put_env(:overlander, :pushover, previous) end)
   end
 
   @impl true
