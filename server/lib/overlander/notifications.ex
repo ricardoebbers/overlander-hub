@@ -111,6 +111,8 @@ defmodule Overlander.Notifications do
   # one statement, so two taps at once (two tabs, #190) cannot both insert:
   # the last to write wins, and its code is the one that works. The row keeps
   # its id and its place in the person's order.
+  # shortcut: across two tabs the code pushed or shown last may be the one
+  # replaced, and the person is not told, revisit with #195
   defp put_channel(changeset) do
     Repo.insert(changeset,
       on_conflict: {:replace_all_except, [:id, :user_id, :kind, :position, :inserted_at]},

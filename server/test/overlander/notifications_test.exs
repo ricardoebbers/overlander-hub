@@ -56,7 +56,8 @@ defmodule Overlander.NotificationsTest do
 
   # Runs `fun` in two processes at once, each held after its first query on
   # the channels until both got there: two taps on /account (two tabs, or a
-  # slow socket) that both started before either one wrote (#190).
+  # slow socket) at once (#190). Code that reads the channel before writing it
+  # has both taps read that there is none yet, then both insert.
   defp twice_at_once(fun) do
     test = self()
     id = {__MODULE__, make_ref()}
