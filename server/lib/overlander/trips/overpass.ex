@@ -36,6 +36,7 @@ defmodule Overlander.Trips.Overpass do
   # Villages are many more than towns: a shorter stretch (about 100 km of
   # road, some 1,500 km² within the query's reach) keeps a reply under
   # @max_towns even where there is a village every 3 km².
+  # shortcut: a denser stretch's reply is refused and reads as Overpass not answering, revisit with #242
   @max_village_points 20
   @max_batch 25
   @max_towns 500
