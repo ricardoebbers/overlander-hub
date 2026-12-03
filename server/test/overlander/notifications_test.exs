@@ -166,6 +166,37 @@ defmodule Overlander.NotificationsTest do
       assert Notifications.confirm(scope, code) == {:error, :expired}
     end
 
+    test "a key replaced while its code is checked stays unconfirmed", %{scope: scope} do
+      FakePushover.start!()
+      {:ok, _} = Notifications.send_code(scope, %{"address" => @key})
+      code = code_from_pushover()
+
+      # The check is held after it read the row; "Send code" for another key
+      # (another tab, #196) lands before it writes.
+      test = self()
+      id = {__MODULE__, make_ref()}
+      :ok = :telemetry.attach(id, [:overlander, :repo, :query], &__MODULE__.hold_tap/4, test)
+      on_exit(fn -> :telemetry.detach(id) end)
+
+      check =
+        Task.async(fn ->
+          Process.put(:tap, test)
+          Notifications.confirm(scope, code)
+        end)
+
+      assert_receive {:held, pid}, 2_000
+      {:ok, _} = Notifications.send_code(scope, %{"address" => @other_key})
+      send(pid, :go)
+
+      assert Task.await(check) == {:error, :expired}
+      channel = Notifications.get_channel(scope, "pushover")
+      assert channel.address == @other_key
+      assert channel.confirmed_at == nil
+      # The code sent to the new key still confirms it.
+      assert {:ok, %Channel{confirmed_at: %DateTime{}}} =
+               Notifications.confirm(scope, code_from_pushover())
+    end
+
     test "a new key replaces the old one, unconfirmed", %{scope: scope} do
       %Channel{id: id} = confirmed_channel(scope)
       {:ok, channel} = Notifications.send_code(scope, %{"address" => @other_key})
