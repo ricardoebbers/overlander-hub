@@ -33,6 +33,13 @@ msgstr "%m/%d/%Y"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
+msgid "%{count} day"
+msgid_plural "%{count} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "%{count} minute of driving after dark"
 msgid_plural "%{count} minutes of driving after dark"
 msgstr[0] ""
@@ -54,6 +61,21 @@ msgstr[1] ""
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
+msgid "%{distance} · %{time} at the wheel · %{average} per driving day on average"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{distance} · %{time} by road"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{hours} h %{minutes} min"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "%{kind} (%{whose}) expires on %{date}, before this day"
 msgstr ""
 
@@ -70,6 +92,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgid "%{km} km"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{minutes} min"
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex
@@ -212,6 +239,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Border day (crosses into another country)"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "By road: %{distance} · %{time}"
 msgstr ""
 
 #: lib/overlander_web/live/health_live.ex
@@ -580,6 +612,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Driving starts"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Driving takes %{time}: %{short} more than the day's driving hours."
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex
@@ -1001,6 +1038,11 @@ msgstr ""
 msgid "No position yet"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "No road found between these stops: no road distance or driving time."
+msgstr ""
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "No source is reporting"
@@ -1407,6 +1449,11 @@ msgstr ""
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Revoke %{name}? Readings sent with it will be refused."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Road distance and driving time not known yet."
 msgstr ""
 
 #: lib/overlander_web/live/alerts_live.ex
@@ -1959,6 +2006,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "dawn %{time}"
 msgstr ""
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "distance and driving time once %{count} more leg has a road"
+msgid_plural "distance and driving time once %{count} more legs have a road"
+msgstr[0] ""
+msgstr[1] ""
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format

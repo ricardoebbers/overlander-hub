@@ -62,9 +62,85 @@ defmodule OverlanderWeb.TripLive.Labels do
     )
   end
 
-  @doc ~s|A straight-line distance: "12 km", or "under 1 km".|
+  @doc ~s|A distance in km: "12 km", or "under 1 km".|
   def distance(km) when km < 1, do: gettext("under 1 km")
   def distance(km), do: gettext("%{km} km", km: round(km))
+
+  @doc ~s|A driving time, to the nearest minute: "45 min", "2 h 05 min".|
+  def duration(seconds) do
+    minutes = round(seconds / 60)
+
+    case div(minutes, 60) do
+      0 -> gettext("%{minutes} min", minutes: minutes)
+      hours -> gettext("%{hours} h %{minutes} min", hours: hours, minutes: pad(rem(minutes, 60)))
+    end
+  end
+
+  defp pad(minutes), do: minutes |> Integer.to_string() |> String.pad_leading(2, "0")
+
+  @doc """
+  A leg's road figures from `Overlander.Trips.Leg.drive/1`: "123 km · 2 h 05
+  min by road", or why there are none.
+  """
+  def leg_drive({metres, seconds}),
+    do:
+      gettext("%{distance} · %{time} by road",
+        distance: distance(metres / 1000),
+        time: duration(seconds)
+      )
+
+  def leg_drive(:no_road),
+    do: gettext("No road found between these stops: no road distance or driving time.")
+
+  def leg_drive(:unknown), do: gettext("Road distance and driving time not known yet.")
+
+  @doc ~s|A day's road figures from `Overlander.Trips.road_figures/1`: "By road: 246 km · 4 h 10 min".|
+  def day_drive(%{metres: metres, seconds: seconds}),
+    do:
+      gettext("By road: %{distance} · %{time}",
+        distance: distance(metres / 1000),
+        time: duration(seconds)
+      )
+
+  @doc "What a day's driving hours lack for its driving time."
+  def shortfall(%{seconds: seconds, short: short}) do
+    gettext("Driving takes %{time}: %{short} more than the day's driving hours.",
+      time: duration(seconds),
+      short: duration(short)
+    )
+  end
+
+  @doc """
+  The trip's totals from `Overlander.Trips.road_figures/1`: "3 days · 512 km ·
+  8 h 20 min at the wheel · 4 h 10 min per driving day on average", or the
+  number of legs the figures wait for.
+  """
+  def totals(%Trip{days: days}, figures) do
+    count = ngettext("%{count} day", "%{count} days", length(days))
+
+    cond do
+      figures.missing > 0 ->
+        count <>
+          " · " <>
+          ngettext(
+            "distance and driving time once %{count} more leg has a road",
+            "distance and driving time once %{count} more legs have a road",
+            figures.missing
+          )
+
+      figures.driving_days > 0 ->
+        count <>
+          " · " <>
+          gettext("%{distance} · %{time} at the wheel · %{average} per driving day on average",
+            distance: distance(figures.metres / 1000),
+            time: duration(figures.seconds),
+            average: duration(figures.seconds / figures.driving_days)
+          )
+
+      true ->
+        count
+    end
+  end
 
   def document_owner("person"), do: gettext("Person")
   def document_owner("pet"), do: gettext("Pet")

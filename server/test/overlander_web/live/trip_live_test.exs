@@ -2,12 +2,13 @@ defmodule OverlanderWeb.TripLiveTest do
   use OverlanderWeb.ConnCase, async: true
 
   import Overlander.TripsFixtures
+  import Ecto.Query
   import Phoenix.LiveViewTest
 
   alias Overlander.Accounts.Scope
   alias Overlander.Repo
   alias Overlander.Trips
-  alias Overlander.Trips.Requirement
+  alias Overlander.Trips.{Leg, Requirement, RoadRoute, Stop}
 
   setup :log_in_owner
 
@@ -120,6 +121,93 @@ defmodule OverlanderWeb.TripLiveTest do
              ~s|#directions-#{short.id} a[aria-label="Abrir no Google Maps: Curto"][href*="destination=-30.75%2C-20.5"]|,
              "Abrir no Google Maps"
            )
+  end
+
+  test "each leg and driving day shows its road distance and time, the trip its totals; a short day is flagged",
+       %{conn: conn, scope: scope} do
+    trip = trip_fixture(scope)
+    {:ok, day} = Trips.add_day(scope, trip, %{drive_start: "08:00", drive_end: "10:00"})
+    {:ok, _rest} = Trips.add_day(scope, trip)
+    {:ok, a} = Trips.add_leg(scope, day, %{name: "Trecho A"})
+    {:ok, b} = Trips.add_leg(scope, day, %{name: "Trecho B"})
+    {:ok, single} = Trips.add_leg(scope, day, %{name: "Uma parada"})
+
+    for leg <- [a, b],
+        coordinates <- ["-30.5, -20.25", "-31, -21"],
+        do: {:ok, _} = Trips.add_stop(scope, leg, stop_attrs(%{coordinates: coordinates}))
+
+    {:ok, _} = Trips.add_stop(scope, single, stop_attrs())
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+
+    # Before the job: no figure and no straight-line guess.
+    assert has_element?(view, "#leg-road-#{a.id}", "ainda não conhecidos")
+    refute has_element?(view, "#leg-road-#{single.id}")
+    refute has_element?(view, "#day-road-#{day.id}")
+
+    assert has_element?(
+             view,
+             "#trip-totals",
+             "2 dias · distância e tempo de direção quando mais 2 trechos tiverem estrada"
+           )
+
+    # The job stores A's road and OSRM's answer that B has none, then tells
+    # the page (Overlander.Trips.RouteLeg).
+    route(a, [[-30.5, -20.25], [-31.0, -21.0]], 123_456, 9_000)
+    route(b, nil, nil, nil)
+    send(view.pid, {:routed, b.id})
+
+    assert has_element?(view, "#leg-road-#{a.id}", "123 km · 2 h 30 min pela estrada")
+    assert has_element?(view, "#leg-road-#{b.id}", "Nenhuma estrada encontrada")
+    refute has_element?(view, "#day-road-#{day.id}")
+    assert has_element?(view, "#trip-totals", "quando mais 1 trecho tiver estrada")
+
+    # B moved onto a road: the day sums both and lacks an hour of driving.
+    # While a form is open the page waits, so nothing typed in it is lost;
+    # closing the form shows it.
+    view |> element("#show-add-stop-#{a.id}") |> render_click()
+    route(b, [[-30.5, -20.25], [-31.0, -21.0]], 20_000, 1_800)
+    send(view.pid, {:routed, b.id})
+    assert has_element?(view, "#leg-road-#{b.id}", "Nenhuma estrada encontrada")
+    view |> element("#add-stop-#{a.id} button", "Cancelar") |> render_click()
+
+    assert has_element?(view, "#day-road-#{day.id}", "Pela estrada: 143 km · 3 h 00 min")
+
+    assert has_element?(
+             view,
+             "#day-short-#{day.id}[role=alert]",
+             "A direção leva 3 h 00 min: 1 h 00 min a mais que o horário de direção do dia."
+           )
+
+    assert has_element?(
+             view,
+             "#trip-totals",
+             "2 dias · 143 km · 3 h 00 min ao volante · 3 h 00 min por dia de estrada, em média"
+           )
+
+    # All day long, three hours fit.
+    view |> element("#actions-day-#{day.id} button", "Editar") |> render_click()
+
+    view
+    |> form("#edit-day-#{day.id}", day: %{drive_start: "", drive_end: ""})
+    |> render_submit()
+
+    assert has_element?(view, "#day-road-#{day.id}")
+    refute has_element?(view, "#day-short-#{day.id}")
+  end
+
+  # Stands for Overlander.Trips.RouteLeg storing what OSRM answered for the
+  # stops the leg has.
+  defp route(leg, line, metres, seconds) do
+    stops = Repo.all(from s in Stop, where: s.leg_id == ^leg.id, order_by: s.position)
+
+    Repo.update_all(from(l in Leg, where: l.id == ^leg.id),
+      set: [
+        route: line,
+        route_key: RoadRoute.key(stops),
+        route_metres: metres,
+        route_seconds: seconds
+      ]
+    )
   end
 
   test "bad coordinates keep the form open with an error", %{conn: conn, scope: scope} do

@@ -33,6 +33,13 @@ msgstr "%d/%m/%Y"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
+msgid "%{count} day"
+msgid_plural "%{count} days"
+msgstr[0] "%{count} día"
+msgstr[1] "%{count} días"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "%{count} minute of driving after dark"
 msgid_plural "%{count} minutes of driving after dark"
 msgstr[0] "%{count} minuto de manejo después del anochecer"
@@ -54,6 +61,21 @@ msgstr[1] "%{count} noches, check-out %{day}"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
+msgid "%{distance} · %{time} at the wheel · %{average} per driving day on average"
+msgstr "%{distance} · %{time} al volante · %{average} por día de ruta, en promedio"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{distance} · %{time} by road"
+msgstr "%{distance} · %{time} por carretera"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{hours} h %{minutes} min"
+msgstr "%{hours} h %{minutes} min"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
 msgid "%{kind} (%{whose}) expires on %{date}, before this day"
 msgstr "%{kind} (%{whose}) vence el %{date}, antes de este día"
 
@@ -71,6 +93,11 @@ msgstr "%{kind}: falta para %{name}"
 #, elixir-autogen, elixir-format
 msgid "%{km} km"
 msgstr "%{km} km"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "%{minutes} min"
+msgstr "%{minutes} min"
 
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
@@ -213,6 +240,11 @@ msgstr "Día de frontera"
 #, elixir-autogen, elixir-format
 msgid "Border day (crosses into another country)"
 msgstr "Día de frontera (entra en otro país)"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "By road: %{distance} · %{time}"
+msgstr "Por carretera: %{distance} · %{time}"
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
@@ -581,6 +613,11 @@ msgstr "Manejo a oscuras"
 #, elixir-autogen, elixir-format
 msgid "Driving starts"
 msgstr "Inicio del manejo"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Driving takes %{time}: %{short} more than the day's driving hours."
+msgstr "Conducir lleva %{time}: %{short} más que el horario de conducción del día."
 
 #: lib/overlander_web/live/alerts_live.ex
 #: lib/overlander_web/live/trip_live/show.ex
@@ -1001,6 +1038,11 @@ msgstr "No se encontró ningún lugar. Prueba otras palabras o escribe las coord
 msgid "No position yet"
 msgstr "Todavía no hay posición"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "No road found between these stops: no road distance or driving time."
+msgstr "No se encontró carretera entre estas paradas: sin distancia ni tiempo de conducción."
+
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "No source is reporting"
@@ -1408,6 +1450,11 @@ msgstr "Revocar"
 #, elixir-autogen, elixir-format
 msgid "Revoke %{name}? Readings sent with it will be refused."
 msgstr "¿Revocar %{name}? Las lecturas enviadas con él serán rechazadas."
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Road distance and driving time not known yet."
+msgstr "Distancia y tiempo de conducción por carretera aún desconocidos."
 
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
@@ -1959,6 +2006,13 @@ msgstr "creado el %{when} UTC"
 #, elixir-autogen, elixir-format
 msgid "dawn %{time}"
 msgstr "alba %{time}"
+
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "distance and driving time once %{count} more leg has a road"
+msgid_plural "distance and driving time once %{count} more legs have a road"
+msgstr[0] "distancia y tiempo de conducción cuando %{count} tramo más tenga carretera"
+msgstr[1] "distancia y tiempo de conducción cuando %{count} tramos más tengan carretera"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format

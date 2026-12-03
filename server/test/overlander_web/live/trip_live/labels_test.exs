@@ -24,6 +24,15 @@ defmodule OverlanderWeb.TripLive.LabelsTest do
     end
   end
 
+  test "driving times read to the nearest minute, hours from 60 minutes on" do
+    assert Labels.duration(0) == "0 min"
+    assert Labels.duration(2_699) == "45 min"
+    assert Labels.duration(3_569) == "59 min"
+    assert Labels.duration(3_570) == "1 h 00 min"
+    assert Labels.duration(7_500) == "2 h 05 min"
+    assert Labels.duration(100_000) == "27 h 47 min"
+  end
+
   describe "directions_urls/1" do
     # Made-up stops in the South Atlantic, west to east along one parallel.
     defp stops(n), do: for(i <- 1..n//1, do: %{lat: -30.5, lon: -20.0 + i})
