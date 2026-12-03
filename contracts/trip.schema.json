@@ -6,7 +6,7 @@
   "type": "object",
   "required": ["schema_version", "trip"],
   "properties": {
-    "schema_version": { "description": "Written as 0.6.0. A 0.5.0 file (no contact places), a 0.4.0 file (no travellers either) or a 0.3.0 file (no day time zones either) still reads the same: contacts without a place, any document of a kind meets a requirement, every day without a zone is in the trip's.", "enum": ["0.6.0", "0.5.0", "0.4.0", "0.3.0"] },
+    "schema_version": { "description": "Written as 0.7.0. A 0.6.0 file (no before-departure list), a 0.5.0 file (no contact places either), a 0.4.0 file (no travellers either) or a 0.3.0 file (no day time zones either) still reads the same: no list, contacts without a place, any document of a kind meets a requirement, every day without a zone is in the trip's.", "enum": ["0.7.0", "0.6.0", "0.5.0", "0.4.0", "0.3.0"] },
     "trip": {
       "type": "object",
       "required": ["name", "time_zone", "state", "days"],
@@ -139,6 +139,7 @@
       }
     },
     "checklist_template": {
+      "description": "A list of things to do. A trip has one before_departure list (ADR 0015); the server does not store the other kinds yet (#29).",
       "type": "object",
       "required": ["name", "applies_to", "items"],
       "properties": {
@@ -148,14 +149,37 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["label"],
+            "required": ["label", "category"],
             "properties": {
               "label": { "type": "string" },
+              "category": { "description": "Free text that groups items, e.g. Documentos.", "type": "string" },
+              "deadline": { "$ref": "#/$defs/deadline" },
+              "done": { "description": "Ticked. Unset means false.", "type": "boolean" },
               "auto_check": { "description": "Metric that ticks the item on its own (PD-03).", "type": "string" }
             }
           }
         }
       }
+    },
+    "deadline": {
+      "description": "When an item is due: by `until`, and, for a window, not before `from`. Both count from the same thing (dates, the departure or the same trip day), so a relative deadline follows the departure and the days.",
+      "type": "object",
+      "required": ["until"],
+      "properties": {
+        "until": { "$ref": "#/$defs/deadline_point" },
+        "from": { "$ref": "#/$defs/deadline_point" }
+      }
+    },
+    "deadline_point": {
+      "description": "A day: an exact `date`, or `days_before` the departure, or `days_before` the trip day whose index is `day`.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "days_before": { "description": "0 is the day itself.", "type": "integer", "minimum": 0, "maximum": 730 },
+        "day": { "description": "Index of the trip day counted from. Unset: the departure.", "type": "integer", "minimum": 1 }
+      },
+      "oneOf": [{ "required": ["date"] }, { "required": ["days_before"] }],
+      "dependentRequired": { "day": ["days_before"] }
     },
     "contact": {
       "type": "object",

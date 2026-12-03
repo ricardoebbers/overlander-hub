@@ -973,8 +973,15 @@ defmodule Overlander.TripsTest do
           ])
         )
 
-      assert {:error, ["#/trip/checklist_templates: this server does not store it yet"]} =
-               Trips.import_trip(scope, with_templates)
+      assert {:error,
+              [
+                "#/trip/checklist_templates/0/applies_to: this server stores only the before_departure list yet"
+              ]} = Trips.import_trip(scope, with_templates)
+
+      with_params = export_of(trip, &Map.put(&1, "alert_params", %{"fuel_low" => %{}}))
+
+      assert {:error, ["#/trip/alert_params: this server does not store it yet"]} =
+               Trips.import_trip(scope, with_params)
 
       empty =
         export_of(trip, &Map.merge(&1, %{"checklist_templates" => [], "alert_params" => %{}}))
@@ -1104,7 +1111,7 @@ defmodule Overlander.TripsTest do
     test "carries the travellers and still reads a 0.4.0 file, where any document meets a kind",
          %{scope: scope} do
       export = scope |> built_trip() |> Trips.export_trip()
-      assert export["schema_version"] == "0.6.0"
+      assert export["schema_version"] == "0.7.0"
 
       assert [%{"type" => "person", "name" => "Pessoa Teste"}, %{"type" => "car"}] =
                export["trip"]["travellers"]
