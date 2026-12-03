@@ -3,7 +3,8 @@
 const fs = require('fs');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot } = require('../support/shots');
+const { shot, nightShot } = require('../support/shots');
+const { expectFingerSized } = require('../support/targets');
 const { flipbook } = require('../support/flipbook');
 
 async function newTrip(page, name) {
@@ -57,6 +58,7 @@ test('builds a trip and reorders by drag and drop @desktop-only', async ({ page 
     await expect(page.locator(`#stops-${leg}`)).toContainText(name);
   }
   await shot(page, testInfo, 'trip-built');
+  await nightShot(page, testInfo, 'trip-built');
   await flip.step('leg-and-stops');
 
   // Both days on screen at once: a drag does not scroll the page under the mouse.
@@ -77,6 +79,7 @@ test('builds a trip and reorders by drag and drop @desktop-only', async ({ page 
   await expect(stops.first()).toContainText('Ponto Y');
   expect(await dayOrder(page)).toEqual(['Dia 1 · dom 10/05 · C', 'Dia 2 · seg 11/05 · A', 'Dia 3 · ter 12/05 · B']);
   await shot(page, testInfo, 'trip-reordered');
+  await nightShot(page, testInfo, 'trip-reordered');
   await flip.step('stop-dragged');
 });
 
@@ -106,6 +109,7 @@ test('exports a trip and imports it back; a wrong file changes nothing @desktop-
   await expect(page.locator('#flash-info')).toContainText('Viagem importada.');
   expect(await dayOrder(page)).toEqual(['Dia 1 · dom 10/05 · A', 'Dia 2 · seg 11/05 · B']);
   await shot(page, testInfo, 'trip-imported');
+  await nightShot(page, testInfo, 'trip-imported');
   await flip.step('trip-imported');
 
   // Same export, pasted as text instead of chosen as a file.
@@ -132,6 +136,7 @@ test('exports a trip and imports it back; a wrong file changes nothing @desktop-
   await expect(page.locator('#import-problems')).toContainText("property 'time_zone' is required");
   await expect(page.locator('#trips > li')).toHaveCount(trips);
   await shot(page, testInfo, 'import-refused');
+  await nightShot(page, testInfo, 'import-refused');
   await flip.step('import-refused');
 });
 
@@ -146,10 +151,30 @@ test('fits the phone and reorders with the arrows @phone-only', async ({ page },
   expect(width.inner).toBe(testInfo.project.use.viewport.width); // no zoom-out
   expect(width.scroll).toBeLessThanOrEqual(width.inner); // no sideways scroll
 
-  const second = await page.locator('#days > li').nth(1).getAttribute('data-id');
+  const [first, second] = await page.locator('#days > li').evaluateAll((ls) => ls.map((l) => l.dataset.id));
   await page.locator(`#actions-day-${second} button[aria-label="Mover para cima"]`).click();
   await expect(page.locator('#days > li h2').first()).toContainText('B');
+
+  // A leg with a stop, so every kind of row is on the page.
+  await page.click(`#show-add-leg-${first}`);
+  await page.fill(`#add-leg-${first} input[name="leg[name]"]`, 'Trecho 1');
+  await page.locator(`#add-leg-${first}`).getByText('Salvar').click();
+  const leg = await page.locator(`#legs-${first} > li`).first().getAttribute('data-id');
+  await page.click(`#show-add-stop-${leg}`);
+  await page.fill(`#add-stop-${leg} input[name="stop[name]"]`, 'Ponto X');
+  await page.fill(`#add-stop-${leg} input[name="stop[coordinates]"]`, '-30.5, -20.25');
+  await page.locator(`#add-stop-${leg}`).getByText('Salvar').click();
+  await expect(page.locator(`#stops-${leg}`)).toContainText('Ponto X');
+  await expectFingerSized(page);
+
+  // Remove sits at the far end of its row, away from Editar.
+  const stop = await page.locator(`#stops-${leg} > li`).first().getAttribute('data-id');
+  const actions = page.locator(`#actions-stop-${stop}`);
+  const edit = await actions.getByRole('button', { name: 'Editar' }).boundingBox();
+  const remove = await actions.getByRole('button', { name: 'Remover' }).boundingBox();
+  expect(remove.x - (edit.x + edit.width)).toBeGreaterThanOrEqual(44);
   await shot(page, testInfo, 'trip-phone');
+  await nightShot(page, testInfo, 'trip-phone');
   await flip.step('moved-up');
 });
 

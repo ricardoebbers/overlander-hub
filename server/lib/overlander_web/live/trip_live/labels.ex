@@ -11,6 +11,10 @@ defmodule OverlanderWeb.TripLive.Labels do
   def state("finished"), do: gettext("Finished")
   def state(other), do: other
 
+  @doc "The `<.status>` level that goes with a trip state's words: a trip on the road is green."
+  def state_level("in_progress"), do: :green
+  def state_level(_state), do: :grey
+
   def kind("start"), do: gettext("Start")
   def kind("fuel"), do: gettext("Fuel")
   def kind("charger"), do: gettext("Charger")

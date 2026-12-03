@@ -4,7 +4,8 @@
 // missing shows on the health board. On desktop and phone. Made-up data only.
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot } = require('../support/shots');
+const { shot, nightShot } = require('../support/shots');
+const { expectFingerSized } = require('../support/targets');
 const { flipbook } = require('../support/flipbook');
 
 test('documents and what a border day requires', async ({ page }, testInfo) => {
@@ -68,7 +69,9 @@ test('documents and what a border day requires', async ({ page }, testInfo) => {
   await expect(gaps).toHaveText('Seguro: nenhum documento deste tipo');
   const width = await page.evaluate(() => ({ inner: window.innerWidth, scroll: document.documentElement.scrollWidth }));
   expect(width.scroll).toBeLessThanOrEqual(width.inner); // no sideways scroll
+  if (testInfo.project.name === 'phone') await expectFingerSized(page);
   await shot(page, testInfo, 'trip-documents');
+  await nightShot(page, testInfo, 'trip-documents');
 
   const tripUrl = page.url();
   await page.goto('/health');

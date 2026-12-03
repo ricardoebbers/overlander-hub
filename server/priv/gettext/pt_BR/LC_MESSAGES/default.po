@@ -1478,6 +1478,11 @@ msgstr "Remover %{kind}"
 msgid "Remove %{name}"
 msgstr "Remover %{name}"
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{name}?"
+msgstr "Remover %{name}?"
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Remove %{name}? Their passkeys stop working."

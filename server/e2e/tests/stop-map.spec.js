@@ -83,6 +83,13 @@ test('places a stop by address search, by tapping the map and by typing', async 
     const width = await page.evaluate(() => ({ inner: window.innerWidth, scroll: document.documentElement.scrollWidth }));
     expect(width.scroll).toBeLessThanOrEqual(width.inner); // the map fits, no sideways scroll
   }
+  if (!phone) {
+    // On a laptop the map sits beside the form, so both fit on one screen.
+    const map = await page.locator(`${picker}-map`).boundingBox();
+    const form = await page.locator(`#add-stop-${leg}`).boundingBox();
+    expect(form.x).toBeGreaterThanOrEqual(map.x + map.width);
+    expect(form.y).toBeLessThan(map.y + map.height);
+  }
   await page.locator(`${picker}-map`).scrollIntoViewIfNeeded();
   await flip.step('form-with-map');
 

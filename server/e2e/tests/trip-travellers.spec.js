@@ -4,6 +4,7 @@
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot } = require('../support/shots');
+const { expectFingerSized } = require('../support/targets');
 const { flipbook } = require('../support/flipbook');
 
 test('travellers and who lacks a document on a border day', async ({ page }, testInfo) => {
@@ -62,9 +63,15 @@ test('travellers and who lacks a document on a border day', async ({ page }, tes
   const width = await page.evaluate(() => ({ inner: window.innerWidth, scroll: document.documentElement.scrollWidth }));
   expect(width.scroll).toBeLessThanOrEqual(width.inner); // no sideways scroll
   await flip.step('border-day-gap-for-traveller');
+  if (testInfo.project.name === 'phone') await expectFingerSized(page);
   await shot(page, testInfo, 'trip-travellers');
 
   // Leave no gap behind for the health board journeys that run later.
+  // Removing asks first.
+  page.once('dialog', (d) => {
+    expect(d.message()).toBe('Remover Pessoa Dois?');
+    d.accept();
+  });
   await page.getByRole('button', { name: 'Remover Pessoa Dois' }).click();
   await expect(page.locator('#traveller-list > li')).toHaveCount(1);
   await expect(gaps).toHaveCount(0);
