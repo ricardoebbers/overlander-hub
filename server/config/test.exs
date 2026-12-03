@@ -46,6 +46,9 @@ config :overlander, :alert_evaluator, false
 config :overlander, :nominatim_url, "http://127.0.0.1:9/search"
 config :overlander, :osrm_url, "http://127.0.0.1:9"
 
+# Google Maps short links likewise (Overlander.FakeShortLink).
+config :overlander, :maps_short_link_url, "http://127.0.0.1:9"
+
 # Jobs are only inserted; tests run them with Oban.Testing.
 config :overlander, Oban, testing: :manual
 

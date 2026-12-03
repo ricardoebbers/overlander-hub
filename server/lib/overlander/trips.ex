@@ -258,6 +258,27 @@ defmodule Overlander.Trips do
     end
   end
 
+  @doc """
+  Appends a leg and its stops, in order, all or nothing: a leg read from a
+  Google Maps link (#104).
+  """
+  @spec add_leg_with_stops(Scope.t(), Day.t(), map(), [map()]) ::
+          {:ok, Leg.t()} | {:error, term()}
+  def add_leg_with_stops(%Scope{} = scope, %Day{} = day, leg_attrs, stops_attrs) do
+    Repo.transact(fn ->
+      with {:ok, leg} <- add_leg(scope, day, leg_attrs) do
+        Enum.reduce_while(stops_attrs, {:ok, leg}, &add_stop_or_halt(scope, &1, &2))
+      end
+    end)
+  end
+
+  defp add_stop_or_halt(scope, attrs, {:ok, leg} = ok) do
+    case add_stop(scope, leg, attrs) do
+      {:ok, _stop} -> {:cont, ok}
+      error -> {:halt, error}
+    end
+  end
+
   @doc "Starts a stay on a day. Refused when it shares a night with another stay of the trip."
   @spec add_lodging(Scope.t(), Day.t(), map()) :: {:ok, Lodging.t()} | {:error, term()}
   def add_lodging(%Scope{} = scope, %Day{} = day, attrs) do

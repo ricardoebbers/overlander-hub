@@ -14,7 +14,8 @@ defmodule OverlanderWeb.TripLive.Show do
   desktop (the `Sortable` hook). Above the days, the whole trip on one map
   (`TripMap`); a day picked on it or by its card's button is zoomed to. Stop
   and lodging forms come with a map (the leg's or the day's route on it, along
-  the road once it is known) and an address search (`StopPicker`). Printing
+  the road once it is known) and an address search (`StopPicker`). A day's
+  leg can also come from a Google Maps share link (`MapsLinkForm`). Printing
   the page gives the itinerary (`Itinerary`) instead.
   """
   use OverlanderWeb, :live_view
@@ -34,7 +35,7 @@ defmodule OverlanderWeb.TripLive.Show do
     Traveller
   }
 
-  alias OverlanderWeb.TripLive.{Itinerary, Labels, StopPicker, TripMap}
+  alias OverlanderWeb.TripLive.{Itinerary, Labels, MapsLinkForm, StopPicker, TripMap}
 
   @types %{
     "day" => :day,
@@ -87,6 +88,15 @@ defmodule OverlanderWeb.TripLive.Show do
       do: {:noreply, reload(socket)}
 
   def handle_info({:routed, _leg_id}, socket), do: {:noreply, socket}
+
+  # A leg from a Google Maps link was saved (`MapsLinkForm`).
+  def handle_info({MapsLinkForm, :saved}, socket) do
+    {:noreply,
+     socket
+     |> assign(adding: nil, add_form: nil)
+     |> put_flash(:info, gettext("Leg added from the Google Maps link."))
+     |> reload()}
+  end
 
   # ── Trip ───────────────────────────────────────────────────────────────
 
@@ -143,6 +153,12 @@ defmodule OverlanderWeb.TripLive.Show do
     form = to_form(Trips.change_leg(%Leg{}))
     {:noreply, assign(socket, adding: {:leg, to_int(day_id)}, add_form: form, editing: nil)}
   end
+
+  # The form and its state are MapsLinkForm's.
+  def handle_event("show_add", %{"type" => "maps_link", "parent" => day_id}, socket),
+    do:
+      {:noreply,
+       assign(socket, adding: {:maps_link, to_int(day_id)}, add_form: nil, editing: nil)}
 
   def handle_event("show_add", %{"type" => "stop", "parent" => leg_id}, socket) do
     form = to_form(Trips.change_stop(%Stop{kind: "rest"}))
@@ -850,6 +866,13 @@ defmodule OverlanderWeb.TripLive.Show do
             <.input field={@add_form[:name]} label={gettext("Leg name")} required />
             <.form_buttons />
           </.form>
+          <.live_component
+            :if={@adding == {:maps_link, day.id}}
+            module={MapsLinkForm}
+            id={"maps-link-#{day.id}"}
+            day={day}
+            current_scope={@current_scope}
+          />
           <div class="flex flex-wrap gap-2">
             <button
               :if={@adding != {:leg, day.id}}
@@ -860,6 +883,16 @@ defmodule OverlanderWeb.TripLive.Show do
               class="btn btn-ghost btn-sm"
             >
               + {gettext("Leg")}
+            </button>
+            <button
+              :if={@adding != {:maps_link, day.id}}
+              id={"show-maps-link-#{day.id}"}
+              phx-click="show_add"
+              phx-value-type="maps_link"
+              phx-value-parent={day.id}
+              class="btn btn-ghost btn-sm"
+            >
+              + {gettext("Leg from a Google Maps link")}
             </button>
             <button
               :if={!day.lodging && @adding != {:lodging, day.id}}

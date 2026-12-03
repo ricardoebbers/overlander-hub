@@ -21,6 +21,8 @@ export PUSHOVER_URL="http://127.0.0.1:$((PORT + 1001))/1/messages.json" PUSHOVER
 export TELEGRAM_URL="http://127.0.0.1:$((PORT + 1002))" TELEGRAM_BOT_TOKEN=e2e-fake-token
 # And the road between stops to a fake OSRM that the dashboard journey starts on the next.
 export OSRM_URL="http://127.0.0.1:$((PORT + 1003))"
+# And Google Maps short links to a fake short-link host that the Maps link journey starts on the next.
+export MAPS_SHORT_LINK_URL="http://127.0.0.1:$((PORT + 1004))"
 if [[ "$DB_NAME" == "overlander_dev" ]]; then
   echo "refusing to run e2e against the dev database" >&2
   exit 1
@@ -56,6 +58,7 @@ else
     -e "TELEGRAM_URL=$TELEGRAM_URL"
     -e "TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN"
     -e "OSRM_URL=$OSRM_URL"
+    -e "MAPS_SHORT_LINK_URL=$MAPS_SHORT_LINK_URL"
   )
   # shortcut: host networking reaches localhost PostgreSQL on Linux only, revisit if the image must run e2e on macOS (#54)
   docker run --rm --network host "${run_env[@]}" "$image" /app/bin/migrate >/dev/null

@@ -31,6 +31,10 @@ if osrm_url = System.get_env("OSRM_URL") do
   config :overlander, :osrm_url, osrm_url
 end
 
+if maps_short_link_url = System.get_env("MAPS_SHORT_LINK_URL") do
+  config :overlander, :maps_short_link_url, maps_short_link_url
+end
+
 # Notifications (Overlander.Notifications.Pushover): the owner's Pushover
 # application token, a Fly secret. The browser journeys point the URL at a fake.
 if pushover_token = System.get_env("PUSHOVER_APP_TOKEN") do
