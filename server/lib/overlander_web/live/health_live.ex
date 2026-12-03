@@ -7,11 +7,15 @@ defmodule OverlanderWeb.HealthLive do
   off on purpose in that state turn grey. Updates at most once a second while
   readings arrive and re-ages tiles every few seconds.
 
+  Under the band, the database backup's state (`Overlander.Backup.judge/2`):
+  the latest day backed up, and yellow or red with the error when it fails.
+
   Below the tiles, the owner sees the ingest tokens (never their secret or
   hash) and revokes one (SG-04).
   """
   use OverlanderWeb, :live_view
 
+  alias Overlander.Backup
   alias Overlander.Health
   alias Overlander.Telemetry
   alias Overlander.Telemetry.IngestTokens
@@ -79,13 +83,20 @@ defmodule OverlanderWeb.HealthLive do
   defp refresh(socket) do
     expected = Health.expected_state()
     tiles = Health.snapshot(expected)
-    assign(socket, expected: expected, tiles: tiles, band: Health.band(tiles))
+
+    assign(socket,
+      expected: expected,
+      tiles: tiles,
+      band: Health.band(tiles),
+      backup: Backup.judge(Backup.status(), Date.utc_today())
+    )
   end
 
   defp load_tokens(socket),
     do: assign(socket, :tokens, IngestTokens.list(socket.assigns.current_scope))
 
   defp at(datetime), do: Calendar.strftime(datetime, gettext("%d/%m %H:%M"))
+  defp day(date), do: Calendar.strftime(date, gettext("%d/%m/%Y"))
 
   @impl true
   def render(assigns) do
@@ -103,6 +114,19 @@ defmodule OverlanderWeb.HealthLive do
         <p :if={@band in [:yellow, :red]} class="text-sm">
           {@tiles |> Enum.filter(&(&1.level == @band)) |> Enum.map_join(", ", &label(&1.source))}
         </p>
+      </section>
+
+      <section
+        id="backup"
+        data-level={@backup.level}
+        role="status"
+        class={["rounded-lg border-l-8 p-3 mb-4 text-sm", band_class(@backup.level)]}
+      >
+        <p class="font-semibold">{backup_title(@backup.reason)}</p>
+        <p :if={@backup.latest}>
+          {gettext("Latest backup: %{date} (UTC)", date: day(@backup.latest))}
+        </p>
+        <p :if={@backup.error} class="break-words font-mono text-xs">{@backup.error}</p>
       </section>
 
       <div
@@ -220,6 +244,15 @@ defmodule OverlanderWeb.HealthLive do
   defp band_title(:yellow), do: gettext("Attention: late sources")
   defp band_title(:red), do: gettext("Problem: sources stopped sending")
   defp band_title(:grey), do: gettext("No source is reporting")
+
+  defp backup_title(nil), do: gettext("Database backup up to date")
+
+  defp backup_title(:failed),
+    do: gettext("Database backup: the last attempt failed; it is retried every hour")
+
+  defp backup_title(:overdue), do: gettext("Database backup: none for more than a day")
+  defp backup_title(:checking), do: gettext("Database backup: checking the bucket")
+  defp backup_title(:not_configured), do: gettext("Database backup is not set up on this server")
 
   defp level_word(%Health.Tile{level: :green}), do: gettext("OK")
   defp level_word(%Health.Tile{level: :yellow}), do: gettext("Late")

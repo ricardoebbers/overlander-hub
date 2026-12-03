@@ -1268,3 +1268,27 @@ msgstr "check-out até %{time}"
 #: lib/overlander_web/live/trip_live/show.ex:743
 msgid "Telephone"
 msgstr "Telefone"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup up to date"
+msgstr "Backup do banco em dia"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup: the last attempt failed; it is retried every hour"
+msgstr "Backup do banco: a última tentativa falhou; ela é repetida a cada hora"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup: none for more than a day"
+msgstr "Backup do banco: nenhum há mais de um dia"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup: checking the bucket"
+msgstr "Backup do banco: consultando o bucket"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup is not set up on this server"
+msgstr "O backup do banco não está configurado neste servidor"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Latest backup: %{date} (UTC)"
+msgstr "Último backup: %{date} (UTC)"

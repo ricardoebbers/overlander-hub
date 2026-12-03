@@ -1268,3 +1268,27 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex:743
 msgid "Telephone"
 msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup up to date"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup: the last attempt failed; it is retried every hour"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup: none for more than a day"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup: checking the bucket"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup is not set up on this server"
+msgstr ""
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Latest backup: %{date} (UTC)"
+msgstr ""

@@ -1268,3 +1268,27 @@ msgstr "check-out hasta las %{time}"
 #: lib/overlander_web/live/trip_live/show.ex:743
 msgid "Telephone"
 msgstr "Teléfono"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup up to date"
+msgstr "Copia de seguridad de la base al día"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup: the last attempt failed; it is retried every hour"
+msgstr "Copia de seguridad de la base: el último intento falló; se repite cada hora"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup: none for more than a day"
+msgstr "Copia de seguridad de la base: ninguna desde hace más de un día"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup: checking the bucket"
+msgstr "Copia de seguridad de la base: consultando el bucket"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Database backup is not set up on this server"
+msgstr "La copia de seguridad de la base no está configurada en este servidor"
+
+#: lib/overlander_web/live/health_live.ex
+msgid "Latest backup: %{date} (UTC)"
+msgstr "Última copia: %{date} (UTC)"
