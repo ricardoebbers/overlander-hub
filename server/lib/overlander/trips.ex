@@ -3,8 +3,9 @@ defmodule Overlander.Trips do
   Trip admin (AD-01, AD-02, AD-03, AD-07, AD-08, AD-10, AD-11): trips, their
   days (border days and the document kinds each requires, the stay that
   starts on each), the legs of each day and the stops of each leg, the trip's
-  contacts and documents, and the whole trip as a JSON file. Only the owner reads or changes them here; readers will get their own
-  filtered view.
+  contacts and documents, and the whole trip as a JSON file. Only the owner
+  changes them; readers see the trip in progress through the dashboard's
+  filtered view (`Overlander.Dashboard`).
 
   Days, legs and stops keep a 1-based `position` among their siblings. Adding
   appends; moving and deleting renumber the siblings in one transaction (the
@@ -141,6 +142,33 @@ defmodule Overlander.Trips do
         driving_hours?(day, DateTime.to_time(local))
     end)
     |> if(do: :road, else: :parked)
+  end
+
+  @doc """
+  The trip in progress (the latest started, should there be more than one),
+  or nil. Not filtered: callers that show it to a reader filter it
+  (`Overlander.Dashboard`).
+  """
+  @spec trip_in_progress() :: Trip.t() | nil
+  def trip_in_progress do
+    Repo.one(
+      from t in Trip,
+        where: t.state == "in_progress",
+        order_by: [desc: t.started_at, desc: t.id],
+        limit: 1
+    )
+  end
+
+  @doc "The day of `trip` that falls on `date`, with its legs and stops in order, or nil."
+  @spec day_on(Trip.t(), Date.t()) :: Day.t() | nil
+  def day_on(%Trip{departure_date: nil}, _date), do: nil
+
+  def day_on(%Trip{id: id, departure_date: departure}, date) do
+    position = Date.diff(date, departure) + 1
+
+    from(d in Day, where: d.trip_id == ^id and d.position == ^position)
+    |> Repo.one()
+    |> Repo.preload(legs: :stops)
   end
 
   defp driving_hours?(%Day{drive_start: start, drive_end: finish}, time) do
