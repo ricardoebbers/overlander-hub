@@ -152,7 +152,7 @@ test('a reader sees the dashboard live and exact, as the owner does', async ({
   await expect.poll(() => drawnSegments(editorMap)).toBeGreaterThanOrEqual(ROAD.length - 1);
   await editorMap.scrollIntoViewIfNeeded();
   await flip.step('editor-road');
-  await page.locator(`#add-stop-${leg}`).getByText('Cancelar').click();
+  await page.locator(`#add-stop-${leg}`).getByText('Fechar').click();
 
   await page.click('#start-trip');
   await expect(page.locator('#finish-trip')).toBeVisible();

@@ -232,6 +232,11 @@ msgstr "%{metres} m a pie"
 msgid "%{minutes} min"
 msgstr "%{minutes} min"
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "%{name} added. Pick the next stop, or close."
+msgstr "%{name} añadida. Elige la próxima parada, o cierra."
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "%{n} h ago"
@@ -411,6 +416,16 @@ msgstr "Añadir un enlace de Google Maps compartido"
 #, elixir-autogen, elixir-format
 msgid "Add at least two places: where the trip starts and where it ends."
 msgstr "Agregue al menos dos lugares: donde empieza el viaje y donde termina."
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Add one more stop to find the road."
+msgstr "Añade una parada más para encontrar la carretera."
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Add stop"
+msgstr "Añadir parada"
 
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
@@ -856,6 +871,11 @@ msgstr "Alojamiento elegido"
 msgid "City"
 msgstr "Ciudad"
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Close"
+msgstr "Cerrar"
+
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "Code received on Pushover"
@@ -1049,6 +1069,7 @@ msgid_plural "Days %{days} have the proposal's legs, but their driving hours are
 msgstr[0] "El día %{days} tiene los tramos de la propuesta, pero su horario de conducción no es el del sol de su fecha: se mantiene salvo que lo actualices."
 msgstr[1] "Los días %{days} tienen los tramos de la propuesta, pero su horario de conducción no es el del sol de sus fechas: se mantiene salvo que lo actualices."
 
+#: lib/overlander/trips.ex
 #: lib/overlander_web/live/home_live.ex
 #: lib/overlander_web/live/trip_live/border_waits.ex
 #: lib/overlander_web/live/trip_live/history.ex
@@ -1392,6 +1413,11 @@ msgstr "Llena un día vacío"
 #, elixir-autogen, elixir-format
 msgid "Find a place or address"
 msgstr "Buscar un lugar o dirección"
+
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "Finding the name of this place…"
+msgstr "Buscando el nombre de este lugar…"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
@@ -1835,6 +1861,11 @@ msgstr "Fin de semana largo en %{country} (%{name})"
 msgid "Longitude"
 msgstr "Longitud"
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "Looking up the road between these stops…"
+msgstr "Buscando la carretera entre estas paradas…"
+
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
 msgid "Make first"
@@ -2113,6 +2144,11 @@ msgstr "Sin alojamiento para esta noche."
 msgid "No name"
 msgstr "Sin nombre"
 
+#: lib/overlander_web/live/trip_live/stop_picker.ex
+#, elixir-autogen, elixir-format
+msgid "No name found for this place: type one."
+msgstr "No se encontró un nombre para este lugar: escribe uno."
+
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
 msgid "No notifications yet."
@@ -2170,8 +2206,8 @@ msgstr "Sin lectura reciente: márquelo a mano"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
-msgid "No road found between these stops: no road distance or driving time."
-msgstr "No se encontró carretera entre estas paradas: sin distancia ni tiempo de conducción."
+msgid "No road found between these stops: one may be away from any road. Move or remove it and the road is looked up again."
+msgstr "No se encontró carretera entre estas paradas: alguna puede estar lejos de cualquier carretera. Muévela o quítala y la carretera se busca de nuevo."
 
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
@@ -3084,11 +3120,6 @@ msgstr "Carretera"
 msgid "Road %{name}"
 msgstr "Ruta %{name}"
 
-#: lib/overlander_web/live/trip_live/labels.ex
-#, elixir-autogen, elixir-format
-msgid "Road distance and driving time not known yet."
-msgstr "Distancia y tiempo de conducción por carretera aún desconocidos."
-
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Road name or number"
@@ -3627,6 +3658,11 @@ msgstr "El texto pegado no es un JSON válido."
 msgid "The proposal changed since you reviewed it. Check it and apply again."
 msgstr "La propuesta cambió desde que la revisó. Revísela y aplique de nuevo."
 
+#: lib/overlander_web/live/trip_live/labels.ex
+#, elixir-autogen, elixir-format
+msgid "The road service could not be reached."
+msgstr "No se pudo contactar con el servicio de rutas."
+
 #: lib/overlander_web/controllers/session_controller.ex
 #, elixir-autogen, elixir-format
 msgid "The sign-in link expired. Try again."
@@ -3910,6 +3946,11 @@ msgstr "Inicio del viaje"
 #, elixir-autogen, elixir-format
 msgid "Trips"
 msgstr "Viajes"
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Try again now"
+msgstr "Intentar de nuevo ahora"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format

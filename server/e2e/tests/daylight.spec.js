@@ -39,7 +39,7 @@ test('a driving day warns when its hours run in the dark', async ({ page }, test
   await page.click(`#show-add-stop-${leg}`);
   await page.fill(`#add-stop-${leg} input[name="stop[name]"]`, 'Ponto A');
   await page.fill(`#add-stop-${leg} input[name="stop[coordinates]"]`, '0.0, 0.0');
-  await page.locator(`#add-stop-${leg}`).getByText('Salvar').click();
+  await page.locator(`#add-stop-${leg}`).getByText('Adicionar parada').click();
   await expect(daylight).toContainText(
     'Ponto A: amanhecer 05:44 · nascer do sol 06:04 · pôr do sol 18:11 · anoitecer 18:31',
   );

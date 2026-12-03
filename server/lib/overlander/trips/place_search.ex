@@ -8,6 +8,10 @@ defmodule Overlander.Trips.PlaceSearch do
 
   Both sides are a trust boundary: the query must be 3 to 200 characters of
   text, and only places with a name and valid coordinates come back.
+
+  `reverse/2` names the place at a point (a stop placed on the map or typed as
+  coordinates, #205) through Nominatim's `/reverse`, beside `/search` on the
+  same host, under the same policy and cache.
   """
   use GenServer
 
@@ -37,28 +41,50 @@ defmodule Overlander.Trips.PlaceSearch do
     end
   end
 
+  @doc """
+  The name of the place at `lat`, `lon` (Nominatim's address for it, e.g. a
+  road and a town), `{:error, :none}` where it knows none (at sea).
+  """
+  @spec reverse(term(), term()) ::
+          {:ok, String.t()} | {:error, :none | :invalid_point | :unavailable}
+  def reverse(lat, lon)
+      when is_float(lat) and is_float(lon) and lat >= -90 and lat <= 90 and lon >= -180 and
+             lon <= 180 do
+    # To about a metre: a marker dragged a hair asks nothing new.
+    GenServer.call(__MODULE__, {:reverse, coordinate(lat), coordinate(lon)}, @call_timeout_ms)
+  end
+
+  def reverse(_lat, _lon), do: {:error, :invalid_point}
+
+  defp coordinate(value), do: :erlang.float_to_binary(value, [:compact, decimals: 5])
+
   @impl true
   def init(:ok), do: {:ok, %{last_request: nil, cache: %{}}}
 
   @impl true
-  def handle_call({:search, query}, _from, state) do
-    key = String.downcase(query)
+  def handle_call({:search, query}, _from, state),
+    do: cached(state, String.downcase(query), fn -> request(query) end)
 
+  def handle_call({:reverse, lat, lon} = key, _from, state),
+    do: cached(state, key, fn -> request_reverse(lat, lon) end)
+
+  defp cached(state, key, request) do
     case Map.fetch(state.cache, key) do
-      {:ok, places} ->
-        {:reply, {:ok, places}, state}
+      {:ok, result} ->
+        {:reply, result, state}
 
       :error ->
         wait_for_turn(state.last_request)
-        result = request(query)
+        result = request.()
         # Counted from the end of this request: a slow connect cannot bring the
         # next one to Nominatim less than a second after this one arrived.
         finished = System.monotonic_time(:millisecond)
 
+        # Answers are kept, failures asked again.
         cache =
           case result do
-            {:ok, places} -> cache_put(state.cache, key, places)
-            _ -> state.cache
+            {:error, :unavailable} -> state.cache
+            answer -> cache_put(state.cache, key, answer)
           end
 
         {:reply, result, %{state | last_request: finished, cache: cache}}
@@ -77,14 +103,28 @@ defmodule Overlander.Trips.PlaceSearch do
 
   # The owner searches a handful of places per trip; starting over when full
   # keeps memory bounded without tracking ages.
-  defp cache_put(cache, key, places) when map_size(cache) >= @max_cached, do: %{key => places}
-  defp cache_put(cache, key, places), do: Map.put(cache, key, places)
+  defp cache_put(cache, key, answer) when map_size(cache) >= @max_cached, do: %{key => answer}
+  defp cache_put(cache, key, answer), do: Map.put(cache, key, answer)
 
   defp request(query) do
     url =
       Application.fetch_env!(:overlander, :nominatim_url) <>
         "?" <> URI.encode_query(q: query, format: "jsonv2", limit: @max_places)
 
+    with {:ok, body} <- get(url), do: parse(body)
+  end
+
+  # `/reverse` beside the configured `/search`.
+  defp request_reverse(lat, lon) do
+    url =
+      Application.fetch_env!(:overlander, :nominatim_url)
+      |> URI.merge("reverse?" <> URI.encode_query(lat: lat, lon: lon, format: "jsonv2"))
+      |> URI.to_string()
+
+    with {:ok, body} <- get(url), do: parse_reverse(body)
+  end
+
+  defp get(url) do
     headers = [{~c"user-agent", @user_agent}, {~c"accept", ~c"application/json"}]
 
     http_options = [
@@ -96,7 +136,7 @@ defmodule Overlander.Trips.PlaceSearch do
     case :httpc.request(:get, {String.to_charlist(url), headers}, http_options,
            body_format: :binary
          ) do
-      {:ok, {{_version, 200, _reason}, _headers, body}} -> parse(body)
+      {:ok, {{_version, 200, _reason}, _headers, body}} -> {:ok, body}
       _other -> {:error, :unavailable}
     end
   end
@@ -122,4 +162,20 @@ defmodule Overlander.Trips.PlaceSearch do
   end
 
   defp place(_result), do: []
+
+  defp parse_reverse(body) do
+    case Jason.decode(body) do
+      {:ok, %{"display_name" => _} = result} ->
+        case place(result) do
+          [%{name: name}] -> {:ok, name}
+          [] -> {:error, :none}
+        end
+
+      {:ok, %{"error" => _}} ->
+        {:error, :none}
+
+      _ ->
+        {:error, :unavailable}
+    end
+  end
 end

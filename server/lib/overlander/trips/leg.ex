@@ -4,7 +4,8 @@ defmodule Overlander.Trips.Leg do
   OSRM found it (`Overlander.Trips.RouteLeg`), `route_metres` and
   `route_seconds` its distance and driving time from the same reply, all for
   the stops `route_key` names; `road/1` and `drive/1` give them only while the
-  stops are still those.
+  stops are still those. `route_failed_key` names the stops whose last request
+  got no answer (#205), so the editor can say so.
   """
   use Ecto.Schema
 
@@ -22,6 +23,7 @@ defmodule Overlander.Trips.Leg do
     field :route_key, :string
     field :route_metres, :integer
     field :route_seconds, :integer
+    field :route_failed_key, :string
 
     belongs_to :day, Day
     has_many :stops, Stop, preload_order: [asc: :position]
@@ -53,13 +55,16 @@ defmodule Overlander.Trips.Leg do
   @doc """
   The road distance (metres) and driving time (seconds) between the leg's
   stops (preloaded): `{metres, seconds}`, `:no_road` when OSRM found no road
-  for them, `:unknown` while not known for the stops the leg has now, or nil
-  for fewer than two stops. Never a straight-line guess.
+  for them, `:failed` when the last request for them got no answer (it is
+  retried), `:unknown` while being looked up for the stops the leg has now, or
+  nil for fewer than two stops. Never a straight-line guess.
   """
-  @spec drive(t()) :: {non_neg_integer(), non_neg_integer()} | :no_road | :unknown | nil
+  @spec drive(t()) ::
+          {non_neg_integer(), non_neg_integer()} | :no_road | :failed | :unknown | nil
   def drive(%__MODULE__{stops: stops} = leg) do
     case RoadRoute.key(stops) do
       nil -> nil
+      key when key != leg.route_key and key == leg.route_failed_key -> :failed
       key when key != leg.route_key -> :unknown
       _key when leg.route == nil -> :no_road
       _key when leg.route_metres == nil -> :unknown

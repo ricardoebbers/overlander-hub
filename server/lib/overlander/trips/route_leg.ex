@@ -10,8 +10,10 @@ defmodule Overlander.Trips.RouteLeg do
   again). OSRM's answer that there is no road (a stop out at sea) is kept as
   known too. An outage, a refusal or a reply that fails the checks is
   retried with Oban's backoff, 20 attempts over about two weeks; until then
-  maps join the stops with straight lines. The `routes` queue runs one job at
-  a time.
+  maps join the stops with straight lines, and the leg keeps the stops it
+  failed for (`route_failed_key`, #205) so the editor says so and offers to
+  ask again at once (`Overlander.Trips.retry_route/2`). The `routes` queue
+  runs one job at a time.
 
   The same job with a `trip_id` finds the road between each two consecutive
   overnight places of the trip (#119, `Overlander.Trips.OvernightPlace`), in
@@ -19,9 +21,9 @@ defmodule Overlander.Trips.RouteLeg do
   stretch stored before an outage stays stored. Roads are shared both ways:
   a leg through the same two points as a stretch reuses it, and the reverse.
 
-  Each stored answer is broadcast to the trip as `{:routed, leg_id}` or
-  `{:routed, {:place, place_id}}` (`subscribe/1`), so an open trip editor
-  shows it without a reload.
+  Each stored answer, and a leg's failure, is broadcast to the trip as
+  `{:routed, leg_id}` or `{:routed, {:place, place_id}}` (`subscribe/1`), so
+  an open trip editor shows it without a reload.
   """
   use Oban.Worker,
     queue: :routes,
@@ -116,8 +118,18 @@ defmodule Overlander.Trips.RouteLeg do
     case known(key) || RoadRoute.route(leg.stops) do
       {:ok, road} -> store(leg, road, key)
       {:error, :no_route} -> store(leg, %{line: nil, metres: nil, seconds: nil}, key)
-      {:error, :unavailable} = error -> error
+      {:error, :unavailable} = error -> failed(leg, key, error)
     end
+  end
+
+  # Still an error, so Oban retries it; `Leg.drive/1` ignores a failure for
+  # stops the leg no longer has.
+  defp failed(leg, key, error) do
+    from(l in Leg, where: l.id == ^leg.id)
+    |> Repo.update_all(set: [route_failed_key: key])
+    |> tell(leg)
+
+    error
   end
 
   # A leg's or an overnight place's: the same points, the same road.
@@ -156,10 +168,12 @@ defmodule Overlander.Trips.RouteLeg do
         route_key: key
       ]
     )
-    |> case do
-      # Removed while OSRM answered (with its trip, maybe): nothing to tell.
-      {0, _} -> :ok
-      {1, _} -> Phoenix.PubSub.broadcast(@pubsub, topic(leg.day.trip_id), {:routed, leg.id})
-    end
+    |> tell(leg)
   end
+
+  # Removed while OSRM answered (with its trip, maybe): nothing to tell.
+  defp tell({0, _}, _leg), do: :ok
+
+  defp tell({1, _}, leg),
+    do: Phoenix.PubSub.broadcast(@pubsub, topic(leg.day.trip_id), {:routed, leg.id})
 end

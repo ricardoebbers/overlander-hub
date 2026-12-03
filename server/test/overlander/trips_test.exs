@@ -166,6 +166,50 @@ defmodule Overlander.TripsTest do
       assert length(hd(days(scope, trip)).legs) == 2
     end
 
+    test "a day takes a stop without a leg first: one named after the day comes with it", %{
+      scope: scope,
+      owner: owner,
+      trip: trip
+    } do
+      {:ok, titled} = Trips.add_day(scope, trip, %{title: "Litoral"})
+      {:ok, plain} = Trips.add_day(scope, trip)
+
+      assert {:ok, %Stop{name: "Ilha Teste", position: 1}} =
+               Trips.add_day_stop(scope, titled, stop_attrs(%{name: "Ilha Teste"}))
+
+      # The next one goes on the same leg.
+      assert {:ok, %Stop{position: 2}} =
+               Trips.add_day_stop(scope, titled, stop_attrs(%{name: "Boia Teste"}))
+
+      # A stop that fails its checks leaves no empty leg behind.
+      assert {:error, cs} = Trips.add_day_stop(scope, plain, stop_attrs(%{coordinates: "longe"}))
+      assert %{coordinates: [_]} = errors_on(cs)
+      assert hd(tl(days(scope, trip))).legs == []
+
+      {:ok, _} = Trips.add_day_stop(scope, plain, stop_attrs(%{name: "Farol Teste"}))
+
+      # A day with legs takes it on its last one.
+      {:ok, _} = Trips.add_leg(scope, plain, %{name: "Depois"})
+      {:ok, _} = Trips.add_day_stop(scope, plain, stop_attrs(%{name: "Porto Teste"}))
+
+      assert [
+               %{
+                 legs: [%{name: "Litoral", stops: [%{name: "Ilha Teste"}, %{name: "Boia Teste"}]}]
+               },
+               %{
+                 legs: [
+                   %{name: "Dia 2", stops: [%{name: "Farol Teste"}]},
+                   %{name: "Depois", stops: [%{name: "Porto Teste"}]}
+                 ]
+               }
+             ] = days(scope, trip)
+
+      {reader, _} = reader_fixture(owner)
+
+      assert {:error, :forbidden} =
+               Trips.add_day_stop(Scope.for_user(reader), titled, stop_attrs())
+    end
+
     test "clearing a trip, leg or stop name on edit is a form error, not a crash", %{
       scope: scope,
       trip: trip

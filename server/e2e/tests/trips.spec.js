@@ -46,17 +46,18 @@ test('builds a trip and reorders by drag and drop @desktop-only', async ({ page 
   await flip.step('days-added');
   expect(await dayOrder(page)).toEqual(['Dia 1 · dom 10/05 · A', 'Dia 2 · seg 11/05 · B', 'Dia 3 · ter 12/05 · C']);
 
-  await page.click(`#show-add-leg-${a}`);
-  await page.fill(`#add-leg-${a} input[name="leg[name]"]`, 'Trecho 1');
-  await page.locator(`#add-leg-${a}`).getByText('Salvar').click();
-  const leg = await page.locator(`#legs-${a} > li`).first().getAttribute('data-id');
+  // Stops go straight on the day, one after another; the first brings its leg.
+  await page.click(`#show-add-day-stop-${a}`);
+  const form = page.locator(`#add-stop-day-${a}`);
   for (const [name, coords] of [['Ponto X', '-30.5, -20.25'], ['Ponto Y', '-31 -21']]) {
-    await page.click(`#show-add-stop-${leg}`);
-    await page.fill(`#add-stop-${leg} input[name="stop[name]"]`, name);
-    await page.fill(`#add-stop-${leg} input[name="stop[coordinates]"]`, coords);
-    await page.locator(`#add-stop-${leg}`).getByText('Salvar').click();
-    await expect(page.locator(`#stops-${leg}`)).toContainText(name);
+    await form.locator('input[name="stop[name]"]').fill(name);
+    await form.locator('input[name="stop[coordinates]"]').fill(coords);
+    await form.getByRole('button', { name: 'Adicionar parada' }).click();
+    await expect(page.locator(`#legs-${a}`)).toContainText(name);
   }
+  await form.getByRole('button', { name: 'Fechar' }).click();
+  await expect(form).toHaveCount(0);
+  const leg = await page.locator(`#legs-${a} > li`).first().getAttribute('data-id');
   await shot(page, testInfo, 'trip-built');
   await nightShot(page, testInfo, 'trip-built');
   await flip.step('leg-and-stops');
@@ -160,15 +161,14 @@ test('fits the phone and reorders with the arrows @phone-only', async ({ page },
   await flip.step('moved-up');
 
   // A leg with a stop, so every kind of row is on the page.
-  await page.click(`#show-add-leg-${first}`);
-  await page.fill(`#add-leg-${first} input[name="leg[name]"]`, 'Trecho 1');
-  await page.locator(`#add-leg-${first}`).getByText('Salvar').click();
+  await page.click(`#show-add-day-stop-${first}`);
+  const form = page.locator(`#add-stop-day-${first}`);
+  await form.locator('input[name="stop[name]"]').fill('Ponto X');
+  await form.locator('input[name="stop[coordinates]"]').fill('-30.5, -20.25');
+  await form.getByRole('button', { name: 'Adicionar parada' }).click();
+  await expect(page.locator(`#legs-${first}`)).toContainText('Ponto X');
+  await form.getByRole('button', { name: 'Fechar' }).click();
   const leg = await page.locator(`#legs-${first} > li`).first().getAttribute('data-id');
-  await page.click(`#show-add-stop-${leg}`);
-  await page.fill(`#add-stop-${leg} input[name="stop[name]"]`, 'Ponto X');
-  await page.fill(`#add-stop-${leg} input[name="stop[coordinates]"]`, '-30.5, -20.25');
-  await page.locator(`#add-stop-${leg}`).getByText('Salvar').click();
-  await expect(page.locator(`#stops-${leg}`)).toContainText('Ponto X');
   await expectFingerSized(page);
 
   // Remove sits at the far end of its row, away from Editar.
@@ -195,11 +195,12 @@ test('opens a leg in Google Maps, in parts when it has many stops', async ({ pag
   const leg = await page.locator(`#legs-${day} > li`).first().getAttribute('data-id');
   const directions = page.locator(`#directions-${leg}`);
 
+  // The stop form stays open for the next stop.
+  await page.click(`#show-add-stop-${leg}`);
   const addStop = async (n) => {
-    await page.click(`#show-add-stop-${leg}`);
     await page.fill(`#add-stop-${leg} input[name="stop[name]"]`, `Ponto ${n}`);
     await page.fill(`#add-stop-${leg} input[name="stop[coordinates]"]`, `-31, -2${n}`);
-    await page.locator(`#add-stop-${leg}`).getByText('Salvar').click();
+    await page.locator(`#add-stop-${leg}`).getByRole('button', { name: 'Adicionar parada' }).click();
     await expect(page.locator(`#stops-${leg}`)).toContainText(`Ponto ${n}`);
   };
 

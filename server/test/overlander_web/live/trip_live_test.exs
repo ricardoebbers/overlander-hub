@@ -140,8 +140,8 @@ defmodule OverlanderWeb.TripLiveTest do
     {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
 
     # Before the job: no figure and no straight-line guess.
-    assert has_element?(view, "#leg-road-#{a.id}", "ainda não conhecidos")
-    refute has_element?(view, "#leg-road-#{single.id}")
+    assert has_element?(view, "#leg-road-#{a.id}", "Buscando a estrada")
+    assert has_element?(view, "#leg-road-#{single.id}", "Adicione mais uma parada")
     refute has_element?(view, "#day-road-#{day.id}")
 
     assert has_element?(
@@ -162,13 +162,13 @@ defmodule OverlanderWeb.TripLiveTest do
     assert has_element?(view, "#trip-totals", "quando mais 1 trecho tiver estrada")
 
     # B moved onto a road: the day sums both and lacks an hour of driving.
-    # While a form is open the page waits, so nothing typed in it is lost;
-    # closing the form shows it.
-    view |> element("#show-add-stop-#{a.id}") |> render_click()
+    # While a form other than a new stop's is open the page waits, so nothing
+    # typed in it is lost; closing the form shows it.
+    view |> element("#actions-leg-#{a.id} button", "Editar") |> render_click()
     route(b, [[-30.5, -20.25], [-31.0, -21.0]], 20_000, 1_800)
     send(view.pid, {:routed, b.id})
     assert has_element?(view, "#leg-road-#{b.id}", "Nenhuma estrada encontrada")
-    view |> element("#add-stop-#{a.id} button", "Cancelar") |> render_click()
+    view |> element("#edit-leg-#{a.id} button", "Cancelar") |> render_click()
 
     assert has_element?(view, "#day-road-#{day.id}", "Pela estrada: 143 km · 3 h 00 min")
 
