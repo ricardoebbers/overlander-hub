@@ -407,6 +407,11 @@ msgstr "Agrega un día primero: los candidatos se comparan para el alojamiento q
 msgid "Add a passkey on this device"
 msgstr "Añadir una passkey en este dispositivo"
 
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Add a shared Google Maps link"
+msgstr "Añadir un enlace de Google Maps compartido"
+
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
 msgid "Add at least two places: where the trip starts and where it ends."
@@ -820,9 +825,15 @@ msgid "Choose a .json file."
 msgstr "Elige un archivo .json."
 
 #: lib/overlander_web/live/trip_live/checklist.ex
+#: lib/overlander_web/live/trip_live/share.ex
 #, elixir-autogen, elixir-format
 msgid "Choose a day"
 msgstr "Elige un día"
+
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Choose a day of the trip to save the leg to."
+msgstr "Elige el día del viaje donde guardar el tramo."
 
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
@@ -838,6 +849,11 @@ msgstr "Elige un archivo o pega su texto."
 #, elixir-autogen, elixir-format
 msgid "Choose one file."
 msgstr "Elige un solo archivo."
+
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Choose the trip and the day, check the stops, then save."
+msgstr "Elige el viaje y el día, revisa las paradas y guarda."
 
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
@@ -953,6 +969,11 @@ msgstr "País de salida"
 msgid "Create a passkey on this device. From now on it opens the dashboard, no password needed."
 msgstr "Crea una passkey en este dispositivo. A partir de ahora abre el panel, sin contraseña."
 
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Create a trip"
+msgstr "Crear un viaje"
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Create link"
@@ -1034,6 +1055,7 @@ msgstr "Copia de seguridad de la base: el último intento falló; se repite cada
 msgid "Dawn and dusk are civil twilight. Worked out from the date and position, accurate to a minute or two."
 msgstr "El alba y el anochecer son el crepúsculo civil. Calculado a partir de la fecha y la posición, con una precisión de uno o dos minutos."
 
+#: lib/overlander_web/live/trip_live/share.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
@@ -1742,6 +1764,7 @@ msgstr "Tramo"
 msgid "Leg %{name}"
 msgstr "Tramo %{name}"
 
+#: lib/overlander_web/live/trip_live/share.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Leg added from the Google Maps link."
@@ -2535,6 +2558,11 @@ msgstr "Abrir el enlace"
 msgid "Open the link with %{check_in} to %{check_out}"
 msgstr "Abrir el enlace con %{check_in} a %{check_out}"
 
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Open the trip"
+msgstr "Abrir el viaje"
+
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -3245,6 +3273,11 @@ msgstr "Define la fecha de salida para estimar la espera en las fronteras."
 msgid "Set the departure date: each day's sun times depend on it."
 msgstr "Defina la fecha de salida: los horarios del sol de cada día dependen de ella."
 
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Shared link"
+msgstr "Enlace compartido"
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Shares a night with the stay that starts on day %{day}. Change one of them."
@@ -3675,6 +3708,11 @@ msgstr "El viaje no se importó. No se cambió nada."
 msgid "The trip's days are over: the last was %{day}."
 msgstr "Los días del viaje terminaron: el último fue %{day}."
 
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "There is no trip to add it to yet."
+msgstr "Todavía no hay ningún viaje al que añadirlo."
+
 #: lib/overlander_web/live/passkey_messages.ex
 #, elixir-autogen, elixir-format
 msgid "This browser does not support passkeys."
@@ -3724,6 +3762,16 @@ msgstr "Este enlace lleva fuera de Google Maps, así que no se siguió."
 #, elixir-autogen, elixir-format
 msgid "This passkey does not belong to this dashboard."
 msgstr "Esta passkey no pertenece a este panel."
+
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "This shared link is too long or is not text, so it was not read. Paste it below."
+msgstr "Este enlace compartido es demasiado largo o no es texto, así que no se leyó. Pégalo abajo."
+
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "This trip has no days yet: add one in the trip first."
+msgstr "Este viaje todavía no tiene días: añade uno en el viaje antes."
 
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
@@ -3832,6 +3880,11 @@ msgstr "Viajero %{name}"
 #, elixir-autogen, elixir-format
 msgid "Travellers"
 msgstr "Viajeros"
+
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Trip"
+msgstr "Viaje"
 
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format

@@ -49,6 +49,8 @@ defmodule Overlander.Trips.PlaceSearchTest do
   end
 
   test "sends at most one request per second" do
+    Application.put_env(:overlander, :request_interval_ms, 1_000)
+    on_exit(fn -> Application.put_env(:overlander, :request_interval_ms, 0) end)
     FakeNominatim.start!(reply([]))
 
     assert {:ok, []} = PlaceSearch.search("primeira busca de teste")

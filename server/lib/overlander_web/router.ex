@@ -1,7 +1,8 @@
 defmodule OverlanderWeb.Router do
   use OverlanderWeb, :router
 
-  import OverlanderWeb.UserAuth, only: [fetch_current_scope: 2, require_owner: 2]
+  import OverlanderWeb.UserAuth,
+    only: [fetch_current_scope: 2, require_owner: 2, store_return_to: 2]
 
   pipeline :browser do
     plug :accepts, ["html"]
@@ -43,6 +44,13 @@ defmodule OverlanderWeb.Router do
       live "/alerts", AlertsLive
       live "/people", PeopleLive
       live "/trips", TripLive.Index
+
+      # A link shared from the phone (#105) comes back after the sign-in.
+      scope "/" do
+        pipe_through :store_return_to
+        live "/trips/share", TripLive.Share
+      end
+
       live "/trips/:id", TripLive.Show
       live "/trips/:id/history", TripLive.History
     end

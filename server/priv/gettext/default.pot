@@ -407,6 +407,11 @@ msgstr ""
 msgid "Add a passkey on this device"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Add a shared Google Maps link"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
 msgid "Add at least two places: where the trip starts and where it ends."
@@ -820,8 +825,14 @@ msgid "Choose a .json file."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/checklist.ex
+#: lib/overlander_web/live/trip_live/share.ex
 #, elixir-autogen, elixir-format
 msgid "Choose a day"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Choose a day of the trip to save the leg to."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/index.ex
@@ -837,6 +848,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
 msgid "Choose one file."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Choose the trip and the day, check the stops, then save."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
@@ -953,6 +969,11 @@ msgstr ""
 msgid "Create a passkey on this device. From now on it opens the dashboard, no password needed."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Create a trip"
+msgstr ""
+
 #: lib/overlander_web/live/people_live.ex
 #, elixir-autogen, elixir-format
 msgid "Create link"
@@ -1034,6 +1055,7 @@ msgstr ""
 msgid "Dawn and dusk are civil twilight. Worked out from the date and position, accurate to a minute or two."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/share.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
@@ -1742,6 +1764,7 @@ msgstr ""
 msgid "Leg %{name}"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/share.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Leg added from the Google Maps link."
@@ -2535,6 +2558,11 @@ msgstr ""
 msgid "Open the link with %{check_in} to %{check_out}"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Open the trip"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -3245,6 +3273,11 @@ msgstr ""
 msgid "Set the departure date: each day's sun times depend on it."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Shared link"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Shares a night with the stay that starts on day %{day}. Change one of them."
@@ -3675,6 +3708,11 @@ msgstr ""
 msgid "The trip's days are over: the last was %{day}."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "There is no trip to add it to yet."
+msgstr ""
+
 #: lib/overlander_web/live/passkey_messages.ex
 #, elixir-autogen, elixir-format
 msgid "This browser does not support passkeys."
@@ -3723,6 +3761,16 @@ msgstr ""
 #: lib/overlander_web/live/passkey_messages.ex
 #, elixir-autogen, elixir-format
 msgid "This passkey does not belong to this dashboard."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "This shared link is too long or is not text, so it was not read. Paste it below."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "This trip has no days yet: add one in the trip first."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/history.ex
@@ -3831,6 +3879,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "Travellers"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/share.ex
+#, elixir-autogen, elixir-format
+msgid "Trip"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/history.ex
