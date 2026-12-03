@@ -129,9 +129,19 @@ msgstr ""
 msgid "must be the 30 letters and digits of a Pushover user key"
 msgstr ""
 
+#: lib/overlander/trips/holiday.ex
+#, elixir-autogen, elixir-format
+msgid "must be within a year of the start"
+msgstr ""
+
 #: lib/overlander/trips/checklist_item.ex
 #, elixir-autogen, elixir-format
 msgid "must not be after the deadline"
+msgstr ""
+
+#: lib/overlander/trips/holiday.ex
+#, elixir-autogen, elixir-format
+msgid "must not be before the start"
 msgstr ""
 
 #: lib/overlander/trips/road.ex

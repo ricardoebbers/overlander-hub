@@ -4,7 +4,7 @@ defmodule OverlanderWeb.TripLive.Labels do
   use Gettext, backend: OverlanderWeb.Gettext
 
   alias Overlander.Trips
-  alias Overlander.Trips.{Contact, Day, Document, Lodging, Road, Stop, Traveller, Trip}
+  alias Overlander.Trips.{Contact, Day, Document, Holiday, Lodging, Road, Stop, Traveller, Trip}
 
   def state("planned"), do: gettext("Planned")
   def state("in_progress"), do: gettext("In progress")
@@ -477,6 +477,66 @@ defmodule OverlanderWeb.TripLive.Labels do
       day: day_heading(trip, position)
     )
   end
+
+  # ── Border waits (#121) ────────────────────────────────────────────────
+
+  @doc "A holiday calendar entry's kind."
+  def holiday_kind("public"), do: gettext("Public holiday")
+  def holiday_kind("school"), do: gettext("School holidays")
+  def holiday_kind(other), do: other
+
+  def holiday_kind_options, do: Enum.map(Holiday.kinds(), &{holiday_kind(&1), &1})
+
+  @doc ~s|"12/03/2030", or "12/03/2030 – 20/03/2030" for a period.|
+  def holiday_dates(%Holiday{starts_on: from, ends_on: to}) when to in [nil, from], do: date(from)
+  def holiday_dates(%Holiday{starts_on: from, ends_on: to}), do: date(from) <> " – " <> date(to)
+
+  @doc "An expected wait at a border (`Trips.BorderWait`), in words."
+  def wait(:short), do: gettext("Short wait")
+  def wait(:medium), do: gettext("Medium wait")
+  def wait(:long), do: gettext("Long wait")
+
+  @doc "The `<.status>` level of an expected wait."
+  def wait_level(:short), do: :green
+  def wait_level(:medium), do: :yellow
+  def wait_level(:long), do: :red
+
+  @doc "A reason that led to an expected wait."
+  def wait_reason({:weekday, 1}), do: gettext("Monday")
+  def wait_reason({:weekday, 5}), do: gettext("Friday")
+  def wait_reason({:weekday, 7}), do: gettext("Sunday")
+
+  def wait_reason({:holiday, country, name}),
+    do: gettext("Public holiday in %{country}: %{name}", country: country, name: name)
+
+  def wait_reason({:long_weekend, country, name}),
+    do: gettext("Long weekend in %{country} (%{name})", country: country, name: name)
+
+  def wait_reason({:day_before, country, name}),
+    do:
+      gettext("Day before a public holiday in %{country} (%{name})", country: country, name: name)
+
+  def wait_reason({:day_after, country, name}),
+    do:
+      gettext("Day after a public holiday in %{country} (%{name})", country: country, name: name)
+
+  def wait_reason({:school, country, name}),
+    do: gettext("School holidays in %{country} (%{name})", country: country, name: name)
+
+  @doc "What an estimate is based on: the date the owner last checked the calendar."
+  def wait_as_of(%Trip{holidays_checked_on: nil}),
+    do: gettext("Estimate · holiday calendar not checked yet")
+
+  def wait_as_of(%Trip{holidays_checked_on: on}),
+    do: gettext("Estimate · holiday calendar checked on %{date}", date: date(on))
+
+  @doc ~s|"Fri 12/03" (or in another `format`), a date with its weekday.|
+  def weekday_date(%Date{} = date, format \\ gettext("%d/%m")),
+    do:
+      gettext("%{weekday} %{date}",
+        weekday: weekday(Date.day_of_week(date)),
+        date: Calendar.strftime(date, format)
+      )
 
   # Booking sites whose listing links take the stay's dates, and their names
   # for them (#120), as the sites' own listing links use them. Never fetched:

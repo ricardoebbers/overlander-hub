@@ -5,7 +5,8 @@ defmodule Overlander.Trips.Trip do
   follow from the departure date, so moving the departure moves every day.
   The trip's time zone is also every day's, unless a day has its own (ADR 0009).
   A road's information counts for `road_check_days` before the editor asks to
-  check it again (#122).
+  check it again (#122). Its `holidays` are the calendar a border day's
+  expected wait is estimated from, checked on `holidays_checked_on` (#121).
   """
   use Ecto.Schema
 
@@ -18,6 +19,7 @@ defmodule Overlander.Trips.Trip do
     Contact,
     Day,
     Document,
+    Holiday,
     OvernightPlace,
     SplitLimits,
     Traveller
@@ -38,11 +40,14 @@ defmodule Overlander.Trips.Trip do
     # A month by default: what was read while planning weeks ahead is asked
     # about again close to the day, and a road checked on the way counts for the rest.
     field :road_check_days, :integer, default: 30
+    # When the owner last checked the holiday calendar (#121).
+    field :holidays_checked_on, :date
 
     has_many :days, Day, preload_order: [asc: :position]
     has_many :contacts, Contact, preload_order: [asc: :id]
     has_many :documents, Document, preload_order: [asc: :id]
     has_many :travellers, Traveller, preload_order: [asc: :id]
+    has_many :holidays, Holiday, preload_order: [asc: :starts_on, asc: :id]
     # The "before departure" list; the daily lists' ticks are read per day (ADR 0017).
     has_many :checklist_items, ChecklistItem,
       where: [applies_to: "before_departure"],
@@ -57,10 +62,20 @@ defmodule Overlander.Trips.Trip do
 
   def states, do: @states
 
-  @doc "Name, departure, time zone and how long road information counts, as the owner edits them."
+  @doc """
+  Name, departure, time zone, how long road information counts and when the
+  holiday calendar was checked, as the owner edits them.
+  """
   def changeset(trip, attrs) do
     trip
-    |> cast(attrs, [:name, :departure_date, :departure_time, :time_zone, :road_check_days])
+    |> cast(attrs, [
+      :name,
+      :departure_date,
+      :departure_time,
+      :time_zone,
+      :road_check_days,
+      :holidays_checked_on
+    ])
     |> update_change(:name, &(&1 && String.trim(&1)))
     |> update_change(:time_zone, &String.trim/1)
     |> validate_required([:name, :time_zone, :road_check_days])
