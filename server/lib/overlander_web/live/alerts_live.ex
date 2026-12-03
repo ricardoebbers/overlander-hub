@@ -1,10 +1,11 @@
 defmodule OverlanderWeb.AlertsLive do
   @moduledoc """
-  Owner's alerts page: open alerts with "I'm fine" and "Resolved" (AL-03),
-  then the rules with their thresholds, minimum duration and on/off (AL-01),
-  then the latest notifications sent (#25), trip start and end included
-  (#144). Updates when an alert is raised or answered, and re-ages every
-  30 s.
+  Owner's alerts page: open alerts first, each a framed card with its
+  severity as a `CoreComponents.status/1` and "I'm fine" and "Resolved" as
+  finger-sized buttons (AL-03), then the rules with their thresholds, minimum
+  duration and on/off (AL-01), then the latest notifications sent (#25), trip
+  start and end included (#144), as plain lists. Updates when an alert is
+  raised or answered, and re-ages every 30 s.
   """
   use OverlanderWeb, :live_view
 
@@ -98,7 +99,7 @@ defmodule OverlanderWeb.AlertsLive do
 
       <section class="space-y-2">
         <h2 class="text-lg font-semibold">{gettext("Open alerts")}</h2>
-        <p :if={@alerts == []} id="no-open-alerts" class="text-zinc-500">
+        <p :if={@alerts == []} id="no-open-alerts" class="text-base-content/70">
           {gettext("No open alerts.")}
         </p>
         <ul id="open-alerts" class="space-y-2">
@@ -108,36 +109,34 @@ defmodule OverlanderWeb.AlertsLive do
             data-severity={alert.severity}
             data-acknowledged={to_string(alert.acknowledged_at != nil)}
             class={[
-              "rounded-lg border-2 p-3 space-y-2",
-              alert.severity == "critical" && "border-red-600",
-              alert.severity == "warning" && "border-amber-500"
+              "rounded-box border-2 p-4 space-y-3",
+              if(alert.severity == "critical", do: "border-error", else: "border-warning")
             ]}
           >
             <div class="flex flex-wrap items-center gap-2">
-              <span class={[
-                "badge",
-                alert.severity == "critical" && "badge-error",
-                alert.severity == "warning" && "badge-warning"
-              ]}>
+              <.status level={severity_level(alert.severity)} class="text-base">
                 {severity(alert.severity)}
+              </.status>
+              <span class="font-semibold flex-1">{rule_name(alert.rule.key)}</span>
+              <span class="text-xl font-semibold tabular-nums">
+                {number(alert.value, alert.rule.field)}
               </span>
-              <span class="font-medium flex-1">{rule_name(alert.rule.key)}</span>
-              <span class="tabular-nums">{number(alert.value, alert.rule.field)}</span>
             </div>
-            <p class="text-sm text-zinc-500">
+            <p class="text-sm text-base-content/70">
               {gettext("Raised %{ago}", ago: ago(@now, alert.raised_at))}
               <span :if={alert.last_raised_at != alert.raised_at}>
                 · {gettext("again %{ago}", ago: ago(@now, alert.last_raised_at))}
               </span>
               <span :if={alert.acknowledged_at}>· {gettext("marked as fine")}</span>
             </p>
-            <div class="flex flex-wrap gap-2">
+            <%!-- One under the other and full width on a phone: hit from a moving car. --%>
+            <div class="grid gap-2 sm:flex">
               <button
                 :if={!alert.acknowledged_at}
                 id={"fine-#{alert.id}"}
                 phx-click="fine"
                 phx-value-id={alert.id}
-                class="btn btn-sm"
+                class="btn btn-outline"
               >
                 {gettext("I'm fine")}
               </button>
@@ -145,7 +144,7 @@ defmodule OverlanderWeb.AlertsLive do
                 id={"resolve-#{alert.id}"}
                 phx-click="resolve"
                 phx-value-id={alert.id}
-                class="btn btn-sm btn-primary"
+                class="btn btn-primary"
               >
                 {gettext("Resolved")}
               </button>
@@ -156,12 +155,12 @@ defmodule OverlanderWeb.AlertsLive do
 
       <section class="space-y-2">
         <h2 class="text-lg font-semibold">{gettext("Rules")}</h2>
-        <ul id="alert-rules" class="space-y-2">
+        <ul id="alert-rules" class="divide-y">
           <li
             :for={rule <- @rules}
             id={"rule-#{rule.id}"}
             data-enabled={to_string(rule.enabled)}
-            class={["rounded border p-3 space-y-2", !rule.enabled && "text-zinc-400"]}
+            class={["py-3 space-y-2", !rule.enabled && "text-base-content/70"]}
           >
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-medium flex-1">{rule_name(rule.key)}</span>
@@ -221,7 +220,7 @@ defmodule OverlanderWeb.AlertsLive do
 
       <section class="space-y-2">
         <h2 class="text-lg font-semibold">{gettext("Notifications sent")}</h2>
-        <p :if={@deliveries == []} id="no-deliveries" class="text-zinc-500">
+        <p :if={@deliveries == []} id="no-deliveries" class="text-base-content/70">
           {gettext("No notifications yet.")}
         </p>
         <ul id="deliveries" class="divide-y text-sm">
@@ -231,12 +230,14 @@ defmodule OverlanderWeb.AlertsLive do
             data-status={delivery.status}
             class="flex flex-wrap items-center gap-2 py-2"
           >
-            <span class={["badge badge-sm", status_class(delivery.status)]}>
+            <.status level={delivery_level(delivery.status)}>
               {delivery_word(delivery.status)}
-            </span>
+            </.status>
             <span class="flex-1">{about(delivery)} → {delivery.user.name}</span>
-            <span class="text-zinc-500">{ago(@now, delivery.sent_at || delivery.inserted_at)}</span>
-            <span :if={delivery.error} class="w-full text-red-600">{delivery.error}</span>
+            <span class="text-base-content/70">
+              {ago(@now, delivery.sent_at || delivery.inserted_at)}
+            </span>
+            <span :if={delivery.error} class="w-full text-error">{delivery.error}</span>
           </li>
         </ul>
       </section>
@@ -255,9 +256,14 @@ defmodule OverlanderWeb.AlertsLive do
   defp delivery_word("cancelled"), do: gettext("Not sent")
   defp delivery_word(_queued), do: gettext("Queued")
 
-  defp status_class("sent"), do: "badge-success"
-  defp status_class("failed"), do: "badge-error"
-  defp status_class(_other), do: "badge-ghost"
+  defp severity_level("critical"), do: :red
+  defp severity_level(_warning), do: :yellow
+
+  # Queued is waiting (a clock), not wrong; "not sent" was cancelled on purpose.
+  defp delivery_level("sent"), do: :green
+  defp delivery_level("failed"), do: :red
+  defp delivery_level("cancelled"), do: :grey
+  defp delivery_level(_queued), do: :yellow
 
   defp mode("road"), do: gettext("On the road")
   defp mode("parked"), do: gettext("Parked")
