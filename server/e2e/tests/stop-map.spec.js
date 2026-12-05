@@ -8,6 +8,7 @@ const http = require('node:http');
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot, useLook, nightShot } = require('../support/shots');
+const { expectNoGlare } = require('../support/night');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
 
@@ -131,6 +132,8 @@ test('places a stop by address search, by tapping the map and by typing', async 
   for (const part of ['.leaflet-marker-icon', '.leaflet-control-zoom', '.leaflet-control-attribution']) {
     await expect(map.locator(part)).toHaveCSS('filter', 'none');
   }
+  // The zoom buttons and the attribution are not white squares (#231).
+  await expectNoGlare(page);
 
   const box = await map.boundingBox();
   const spot = { x: Math.round(box.width * 0.75), y: Math.round(box.height * 0.3) };

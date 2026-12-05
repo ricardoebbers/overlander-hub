@@ -9,7 +9,8 @@
 // plain sea-blue tile in the browser, and roads stay straight lines (no OSRM).
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot, statusShots } = require('../support/shots');
+const { shot, statusShots, useLook } = require('../support/shots');
+const { expectNoGlare } = require('../support/night');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
 
@@ -155,6 +156,10 @@ test('the owner turns places on the trip map on and off, colours the route and j
   if (!phone) {
     await places.locator('.hero-heart-mini').hover();
     await expect(page.locator('.leaflet-tooltip')).toHaveText('Veterinário: Veterinário Teste · Aberto 24 h');
+    // By night the tooltip is dark like the page, not a white label (#231).
+    await useLook(page, 'night');
+    await expectNoGlare(page);
+    await useLook(page, 'day');
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

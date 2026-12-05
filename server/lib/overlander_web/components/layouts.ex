@@ -86,12 +86,13 @@ defmodule OverlanderWeb.Layouts do
       controls): a lost socket as one line, shown and hidden by LiveView's
       phx-disconnected/phx-connected, which also add .phx-client-error (no
       socket) or .phx-server-error (the page crashed) to the view; and, on a
-      laptop, the flashes below it, wherever the header ends. --%>
+      laptop, the flashes below it, wherever the header ends. By night the
+      line is dark with an amber rule and icon, not an amber band (#231). --%>
     <div class="sticky top-0 z-1001 print:hidden">
       <p
         id="client-error"
         role="alert"
-        class="bg-warning px-4 py-2 text-center text-warning-content"
+        class="bg-warning px-4 py-2 text-center text-warning-content dark:border-b-2 dark:border-warning dark:bg-base-200 dark:text-base-content"
         phx-disconnected={
           show(".phx-client-error #client-error")
           |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
@@ -100,12 +101,12 @@ defmodule OverlanderWeb.Layouts do
         hidden
       >
         {gettext("No connection. Reconnecting…")}
-        <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
+        <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin dark:text-warning" />
       </p>
       <p
         id="server-error"
         role="alert"
-        class="bg-warning px-4 py-2 text-center text-warning-content"
+        class="bg-warning px-4 py-2 text-center text-warning-content dark:border-b-2 dark:border-warning dark:bg-base-200 dark:text-base-content"
         phx-disconnected={
           show(".phx-server-error #server-error")
           |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
@@ -114,7 +115,7 @@ defmodule OverlanderWeb.Layouts do
         hidden
       >
         {gettext("Server error. Reconnecting…")}
-        <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin" />
+        <.icon name="hero-arrow-path" class="ml-1 size-4 motion-safe:animate-spin dark:text-warning" />
       </p>
       <.flash_group flash={@flash} dock={@dock?} />
     </div>
@@ -198,7 +199,9 @@ defmodule OverlanderWeb.Layouts do
   """
   def theme_toggle(assigns) do
     ~H"""
-    <div class="card relative flex flex-row items-center border-2 border-base-300 bg-base-300 rounded-full">
+    <%!-- An edge of ink at 50 %, like every button's (ADR 0014): base-300 alone is
+      1.4:1 against the header in both looks. --%>
+    <div class="card relative flex flex-row items-center border border-base-content/50 bg-base-300 rounded-full">
       <div class="absolute w-1/3 h-full rounded-full border-1 border-base-200 bg-base-100 brightness-200 left-0 [[data-theme=light]_&]:left-1/3 [[data-theme=dark]_&]:left-2/3 [[data-theme-source=system]_&]:!left-0 motion-safe:transition-[left]" />
 
       <button

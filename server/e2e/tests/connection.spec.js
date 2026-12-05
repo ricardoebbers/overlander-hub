@@ -7,6 +7,7 @@
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot, useLook } = require('../support/shots');
+const { expectNoGlare } = require('../support/night');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
 
@@ -43,6 +44,8 @@ test('a lost connection is one line under the header', async ({ page }, testInfo
 
   for (const look of phone ? ['day', 'night'] : ['day']) {
     await useLook(page, look);
+    // By night a dark line with an amber rule, not an amber band (#231).
+    if (look === 'night') await expectNoGlare(page);
     await shot(page, testInfo, `connection-offline-${look}`);
     await flip.step(`offline-${look}`);
   }

@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="csrf-token" content={get_csrf_token()} />
+    <%!-- The phone's browser bar takes the page's colour; the script below sets it for each look. --%>
+    <meta name="theme-color" content="#fbfcfd" />
     <.live_title default="Overlander" suffix=" · Overlander" phx-no-format>{assigns[:page_title]}</.live_title>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
@@ -11,6 +13,12 @@
     <script>
       (() => {
         const systemTheme = () => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        // Each look's base-100 (app.css) in sRGB, a colour every browser takes for its bar.
+        const barColour = {light: "#fbfcfd", dark: "#0b1015"};
+        const applyTheme = (theme) => {
+          document.documentElement.setAttribute("data-theme", theme);
+          document.querySelector("meta[name=theme-color]").setAttribute("content", barColour[theme]);
+        };
 
         // Which theme button is pressed and which link is the current page, for
         // screen readers too. LiveView's updates leave the static theme buttons
@@ -32,11 +40,11 @@
         const setTheme = (theme) => {
           if (theme === "system") {
             localStorage.removeItem("phx:theme");
-            document.documentElement.setAttribute("data-theme", systemTheme());
+            applyTheme(systemTheme());
             document.documentElement.setAttribute("data-theme-source", "system");
           } else {
             localStorage.setItem("phx:theme", theme);
-            document.documentElement.setAttribute("data-theme", theme);
+            applyTheme(theme);
             document.documentElement.setAttribute("data-theme-source", "user");
           }
           mark();
@@ -51,7 +59,7 @@
 
         matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
           if (document.documentElement.getAttribute("data-theme-source") === "system") {
-            document.documentElement.setAttribute("data-theme", systemTheme());
+            applyTheme(systemTheme());
           }
         });
       })();
