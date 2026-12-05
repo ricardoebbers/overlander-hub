@@ -153,13 +153,13 @@ defmodule OverlanderWeb.HealthLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <h1 class="text-xl font-semibold mb-4">{gettext("Source health")}</h1>
+      <.header>{gettext("Source health")}</.header>
 
       <section
         id="health-band"
         data-level={@band}
         role="status"
-        class="rounded-box border p-4 mb-4 space-y-2"
+        class="rounded-box border p-4 space-y-2"
       >
         <.status level={@band} class="text-base">{band_title(@band)}</.status>
         <p :if={@band in [:yellow, :red]}>
@@ -171,23 +171,23 @@ defmodule OverlanderWeb.HealthLive do
         id="backup"
         data-level={@backup.level}
         role="status"
-        class="rounded-box border p-4 mb-4 space-y-1 text-sm"
+        class="rounded-box border p-4 space-y-2"
       >
         <.status level={@backup.level}>{backup_title(@backup.reason)}</.status>
         <p :if={@backup.latest}>
           {gettext("Latest backup: %{date} (UTC)", date: day(@backup.latest))}
         </p>
-        <p :if={@backup.error} class="break-words font-mono text-xs">{@backup.error}</p>
+        <p :if={@backup.error} class="break-words font-mono text-sm">{@backup.error}</p>
       </section>
 
       <section
         :if={@document_gaps != []}
         id="document-gaps"
         role="alert"
-        class="rounded-lg border-l-8 border-warning bg-warning/15 p-3 mb-4 space-y-1"
+        class="rounded-lg border-l-8 border-warning bg-warning/15 p-4 space-y-2"
       >
-        <p class="font-semibold">{gettext("Documents for border days ahead")}</p>
-        <ul class="text-sm space-y-1">
+        <p class="text-lg font-semibold">{gettext("Documents for border days ahead")}</p>
+        <ul class="space-y-2">
           <li :for={{trip, position, gaps} <- @document_gaps}>
             <.link navigate={~p"/trips/#{trip.id}"} class="link">{"#{trip.name} · #{Labels.day_heading(trip, position)}"}</.link>: {Enum.map_join(
               gaps,
@@ -202,9 +202,9 @@ defmodule OverlanderWeb.HealthLive do
         id="expected-state"
         role="group"
         aria-labelledby="expected-state-label"
-        class="flex flex-wrap items-center gap-2 mb-4"
+        class="flex flex-wrap items-center gap-2"
       >
-        <span id="expected-state-label" class="text-sm">{gettext("The car is")}</span>
+        <span id="expected-state-label" class="text-sm font-medium">{gettext("The car is")}</span>
         <button
           :for={state <- Health.expected_states()}
           id={"expected-#{state}"}
@@ -218,24 +218,24 @@ defmodule OverlanderWeb.HealthLive do
         </button>
       </div>
 
-      <ul :if={@live_tiles != []} id="health-tiles" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <ul :if={@live_tiles != []} id="health-tiles" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <li
           :for={tile <- @live_tiles}
           id={"tile-#{tile.source}"}
           data-status={tile.status}
           data-level={tile.level}
-          class="rounded-box border p-4 space-y-1"
+          class="rounded-box border p-4 space-y-2"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-medium">{label(tile.source)}</span>
+            <span class="text-lg font-semibold">{label(tile.source)}</span>
             <.status level={tile.level}>{level_word(tile)}</.status>
           </div>
           <p class="text-4xl font-semibold tabular-nums">{tile.headline || "—"}</p>
-          <p class="text-sm text-base-content/70">{age_text(tile)}</p>
-          <p :if={tile.reason} class="pt-1 text-sm font-medium">
+          <p class="text-sm text-muted tabular-nums">{age_text(tile)}</p>
+          <p :if={tile.reason} class="font-medium">
             {reason_text(tile.reason, @expected)}
           </p>
-          <p :if={tile.reason} class="text-sm">{action_text(tile)}</p>
+          <p :if={tile.reason}>{action_text(tile)}</p>
           <p
             :for={outcome <- List.wrap(@tile_restarts[tile.source])}
             id={"restart-status-#{tile.source}"}
@@ -251,7 +251,7 @@ defmodule OverlanderWeb.HealthLive do
             type="button"
             phx-click="restart"
             phx-value-source={tile.source}
-            class="btn btn-sm btn-outline mt-2"
+            class="btn btn-sm btn-outline"
           >
             <.icon name="hero-arrow-path-mini" class="size-4" />
             {gettext("Restart on the car hub")}
@@ -259,7 +259,7 @@ defmodule OverlanderWeb.HealthLive do
         </li>
       </ul>
 
-      <ul :if={@grey_tiles != []} id="health-grey" class="mt-3 flex flex-wrap gap-2">
+      <ul :if={@grey_tiles != []} id="health-grey" class="flex flex-wrap gap-2">
         <li
           :for={tile <- @grey_tiles}
           id={"tile-#{tile.source}"}
@@ -275,8 +275,8 @@ defmodule OverlanderWeb.HealthLive do
         </li>
       </ul>
 
-      <section :if={@restarts != []} id="restart-requests" class="mt-8 space-y-2">
-        <h2 class="text-lg font-semibold">{gettext("Restart requests")}</h2>
+      <section :if={@restarts != []} id="restart-requests" class="space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Restart requests")}</h2>
         <ul class="divide-y">
           <li
             :for={{request, outcome} <- @restarts}
@@ -286,7 +286,7 @@ defmodule OverlanderWeb.HealthLive do
           >
             <div class="flex-1 min-w-0">
               <p class="font-medium">{label(request.source)}</p>
-              <p class="text-xs text-base-content/70">
+              <p class="text-sm text-muted">
                 {gettext("asked %{when} UTC by %{who}",
                   when: at(request.inserted_at),
                   who: (request.user && request.user.name) || "—"
@@ -298,8 +298,8 @@ defmodule OverlanderWeb.HealthLive do
         </ul>
       </section>
 
-      <section :if={@tokens != []} class="mt-8 space-y-2">
-        <h2 class="text-lg font-semibold">{gettext("Ingest tokens")}</h2>
+      <section :if={@tokens != []} class="space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Ingest tokens")}</h2>
         <ul id="ingest-tokens" class="divide-y">
           <li
             :for={t <- @tokens}
@@ -309,15 +309,15 @@ defmodule OverlanderWeb.HealthLive do
           >
             <div class="flex-1 min-w-0">
               <p class="font-medium break-words">
-                {t.name} <code class="text-xs text-base-content/70">{t.device}</code>
+                {t.name} <code class="text-sm text-muted">{t.device}</code>
               </p>
-              <p class="text-xs text-base-content/70">
+              <p class="text-sm text-muted">
                 {gettext("created %{when} UTC", when: at(t.inserted_at))} · {if t.last_used_at,
                   do: gettext("last used %{when} UTC", when: at(t.last_used_at)),
                   else: gettext("not used yet")}
               </p>
             </div>
-            <span :if={t.revoked_at} class="text-xs text-error">
+            <span :if={t.revoked_at} class="text-sm text-error">
               {gettext("revoked %{when} UTC", when: at(t.revoked_at))}
             </span>
             <button

@@ -18,9 +18,9 @@ defmodule OverlanderWeb.TripLive.Checklist do
 
   def section(assigns) do
     ~H"""
-    <section id="before-departure" class="space-y-2 print:hidden">
+    <section id="before-departure" class="space-y-4 print:hidden">
       <div class="flex flex-wrap items-center gap-2">
-        <h2 class="flex-1 text-lg font-semibold">{gettext("Before departure")}</h2>
+        <h2 class="flex-1 text-xl font-semibold">{gettext("Before departure")}</h2>
         <span :if={@checklist.total > 0} id="checklist-progress" class="text-sm font-medium">
           {gettext("%{done} of %{total} done", done: @checklist.done, total: @checklist.total)}
         </span>
@@ -34,7 +34,7 @@ defmodule OverlanderWeb.TripLive.Checklist do
           {gettext("Hide done")}
         </button>
       </div>
-      <p :if={@checklist.total == 0} class="max-w-prose text-sm text-base-content/70">
+      <p :if={@checklist.total == 0} class="max-w-prose text-sm text-muted">
         {gettext(
           "Nothing to do yet: documents, insurance, the car, the pet, bookings. A deadline can follow the departure or a trip day."
         )}
@@ -45,7 +45,7 @@ defmodule OverlanderWeb.TripLive.Checklist do
           :if={!(@hide_done and item.done) or (@editing && @editing.id == item.id)}
           id={"checklist-item-#{item.id}"}
           data-status={status}
-          class="py-2 text-sm space-y-1"
+          class="py-2 space-y-2"
         >
           <div class="flex flex-wrap items-center gap-2">
             <label class="flex min-h-11 min-w-11 flex-1 cursor-pointer items-center gap-2">
@@ -58,14 +58,14 @@ defmodule OverlanderWeb.TripLive.Checklist do
                 phx-value-done={to_string(!item.done)}
                 class="checkbox checkbox-sm"
               />
-              <span class={["font-medium", item.done && "text-base-content/70 line-through"]}>
+              <span class={["font-medium", item.done && "text-muted line-through"]}>
                 {item.label}
               </span>
             </label>
             <span class="badge badge-sm">{item.category}</span>
             <%!-- On a phone the actions take the last line, under the deadline,
               and Remove its far end, as elsewhere on the trip page. --%>
-            <div class="flex items-center gap-1 max-sm:order-last max-sm:w-full">
+            <div class="flex flex-wrap items-center gap-1 max-sm:order-last max-sm:w-full">
               <button
                 phx-click="checklist_edit"
                 phx-value-id={item.id}
@@ -119,7 +119,6 @@ defmodule OverlanderWeb.TripLive.Checklist do
         :if={@checklist.removed != []}
         id="checklist-removed"
         phx-mounted={JS.ignore_attributes("open")}
-        class="text-sm"
       >
         <summary class="min-h-11 cursor-pointer py-3">
           {gettext("Removed (%{count})", count: length(@checklist.removed))}

@@ -696,7 +696,7 @@ defmodule OverlanderWeb.TripLive.Show do
         ← {gettext("Trips")}
       </.link>
 
-      <div id="trip-header" class="space-y-2 print:hidden">
+      <div id="trip-header" class="space-y-4 print:hidden">
         <.header>
           {@trip.name}
           <:subtitle>{Labels.departure(@trip)}</:subtitle>
@@ -706,7 +706,7 @@ defmodule OverlanderWeb.TripLive.Show do
             </span>
           </:actions>
         </.header>
-        <p :if={@trip.days != []} id="trip-totals" class="text-sm">
+        <p :if={@trip.days != []} id="trip-totals">
           {Labels.totals(@trip, @road)}
         </p>
         <p :if={@road_reminder} id="road-reminder" role="alert">
@@ -750,7 +750,7 @@ defmodule OverlanderWeb.TripLive.Show do
         for={@trip_form}
         id="trip-form"
         phx-submit="save_trip"
-        class="max-w-2xl rounded-box border p-3 space-y-2 print:hidden"
+        class="max-w-2xl rounded-box border p-4 space-y-2 print:hidden"
       >
         <.input field={@trip_form[:name]} label={gettext("Name")} required />
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -758,7 +758,7 @@ defmodule OverlanderWeb.TripLive.Show do
           <.input field={@trip_form[:departure_time]} type="time" label={gettext("Departure time")} />
           <.input field={@trip_form[:time_zone]} label={gettext("Time zone at the origin")} />
         </div>
-        <p class="text-xs text-base-content/70">
+        <p class="text-sm text-muted">
           {gettext("Changing the departure date recalculates the date of every day.")}
         </p>
         <.input
@@ -848,7 +848,7 @@ defmodule OverlanderWeb.TripLive.Show do
               label={gettext("Border day (crosses into another country)")}
             />
             <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <legend class="text-sm">
+              <legend class="max-w-prose">
                 {gettext(
                   "On a border day: the countries it leaves and enters, whose holidays count for its expected wait."
                 )}
@@ -865,7 +865,7 @@ defmodule OverlanderWeb.TripLive.Show do
               />
             </fieldset>
             <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <legend class="text-sm">
+              <legend class="max-w-prose">
                 {gettext(
                   "Blank time zone: the trip's. Fill in where the day ends only when it crosses into another time zone: driving ends and check-in are in that one."
                 )}
@@ -882,7 +882,7 @@ defmodule OverlanderWeb.TripLive.Show do
             </fieldset>
             <%!-- Only a day with legs is a driving day (Trips.mode_at/1). --%>
             <fieldset :if={day.legs != []} class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <legend class="text-sm">
+              <legend class="max-w-prose">
                 {gettext(
                   "Driving hours: outside them, alerts treat the car as parked. Blank means all day."
                 )}
@@ -900,7 +900,7 @@ defmodule OverlanderWeb.TripLive.Show do
           <p
             :if={Labels.driving(@trip, day) && !editing?(@editing, day)}
             id={"driving-#{day.id}"}
-            class="text-sm"
+            class="max-w-prose"
           >
             {Labels.driving(@trip, day)}
           </p>
@@ -923,7 +923,7 @@ defmodule OverlanderWeb.TripLive.Show do
             day={day}
             daylight={@daylight[day.id]}
           />
-          <p :if={@road.days[day.id]} id={"day-road-#{day.id}"} class="text-sm">
+          <p :if={@road.days[day.id]} id={"day-road-#{day.id}"}>
             {Labels.day_drive(@road.days[day.id])}
           </p>
           <p
@@ -935,7 +935,7 @@ defmodule OverlanderWeb.TripLive.Show do
           </p>
           <p
             :if={day.notes && !editing?(@editing, day)}
-            class="max-w-prose text-sm whitespace-pre-line"
+            class="max-w-prose whitespace-pre-line"
           >
             {day.notes}
           </p>
@@ -943,11 +943,11 @@ defmodule OverlanderWeb.TripLive.Show do
           <div
             :if={day.is_border_day}
             id={"requirements-#{day.id}"}
-            class="rounded-box bg-base-200 p-3 text-sm space-y-2"
+            class="rounded-box bg-base-200 p-4 space-y-2"
           >
             <div class="flex flex-wrap items-center gap-2">
               <span class="badge badge-sm">{gettext("Required documents")}</span>
-              <span :if={day.requirements == []} class="text-base-content/70">
+              <span :if={day.requirements == []} class="text-muted">
                 {gettext("none yet")}
               </span>
               <span
@@ -1015,7 +1015,7 @@ defmodule OverlanderWeb.TripLive.Show do
           <div
             :if={day.lodging}
             id={"lodging-#{day.lodging.id}"}
-            class="rounded-box bg-base-200 p-3 text-sm space-y-1"
+            class="rounded-box bg-base-200 p-4 space-y-2"
           >
             <div class="flex flex-wrap items-center gap-2">
               <span class="badge badge-sm">{gettext("Lodging")}</span>
@@ -1107,7 +1107,7 @@ defmodule OverlanderWeb.TripLive.Show do
             id={"legs-#{day.id}"}
             phx-hook="Sortable"
             data-type="leg"
-            class="space-y-3 border-l-2 ps-4"
+            class="space-y-4 border-l-2 ps-4"
           >
             <li
               :for={leg <- day.legs}
@@ -1139,7 +1139,7 @@ defmodule OverlanderWeb.TripLive.Show do
                 id={"stops-#{leg.id}"}
                 phx-hook="Sortable"
                 data-type="stop"
-                class="border-l ps-4 text-sm"
+                class="border-l ps-4"
               >
                 <li
                   :for={stop <- leg.stops}
@@ -1222,7 +1222,7 @@ defmodule OverlanderWeb.TripLive.Show do
           <div
             :if={day.roads != [] || @adding == {:road, day.id}}
             id={"roads-#{day.id}"}
-            class="rounded-box bg-base-200 p-3 text-sm space-y-2"
+            class="rounded-box bg-base-200 p-4 space-y-2"
           >
             <span class="badge badge-sm">{gettext("Roads")}</span>
             <ol
@@ -1382,15 +1382,15 @@ defmodule OverlanderWeb.TripLive.Show do
         hide_done={@hide_done}
       />
 
-      <section id="contacts" class="space-y-2 print:hidden">
-        <h2 class="text-lg font-semibold">{gettext("Contacts")}</h2>
-        <p :if={@trip.contacts == []} class="text-sm text-base-content/70">
+      <section id="contacts" class="space-y-4 print:hidden">
+        <h2 class="text-xl font-semibold">{gettext("Contacts")}</h2>
+        <p :if={@trip.contacts == []} class="text-sm text-muted">
           {gettext("No contacts yet: insurer, vet, consulates, garages.")}
         </p>
         <div
           :if={@help}
           id="nearest-help"
-          class="max-w-2xl rounded-box bg-base-200 p-3 text-sm space-y-1"
+          class="max-w-2xl rounded-box bg-base-200 p-4 space-y-2"
         >
           <.form for={@help_form} id="help-form" phx-change="help_category">
             <.input
@@ -1409,7 +1409,7 @@ defmodule OverlanderWeb.TripLive.Show do
           <li
             :for={{contact, km} <- @contact_rows}
             id={"contact-#{contact.id}"}
-            class="py-2 text-sm space-y-1"
+            class="py-2 space-y-2"
           >
             <div class="flex flex-wrap items-center gap-2">
               <span class="badge badge-sm">{Labels.category(contact.category)}</span>
@@ -1486,18 +1486,18 @@ defmodule OverlanderWeb.TripLive.Show do
         </button>
       </section>
 
-      <section id="travellers" class="space-y-2 print:hidden">
-        <h2 class="text-lg font-semibold">{gettext("Travellers")}</h2>
-        <p :if={@trip.travellers == []} class="max-w-prose text-sm text-base-content/70">
+      <section id="travellers" class="space-y-4 print:hidden">
+        <h2 class="text-xl font-semibold">{gettext("Travellers")}</h2>
+        <p :if={@trip.travellers == []} class="max-w-prose text-sm text-muted">
           {gettext(
             "No one listed yet, so any document of a kind meets a border day. List the people, the pet and the car to see who lacks one."
           )}
         </p>
-        <ul id="traveller-list" class="divide-y text-sm">
+        <ul id="traveller-list" class="divide-y">
           <li
             :for={traveller <- @trip.travellers}
             id={"traveller-#{traveller.id}"}
-            class="flex items-center gap-2 py-2"
+            class="flex flex-wrap items-center gap-2 py-2"
           >
             <span class="badge badge-sm">{Labels.document_owner(traveller.type)}</span>
             <span class="flex-1 font-medium">{traveller.name}</span>
@@ -1543,16 +1543,16 @@ defmodule OverlanderWeb.TripLive.Show do
         </button>
       </section>
 
-      <section id="documents" class="space-y-2 print:hidden">
-        <h2 class="text-lg font-semibold">{gettext("Documents")}</h2>
-        <p :if={@trip.documents == []} class="text-sm text-base-content/70">
+      <section id="documents" class="space-y-4 print:hidden">
+        <h2 class="text-xl font-semibold">{gettext("Documents")}</h2>
+        <p :if={@trip.documents == []} class="text-sm text-muted">
           {gettext("No documents yet: passports, the pet's health papers, the car's papers.")}
         </p>
         <ul id="document-list" class="divide-y">
           <li
             :for={document <- @trip.documents}
             id={"document-#{document.id}"}
-            class="py-2 text-sm space-y-1"
+            class="py-2 space-y-2"
           >
             <div class="flex flex-wrap items-center gap-2">
               <span class="badge badge-sm">{Labels.document_owner(document.owner)}</span>
@@ -1624,7 +1624,7 @@ defmodule OverlanderWeb.TripLive.Show do
     assigns = assign(assigns, :urls, Labels.directions_urls(assigns.leg.stops))
 
     ~H"""
-    <div :if={@urls != []} id={"directions-#{@leg.id}"} class="text-sm">
+    <div :if={@urls != []} id={"directions-#{@leg.id}"}>
       <a
         :if={length(@urls) == 1}
         href={hd(@urls)}
@@ -1671,15 +1671,15 @@ defmodule OverlanderWeb.TripLive.Show do
 
   defp daylight(%{daylight: reason} = assigns) when is_atom(reason) do
     ~H"""
-    <p id={@id} class="text-sm text-base-content/70">{Labels.no_daylight(@daylight)}</p>
+    <p id={@id} class="text-sm text-muted">{Labels.no_daylight(@daylight)}</p>
     """
   end
 
   defp daylight(assigns) do
     ~H"""
-    <div id={@id} class="text-sm space-y-1">
+    <div id={@id} class="space-y-1">
       <p :for={sun <- @daylight.stops}>{Labels.sun_times(@trip, @day, sun)}</p>
-      <p :if={@daylight.dark == :no_hours} class="text-base-content/70">
+      <p :if={@daylight.dark == :no_hours} class="text-sm text-muted">
         {Labels.no_daylight(:no_hours)}
       </p>
       <p
@@ -1690,7 +1690,7 @@ defmodule OverlanderWeb.TripLive.Show do
         <.status level={:yellow} class="mr-1">{gettext("Driving in the dark")}</.status>
         {Labels.dark(@daylight.dark)}
       </p>
-      <p class="text-xs text-base-content/70">
+      <p class="text-sm text-muted">
         {gettext(
           "Dawn and dusk are civil twilight. Worked out from the date and position, accurate to a minute or two."
         )}
@@ -1708,7 +1708,7 @@ defmodule OverlanderWeb.TripLive.Show do
     ~H"""
     <%!-- On a phone the actions take their own line and Remove its far end,
       apart from editing; on wider screens a gap keeps it apart. --%>
-    <div class="flex items-center gap-1 max-sm:w-full" id={"actions-#{@type}-#{@item.id}"}>
+    <div class="flex flex-wrap items-center gap-1 max-sm:w-full" id={"actions-#{@type}-#{@item.id}"}>
       <button
         :if={@movable}
         phx-click="move"
@@ -1764,11 +1764,11 @@ defmodule OverlanderWeb.TripLive.Show do
     assigns = assign(assigns, drive: Leg.drive(assigns.leg))
 
     ~H"""
-    <div :if={@drive || @leg.stops != []} class="flex flex-wrap items-center gap-2 text-sm">
+    <div :if={@drive || @leg.stops != []} class="flex flex-wrap items-center gap-2">
       <p id={"leg-road-#{@leg.id}"} role="status" class="flex items-center gap-2">
         <%= case @drive do %>
           <% nil -> %>
-            <span class="text-base-content/70">{gettext("Add one more stop to find the road.")}</span>
+            <span class="text-muted">{gettext("Add one more stop to find the road.")}</span>
           <% :unknown -> %>
             <span class="loading loading-spinner loading-xs" aria-hidden="true"></span>
             <span>{Labels.leg_drive(:unknown)}</span>

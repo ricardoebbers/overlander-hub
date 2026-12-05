@@ -161,12 +161,12 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
           autocomplete="off"
           required
         />
-        <p class="text-xs text-base-content/70">
+        <p class="text-sm text-muted">
           {gettext(
             "From Share in Google Maps: directions or a place. Its stops are shown for you to check before anything is saved."
           )}
         </p>
-        <p :if={@status == :reading} id={"#{@id}-reading"} role="status" class="text-sm">
+        <p :if={@status == :reading} id={"#{@id}-reading"} role="status">
           {gettext("Reading the link and looking up its places…")}
         </p>
         <.error :if={match?({:error, _}, @status)} id={"#{@id}-error"} role="alert">
@@ -191,7 +191,7 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
         class="space-y-2"
       >
         <.input field={@leg_form[:name]} label={gettext("Leg name")} required />
-        <p class="text-sm">
+        <p>
           {gettext("Check each stop: its name and where it is. Nothing is saved until you save.")}
         </p>
         <ol id={"#{@id}-stops"} class="space-y-3 border-l ps-4">
@@ -211,13 +211,12 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
               :if={row.form[:coordinates].value in [nil, ""] && !row.skip}
               id={"#{@id}-unplaced-#{row.index}"}
               role="alert"
-              class="text-sm"
             >
               <.status level={:yellow}>
                 {gettext("Not found on the map: type its coordinates or leave it out.")}
               </.status>
             </p>
-            <p :if={row.found} id={"#{@id}-found-#{row.index}"} class="text-xs text-base-content/70">
+            <p :if={row.found} id={"#{@id}-found-#{row.index}"} class="text-sm text-muted">
               {gettext("Address search found: %{place}. Check it is the right place.",
                 place: row.found
               )}
