@@ -147,8 +147,16 @@ defmodule Overlander.Trips.PlannerTest do
       # And the drive from there into it and back, as OSRM finds it (#210).
       assert {a.way_in, a.way_out} == {{2_000, 180}, {2_000, 180}}
 
+      # On dual carriageways from C on, in OpenStreetMap (#208): half the
+      # 50 km before C, and the 300 km after it.
+      assert_in_delta a.dual, 0, 1
+      assert_in_delta Enum.at(found.towns, 2).dual, 25_000, 1
+      assert {600_000.0, dual} = elem(found.dual, tuple_size(found.dual) - 1)
+      assert_in_delta dual, 325_000, 1
+
       assert_received {:progress, :route}
       assert_received {:progress, {:towns, 1, 1}}
+      assert_received {:progress, {:dual, 1, 1}}
       assert_received {:progress, {:drives, 1, 1}}
       assert_received {:progress, {:lodgings, 1, 1}}
       assert_received {:osrm_request, _, %{"alternatives" => "3", "steps" => "true"}, _, _}
@@ -164,8 +172,49 @@ defmodule Overlander.Trips.PlannerTest do
       assert_received {:overpass_request, towns_query, _, _}
       # 5 km of the road, plus the most the road strays from the line asked.
       assert towns_query =~ "around:7500,-30.0,-20.0,"
+      # One query for the dual carriageways at the same points, each looked at
+      # within 10 m for a motorway, or a trunk road mapped one-way (#208).
+      assert_received {:overpass_request, dual_query, _, _}
+      assert FakeOverpass.points(dual_query) == PlanFixtures.line()
+      assert dual_query =~ ~s|way(around:10,-30.0,-20.0)["highway"="motorway"]["oneway"!="no"];|
+      assert dual_query =~ ~s|way(around:10,-30.0,-20.0)["highway"="trunk"]["oneway"~"^(yes|
       assert_received {:overpass_request, lodgings_query, _, _}
       assert length(FakeOverpass.arounds(lodgings_query)) == 5
+      refute_received {:overpass_request, _, _, _}
+    end
+
+    test "asks about the dual carriageways of a long road in a few queries, once (#208)" do
+      # About 3,000 km east along latitude -30, all in open ocean, a point
+      # every 1 km.
+      line = for i <- 0..3_000, do: [-30.0, -45.0 + i * 0.0104]
+
+      road = %{
+        points: line,
+        metres: 3_000_000,
+        seconds: 108_000,
+        steps: [%{metres: 3_000_000, seconds: 108_000, ref: nil}]
+      }
+
+      FakeOsrm.start!(fn _ -> FakeOsrm.routes([road]) end)
+      FakeOverpass.start!(&PlanFixtures.overpass/1)
+
+      far = [
+        %{name: "Porto Teste", lat: -30.0, lon: -45.0},
+        %{name: "Cais Teste", lat: -30.0, lon: -13.8}
+      ]
+
+      assert {:ok, found} = Planner.find(far)
+      dual = for {:overpass_request, query, _, _} <- messages(), query =~ "highway", do: query
+      # A point every 5 km: some 600, at most 150 a query.
+      assert length(dual) == 5
+      assert Enum.all?(dual, &(length(FakeOverpass.points(&1)) <= 150))
+      # Dual up to longitude -23: 22 of its 31.2 degrees.
+      {metres, on_dual} = elem(found.dual, tuple_size(found.dual) - 1)
+      assert_in_delta on_dual / metres, 22 / 31.2, 0.01
+
+      # Planned again: Overpass answers from its cache.
+      assert {:ok, _} = Planner.find(far)
+      refute Enum.any?(messages(), &match?({:overpass_request, _, _, _}, &1))
     end
 
     test "keeps only the towns within 5 km of the road, and counts only their lodgings" do
@@ -177,9 +226,16 @@ defmodule Overlander.Trips.PlannerTest do
       far = {106, "Vila Teste Longe", -30.06, -21.5}
 
       FakeOverpass.start!(fn query ->
-        if query =~ "out count",
-          do: query |> FakeOverpass.arounds() |> Enum.map(fn _ -> 9 end) |> FakeOverpass.counts(),
-          else: FakeOverpass.towns(PlanFixtures.towns() ++ [far])
+        cond do
+          query =~ "tourism" ->
+            query |> FakeOverpass.arounds() |> Enum.map(fn _ -> 9 end) |> FakeOverpass.counts()
+
+          query =~ "place" ->
+            FakeOverpass.towns(PlanFixtures.towns() ++ [far])
+
+          true ->
+            PlanFixtures.overpass(query)
+        end
       end)
 
       assert {:ok, found} = Planner.find(points())
@@ -187,6 +243,7 @@ defmodule Overlander.Trips.PlannerTest do
       assert length(found.towns) == 5
 
       assert_received {:overpass_request, _towns_query, _, _}
+      assert_received {:overpass_request, _dual_query, _, _}
       assert_received {:overpass_request, lodgings_query, _, _}
       refute [[-30.06, -21.5]] in FakeOverpass.arounds(lodgings_query)
     end
@@ -207,6 +264,7 @@ defmodule Overlander.Trips.PlannerTest do
       assert {:ok, found} = Planner.find(points())
       assert Enum.map(found.towns, & &1.id) == [101, 103, 104, 105]
       assert_received {:overpass_request, _towns_query, _, _}
+      assert_received {:overpass_request, _dual_query, _, _}
       assert_received {:overpass_request, lodgings_query, _, _}
       refute [[-30.01, -22.0]] in FakeOverpass.arounds(lodgings_query)
     end
@@ -267,10 +325,17 @@ defmodule Overlander.Trips.PlannerTest do
       end)
 
       FakeOverpass.start!(fn query ->
-        if query =~ "out count", do: {429, "busy"}, else: PlanFixtures.overpass(query)
+        if query =~ "tourism", do: {429, "busy"}, else: PlanFixtures.overpass(query)
       end)
 
       assert Planner.find(points()) == {:error, {:overpass, :unavailable}}
+
+      # The towns came, the dual carriageways did not (#208).
+      FakeOverpass.start!(fn query ->
+        if query =~ "highway", do: {504, "timeout"}, else: PlanFixtures.overpass(query)
+      end)
+
+      assert Planner.find(points()) == {:error, {:overpass, :dual}}
     end
   end
 
@@ -303,6 +368,10 @@ defmodule Overlander.Trips.PlannerTest do
       # The first 300 km are on BR-000; then 100 km of motorway out of 300.
       assert_in_delta plan.good[1], 1.0, 0.0001
       assert_in_delta plan.good[2], 1 / 3, 0.0001
+      # In OpenStreetMap, dual carriageways from C on (#208): the first day
+      # reaches them only on its last 50 km, counted by halves.
+      assert_in_delta plan.dual[1], 25 / 300, 0.0001
+      assert_in_delta plan.dual[2], 1.0, 0.0001
 
       # The trip to save: the origin, the night and the destination, each
       # with its stretch of the road.

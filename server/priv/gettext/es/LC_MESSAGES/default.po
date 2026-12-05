@@ -295,6 +295,11 @@ msgstr "hace %{n} s"
 msgid "%{pct}% dual carriageway"
 msgstr "%{pct}% en doble calzada"
 
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "%{percent}% on dual carriageways, from OpenStreetMap"
+msgstr "%{percent}% en doble calzada, según OpenStreetMap"
+
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
 msgid "%{place} has no candidate stay or stay within %{km} km"
@@ -1393,6 +1398,11 @@ msgstr "Conducir lleva %{time}: %{short} más que el horario de conducción del 
 msgid "Dual carriageway (%)"
 msgstr "Doble calzada (%)"
 
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "Dual carriageways are read from OpenStreetMap at a point of the road every %{km} km: a motorway, or a trunk road mapped as two one-way carriageways. They do not choose the road."
+msgstr "La doble calzada se lee de OpenStreetMap en un punto de la carretera cada %{km} km: una autopista, o una carretera troncal mapeada como dos calzadas de sentido único. No elige la carretera."
+
 #: lib/overlander_web/live/trip_live/checklist.ex
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
@@ -1531,6 +1541,11 @@ msgstr "Buscando el nombre de este lugar…"
 #, elixir-autogen, elixir-format
 msgid "Finding towns along the road in OpenStreetMap (%{n} of %{of})…"
 msgstr "Buscando ciudades a lo largo de la carretera en OpenStreetMap (%{n} de %{of})…"
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "Finding where the road runs on dual carriageways in OpenStreetMap (%{n} of %{of})…"
+msgstr "Buscando dónde la carretera tiene doble calzada en OpenStreetMap (%{n} de %{of})…"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
@@ -2783,6 +2798,11 @@ msgstr "Abrir el viaje"
 #, elixir-autogen, elixir-format
 msgid "OpenStreetMap has no city or town near this road."
 msgstr "OpenStreetMap no tiene ciudades cerca de esta carretera."
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "OpenStreetMap's Overpass service did not answer, so how much of the road runs on dual carriageways is not known. Nothing was saved; try again in a moment."
+msgstr "El servicio Overpass de OpenStreetMap no respondió, así que no se sabe cuánto de la carretera tiene doble calzada. No se guardó nada; inténtalo de nuevo en un momento."
 
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format

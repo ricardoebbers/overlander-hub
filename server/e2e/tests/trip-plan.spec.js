@@ -5,8 +5,8 @@
 // with no good road, and one an hour slower on BR-000 and a motorway) and is
 // down for the first request, so the page names it and plans again on
 // "Try again", and from its table, which puts every town 2 km and 3 minutes
-// off the road (#210); the towns and their lodgings come from a fake Overpass API on
-// OVERPASS_URL, and the address search from a fake Nominatim on NOMINATIM_URL
+// off the road (#210); the towns, their lodgings and where the road runs on
+// dual carriageways (#208) come from a fake Overpass API on OVERPASS_URL, and the address search from a fake Nominatim on NOMINATIM_URL
 // (run.sh sets all three). The owner forces a town with too few lodgings,
 // then saves, and the editor opens with the days. A second journey asks for
 // more lodgings than any town has, so the planner looks at the villages on
@@ -124,7 +124,15 @@ test.beforeAll(async () => {
       const query = new URLSearchParams(body).get('data') || '';
       res.setHeader('content-type', 'application/json');
       let elements;
-      if (query.includes('out count')) {
+      if (query.includes('highway')) {
+        // Dual carriageways from longitude -23 (town C) on (#208); each point
+        // is in two `around:`, one per kind of road.
+        const points = [...query.matchAll(/around:\d+,[-0-9.]+,([-0-9.]+)\)/g)].filter((_, i) => i % 2 === 0);
+        elements = points.map(([, lon]) => {
+          const total = Number(lon) <= -23 ? '1' : '0';
+          return { type: 'count', id: 0, tags: { nodes: '0', ways: total, relations: '0', total } };
+        });
+      } else if (query.includes('out count')) {
         elements = [...query.matchAll(/around:\d+,([-0-9.]+),([-0-9.]+)\)/g)].map(([, lat, lon]) => {
           const town = [...TOWNS, ...VILLAGES].find((t) => t.lat === Number(lat) && t.lon === Number(lon));
           const total = String(town ? town.lodgings : 0);
@@ -227,6 +235,10 @@ test('the owner plans a trip from an origin and a destination, forces a town and
   );
   await expect(page.locator('#plan-road-choice')).toContainText('1 h 00 min a mais');
   await expect(page.locator('#split-note-1')).toContainText('100%');
+  // How much runs on dual carriageways, from OpenStreetMap (#208).
+  await expect(page.locator('#plan-road-dual')).toHaveText('54% em pista dupla, segundo o OpenStreetMap');
+  await expect(page.locator('#split-note-1')).toContainText('8% em pista dupla, segundo o OpenStreetMap');
+  await expect(page.locator('#split-note-2')).toContainText('100% em pista dupla');
   await expect(page.locator('#trip-map-canvas.leaflet-container')).toBeVisible();
   await page.locator('#plan-proposal').scrollIntoViewIfNeeded();
   await flip.step('proposal');
