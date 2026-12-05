@@ -4,10 +4,13 @@
 // comes from a fake OSRM on OSRM_URL, which offers two routes (the fastest,
 // with no good road, and one an hour slower on BR-000 and a motorway) and is
 // down for the first request, so the page names it and plans again on
-// "Try again"; the towns and their lodgings come from a fake Overpass API on
+// "Try again", and from its table, which puts every town 2 km and 3 minutes
+// off the road (#210); the towns and their lodgings come from a fake Overpass API on
 // OVERPASS_URL, and the address search from a fake Nominatim on NOMINATIM_URL
 // (run.sh sets all three). The owner forces a town with too few lodgings,
-// then saves, and the editor opens with the days. Made-up places in open
+// then saves, and the editor opens with the days. A second journey asks for
+// more lodgings than any town has, so the planner looks at the villages on
+// that stretch (#209) and proposes a night in one. Made-up places in open
 // ocean along latitude -30; map tiles are a plain sea-blue tile.
 const http = require('node:http');
 const { test, expect } = require('@playwright/test');
@@ -29,6 +32,10 @@ const TOWNS = [
   { id: 104, name: 'Vila Teste D', lat: -30.01, lon: -24.0, lodgings: 6 },
   { id: 105, name: 'Vila Teste E', lat: -30.01, lon: -25.0, lodgings: 2 },
 ];
+
+// A village 300 km from the origin with 8 lodgings, asked for only where no
+// town fits a day (#209).
+const VILLAGES = [{ id: 201, name: 'Aldeia Teste', lat: -30.02, lon: -23.0, lodgings: 8 }];
 
 // Google's encoded polyline (precision 5) of [lat, lon] points, as OSRM sends it.
 function polyline(points) {
@@ -80,6 +87,15 @@ function serve(envName, handler) {
 test.beforeAll(async () => {
   await serve('OSRM_URL', (req, res) => {
     res.setHeader('content-type', 'application/json');
+    // The drives between the road and the towns (#210): 2 km and 3 minutes
+    // between any two points of the table.
+    if (req.url.startsWith('/table/')) {
+      const count = new URL(req.url, 'http://fake').pathname.split('/').pop().split(';').length;
+      const matrix = (figure) =>
+        Array.from({ length: count }, (_, i) => Array.from({ length: count }, (_, j) => (i === j ? 0 : figure)));
+      res.end(JSON.stringify({ code: 'Ok', distances: matrix(2000), durations: matrix(180) }));
+      return;
+    }
     // A leg's road job left over from another journey may ask too: only the
     // plan's request (with alternatives) is answered, and only it finds OSRM down.
     if (!req.url.includes('alternatives=')) {
@@ -110,10 +126,12 @@ test.beforeAll(async () => {
       let elements;
       if (query.includes('out count')) {
         elements = [...query.matchAll(/around:\d+,([-0-9.]+),([-0-9.]+)\)/g)].map(([, lat, lon]) => {
-          const town = TOWNS.find((t) => t.lat === Number(lat) && t.lon === Number(lon));
+          const town = [...TOWNS, ...VILLAGES].find((t) => t.lat === Number(lat) && t.lon === Number(lon));
           const total = String(town ? town.lodgings : 0);
           return { type: 'count', id: 0, tags: { nodes: total, ways: '0', relations: '0', total } };
         });
+      } else if (query.includes('village')) {
+        elements = VILLAGES.map((t) => ({ type: 'node', id: t.id, lat: t.lat, lon: t.lon, tags: { name: t.name, place: 'village' } }));
       } else {
         elements = TOWNS.map((t) => ({ type: 'node', id: t.id, lat: t.lat, lon: t.lon, tags: { name: t.name, place: 'town' } }));
       }
@@ -201,6 +219,9 @@ test('the owner plans a trip from an origin and a destination, forces a town and
   await page.click('#plan-retry');
   await expect(page.locator('#split-day-1')).toContainText('Porto Teste → Vila Teste C', { timeout: 30_000 });
   await expect(page.locator('#split-day-2')).toContainText('Vila Teste C → Cais Teste');
+  // 300 km of road, then 2 km off it into the town (#210).
+  await expect(page.locator('#split-figures-1')).toContainText('6 h 03 min');
+  await expect(page.locator('#split-figures-1')).toContainText('302 km');
   await expect(page.locator('#plan-road-figures')).toHaveText(
     'A estrada: 600 km · 12 h 00 min ao volante · cerca de 67% em autoestradas, rodovias com pedágio ou federais (estimativa)',
   );
@@ -235,4 +256,53 @@ test('the owner plans a trip from an origin and a destination, forces a town and
   await page.locator('#days').scrollIntoViewIfNeeded();
   await flip.step('saved');
   await shot(page, testInfo, 'trip-plan-saved');
+});
+
+test('where no town has enough lodgings for a day, a village along that stretch is a night', async ({
+  page,
+}, testInfo) => {
+  const flip = flipbook(page, testInfo, 'trip-plan-village');
+  osrmDown = false;
+
+  await page.goto('/trips/plan');
+  await liveReady(page);
+
+  // Both points by typing their coordinates.
+  const form = page.locator('#plan-point-form');
+  for (const [key, label, name, coordinates] of [
+    ['origin', 'Origem', 'Porto Teste', '-30.0, -20.0'],
+    ['destination', 'Destino', 'Cais Teste', '-30.0, -26.0'],
+  ]) {
+    await page.locator(`#plan-point-${key}`).getByRole('button', { name: `Marcar ${label}` }).click();
+    await form.locator('input[name="overnight_place[name]"]').fill(name);
+    await form.locator('input[name="overnight_place[coordinates]"]').fill(coordinates);
+    await form.getByText('Salvar').click();
+    await expect(page.locator(`#plan-point-${key}-name`)).toHaveText(name);
+  }
+
+  // No town has 7 lodgings: twelve hours do not fit in a day.
+  const plan = page.locator('#plan-form');
+  await plan.locator('input[name="plan[name]"]').fill(`Viagem por povoados (${testInfo.project.name})`);
+  await plan.locator('input[name="plan[departure_date]"]').fill('2030-03-20');
+  await plan.locator('input[name="plan[time_zone]"]').fill('Etc/UTC');
+  await plan.locator('input[name="plan[limits][max_drive_minutes]"]').fill('370');
+  await plan.locator('input[name="plan[min_lodgings]"]').fill('7');
+  await flip.step('form-filled');
+
+  // The planner looks at the villages along that stretch and sleeps in one.
+  await page.click('#plan-submit');
+  await expect(page.locator('#split-day-1')).toContainText('Porto Teste → Aldeia Teste', { timeout: 30_000 });
+  await expect(page.locator('#split-day-2')).toContainText('Aldeia Teste → Cais Teste');
+  await page.locator('#plan-proposal').scrollIntoViewIfNeeded();
+  await flip.step('village-night');
+
+  // In the list like a town, marked as a village.
+  await page.locator('#plan-towns summary').click();
+  await expect(page.locator('#plan-town-201')).toContainText('Aldeia Teste (povoado)');
+  await expect(page.locator('#plan-town-201')).toContainText('8 hospedagens');
+  await expect(page.locator('#plan-town-state-201')).toHaveText('Noite do dia 1');
+  await expect(page.locator('#plan-town-state-103')).toHaveText('Poucas hospedagens');
+  await page.locator('#plan-town-201').scrollIntoViewIfNeeded();
+  await flip.step('village-in-list');
+  await shot(page, testInfo, 'trip-plan-village');
 });

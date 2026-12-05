@@ -1,7 +1,8 @@
 defmodule Overlander.Trips.Overpass do
   @moduledoc """
   OpenStreetMap data for planning a trip through the Overpass API (free, no
-  key): the towns along a road and how many lodgings each has (#203), and the
+  key): the towns along a road, the villages along a stretch of it where no
+  town fits a day (#209), how many lodgings each has (#203), and the
   stays, supermarkets and help around the town a night is spent in (#204).
   Every query goes through this one process, so the public servers' usage
   policy (https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances)
@@ -9,7 +10,7 @@ defmodule Overlander.Trips.Overpass do
   server-side timeout on each, a User-Agent naming the app, and a cache, so
   planning the same road again never reaches the service (a night's places,
   possibly thousands and asked for by a click, are not kept). Queries stay small:
-  a stretch of at most 150 points of the road, at most 25 towns, or one
+  a stretch of at most 150 points of the road (20 for villages), at most 25 towns, or one
   night's town within 20 km.
 
   Both sides are a trust boundary: only those inputs are asked about, and
@@ -32,6 +33,11 @@ defmodule Overlander.Trips.Overpass do
   @call_timeout_ms 150_000
   @max_body_bytes 5_000_000
   @max_line_points 150
+  # Villages are many more than towns: a shorter stretch (about 100 km of
+  # road, some 1,500 km² within the query's reach) keeps a reply under
+  # @max_towns even where there is a village every 3 km².
+  # shortcut: a denser stretch's reply is refused and reads as Overpass not answering, revisit with #242
+  @max_village_points 20
   @max_batch 25
   @max_towns 500
   @max_count 1_000_000
@@ -39,8 +45,9 @@ defmodule Overlander.Trips.Overpass do
   @max_cached 200
   @max_places 10_000
 
-  # shortcut: villages are never asked for, revisit with #209
   @places ~w(city town)
+  # Asked for only along a stretch of the road where no town fits a day (#209).
+  @villages ~w(village)
   @lodgings ~w(hotel motel guest_house hostel apartment)
   # A night's stays and the help around it (#204), the help by its contact kind.
   @stays ~w(hotel motel guest_house)
@@ -74,6 +81,7 @@ defmodule Overlander.Trips.Overpass do
   def start_link(_opts), do: GenServer.start_link(__MODULE__, :ok, name: __MODULE__)
 
   def max_line_points, do: @max_line_points
+  def max_village_points, do: @max_village_points
   def max_batch, do: @max_batch
 
   @doc """
@@ -82,17 +90,32 @@ defmodule Overlander.Trips.Overpass do
   `[lat, lon]` pairs).
   """
   @spec towns([[float()]], pos_integer()) :: {:ok, [town()]} | {:error, :unavailable}
-  def towns([_, _ | _] = points, radius_m)
-      when length(points) <= @max_line_points and radius_m in 1..@max_radius_m do
+  def towns(points, radius_m), do: near(points, radius_m, @places)
+
+  @doc """
+  The villages (OSM `place=#{Enum.join(@villages, "|")}` with a name) near
+  the line through `points` (2 to #{@max_village_points}), as `towns/2` gives
+  towns.
+  """
+  @spec villages([[float()]], pos_integer()) :: {:ok, [town()]} | {:error, :unavailable}
+  def villages(points, radius_m) when length(points) <= @max_village_points,
+    do: near(points, radius_m, @villages)
+
+  defp near([_, _ | _] = points, radius_m, kinds)
+       when length(points) <= @max_line_points and radius_m in 1..@max_radius_m do
     line = Enum.map_join(points, ",", fn [lat, lon] -> "#{number(lat)},#{number(lon)}" end)
 
     query = """
     [out:json][timeout:#{@query_timeout_s}];
-    node(around:#{radius_m},#{line})["place"~"^(#{Enum.join(@places, "|")})$"]["name"];
+    node(around:#{radius_m},#{line})["place"~"^(#{Enum.join(kinds, "|")})$"]["name"];
     out;
     """
 
-    GenServer.call(__MODULE__, {:query, query, &parse_towns/1, service()}, @call_timeout_ms)
+    GenServer.call(
+      __MODULE__,
+      {:query, query, &parse_towns(&1, kinds), service()},
+      @call_timeout_ms
+    )
   end
 
   @doc """
@@ -252,11 +275,11 @@ defmodule Overlander.Trips.Overpass do
   end
 
   @doc false
-  # Public for tests.
-  def parse_towns(body) do
+  # Public for tests. Only places of the kinds asked for are kept.
+  def parse_towns(body, kinds \\ @places) do
     with {:ok, elements} <- elements(body),
          true <- length(elements) <= @max_towns do
-      {:ok, elements |> Enum.flat_map(&town/1) |> Enum.uniq_by(& &1.id)}
+      {:ok, elements |> Enum.flat_map(&town(&1, kinds)) |> Enum.uniq_by(& &1.id)}
     else
       _ -> {:error, :unavailable}
     end
@@ -293,22 +316,25 @@ defmodule Overlander.Trips.Overpass do
     end
   end
 
-  defp town(%{
-         "type" => "node",
-         "id" => id,
-         "lat" => lat,
-         "lon" => lon,
-         "tags" => %{"name" => name, "place" => place}
-       })
-       when is_integer(id) and id > 0 and is_binary(name) and place in @places do
+  defp town(
+         %{
+           "type" => "node",
+           "id" => id,
+           "lat" => lat,
+           "lon" => lon,
+           "tags" => %{"name" => name, "place" => place}
+         },
+         kinds
+       )
+       when is_integer(id) and id > 0 and is_binary(name) do
     name = name |> String.trim() |> String.slice(0, 120) |> String.trim()
 
-    if name != "" and on_earth?(lat, lon),
+    if name != "" and place in kinds and on_earth?(lat, lon),
       do: [%{id: id, name: name, place: place, lat: lat / 1, lon: lon / 1}],
       else: []
   end
 
-  defp town(_element), do: []
+  defp town(_element, _kinds), do: []
 
   defp night_place(%{"type" => type, "id" => id, "tags" => %{} = tags} = element)
        when type in ~w(node way relation) and is_integer(id) and id > 0 do

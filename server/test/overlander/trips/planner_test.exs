@@ -58,6 +58,15 @@ defmodule Overlander.Trips.PlannerTest do
 
   defp names({:ok, days}), do: for(day <- days, do: {day.from.name, day.to.name})
 
+  # The messages this test process received so far, oldest first.
+  defp messages do
+    receive do
+      message -> [message | messages()]
+    after
+      0 -> []
+    end
+  end
+
   describe "road quality" do
     test "a step is on a good road by its class or its national road number" do
       good = [
@@ -135,11 +144,22 @@ defmodule Overlander.Trips.PlannerTest do
       assert_in_delta a.seconds, 7_200, 1
       assert_in_delta a.good, 100_000, 1
       assert a.offset in 1_000..1_200
+      # And the drive from there into it and back, as OSRM finds it (#210).
+      assert {a.way_in, a.way_out} == {{2_000, 180}, {2_000, 180}}
 
       assert_received {:progress, :route}
       assert_received {:progress, {:towns, 1, 1}}
+      assert_received {:progress, {:drives, 1, 1}}
       assert_received {:progress, {:lodgings, 1, 1}}
       assert_received {:osrm_request, _, %{"alternatives" => "3", "steps" => "true"}, _, _}
+      # One table for the five towns: the road's point nearest each, then the town.
+      assert_received {:osrm_request, table, %{"annotations" => "distance,duration"} = query, _,
+                       _}
+
+      assert String.starts_with?(table, "-21.0,-30.0;-21.0,-30.01;-22.0,-30.0;")
+      assert length(String.split(table, ";")) == 10
+      # Each road point on a road heading west, as the road does.
+      assert query["bearings"] == String.duplicate("270,90;;", 4) <> "270,90;"
       # One query for the towns near the road, one for their lodgings.
       assert_received {:overpass_request, towns_query, _, _}
       # 5 km of the road, plus the most the road strays from the line asked.
@@ -171,6 +191,51 @@ defmodule Overlander.Trips.PlannerTest do
       refute [[-30.06, -21.5]] in FakeOverpass.arounds(lodgings_query)
     end
 
+    test "leaves out a town OSRM finds no road into from the road, and counts only the others" do
+      FakeOsrm.start!(
+        fn _ -> FakeOsrm.routes([PlanFixtures.fastest_road(), PlanFixtures.better_road()]) end,
+        fn coordinates ->
+          # B is on an island: no road there, and none back.
+          FakeOsrm.table(coordinates, fn from, to ->
+            if [-30.01, -22.0] in [from, to], do: nil, else: {2_000, 180}
+          end)
+        end
+      )
+
+      FakeOverpass.start!(&PlanFixtures.overpass/1)
+
+      assert {:ok, found} = Planner.find(points())
+      assert Enum.map(found.towns, & &1.id) == [101, 103, 104, 105]
+      assert_received {:overpass_request, _towns_query, _, _}
+      assert_received {:overpass_request, lodgings_query, _, _}
+      refute [[-30.01, -22.0]] in FakeOverpass.arounds(lodgings_query)
+    end
+
+    test "a town OSRM refuses to place on a road does not stop the plan: asked alone, left out" do
+      FakeOsrm.start!(
+        fn _ -> FakeOsrm.routes([PlanFixtures.fastest_road(), PlanFixtures.better_road()]) end,
+        fn coordinates ->
+          if coordinates =~ "-22.0,-30.01",
+            do: {400, ~s({"code":"NoSegment"})},
+            else: FakeOsrm.table(coordinates, fn _, _ -> {2_000, 180} end)
+        end
+      )
+
+      FakeOverpass.start!(&PlanFixtures.overpass/1)
+
+      assert {:ok, found} = Planner.find(points())
+      assert Enum.map(found.towns, & &1.id) == [101, 103, 104, 105]
+      assert Enum.all?(found.towns, &(&1.way_in == {2_000, 180}))
+
+      # The five together, then each alone.
+      tables =
+        for {:osrm_request, coordinates, %{"annotations" => _}, _, _} <- messages(),
+            do: coordinates
+
+      assert length(tables) == 6
+      assert "-21.0,-30.0;-21.0,-30.01" in tables
+    end
+
     test "names the service that did not answer" do
       FakeOsrm.start!(fn _ -> {503, "busy"} end)
       assert Planner.find(points()) == {:error, {:osrm, :unavailable}}
@@ -185,7 +250,22 @@ defmodule Overlander.Trips.PlannerTest do
       FakeOverpass.start!(fn _ -> {504, "timeout"} end)
       assert Planner.find(points()) == {:error, {:overpass, :unavailable}}
 
-      # The towns came, the lodgings did not.
+      # The towns came, the drives into them did not: not "no road through
+      # these points" (#210).
+      FakeOverpass.start!(&PlanFixtures.overpass/1)
+
+      FakeOsrm.start!(
+        fn _ -> FakeOsrm.routes([PlanFixtures.fastest_road(), PlanFixtures.better_road()]) end,
+        fn _ -> {503, "busy"} end
+      )
+
+      assert Planner.find(points()) == {:error, {:osrm, :unavailable}}
+
+      # The towns and the drives came, the lodgings did not.
+      FakeOsrm.start!(fn _ ->
+        FakeOsrm.routes([PlanFixtures.fastest_road(), PlanFixtures.better_road()])
+      end)
+
       FakeOverpass.start!(fn query ->
         if query =~ "out count", do: {429, "busy"}, else: PlanFixtures.overpass(query)
       end)
@@ -212,10 +292,13 @@ defmodule Overlander.Trips.PlannerTest do
 
       assert plan.nights == MapSet.new([103])
 
+      # Each day drives the road and, at C, 2 km and 3 minutes off it into
+      # the town or back onto it (#210); the first passes A without driving
+      # into it.
       {:ok, [one, two]} = plan.split
-      assert {one.metres, one.seconds, one.action} == {300_000, 21_600, :new}
-      assert {two.metres, two.seconds} == {300_000, 21_600}
-      assert {one.drive_start, one.drive_end} == {~T[08:00:00], ~T[15:00:00]}
+      assert {one.metres, one.seconds, one.action} == {302_000, 21_780, :new}
+      assert {two.metres, two.seconds} == {302_000, 21_780}
+      assert {one.drive_start, one.drive_end} == {~T[08:00:00], ~T[15:03:00]}
 
       # The first 300 km are on BR-000; then 100 km of motorway out of 300.
       assert_in_delta plan.good[1], 1.0, 0.0001
@@ -226,10 +309,28 @@ defmodule Overlander.Trips.PlannerTest do
       assert Enum.map(plan.trip.overnight_places, & &1.name) ==
                ["Porto Teste", "Vila Teste C", "Cais Teste"]
 
-      [_, c, _] = plan.trip.overnight_places
-      assert {c.route_metres, c.route_seconds} == {300_000, 21_600}
+      [_, c, end_] = plan.trip.overnight_places
+      assert {c.route_metres, c.route_seconds} == {302_000, 21_780}
+      assert {end_.route_metres, end_.route_seconds} == {302_000, 21_780}
       assert hd(c.route) == [-30.0, -20.0]
       assert List.last(c.route) == [-30.01, -23.0]
+    end
+
+    test "the drive off the road into a night's town counts towards the day's limit (#210)" do
+      # Six hours of road fit in 362 minutes; with the 3 minutes into C, not.
+      limits = %{
+        "max_drive_minutes" => "362",
+        "break_minutes" => "60",
+        "daylight_minutes" => "60",
+        "start" => "time",
+        "start_time" => "08:00"
+      }
+
+      plan = propose(found(), request(%{"limits" => limits}))
+
+      assert {:ok, days} = plan.split
+      refute {"Porto Teste", "Vila Teste C"} in names(plan.split)
+      assert Enum.all?(days, &(&1.seconds <= 362 * 60))
     end
 
     test "a town forced in is a night; one dropped is never one; a higher bar leaves none" do
@@ -260,6 +361,101 @@ defmodule Overlander.Trips.PlannerTest do
                none.split
 
       assert {:drive, 43_200} in reasons
+    end
+  end
+
+  describe "villages (#209)" do
+    # The queries the fake Overpass received so far, oldest first.
+    defp queries do
+      receive do
+        {:overpass_request, query, _, _} -> [query | queries()]
+      after
+        0 -> []
+      end
+    end
+
+    defp lons(query), do: for(around <- FakeOverpass.arounds(query), [_, lon] <- around, do: lon)
+
+    test "a stretch with no candidate within a day gets the villages along it only, asked once" do
+      found = found()
+      _ = queries()
+
+      # Only D has 6 lodgings, 8 hours from the origin: no split fits, and
+      # villages are wanted between the origin and D.
+      plan = propose(found, request(%{"min_lodgings" => "6"}))
+
+      assert {:error, {:no_fit, %{name: "Porto Teste"}, %{name: "Vila Teste D"}, 1, _}} =
+               plan.split
+
+      assert plan.village_stretches == [{0, 8}]
+
+      test = self()
+
+      assert {:ok, with_villages} =
+               Planner.find_villages(found, plan.village_stretches, &send(test, {:progress, &1}))
+
+      # The village along the stretch joins the towns in road order with its
+      # lodgings; the one past D does not, although Overpass returned it.
+      assert [%{id: 201, name: "Aldeia Teste", place: "village", lodgings: 8} = village] =
+               Enum.filter(with_villages.towns, &(&1.place == "village"))
+
+      assert_in_delta village.metres, 300_000, 1
+      assert {village.way_in, village.way_out} == {{2_000, 180}, {2_000, 180}}
+      assert_received {:osrm_request, "-23.0,-30.0;-23.0,-30.02", %{"annotations" => _}, _, _}
+      assert_received {:progress, {:drives, 1, 1}}
+      metres = Enum.map(with_villages.towns, & &1.metres)
+      assert metres == Enum.sort(metres)
+      assert with_villages.searched == [{0, 8}]
+
+      # One query for the villages along the stretch, one for their lodgings.
+      assert [villages_query, lodgings_query] = queries()
+      assert villages_query =~ ~s|["place"~"^(village)$"]|
+      assert Enum.all?(lons(villages_query), &(&1 <= -20.0 and &1 >= -24.0))
+      assert FakeOverpass.arounds(lodgings_query) == [[[-30.02, -23.0]]]
+      assert_received {:progress, {:villages, 1, 1}}
+      assert_received {:progress, {:lodgings, 1, 1}}
+
+      # The village is a candidate like a town, and the split fits.
+      plan = propose(with_villages, request(%{"min_lodgings" => "6"}))
+
+      assert names(plan.split) == [
+               {"Porto Teste", "Aldeia Teste"},
+               {"Aldeia Teste", "Cais Teste"}
+             ]
+
+      assert plan.village_stretches == []
+
+      # Left out, no split fits again, but that stretch was asked about.
+      dropped = propose(with_villages, request(%{"min_lodgings" => "6"}), [], [201])
+      assert {:error, {:no_fit, _, _, _, _}} = dropped.split
+      assert dropped.village_stretches == []
+
+      # With a higher bar the stretch runs to the destination: only the part
+      # past D is still to ask about.
+      higher = propose(with_villages, request(%{"min_lodgings" => "9"}))
+      assert higher.village_stretches == [{8, 12}]
+      assert {:ok, again} = Planner.find_villages(with_villages, higher.village_stretches)
+      assert Enum.find(again.towns, &(&1.id == 202)).lodgings == 9
+      assert [villages_query, _lodgings_query] = queries()
+      assert Enum.all?(lons(villages_query), &(&1 <= -24.0 and &1 >= -26.0))
+    end
+
+    test "names Overpass when the villages do not come" do
+      found = found()
+      plan = propose(found, request(%{"min_lodgings" => "6"}))
+      FakeOverpass.start!(fn _ -> {504, "timeout"} end)
+
+      assert Planner.find_villages(found, plan.village_stretches) ==
+               {:error, {:overpass, :unavailable}}
+    end
+
+    test "names OSRM when the drives into the villages do not come (#210)" do
+      found = found()
+      plan = propose(found, request(%{"min_lodgings" => "6"}))
+      FakeOsrm.start!(fn _ -> {503, "busy"} end, fn _ -> {503, "busy"} end)
+
+      assert Planner.find_villages(found, plan.village_stretches) ==
+               {:error, {:osrm, :unavailable}}
     end
   end
 

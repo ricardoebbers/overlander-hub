@@ -184,4 +184,83 @@ defmodule Overlander.Trips.RoadRouteTest do
       assert RoadRoute.routes(@stops) == {:error, :unavailable}
     end
   end
+
+  describe "the drives between a planned road and its towns (#210)" do
+    # A point on the road heading west, and a town off it; then one whose
+    # direction is not known.
+    @pairs [
+      {[-30.0, -21.0], 270, [-30.01, -21.0]},
+      {[-30.0, -22.0], nil, [-30.01, -22.0]}
+    ]
+
+    test "asks the table service once for every pair, there and back" do
+      FakeOsrm.start!(fn _ -> {503, "not a route"} end, fn coordinates ->
+        FakeOsrm.table(coordinates, fn [from_lat, from_lon], [to_lat, to_lon] ->
+          cond do
+            from_lon != to_lon -> {100_000, 3_600}
+            from_lon == -21.0 -> {1_000, 60}
+            # The second town is behind a one-way street: longer back.
+            from_lat > to_lat -> {1_500.4, 100.6}
+            true -> {2_000, 150}
+          end
+        end)
+      end)
+
+      assert RoadRoute.there_and_back(@pairs) ==
+               {:ok, [{{1_000, 60}, {1_000, 60}}, {{1_500, 101}, {2_000, 150}}]}
+
+      assert_received {:osrm_request, "-21.0,-30.0;-21.0,-30.01;-22.0,-30.0;-22.0,-30.01", query,
+                       user_agent, _at}
+
+      # The road point only on a road heading west, give or take 90°.
+      assert query == %{"annotations" => "distance,duration", "bearings" => "270,90;;;"}
+      assert user_agent =~ "overlander-hub"
+    end
+
+    test "a pair OSRM finds no road for, one way or the other, has no figures" do
+      FakeOsrm.start!(fn _ -> {503, "not a route"} end, fn coordinates ->
+        FakeOsrm.table(coordinates, fn [from_lat, from_lon], [to_lat, _] ->
+          if from_lon == -22.0 and from_lat < to_lat, do: nil, else: {1_000, 60}
+        end)
+      end)
+
+      assert RoadRoute.there_and_back(@pairs) == {:ok, [{{1_000, 60}, {1_000, 60}}, nil]}
+    end
+
+    test "takes 1 to 50 pairs" do
+      FakeOsrm.start!(fn _ -> {503, "not a route"} end)
+      fifty = for i <- 1..50, do: {[-30.0, -20.0 - i / 10], 270, [-30.01, -20.0 - i / 10]}
+      assert {:ok, drives} = RoadRoute.there_and_back(fifty)
+      assert length(drives) == 50
+      assert_raise FunctionClauseError, fn -> RoadRoute.there_and_back([hd(fifty) | fifty]) end
+    end
+
+    test "refuses a reply that is not a whole table of valid figures" do
+      coordinates = "-21.0,-30.0;-21.0,-30.01"
+      table = &elem(FakeOsrm.table(coordinates, fn _, _ -> &1 end), 1)
+      good = table.({1_000, 60})
+      assert {:ok, [_]} = RoadRoute.parse_table(good, 1)
+
+      bad = [
+        # Another size than asked for.
+        {good, 2},
+        {table.({-1, 60}), 1},
+        {table.({1_000, 100_000_001}), 1},
+        {String.replace(table.({1_000, 7}), "7.0", ~s("slow")), 1},
+        {String.replace(good, ~s("durations"), ~s("other")), 1},
+        {~s({"code":"NoTable"}), 1},
+        {String.duplicate(" ", 1_000_001) <> good, 1}
+      ]
+
+      for {body, pairs} <- bad,
+          do: assert(RoadRoute.parse_table(body, pairs) == {:error, :unavailable})
+    end
+
+    test "OSRM's refusal and an outage are errors" do
+      FakeOsrm.start!(fn _ -> {503, "not a route"} end, fn _ -> {400, ~s({"code":"TooBig"})} end)
+      assert RoadRoute.there_and_back(@pairs) == {:error, :no_route}
+      FakeOsrm.start!(fn _ -> {503, "not a route"} end, fn _ -> {503, "busy"} end)
+      assert RoadRoute.there_and_back(@pairs) == {:error, :unavailable}
+    end
+  end
 end

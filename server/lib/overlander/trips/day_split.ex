@@ -16,6 +16,10 @@ defmodule Overlander.Trips.DaySplit do
   place has one (the trip's last place is where it ends, so it never needs
   one).
 
+  A place off the road (a planned trip's town, #210) may carry its `detour`:
+  the drive from the road into it and back, which the roads to it and from it
+  include. A day that passes through it does not drive that.
+
   Of the splits that fit, the one with the fewest days wins (a dynamic
   programme over places and days, since a day's sun times depend on its
   date); among those, the one whose smallest daylight margin is largest; then
@@ -30,14 +34,16 @@ defmodule Overlander.Trips.DaySplit do
 
   @typedoc """
   A place: `drive` is the road from the place before it (`OvernightPlace.drive/2`;
-  ignored on the first), `stay` whether a stay lies near it.
+  ignored on the first), `stay` whether a stay lies near it, `detour` (optional)
+  the drive into it from the road and back as `{metres, seconds}`.
   """
   @type place :: %{
-          lat: float(),
-          lon: float(),
-          must_stop: boolean(),
-          stay: boolean(),
-          drive: {non_neg_integer(), non_neg_integer()} | :unknown | :no_road | nil
+          required(:lat) => float(),
+          required(:lon) => float(),
+          required(:must_stop) => boolean(),
+          required(:stay) => boolean(),
+          required(:drive) => {non_neg_integer(), non_neg_integer()} | :unknown | :no_road | nil,
+          optional(:detour) => {non_neg_integer(), non_neg_integer()} | nil
         }
 
   @typedoc "A day the split may fill: its date, and the zones it starts and ends in."
@@ -150,6 +156,7 @@ defmodule Overlander.Trips.DaySplit do
       drive = {metres + more_metres, seconds + more_seconds}
       day = day(ctx, from, to, slot, start, drive)
       days = if match?({:ok, _}, day), do: [elem(day, 1) | days], else: days
+      drive = pass(drive, place)
 
       if elem(drive, 1) > ctx.limits.max_drive_minutes * 60 or place.must_stop,
         do: {:halt, {drive, days}},
@@ -157,6 +164,12 @@ defmodule Overlander.Trips.DaySplit do
     end)
     |> elem(1)
   end
+
+  # A day on past `place` does not drive into it and back to the road.
+  defp pass({metres, seconds}, %{detour: {more_metres, more_seconds}}),
+    do: {metres - more_metres, seconds - more_seconds}
+
+  defp pass(drive, _place), do: drive
 
   # The farthest place reached, and the limits the shortest day on from it
   # breaks on the day after it was first reached.

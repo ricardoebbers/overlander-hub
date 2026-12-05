@@ -31,6 +31,10 @@ defmodule Overlander.Trips.OvernightPlace do
     field :route_metres, :integer
     field :route_seconds, :integer
     field :coordinates, :string, virtual: true
+    # A planned trip's town (#210), not stored: the drive from the road into
+    # it and back as `{metres, seconds}`, which its road and the next place's
+    # include and a day passing through it does not drive (`DaySplit`).
+    field :detour, :any, virtual: true
 
     belongs_to :trip, Trip
 

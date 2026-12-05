@@ -552,6 +552,11 @@ msgstr "Chegada"
 
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
+msgid "Asking OSRM for the drive from the road into each town (%{n} of %{of})…"
+msgstr "Pedindo ao OSRM o trajeto da estrada até cada cidade (%{n} de %{of})…"
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
 msgid "Asking OSRM for the road…"
 msgstr "Pedindo a estrada ao OSRM…"
 
@@ -1025,8 +1030,8 @@ msgstr "Não foi possível remover."
 
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
-msgid "Counted in OpenStreetMap within %{km} km of the town's centre: hotels, motels, guest houses, hostels and apartments. Towns are cities and towns within %{radius} km of the road."
-msgstr "Contadas no OpenStreetMap a até %{km} km do centro da cidade: hotéis, motéis, pousadas, hostels e apartamentos. As cidades são as que ficam a até %{radius} km da estrada."
+msgid "Counted in OpenStreetMap within %{km} km of the town's centre: hotels, motels, guest houses, hostels and apartments. Towns are cities and towns within %{radius} km of the road, and villages too where no town fits a day."
+msgstr "Contadas no OpenStreetMap a até %{km} km do centro da cidade: hotéis, motéis, pousadas, hostels e apartamentos. As cidades são as que ficam a até %{radius} km da estrada, e também os povoados onde nenhuma cidade cabe num dia."
 
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
@@ -2419,6 +2424,11 @@ msgstr "Sem horários do sol: os trechos deste dia ainda não têm paradas."
 msgid "No toll on the day's roads: dashed"
 msgstr "Sem pedágio nas estradas do dia: tracejada"
 
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "No town fits a day on part of the road: finding villages there in OpenStreetMap (%{n} of %{of})…"
+msgstr "Nenhuma cidade cabe num dia em parte da estrada: procurando povoados ali no OpenStreetMap (%{n} de %{of})…"
+
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "No trip in progress"
@@ -2783,6 +2793,11 @@ msgstr "O serviço Overpass do OpenStreetMap não respondeu, então nada foi enc
 #, elixir-autogen, elixir-format
 msgid "OpenStreetMap's Overpass service did not answer, so the towns along the road are not known. Nothing was saved; try again in a moment."
 msgstr "O serviço Overpass do OpenStreetMap não respondeu, então as cidades ao longo da estrada não são conhecidas. Nada foi salvo; tente de novo em instantes."
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "OpenStreetMap's Overpass service did not answer, so the villages where no town fits a day are not known. Nothing was saved; try again in a moment."
+msgstr "O serviço Overpass do OpenStreetMap não respondeu, então os povoados onde nenhuma cidade cabe num dia não são conhecidos. Nada foi salvo; tente de novo em instantes."
 
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/show.ex
@@ -3978,6 +3993,11 @@ msgstr "A proposta mudou enquanto era salva, então nada foi salvo. Confira e sa
 
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
+msgid "The road service (OSRM) did not answer, so the drive into the villages where no town fits a day is not known. Nothing was saved; try again in a moment."
+msgstr "O serviço de estradas (OSRM) não respondeu, então o trajeto até os povoados onde nenhuma cidade cabe num dia não é conhecido. Nada foi salvo; tente de novo em instantes."
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
 msgid "The road service (OSRM) did not answer. Nothing was saved; try again in a moment."
 msgstr "O serviço de estradas (OSRM) não respondeu. Nada foi salvo; tente de novo em instantes."
 
@@ -4826,6 +4846,11 @@ msgstr "válido até %{date}"
 #, elixir-autogen, elixir-format
 msgid "video"
 msgstr "vídeo"
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "village"
+msgstr "povoado"
 
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
