@@ -292,7 +292,7 @@ defmodule OverlanderWeb.TripLive.SplitPlannerTest do
     assert has_element?(view, field.("break_minutes") <> ~s([value="0:45"]))
     assert has_element?(view, field.("daylight_minutes") <> ~s([value="1:05"]))
 
-    for typed <- ["8:75", "oito", "8:30:00"] do
+    for typed <- ["8:75", "oito", "8:30:00", "0:"] do
       view
       |> form("#split-limits", split_limits: %{max_drive_minutes: typed})
       |> render_submit()

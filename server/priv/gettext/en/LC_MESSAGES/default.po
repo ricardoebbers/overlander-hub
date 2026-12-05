@@ -1767,7 +1767,8 @@ msgstr ""
 msgid "Hospital"
 msgstr ""
 
-#: lib/overlander_web/components/core_components.ex
+#: lib/overlander_web/live/trip_live/plan.ex
+#: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
 msgid "Hours and minutes, such as 8:30"
 msgstr ""

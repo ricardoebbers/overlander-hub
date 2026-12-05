@@ -8,17 +8,18 @@ defmodule Overlander.Minutes do
   """
   use Ecto.Type
 
-  @hours_minutes ~r/^\s*(\d{1,2})\s*(?::|h)\s*([0-5]\d)?\s*$/i
+  @hours_minutes ~r/^\s*(\d{1,2})\s*(:|h)\s*([0-5]\d)?\s*$/i
 
   @impl true
   def type, do: :integer
 
   @impl true
   def cast(value) when is_binary(value) do
+    # "8h" is whole hours; "8:" is refused, since "0:" would quietly be 0 (never, for the alert wait).
     case Regex.run(@hours_minutes, value) do
-      [_, hours] -> {:ok, String.to_integer(hours) * 60}
-      [_, hours, minutes] -> {:ok, String.to_integer(hours) * 60 + String.to_integer(minutes)}
-      nil -> Ecto.Type.cast(:integer, String.trim(value))
+      [_, hours, separator] when separator in ["h", "H"] -> {:ok, String.to_integer(hours) * 60}
+      [_, hours, _, minutes] -> {:ok, String.to_integer(hours) * 60 + String.to_integer(minutes)}
+      _ -> Ecto.Type.cast(:integer, String.trim(value))
     end
   end
 

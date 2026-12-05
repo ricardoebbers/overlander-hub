@@ -533,22 +533,29 @@ defmodule OverlanderWeb.TripLive.Plan do
           />
         </div>
         <.inputs_for :let={limits} field={@form[:limits]}>
+          <%!-- One hint for the row, so its three fields stay level. --%>
+          <p id="plan-limits-hint" class="pt-2 text-sm text-muted">
+            {gettext("Hours and minutes, such as 8:30")}
+          </p>
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <.input
               field={limits[:max_drive_minutes]}
               type="duration"
+              aria-describedby="plan-limits-hint"
               label={gettext("Most driving per day")}
               required
             />
             <.input
               field={limits[:break_minutes]}
               type="duration"
+              aria-describedby="plan-limits-hint"
               label={gettext("Breaks per day")}
               required
             />
             <.input
               field={limits[:daylight_minutes]}
               type="duration"
+              aria-describedby="plan-limits-hint"
               label={gettext("Daylight left on arrival")}
               required
             />

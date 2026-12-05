@@ -156,7 +156,7 @@ defmodule OverlanderWeb.CoreComponents do
       whole row is the target and its label reads at body size
 
     * `type="duration"` is minutes (`Overlander.Minutes`), typed and shown
-      as hours and minutes ("8:30")
+      as hours and minutes ("8:30"); say so in a hint ("such as 8:30")
 
     * `type="time_zone"` is a select of every IANA time zone
 
@@ -245,7 +245,6 @@ defmodule OverlanderWeb.CoreComponents do
   def input(%{type: "duration"} = assigns) do
     assigns
     |> assign(type: "text", value: Overlander.Minutes.format(assigns[:value]))
-    |> assign(:hint, assigns.hint || gettext("Hours and minutes, such as 8:30"))
     |> update(:rest, &Map.put_new(&1, :autocomplete, "off"))
     |> input()
   end
@@ -380,11 +379,15 @@ defmodule OverlanderWeb.CoreComponents do
   # Every zone in the IANA database, from the copy the tz library compiles
   # (it offers no list of its own), read when this module compiles.
   # shortcut: relies on tz's priv layout and lists bare names A to Z, revisit with #254
-  @tz_dir :tz |> :code.priv_dir() |> Path.join("tzdata*") |> Path.wildcard() |> Enum.max()
+  @tz_dir :tz
+          |> :code.priv_dir()
+          |> Path.join("tzdata*")
+          |> Path.wildcard()
+          |> Enum.max(fn -> raise "no tzdata* directory in the tz library's priv (see #254)" end)
   @tz_files for region <- ~w(africa antarctica asia australasia etcetera europe northamerica
                              southamerica),
                 do: Path.join(@tz_dir, region)
-  for file <- @tz_files, do: @external_resource(file)
+  for file <- [Path.join(@tz_dir, "backward") | @tz_files], do: @external_resource(file)
 
   @time_zones for(
                 file <- @tz_files,
@@ -392,6 +395,20 @@ defmodule OverlanderWeb.CoreComponents do
                 [_, zone] <- [Regex.run(~r/^Zone\s+(\S+)/, line)],
                 do: zone
               )
+
+  # Plus the one place per country that zone.tab used to list and that is now
+  # a link to a zone with the same clock (Europe/Amsterdam to Europe/Brussels):
+  # still the name people look for. Old spellings and aliases stay out.
+  @time_zones @tz_dir
+              |> Path.join("backward")
+              |> File.read!()
+              |> String.split("# Pre-2013 practice")
+              |> Enum.at(1, "")
+              |> String.split("\n# Non-zone.tab")
+              |> hd()
+              |> then(&Regex.scan(~r/^Link\s+\S+\s+(\S+)/m, &1, capture: :all_but_first))
+              |> List.flatten()
+              |> Enum.concat(@time_zones)
               |> Enum.sort()
 
   # The options of a time zone select; a zone the list lacks (an older name

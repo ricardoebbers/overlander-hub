@@ -286,6 +286,12 @@ defmodule OverlanderWeb.NotificationsLiveTest do
              ~s(select[name="settings[time_zone]"] option[value="Pacific/Chatham"])
            )
 
+    # A country's own place that is now a link to another zone is offered too.
+    assert has_element?(
+             view,
+             ~s(select[name="settings[time_zone]"] option[value="Europe/Amsterdam"])
+           )
+
     view
     |> form("#notification-settings-form", settings: %{quiet_from: "", quiet_until: ""})
     |> render_submit(%{settings: %{time_zone: "Mar/Teste"}})

@@ -497,7 +497,12 @@ defmodule OverlanderWeb.AccountLive do
                 label={gettext("Quiet hours from")}
                 aria-describedby="quiet-hours-hint"
               />
-              <.input field={@settings_form[:quiet_until]} type="time" label={gettext("until")} />
+              <.input
+                field={@settings_form[:quiet_until]}
+                type="time"
+                label={gettext("until")}
+                aria-describedby="quiet-hours-hint"
+              />
               <.input
                 field={@settings_form[:time_zone]}
                 type="time_zone"

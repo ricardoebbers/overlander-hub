@@ -294,22 +294,29 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
         phx-target={@myself}
         class="max-w-2xl space-y-2"
       >
+        <%!-- One hint for the row, so its three fields stay level. --%>
+        <p id="split-limits-hint" class="text-sm text-muted">
+          {gettext("Hours and minutes, such as 8:30")}
+        </p>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <.input
             field={@limits_form[:max_drive_minutes]}
             type="duration"
+            aria-describedby="split-limits-hint"
             label={gettext("Most driving per day")}
             required
           />
           <.input
             field={@limits_form[:break_minutes]}
             type="duration"
+            aria-describedby="split-limits-hint"
             label={gettext("Breaks per day")}
             required
           />
           <.input
             field={@limits_form[:daylight_minutes]}
             type="duration"
+            aria-describedby="split-limits-hint"
             label={gettext("Daylight left on arrival")}
             required
           />
