@@ -20,6 +20,7 @@ defmodule Overlander.Repo.Migrations.RememberOlderReplacedCodes do
     end
   end
 
+  # Rolling back keeps only the newest replaced code of each channel.
   def down do
     alter table(:notification_channels) do
       add :replaced_code_hash, :binary

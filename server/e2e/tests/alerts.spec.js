@@ -132,31 +132,40 @@ test('raises, answers and resolves an alert @desktop-only', async ({ page, reque
   telegrammed = [];
   refuseCritical = true;
 
-  // Pushover: the key gets a code, typed back on the page. A second tab sends
-  // the key a code too (#195): the first code is then told apart from a wrong
-  // one, and the code sent last confirms the key.
+  // Pushover: the key gets a code, typed back on the page. Two more tabs send
+  // the key a code too (#195, #206): each older code is then told apart from
+  // a wrong one, and the code sent last confirms the key.
   await page.goto('/account');
   await liveReady(page);
   await page.fill('#channel-form input[name="channel[address]"]', PUSHOVER_KEY);
   await flip.step('pushover-key');
   await page.locator('#channel-form').getByText('Enviar código').click();
   await expect(page.locator('#confirm-form')).toBeVisible();
-  const other = await page.context().newPage();
-  await other.goto('/account');
-  await liveReady(other);
-  await other.fill('#channel-form input[name="channel[address]"]', PUSHOVER_KEY);
-  await other.locator('#channel-form').getByText('Enviar código').click();
-  await expect(other.locator('#confirm-form')).toBeVisible();
-  await other.locator('#notifications').scrollIntoViewIfNeeded();
-  await flip.step('pushover-other-tab-code', other);
-  await other.close();
-  const [replaced, code] = pushed.filter((fields) => fields.user === PUSHOVER_KEY).map((fields) => fields.message.match(/\d{6}/)[0]);
-  await page.fill('#confirm-form input[name="confirm[code]"]', replaced);
+  for (let tab = 0; tab < 2; tab++) {
+    const other = await page.context().newPage();
+    await other.goto('/account');
+    await liveReady(other);
+    await other.fill('#channel-form input[name="channel[address]"]', PUSHOVER_KEY);
+    await other.locator('#channel-form').getByText('Enviar código').click();
+    await expect(other.locator('#confirm-form')).toBeVisible();
+    await other.locator('#notifications').scrollIntoViewIfNeeded();
+    await flip.step('pushover-other-tab-code', other);
+    await other.close();
+  }
+  const [oldest, older, code] = pushed.filter((fields) => fields.user === PUSHOVER_KEY).map((fields) => fields.message.match(/\d{6}/)[0]);
+  const replacedText = 'Este código foi trocado por um mais novo. Digite outro código que você recebeu.';
+  await page.fill('#confirm-form input[name="confirm[code]"]', oldest);
   await flip.step('pushover-replaced-code');
   await page.locator('#confirm-form').getByText('Confirmar').click();
-  await expect(page.getByText('Este código foi trocado por um mais novo. Digite o outro código que você recebeu.')).toBeVisible();
+  await expect(page.locator('#flash-error')).toHaveText(replacedText);
   await shot(page, testInfo, 'pushover-code-replaced');
   await flip.step('pushover-code-replaced');
+  await page.locator('#flash-error').click();
+  await expect(page.locator('#flash-error')).toHaveCount(0);
+  await page.fill('#confirm-form input[name="confirm[code]"]', older);
+  await page.locator('#confirm-form').getByText('Confirmar').click();
+  await expect(page.locator('#flash-error')).toHaveText(replacedText);
+  await flip.step('pushover-older-code-replaced');
   await page.fill('#confirm-form input[name="confirm[code]"]', code);
   await flip.step('pushover-code');
   await page.locator('#confirm-form').getByText('Confirmar').click();
