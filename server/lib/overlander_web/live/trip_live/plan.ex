@@ -525,32 +525,38 @@ defmodule OverlanderWeb.TripLive.Plan do
             required
           />
           <.input field={@form[:departure_time]} type="time" label={gettext("Departure time")} />
-          <.input field={@form[:time_zone]} label={gettext("Time zone at the origin")} required />
+          <.input
+            field={@form[:time_zone]}
+            type="time_zone"
+            label={gettext("Time zone at the origin")}
+            required
+          />
         </div>
         <.inputs_for :let={limits} field={@form[:limits]}>
+          <%!-- One hint for the row, so its three fields stay level. --%>
+          <p id="plan-limits-hint" class="pt-2 text-sm text-muted">
+            {gettext("Hours and minutes, such as 8:30")}
+          </p>
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <.input
               field={limits[:max_drive_minutes]}
-              type="number"
-              min="1"
-              max="1440"
-              label={gettext("Most driving per day (minutes)")}
+              type="duration"
+              aria-describedby="plan-limits-hint"
+              label={gettext("Most driving per day")}
               required
             />
             <.input
               field={limits[:break_minutes]}
-              type="number"
-              min="0"
-              max="1440"
-              label={gettext("Breaks per day (minutes)")}
+              type="duration"
+              aria-describedby="plan-limits-hint"
+              label={gettext("Breaks per day")}
               required
             />
             <.input
               field={limits[:daylight_minutes]}
-              type="number"
-              min="0"
-              max="1440"
-              label={gettext("Daylight left on arrival (minutes)")}
+              type="duration"
+              aria-describedby="plan-limits-hint"
+              label={gettext("Daylight left on arrival")}
               required
             />
           </div>
@@ -574,15 +580,15 @@ defmodule OverlanderWeb.TripLive.Plan do
           min="1"
           max="100"
           label={gettext("Fewest lodgings in a town")}
+          hint={
+            gettext(
+              "Counted in OpenStreetMap within %{km} km of the town's centre: hotels, motels, guest houses, hostels and apartments. Towns are cities and towns within %{radius} km of the road, and villages too where no town fits a day.",
+              km: Planner.lodging_radius_km(),
+              radius: Planner.town_radius_km()
+            )
+          }
           required
         />
-        <p class="text-sm text-muted">
-          {gettext(
-            "Counted in OpenStreetMap within %{km} km of the town's centre: hotels, motels, guest houses, hostels and apartments. Towns are cities and towns within %{radius} km of the road, and villages too where no town fits a day.",
-            km: Planner.lodging_radius_km(),
-            radius: Planner.town_radius_km()
-          )}
-        </p>
         <.error :if={@note == :points_missing}>
           {gettext("Place the origin and the destination first.")}
         </.error>

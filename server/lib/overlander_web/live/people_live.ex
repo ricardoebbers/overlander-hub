@@ -133,7 +133,7 @@ defmodule OverlanderWeb.PeopleLive do
           for={@invite_form}
           id="invite-form"
           phx-submit="invite"
-          class="flex flex-wrap items-end gap-2"
+          class="flex flex-wrap items-start gap-x-2"
         >
           <.input
             field={@invite_form[:template]}
@@ -141,10 +141,16 @@ defmodule OverlanderWeb.PeopleLive do
             label={gettext("Template")}
             options={@template_options}
           />
-          <div class="flex-1 min-w-[min(12rem,100%)]">
-            <.input field={@invite_form[:name_hint]} label={gettext("Name (optional)")} />
+          <div class="flex-1 min-w-[min(16rem,100%)]">
+            <%!-- Someone else's name: the browser offers none of the owner's. --%>
+            <.input
+              field={@invite_form[:name_hint]}
+              label={gettext("Name (optional)")}
+              autocomplete="off"
+            >
+              <:beside><button class="btn btn-primary">{gettext("Create link")}</button></:beside>
+            </.input>
           </div>
-          <button class="btn btn-primary">{gettext("Create link")}</button>
         </.form>
         <div :if={@new_link} id="new-link" class="rounded-box border p-4 space-y-2 break-all">
           <p class="font-medium">

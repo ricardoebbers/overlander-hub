@@ -96,22 +96,21 @@ defmodule OverlanderWeb.TripLive.StopPicker do
     ~H"""
     <div id={@id} class="space-y-2">
       <form id={"#{@id}-search"} phx-submit="search" phx-target={@myself} role="search">
-        <div class="flex flex-wrap items-end gap-2">
-          <div class="flex-1 min-w-[min(12rem,100%)]">
-            <.input
-              id={"#{@id}-query"}
-              name="q"
-              type="search"
-              value={@query}
-              label={gettext("Find a place or address")}
-              maxlength="200"
-              autocomplete="off"
-            />
-          </div>
-          <button class="btn btn-sm mb-2" phx-disable-with={gettext("Searching…")}>
-            {gettext("Search")}
-          </button>
-        </div>
+        <.input
+          id={"#{@id}-query"}
+          name="q"
+          type="search"
+          value={@query}
+          label={gettext("Find a place or address")}
+          maxlength="200"
+          autocomplete="off"
+        >
+          <:beside>
+            <button class="btn" phx-disable-with={gettext("Searching…")}>
+              {gettext("Search")}
+            </button>
+          </:beside>
+        </.input>
       </form>
       <p :if={@status not in [nil, :found]} id={"#{@id}-status"} role="status">
         {status_text(@status)}

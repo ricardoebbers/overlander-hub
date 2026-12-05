@@ -138,7 +138,9 @@ defmodule OverlanderWeb.CoreComponents do
   end
 
   @doc """
-  Renders an input with label and error messages.
+  Renders a field the way every form reads it (ADR 0014, forms): the label
+  above it, a hint (if any) between the label and the field, and errors
+  under it.
 
   A `Phoenix.HTML.FormField` may be passed as argument,
   which is used to retrieve the input name, id, and values.
@@ -150,7 +152,13 @@ defmodule OverlanderWeb.CoreComponents do
 
     * You may also set `type="select"` to render a `<select>` tag
 
-    * `type="checkbox"` is used exclusively to render boolean values
+    * `type="checkbox"` is used exclusively to render boolean values; its
+      whole row is the target and its label reads at body size
+
+    * `type="duration"` is minutes (`Overlander.Minutes`), typed and shown
+      as hours and minutes ("8:30"); say so in a hint ("such as 8:30")
+
+    * `type="time_zone"` is a select of every IANA time zone
 
     * For live file uploads, see `Phoenix.Component.live_file_input/1`
 
@@ -158,11 +166,17 @@ defmodule OverlanderWeb.CoreComponents do
   for more information. Unsupported types, such as radio, are best
   written directly in your templates.
 
+  A number field brings up the phone's number pad (`inputmode`), with a
+  decimal separator when its `step` allows fractions.
+
   ## Examples
 
   ```heex
   <.input field={@form[:email]} type="email" />
   <.input name="my-input" errors={["oh no!"]} />
+  <.input field={@form[:name]} label="Name" hint="As on the passport">
+    <:beside><button class="btn">Save</button></:beside>
+  </.input>
   ```
 
   ## Select type
@@ -180,12 +194,13 @@ defmodule OverlanderWeb.CoreComponents do
   attr :id, :any, default: nil
   attr :name, :any
   attr :label, :string, default: nil
+  attr :hint, :string, default: nil, doc: "help read before the field: under the label"
   attr :value, :any
 
   attr :type, :string,
     default: "text",
-    values: ~w(checkbox color date datetime-local email file month number password
-               search select tel text textarea time url week hidden)
+    values: ~w(checkbox color date datetime-local duration email file month number password
+               search select tel text textarea time time_zone url week hidden)
 
   attr :field, Phoenix.HTML.FormField,
     doc: "a form field struct retrieved from the form, for example: @form[:email]"
@@ -201,6 +216,8 @@ defmodule OverlanderWeb.CoreComponents do
   attr :rest, :global,
     include: ~w(accept autocomplete capture cols disabled form list max maxlength min minlength
                 multiple pattern placeholder readonly required rows size step)
+
+  slot :beside, doc: "a button on the field's own line, lined up with the field"
 
   def input(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
     errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
@@ -219,6 +236,28 @@ defmodule OverlanderWeb.CoreComponents do
     """
   end
 
+  # The label and hint sit beside the field, not around it, so they need its id.
+  def input(%{id: nil, name: name} = assigns) when is_binary(name),
+    do: input(assign(assigns, :id, name))
+
+  # Minutes typed and shown as hours and minutes; `Overlander.Minutes` casts them.
+  # shortcut: a value out of range is refused in minutes ("less than or equal to 1440"), revisit with #255
+  def input(%{type: "duration"} = assigns) do
+    assigns
+    |> assign(type: "text", value: Overlander.Minutes.format(assigns[:value]))
+    |> update(:rest, &Map.put_new(&1, :autocomplete, "off"))
+    |> input()
+  end
+
+  def input(%{type: "time_zone"} = assigns),
+    do: input(assign(assigns, type: "select", options: time_zones(assigns[:value])))
+
+  # The number pad on a phone: digits only, or with a decimal separator.
+  def input(%{type: "number", rest: rest} = assigns) when not is_map_key(rest, :inputmode) do
+    mode = if rest[:step] in [nil, "1", 1], do: "numeric", else: "decimal"
+    input(assign(assigns, :rest, Map.put(rest, :inputmode, mode)))
+  end
+
   def input(%{type: "checkbox"} = assigns) do
     assigns =
       assign_new(assigns, :checked, fn ->
@@ -226,8 +265,9 @@ defmodule OverlanderWeb.CoreComponents do
       end)
 
     ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id} class="inline-flex min-h-11 cursor-pointer items-center">
+    <div>
+      <%!-- The whole row is the target; its label is body text. --%>
+      <label for={@id} class="flex min-h-11 w-fit max-w-full cursor-pointer items-center gap-3">
         <input
           type="hidden"
           name={@name}
@@ -235,18 +275,19 @@ defmodule OverlanderWeb.CoreComponents do
           disabled={@rest[:disabled]}
           form={@rest[:form]}
         />
-        <span class="flex items-center gap-2 text-base">
-          <input
-            type="checkbox"
-            id={@id}
-            name={@name}
-            value="true"
-            checked={@checked}
-            class={@class || "checkbox checkbox-sm"}
-            {@rest}
-          />{@label}
-        </span>
+        <input
+          type="checkbox"
+          id={@id}
+          name={@name}
+          value="true"
+          checked={@checked}
+          aria-describedby={@hint && "#{@id}-hint"}
+          class={@class || "checkbox checkbox-sm shrink-0"}
+          {@rest}
+        />
+        <span class="text-base">{@label}</span>
       </label>
+      <p :if={@hint} id={"#{@id}-hint"} class="ps-8 text-sm text-muted">{@hint}</p>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -254,20 +295,26 @@ defmodule OverlanderWeb.CoreComponents do
 
   def input(%{type: "select"} = assigns) do
     ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
-        <span :if={@label} class="mb-1 block text-sm font-medium">{@label}</span>
+    <div class="mb-2">
+      <.label_and_hint id={@id} label={@label} hint={@hint} />
+      <div class={@beside != [] && "flex flex-wrap gap-2"}>
         <select
           id={@id}
           name={@name}
-          class={[@class || "w-full select", @errors != [] && (@error_class || "select-error")]}
+          aria-describedby={@hint && "#{@id}-hint"}
+          class={[
+            @class || "w-full select",
+            @beside != [] && "flex-1 min-w-[min(12rem,100%)]",
+            @errors != [] && (@error_class || "select-error")
+          ]}
           multiple={@multiple}
           {@rest}
         >
           <option :if={@prompt} value="">{@prompt}</option>
           {Phoenix.HTML.Form.options_for_select(@options, @value)}
         </select>
-      </label>
+        {render_slot(@beside)}
+      </div>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -275,19 +322,18 @@ defmodule OverlanderWeb.CoreComponents do
 
   def input(%{type: "textarea"} = assigns) do
     ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
-        <span :if={@label} class="mb-1 block text-sm font-medium">{@label}</span>
-        <textarea
-          id={@id}
-          name={@name}
-          class={[
-            @class || "w-full textarea",
-            @errors != [] && (@error_class || "textarea-error")
-          ]}
-          {@rest}
-        >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
-      </label>
+    <div class="mb-2">
+      <.label_and_hint id={@id} label={@label} hint={@hint} />
+      <textarea
+        id={@id}
+        name={@name}
+        aria-describedby={@hint && "#{@id}-hint"}
+        class={[
+          @class || "w-full textarea",
+          @errors != [] && (@error_class || "textarea-error")
+        ]}
+        {@rest}
+      >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -296,24 +342,82 @@ defmodule OverlanderWeb.CoreComponents do
   # All other inputs text, datetime-local, url, password, etc. are handled here...
   def input(assigns) do
     ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
-        <span :if={@label} class="mb-1 block text-sm font-medium">{@label}</span>
+    <div class="mb-2">
+      <.label_and_hint id={@id} label={@label} hint={@hint} />
+      <div class={@beside != [] && "flex flex-wrap gap-2"}>
         <input
           type={@type}
           name={@name}
           id={@id}
           value={Phoenix.HTML.Form.normalize_value(@type, @value)}
+          aria-describedby={@hint && "#{@id}-hint"}
           class={[
             @class || "w-full input",
+            @beside != [] && "flex-1 min-w-[min(12rem,100%)]",
             @errors != [] && (@error_class || "input-error")
           ]}
           {@rest}
         />
-      </label>
+        {render_slot(@beside)}
+      </div>
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
+  end
+
+  attr :id, :any, required: true
+  attr :label, :string, required: true
+  attr :hint, :string, required: true
+
+  defp label_and_hint(assigns) do
+    ~H"""
+    <label :if={@label} for={@id} class="mb-1 block text-sm font-medium">{@label}</label>
+    <p :if={@hint} id={"#{@id}-hint"} class="mb-2 text-sm text-muted">{@hint}</p>
+    """
+  end
+
+  # Every zone in the IANA database, from the copy the tz library compiles
+  # (it offers no list of its own), read when this module compiles.
+  # shortcut: relies on tz's priv layout and lists bare names A to Z, revisit with #254
+  @tz_dir :tz
+          |> :code.priv_dir()
+          |> Path.join("tzdata*")
+          |> Path.wildcard()
+          |> Enum.max(fn -> raise "no tzdata* directory in the tz library's priv (see #254)" end)
+  @tz_files for region <- ~w(africa antarctica asia australasia etcetera europe northamerica
+                             southamerica),
+                do: Path.join(@tz_dir, region)
+  for file <- [Path.join(@tz_dir, "backward") | @tz_files], do: @external_resource(file)
+
+  @time_zones for(
+                file <- @tz_files,
+                line <- File.stream!(file),
+                [_, zone] <- [Regex.run(~r/^Zone\s+(\S+)/, line)],
+                do: zone
+              )
+
+  # Plus the one place per country that zone.tab used to list and that is now
+  # a link to a zone with the same clock (Europe/Amsterdam to Europe/Brussels):
+  # still the name people look for. Old spellings and aliases stay out.
+  @time_zones @tz_dir
+              |> Path.join("backward")
+              |> File.read!()
+              |> String.split("# Pre-2013 practice")
+              |> Enum.at(1, "")
+              |> String.split("\n# Non-zone.tab")
+              |> hd()
+              |> then(&Regex.scan(~r/^Link\s+\S+\s+(\S+)/m, &1, capture: :all_but_first))
+              |> List.flatten()
+              |> Enum.concat(@time_zones)
+              |> Enum.sort()
+
+  # The options of a time zone select; a zone the list lacks (an older name
+  # such as "UTC" that the database still accepts) comes first, so saving
+  # the form keeps it.
+  defp time_zones(current) do
+    if current in [nil, ""] or current in @time_zones,
+      do: @time_zones,
+      else: [current | @time_zones]
   end
 
   @doc """

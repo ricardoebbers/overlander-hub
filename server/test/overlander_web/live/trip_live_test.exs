@@ -45,12 +45,35 @@ defmodule OverlanderWeb.TripLiveTest do
   test "shows errors for a bad time zone", %{conn: conn} do
     {:ok, view, _} = live(conn, ~p"/trips")
 
+    # The zone is chosen from a list (#232); one the list lacks is still refused.
+    assert has_element?(
+             view,
+             ~s(#new-trip-form select[name="trip[time_zone]"] option[value="Etc/UTC"])
+           )
+
     html =
       view
-      |> form("#new-trip-form", trip: %{name: "X", time_zone: "Mars/Olympus"})
-      |> render_submit()
+      |> form("#new-trip-form", trip: %{name: "X"})
+      |> render_submit(%{trip: %{time_zone: "Mars/Olympus"}})
 
     assert html =~ "não é um fuso IANA conhecido"
+  end
+
+  test "a zone the list lacks (an older name) stays chosen when the trip is saved (#232)", %{
+    conn: conn,
+    scope: scope
+  } do
+    trip = trip_fixture(scope, %{time_zone: "UTC"})
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    view |> element("#edit-trip") |> render_click()
+
+    assert has_element?(
+             view,
+             ~s(#trip-form select[name="trip[time_zone]"] option[value="UTC"][selected])
+           )
+
+    view |> form("#trip-form", trip: %{name: "Outro nome"}) |> render_submit()
+    assert Trips.get_trip(scope, trip.id).time_zone == "UTC"
   end
 
   test "builds days, legs and stops; dates follow the departure", %{conn: conn, scope: scope} do
@@ -398,11 +421,16 @@ defmodule OverlanderWeb.TripLiveTest do
     assert has_element?(view, "#driving-#{crossing.id}", "Na estrada 08:00–17:30")
 
     view |> element("#actions-day-#{crossing.id} button", "Editar") |> render_click()
-    assert has_element?(view, "#edit-day-#{crossing.id} input[placeholder='Pacific/Auckland']")
+    # Blank is the trip's zone, offered first and named (#232).
+    assert has_element?(
+             view,
+             ~s(#edit-day-#{crossing.id} select[name="day[time_zone]"] option[value=""]),
+             "Pacific/Auckland"
+           )
 
     view
-    |> form("#edit-day-#{crossing.id}", day: %{end_time_zone: "Pacific/Nowhere"})
-    |> render_submit()
+    |> form("#edit-day-#{crossing.id}")
+    |> render_submit(%{day: %{end_time_zone: "Pacific/Nowhere"}})
 
     assert has_element?(view, "#edit-day-#{crossing.id}", "não é um fuso IANA conhecido")
 

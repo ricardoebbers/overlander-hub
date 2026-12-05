@@ -19,7 +19,7 @@ test('a driving day warns when its hours run in the dark', async ({ page }, test
   await liveReady(page);
   await page.fill('#new-trip-form input[name="trip[name]"]', `Viagem ao amanhecer (${testInfo.project.name})`);
   await page.fill('#new-trip-form input[name="trip[departure_date]"]', '2026-03-20');
-  await page.fill('#new-trip-form input[name="trip[time_zone]"]', 'Etc/UTC');
+  await page.selectOption('#new-trip-form select[name="trip[time_zone]"]', 'Etc/UTC');
   await page.click('#new-trip-form button');
   await expect(page).toHaveURL(/\/trips\/\d+$/);
   await liveReady(page);

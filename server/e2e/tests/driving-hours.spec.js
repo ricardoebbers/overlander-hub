@@ -87,7 +87,7 @@ test('a crossing day whose driving a departure turns around is flagged', async (
   await page.goto('/trips');
   await liveReady(page);
   await page.fill('#new-trip-form input[name="trip[name]"]', `Viagem sem data (${testInfo.project.name})`);
-  await page.fill('#new-trip-form input[name="trip[time_zone]"]', 'Pacific/Tarawa');
+  await page.selectOption('#new-trip-form select[name="trip[time_zone]"]', 'Pacific/Tarawa');
   await page.click('#new-trip-form button');
   await expect(page).toHaveURL(/\/trips\/\d+$/);
   await liveReady(page);
@@ -101,8 +101,8 @@ test('a crossing day whose driving a departure turns around is flagged', async (
   // Without a date, 30 minutes of driving across the zones is accepted.
   await page.locator(`#actions-day-${day}`).getByText('Editar').click();
   const form = page.locator(`#edit-day-${day}`);
-  await form.locator('input[name="day[time_zone]"]').fill(crossing.from);
-  await form.locator('input[name="day[end_time_zone]"]').fill(crossing.to);
+  await form.locator('select[name="day[time_zone]"]').selectOption(crossing.from);
+  await form.locator('select[name="day[end_time_zone]"]').selectOption(crossing.to);
   await form.locator('input[name="day[drive_start]"]').fill('08:00');
   await form.locator('input[name="day[drive_end]"]').fill(crossing.end);
   await form.getByText('Salvar').click();

@@ -19,7 +19,7 @@ test('a border day shows its expected wait, from a calendar the owner keeps, and
   await liveReady(page);
   await page.fill('#new-trip-form input[name="trip[name]"]', `Viagem com fronteiras (${testInfo.project.name})`);
   await page.fill('#new-trip-form input[name="trip[departure_date]"]', '2030-03-14');
-  await page.fill('#new-trip-form input[name="trip[time_zone]"]', 'Etc/UTC');
+  await page.selectOption('#new-trip-form select[name="trip[time_zone]"]', 'Etc/UTC');
   await page.click('#new-trip-form button');
   await expect(page).toHaveURL(/\/trips\/\d+$/);
   await liveReady(page);

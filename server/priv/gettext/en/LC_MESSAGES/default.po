@@ -352,7 +352,7 @@ msgstr ""
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
-msgid "A critical alert nobody answers on the alerts page goes to your next channel after these minutes; 0: never."
+msgid "A critical alert nobody answers on the alerts page goes to your next channel after this long, in hours and minutes (0:15); 0: never."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/trip_map.ex
@@ -639,11 +639,6 @@ msgstr ""
 msgid "Below %{warning} for %{duration}"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/show.ex
-#, elixir-autogen, elixir-format
-msgid "Blank time zone: the trip's. Fill in where the day ends only when it crosses into another time zone: driving ends and check-in are in that one."
-msgstr ""
-
 #: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
@@ -674,9 +669,13 @@ msgstr ""
 msgid "Border waits"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/plan.ex
 #: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
+msgid "Breaks per day"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "Breaks per day (minutes)"
 msgstr ""
@@ -934,6 +933,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/stay_candidates.ex
 #, elixir-autogen, elixir-format
 msgid "Choose this stay"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Choose where the day ends only when it crosses into another time zone: driving ends and check-in are in that one."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/plan.ex
@@ -1207,9 +1211,13 @@ msgstr ""
 msgid "Day title"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/plan.ex
 #: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
+msgid "Daylight left on arrival"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "Daylight left on arrival (minutes)"
 msgstr ""
@@ -1759,6 +1767,12 @@ msgstr ""
 msgid "Hospital"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/plan.ex
+#: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
+msgid "Hours and minutes, such as 8:30"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
 msgid "Hours no longer match the sun"
@@ -2089,11 +2103,6 @@ msgstr ""
 msgid "Messages wait until quiet hours end."
 msgstr ""
 
-#: lib/overlander_web/live/account_live.ex
-#, elixir-autogen, elixir-format
-msgid "Minutes to the next channel"
-msgstr ""
-
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
 msgctxt "weekday"
@@ -2110,9 +2119,13 @@ msgstr ""
 msgid "Money"
 msgstr ""
 
-#: lib/overlander_web/live/trip_live/history.ex
 #: lib/overlander_web/live/trip_live/plan.ex
 #: lib/overlander_web/live/trip_live/split_planner.ex
+#, elixir-autogen, elixir-format
+msgid "Most driving per day"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
 msgid "Most driving per day (minutes)"
 msgstr ""
@@ -3948,7 +3961,7 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/index.ex
 #, elixir-autogen, elixir-format
-msgid "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
+msgid "The date can stay blank until it is decided."
 msgstr ""
 
 #: lib/overlander_web/live/today_live.ex
@@ -4086,6 +4099,11 @@ msgstr ""
 msgid "The trip's days are over: the last was %{day}."
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "The trip's: %{zone}"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/share.ex
 #, elixir-autogen, elixir-format
 msgid "There is no trip to add it to yet."
@@ -4170,6 +4188,11 @@ msgstr ""
 #: lib/overlander_web/live/today_live.ex
 #, elixir-autogen, elixir-format
 msgid "Ticks itself only on its own day"
+msgstr ""
+
+#: lib/overlander_web/live/account_live.ex
+#, elixir-autogen, elixir-format
+msgid "Time to the next channel"
 msgstr ""
 
 #: lib/overlander_web/live/account_live.ex
@@ -4499,6 +4522,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
 msgid "When ticked, an overnight place needs a candidate stay or a chosen stay within %{km} km. The last place is where the trip ends and needs none."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/show.ex
+#, elixir-autogen, elixir-format
+msgid "Where the day starts"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/history.ex

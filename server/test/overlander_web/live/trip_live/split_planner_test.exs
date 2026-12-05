@@ -10,7 +10,7 @@ defmodule OverlanderWeb.TripLive.SplitPlannerTest do
   alias Overlander.Accounts.Scope
   alias Overlander.FakeOsrm
   alias Overlander.Trips
-  alias Overlander.Trips.RouteLeg
+  alias Overlander.Trips.{RouteLeg, Trip}
 
   setup :log_in_owner
 
@@ -85,12 +85,19 @@ defmodule OverlanderWeb.TripLive.SplitPlannerTest do
     assert has_element?(view, "#split-stretch-#{b.id}", "100 km · 2 h 00 min")
     assert has_element?(view, "#split-day-1", "Lugar A → Lugar D")
 
-    # Four hours a day at most: two days.
+    # Four hours a day at most: two days. Typed in hours and minutes, shown back so.
     view
-    |> form("#split-limits", split_limits: %{max_drive_minutes: "240", start: "sunrise"})
+    |> form("#split-limits", split_limits: %{max_drive_minutes: "4:00", start: "sunrise"})
     |> render_submit()
 
     assert has_element?(view, "#split-limits-saved")
+    assert Trip.split_limits(Trips.get_trip(scope, trip.id)).max_drive_minutes == 240
+
+    assert has_element?(
+             view,
+             ~s(#split-limits input[name="split_limits[max_drive_minutes]"][value="4:00"])
+           )
+
     assert has_element?(view, "#split-day-1", "Lugar A → Lugar C")
     assert has_element?(view, "#split-day-2", "Lugar C → Lugar D")
     assert has_element?(view, "#split-figures-1", "4 h 00 min ao volante")
@@ -127,8 +134,13 @@ defmodule OverlanderWeb.TripLive.SplitPlannerTest do
     |> render_submit()
 
     view
-    |> form("#split-limits", split_limits: %{max_drive_minutes: "90"})
+    |> form("#split-limits", split_limits: %{max_drive_minutes: "1h30"})
     |> render_submit()
+
+    assert has_element?(
+             view,
+             ~s(#split-limits input[name="split_limits[max_drive_minutes]"][value="1:30"])
+           )
 
     assert has_element?(view, "#split-no-fit", "Lugar A")
     assert has_element?(view, "#split-no-fit", "Lugar B")
@@ -253,5 +265,43 @@ defmodule OverlanderWeb.TripLive.SplitPlannerTest do
 
     assert has_element?(view, "#split-changed")
     assert Trips.get_trip(scope, trip.id).days == []
+  end
+
+  test "limits take hours and minutes, or plain minutes; anything else is refused (#232)", %{
+    conn: conn,
+    scope: scope,
+    trip: trip
+  } do
+    {:ok, view, _} = live(conn, ~p"/trips/#{trip.id}")
+    field = &~s(#split-limits input[name="split_limits[#{&1}]"])
+
+    # The defaults read as hours and minutes, with a hint above the field.
+    assert has_element?(view, field.("max_drive_minutes") <> ~s([value="8:00"]))
+    assert has_element?(view, "#split-limits", "Horas e minutos")
+
+    view
+    |> form("#split-limits",
+      split_limits: %{max_drive_minutes: "6h 45", break_minutes: "45", daylight_minutes: "1:05"}
+    )
+    |> render_submit()
+
+    assert %{max_drive_minutes: 405, break_minutes: 45, daylight_minutes: 65} =
+             Trip.split_limits(Trips.get_trip(scope, trip.id))
+
+    assert has_element?(view, field.("max_drive_minutes") <> ~s([value="6:45"]))
+    assert has_element?(view, field.("break_minutes") <> ~s([value="0:45"]))
+    assert has_element?(view, field.("daylight_minutes") <> ~s([value="1:05"]))
+
+    for typed <- ["8:75", "oito", "8:30:00", "0:"] do
+      view
+      |> form("#split-limits", split_limits: %{max_drive_minutes: typed})
+      |> render_submit()
+
+      assert has_element?(view, "#split-limits", "é inválido")
+      # What was typed stays, to be corrected.
+      assert has_element?(view, field.("max_drive_minutes") <> ~s([value="#{typed}"]))
+    end
+
+    assert Trip.split_limits(Trips.get_trip(scope, trip.id)).max_drive_minutes == 405
   end
 end

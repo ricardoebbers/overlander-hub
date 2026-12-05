@@ -89,12 +89,14 @@ defmodule OverlanderWeb.InviteLive do
               :if={is_nil(@invite.user)}
               field={@form[:name]}
               label={gettext("Your name")}
+              autocomplete="name"
               required
             />
             <.input
               field={@form[:label]}
               label={gettext("Name of this device (optional)")}
               placeholder="iPhone, MacBook…"
+              autocomplete="off"
             />
             <button id="invite-button" class="btn btn-primary w-full">{gettext("Create passkey")}</button>
           </.form>

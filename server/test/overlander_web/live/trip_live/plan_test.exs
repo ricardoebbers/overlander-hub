@@ -37,8 +37,9 @@ defmodule OverlanderWeb.TripLive.PlanTest do
             time_zone: "Etc/UTC",
             min_lodgings: "3",
             limits: %{
-              max_drive_minutes: "370",
-              break_minutes: "60",
+              # Hours and minutes, as the owner types them (#232), and plain minutes.
+              max_drive_minutes: "6:10",
+              break_minutes: "1h",
               daylight_minutes: "60",
               start: "time",
               start_time: "08:00"
@@ -111,6 +112,9 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     plan(view)
     assert has_element?(view, "#plan-progress")
     render_async(view, 10_000)
+    limit = &~s(#plan-form input[name="plan[limits][#{&1}]"])
+    assert has_element?(view, limit.("max_drive_minutes") <> ~s([value="6:10"]))
+    assert has_element?(view, limit.("break_minutes") <> ~s([value="1h"]))
 
     # The better road, its share of good roads, and two days with a night in C.
     assert has_element?(view, "#plan-road-figures", "600 km")
@@ -354,8 +358,13 @@ defmodule OverlanderWeb.TripLive.PlanTest do
   test "checks what the browser sends", %{conn: conn} do
     {:ok, view, _} = live(conn, ~p"/trips/plan")
 
-    plan(view, %{name: "", min_lodgings: "0", time_zone: "Mar/Teste"})
-    assert has_element?(view, "#plan-form p.text-error")
+    # A zone is chosen from a list; one the list lacks is still refused.
+    view
+    |> form("#plan-form", plan: %{name: "", min_lodgings: "0"})
+    |> render_submit(%{plan: %{time_zone: "Mar/Teste", limits: %{max_drive_minutes: "6:99"}}})
+
+    assert has_element?(view, "#plan-form", "não é um fuso IANA conhecido")
+    assert has_element?(view, "#plan-form", "é inválido")
     refute has_element?(view, "#plan-progress")
 
     # A point that is not "lat, lon" is not placed.

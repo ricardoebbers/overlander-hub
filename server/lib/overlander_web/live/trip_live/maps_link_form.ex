@@ -159,13 +159,13 @@ defmodule OverlanderWeb.TripLive.MapsLinkForm do
           label={gettext("Google Maps link")}
           placeholder="https://maps.app.goo.gl/…"
           autocomplete="off"
+          hint={
+            gettext(
+              "From Share in Google Maps: directions or a place. Its stops are shown for you to check before anything is saved."
+            )
+          }
           required
         />
-        <p class="text-sm text-muted">
-          {gettext(
-            "From Share in Google Maps: directions or a place. Its stops are shown for you to check before anything is saved."
-          )}
-        </p>
         <p :if={@status == :reading} id={"#{@id}-reading"} role="status">
           {gettext("Reading the link and looking up its places…")}
         </p>
