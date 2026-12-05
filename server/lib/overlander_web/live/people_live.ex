@@ -127,8 +127,8 @@ defmodule OverlanderWeb.PeopleLive do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <.header>{gettext("People")}</.header>
 
-      <section class="space-y-2">
-        <h2 class="text-lg font-semibold">{gettext("Invite")}</h2>
+      <section class="space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Invite")}</h2>
         <.form
           for={@invite_form}
           id="invite-form"
@@ -141,12 +141,12 @@ defmodule OverlanderWeb.PeopleLive do
             label={gettext("Template")}
             options={@template_options}
           />
-          <div class="flex-1">
+          <div class="flex-1 min-w-[min(12rem,100%)]">
             <.input field={@invite_form[:name_hint]} label={gettext("Name (optional)")} />
           </div>
           <button class="btn btn-primary">{gettext("Create link")}</button>
         </.form>
-        <div :if={@new_link} id="new-link" class="rounded-box border p-3 text-sm break-all">
+        <div :if={@new_link} id="new-link" class="rounded-box border p-4 space-y-2 break-all">
           <p class="font-medium">
             {gettext(
               "Link created (valid for 72 h, single use). Copy it now; it will not be shown again:"
@@ -156,15 +156,19 @@ defmodule OverlanderWeb.PeopleLive do
         </div>
       </section>
 
-      <section :if={@invites != []} class="space-y-2">
-        <h2 class="text-lg font-semibold">{gettext("Open invites")}</h2>
+      <section :if={@invites != []} class="space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Open invites")}</h2>
         <ul id="open-invites" class="divide-y">
-          <li :for={inv <- @invites} id={"invite-#{inv.id}"} class="flex items-center gap-2 py-2">
+          <li
+            :for={inv <- @invites}
+            id={"invite-#{inv.id}"}
+            class="flex flex-wrap items-center gap-2 py-2"
+          >
             <span class="flex-1">
               {if inv.user,
                 do: gettext("New device: %{name}", name: inv.user.name),
                 else: inv.name_hint || gettext("No name")}
-              <span class="text-sm text-base-content/70">
+              <span class="text-sm text-muted">
                 ({template_label(inv.template)}, {gettext("expires %{when} UTC",
                   when: Calendar.strftime(inv.expires_at, gettext("%d/%m %H:%M"))
                 )})
@@ -182,14 +186,14 @@ defmodule OverlanderWeb.PeopleLive do
         </ul>
       </section>
 
-      <section class="space-y-2">
-        <h2 class="text-lg font-semibold">{gettext("Who has access")}</h2>
+      <section class="space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Who has access")}</h2>
         <ul id="people" class="divide-y">
-          <li :for={u <- @users} id={"person-#{u.id}"} data-status={u.status} class="py-2 space-y-1">
+          <li :for={u <- @users} id={"person-#{u.id}"} data-status={u.status} class="py-2 space-y-2">
             <div class="flex flex-wrap items-center gap-2">
               <span class="flex-1 font-medium break-words">{u.name}</span>
               <.status :if={u.status == "suspended"} level={:grey}>{gettext("suspended")}</.status>
-              <span class="text-sm text-base-content/70">{profile_summary(u)}</span>
+              <span class="text-sm text-muted">{profile_summary(u)}</span>
             </div>
             <%!-- Removal sits at the far end, apart from the other actions. --%>
             <div class="flex flex-wrap items-center gap-2">
@@ -231,8 +235,10 @@ defmodule OverlanderWeb.PeopleLive do
         </ul>
       </section>
 
-      <section :if={@editing} id="profile-editor" class="rounded-box border p-3 space-y-2">
-        <h2 class="font-semibold">{gettext("Access profile of %{name}", name: @editing.name)}</h2>
+      <section :if={@editing} id="profile-editor" class="rounded-box border p-4 space-y-4">
+        <h2 class="text-xl font-semibold">
+          {gettext("Access profile of %{name}", name: @editing.name)}
+        </h2>
         <.form for={@profile_form} id="profile-form" phx-submit="save_profile" class="space-y-2">
           <.input
             field={@profile_form[:can_live_video]}

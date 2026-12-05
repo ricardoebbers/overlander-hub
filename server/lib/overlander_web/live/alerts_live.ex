@@ -98,21 +98,21 @@ defmodule OverlanderWeb.AlertsLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <h1 class="text-2xl font-semibold">{gettext("Alerts")}</h1>
+      <.header>{gettext("Alerts")}</.header>
 
-      <section class="space-y-2">
-        <h2 class="text-lg font-semibold">{gettext("Open alerts")}</h2>
-        <p :if={@alerts == []} id="no-open-alerts" class="text-base-content/70">
+      <section class="space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Open alerts")}</h2>
+        <p :if={@alerts == []} id="no-open-alerts" class="text-muted">
           {gettext("No open alerts.")}
         </p>
-        <ul id="open-alerts" class="space-y-2">
+        <ul id="open-alerts" class="space-y-4">
           <li
             :for={alert <- @alerts}
             id={"alert-#{alert.id}"}
             data-severity={alert.severity}
             data-acknowledged={to_string(alert.acknowledged_at != nil)}
             class={[
-              "rounded-box border-2 p-4 space-y-3",
+              "rounded-box border-2 p-4 space-y-2",
               if(alert.severity == "critical", do: "border-error", else: "border-warning")
             ]}
           >
@@ -120,12 +120,12 @@ defmodule OverlanderWeb.AlertsLive do
               <.status level={severity_level(alert.severity)} class="text-base">
                 {severity(alert.severity)}
               </.status>
-              <span class="font-semibold flex-1">{rule_name(alert.rule.key)}</span>
-              <span class="text-xl font-semibold tabular-nums">
+              <span class="text-lg font-semibold flex-1">{rule_name(alert.rule.key)}</span>
+              <span class="text-4xl font-semibold tabular-nums">
                 {number(alert.value, alert.rule.field)}
               </span>
             </div>
-            <p class="text-sm text-base-content/70">
+            <p class="text-sm text-muted tabular-nums">
               {gettext("Raised %{ago}", ago: ago(@now, alert.raised_at))}
               <span :if={alert.last_raised_at != alert.raised_at}>
                 · {gettext("again %{ago}", ago: ago(@now, alert.last_raised_at))}
@@ -156,14 +156,14 @@ defmodule OverlanderWeb.AlertsLive do
         </ul>
       </section>
 
-      <section class="space-y-2">
-        <h2 class="text-lg font-semibold">{gettext("Rules")}</h2>
+      <section class="space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Rules")}</h2>
         <ul id="alert-rules" class="divide-y">
           <li
             :for={rule <- @rules}
             id={"rule-#{rule.id}"}
             data-enabled={to_string(rule.enabled)}
-            class={["py-3 space-y-2", !rule.enabled && "text-base-content/70"]}
+            class={["py-3 space-y-2", !rule.enabled && "text-muted"]}
           >
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-medium flex-1">{rule_name(rule.key)}</span>
@@ -179,7 +179,7 @@ defmodule OverlanderWeb.AlertsLive do
                 {gettext("Edit")}
               </button>
             </div>
-            <p class="text-sm">{condition(rule)}</p>
+            <p>{condition(rule)}</p>
             <.form
               :if={@editing && @editing.id == rule.id}
               for={@rule_form}
@@ -221,12 +221,12 @@ defmodule OverlanderWeb.AlertsLive do
         </ul>
       </section>
 
-      <section class="space-y-2">
-        <h2 class="text-lg font-semibold">{gettext("Notifications sent")}</h2>
-        <p :if={@deliveries == []} id="no-deliveries" class="text-base-content/70">
+      <section class="space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Notifications sent")}</h2>
+        <p :if={@deliveries == []} id="no-deliveries" class="text-muted">
           {gettext("No notifications yet.")}
         </p>
-        <ul id="deliveries" class="divide-y text-sm">
+        <ul id="deliveries" class="divide-y">
           <li
             :for={delivery <- @deliveries}
             id={"delivery-#{delivery.id}"}
@@ -241,13 +241,13 @@ defmodule OverlanderWeb.AlertsLive do
                 delivery.channel.kind
               )}</span>
             </span>
-            <span class="text-base-content/70">
+            <span class="text-sm text-muted tabular-nums">
               {ago(@now, delivery.sent_at || delivery.inserted_at)}
             </span>
             <span
               :if={delivery.escalation}
               data-escalation={delivery.escalation}
-              class="w-full text-base-content/70"
+              class="w-full"
             >
               <.icon name="hero-arrow-turn-down-right-mini" class="size-4" />
               {escalation(delivery.escalation)}

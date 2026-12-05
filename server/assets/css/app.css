@@ -20,12 +20,19 @@
   themes: false;
 }
 
+/* `text-muted` (ADR 0014, text roles): registered here, coloured by each look below. */
+@theme {
+  --color-muted: currentcolor;
+}
+
 /* The app's two looks (ADR 0014): Day (`light`, the default) and Night (`dark`,
    chosen by the system's dark mode unless the person picks one). daisyUI is the
    plumbing; these tokens are ours. Every text pair is at least 4.5:1 (WCAG 2),
-   base-content and primary at least 7:1. Status colours (success = ok,
-   warning = late, error = stopped/critical) stay apart with red-green colour
-   blindness; the brand colour (primary) is for actions, never for "ok". */
+   base-content and primary at least 7:1. Muted text (hints, ages, meta lines) is
+   a solid colour, not ink at an opacity: at least 6.5:1 and about Lc 75 (APCA)
+   in both looks. Status colours (success = ok, warning = late, error =
+   stopped/critical) stay apart with red-green colour blindness; the brand
+   colour (primary) is for actions, never for "ok". */
 @plugin "daisyui/packages/bundle/daisyui-theme" {
   name: "dark";
   default: false;
@@ -35,6 +42,7 @@
   --color-base-200: oklch(21% 0.014 250);
   --color-base-300: oklch(30% 0.012 250);
   --color-base-content: oklch(90% 0.01 250);
+  --color-muted: oklch(85% 0.01 250);
   --color-primary: oklch(74% 0.12 245);
   --color-primary-content: oklch(17% 0.012 250);
   --color-secondary: oklch(90% 0.01 250);
@@ -70,6 +78,7 @@
   --color-base-200: oklch(96.5% 0.004 250);
   --color-base-300: oklch(88% 0.008 250);
   --color-base-content: oklch(20% 0.012 250);
+  --color-muted: oklch(45% 0.012 250);
   --color-primary: oklch(45% 0.15 252);
   --color-primary-content: oklch(99% 0.002 250);
   --color-secondary: oklch(20% 0.012 250);
@@ -131,6 +140,24 @@
   :is(.btn-sm, .btn-xs, .file-input-sm) {
     --size: calc(var(--size-field) * 10);
   }
+}
+
+/* Nothing on a page under 14 px (ADR 0014, text roles): daisyUI draws its small
+   buttons, badges and file field at 12 px. */
+:is(.btn-sm, .btn-xs) {
+  --fontsize: 0.875rem;
+}
+:is(.badge-sm, .file-input-sm) {
+  font-size: 0.875rem;
+}
+/* With text enlarged to 200 % a long label no longer fits a phone's width: the
+   button grows a line instead of running off the screen (WCAG 1.4.4). An icon
+   button keeps its square. */
+.btn:not(.btn-square, .btn-circle) {
+  flex-shrink: 1;
+  max-width: 100%;
+  height: auto;
+  min-height: var(--size);
 }
 
 /* The page runs edge to edge (viewport-fit=cover, for the phone's bottom bar):

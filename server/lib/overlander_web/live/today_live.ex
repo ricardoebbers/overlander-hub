@@ -184,9 +184,9 @@ defmodule OverlanderWeb.TodayLive do
 
       <.day_plan :if={@day} trip={@trip} day={@day} />
 
-      <section :if={@checklist} id="today-checklist" class="space-y-2">
+      <section :if={@checklist} id="today-checklist" class="space-y-4">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="flex-1 text-lg font-semibold">{gettext("Checklist")}</h2>
+          <h2 class="flex-1 text-xl font-semibold">{gettext("Checklist")}</h2>
           <span id="today-checklist-progress" class="text-sm font-medium">
             {gettext("%{done} of %{total} done", done: @checklist.done, total: @checklist.total)}
           </span>
@@ -196,7 +196,7 @@ defmodule OverlanderWeb.TodayLive do
             :for={{item, i} <- Enum.with_index(@checklist.items)}
             id={"today-item-#{i}"}
             data-done={to_string(item.done)}
-            class="flex flex-wrap items-center gap-2 py-2 text-sm"
+            class="flex flex-wrap items-center gap-2 py-2"
           >
             <%!-- A reading that meets the item ticks it; then only the reading unticks it. --%>
             <label class="flex min-h-11 min-w-11 flex-1 cursor-pointer items-center gap-2">
@@ -209,7 +209,7 @@ defmodule OverlanderWeb.TodayLive do
                 phx-value-done={to_string(!item.ticked)}
                 class="checkbox checkbox-sm"
               />
-              <span class={["font-medium", item.done && "text-base-content/70 line-through"]}>
+              <span class={["font-medium", item.done && "text-muted line-through"]}>
                 {Gettext.gettext(OverlanderWeb.Gettext, item.label)}
               </span>
             </label>
@@ -221,8 +221,8 @@ defmodule OverlanderWeb.TodayLive do
         </ul>
       </section>
 
-      <section :if={@done != []} id="today-history" class="space-y-1">
-        <h2 class="text-lg font-semibold">{gettext("Days done")}</h2>
+      <section :if={@done != []} id="today-history" class="space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Days done")}</h2>
         <ul class="flex flex-wrap gap-x-4">
           <li :for={day <- Enum.reverse(@done)}>
             <.link
@@ -246,12 +246,12 @@ defmodule OverlanderWeb.TodayLive do
 
   defp warnings(assigns) do
     ~H"""
-    <section id="today-warnings" class="space-y-2">
-      <h2 class="text-lg font-semibold">{gettext("Needs attention")}</h2>
+    <section id="today-warnings" class="space-y-4">
+      <h2 class="text-xl font-semibold">{gettext("Needs attention")}</h2>
       <p :if={@alerts == [] and @gaps == [] and @open_before == 0}>
         <.status level={:green}>{gettext("Nothing needs attention")}</.status>
       </p>
-      <ul :if={@alerts != [] or @gaps != [] or @open_before > 0} class="space-y-2 text-sm">
+      <ul :if={@alerts != [] or @gaps != [] or @open_before > 0} class="space-y-2">
         <li :for={alert <- @alerts} id={"today-alert-#{alert.id}"}>
           <.link navigate={~p"/alerts"} class="inline-flex min-h-11 items-center gap-2">
             <.status level={if(alert.severity == "critical", do: :red, else: :yellow)}>
@@ -291,24 +291,24 @@ defmodule OverlanderWeb.TodayLive do
     assigns = assign(assigns, :stay, TripMap.stay_day(assigns.trip, assigns.day))
 
     ~H"""
-    <section id="today-day" class="space-y-2">
-      <h2 class="text-lg font-semibold">{gettext("The day")}</h2>
+    <section id="today-day" class="space-y-4">
+      <h2 class="text-xl font-semibold">{gettext("The day")}</h2>
       <p :if={@day.is_border_day}>
         <.status level={:yellow}>{gettext("Border day")}</.status>
       </p>
       <p :if={Labels.driving(@trip, @day)}>{Labels.driving(@trip, @day)}</p>
       <p :if={@day.legs == []}>{gettext("No legs: a day without driving.")}</p>
-      <ol :if={@day.legs != []} class="space-y-2">
-        <li :for={leg <- @day.legs} id={"today-leg-#{leg.id}"} class="text-sm">
-          <p class="font-medium">{leg.name}</p>
+      <ol :if={@day.legs != []} class="space-y-4">
+        <li :for={leg <- @day.legs} id={"today-leg-#{leg.id}"} class="space-y-2">
+          <p class="text-lg font-semibold">{leg.name}</p>
           <ol class="list-decimal pl-5">
             <li :for={stop <- leg.stops}>{Labels.kind(stop.kind)}: {stop.name}</li>
           </ol>
           <Show.directions leg={leg} />
         </li>
       </ol>
-      <div :if={@stay} id="today-lodging" class="text-sm space-y-1">
-        <p class="font-medium">{gettext("Lodging")}: {@stay.lodging.name}</p>
+      <div :if={@stay} id="today-lodging" class="space-y-2">
+        <p class="text-lg font-semibold">{gettext("Lodging")}: {@stay.lodging.name}</p>
         <p>{Labels.stay(@trip, @stay.position, @stay.lodging)}</p>
         <p class="flex flex-wrap items-center gap-x-3">
           <span :if={@stay.lodging.address}>{@stay.lodging.address}</span>
@@ -330,7 +330,7 @@ defmodule OverlanderWeb.TodayLive do
           </a>
         </p>
       </div>
-      <p :if={!@stay} id="today-no-lodging" class="text-sm">
+      <p :if={!@stay} id="today-no-lodging">
         {gettext("No lodging for this night.")}
       </p>
     </section>
@@ -357,7 +357,7 @@ defmodule OverlanderWeb.TodayLive do
 
   defp measure(%{measure: :not_today} = assigns) do
     ~H"""
-    <span class="text-base-content/70">{gettext("Ticks itself only on its own day")}</span>
+    <span class="text-sm text-muted">{gettext("Ticks itself only on its own day")}</span>
     """
   end
 

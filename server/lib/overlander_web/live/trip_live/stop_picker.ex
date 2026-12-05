@@ -96,8 +96,8 @@ defmodule OverlanderWeb.TripLive.StopPicker do
     ~H"""
     <div id={@id} class="space-y-2">
       <form id={"#{@id}-search"} phx-submit="search" phx-target={@myself} role="search">
-        <div class="flex items-end gap-2">
-          <div class="flex-1">
+        <div class="flex flex-wrap items-end gap-2">
+          <div class="flex-1 min-w-[min(12rem,100%)]">
             <.input
               id={"#{@id}-query"}
               name="q"
@@ -113,10 +113,10 @@ defmodule OverlanderWeb.TripLive.StopPicker do
           </button>
         </div>
       </form>
-      <p :if={@status not in [nil, :found]} id={"#{@id}-status"} role="status" class="text-sm">
+      <p :if={@status not in [nil, :found]} id={"#{@id}-status"} role="status">
         {status_text(@status)}
       </p>
-      <ul :if={@places != []} id={"#{@id}-places"} class="space-y-1 text-sm">
+      <ul :if={@places != []} id={"#{@id}-places"} class="space-y-1">
         <li :for={place <- @places}>
           <button
             type="button"
@@ -132,7 +132,7 @@ defmodule OverlanderWeb.TripLive.StopPicker do
           </button>
         </li>
       </ul>
-      <p :if={@places != []} class="text-xs text-base-content/70">
+      <p :if={@places != []} class="text-sm text-muted">
         {gettext("Search by Nominatim, data © OpenStreetMap contributors.")}
       </p>
       <div
@@ -149,8 +149,8 @@ defmodule OverlanderWeb.TripLive.StopPicker do
         class="h-64 lg:h-96 rounded-box border isolate"
       >
       </div>
-      <p class="text-xs text-base-content/70">{map_hint()}</p>
-      <p :if={@naming} id={"#{@id}-naming"} role="status" class="text-sm">
+      <p class="text-sm text-muted">{map_hint()}</p>
+      <p :if={@naming} id={"#{@id}-naming"} role="status">
         {naming_text(@naming)}
       </p>
     </div>
