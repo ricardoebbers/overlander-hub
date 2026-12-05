@@ -97,7 +97,7 @@ defmodule Overlander.Trips.Planner do
     with {:ok, routes} <- tag(RoadRoute.routes(points), :osrm),
          {route, fastest} = routes |> Enum.map(&weigh/1) |> choose(),
          {:ok, towns} <- find_towns(route.line, progress),
-         {:ok, towns} <- towns |> place_towns(route) |> measure_detours(progress),
+         {:ok, towns} <- towns |> place_towns(route) |> measure_detours(route.line, progress),
          {:ok, counts} <- count_lodgings(towns, progress) do
       {:ok,
        %{
@@ -137,7 +137,7 @@ defmodule Overlander.Trips.Planner do
            |> place_towns(found.route)
            |> Enum.filter(&along?(&1, stretches))
            |> Enum.take(max(@max_towns - length(found.towns), 0))
-           |> measure_detours(progress),
+           |> measure_detours(found.route.line, progress),
          {:ok, counts} <- count_lodgings(villages, progress) do
       villages = Enum.zip_with(villages, counts, &Map.put(&1, :lodgings, &2))
 
@@ -272,17 +272,11 @@ defmodule Overlander.Trips.Planner do
   # Each town with the drive from its nearest point of the road into it and
   # back (#210), as `way_in` and `way_out`; a town OSRM finds no road to from
   # there is left out, never given a straight-line figure.
-  defp measure_detours(towns, progress) do
-    measured =
-      in_batches(towns, RoadRoute.max_pairs(), :drives, progress, fn batch ->
-        pairs = for town <- batch, do: {elem(town.cut, 1), [town.lat, town.lon]}
+  defp measure_detours(towns, line, progress) do
+    line = List.to_tuple(line)
 
-        case RoadRoute.there_and_back(pairs) do
-          {:ok, drives} -> {:ok, drives}
-          # A refused table is not "no road through the owner's points".
-          {:error, _reason} -> {:error, {:osrm, :unavailable}}
-        end
-      end)
+    measured =
+      in_batches(towns, RoadRoute.max_pairs(), :drives, progress, &drives(&1, line))
 
     with {:ok, drives} <- measured do
       towns =
@@ -290,6 +284,47 @@ defmodule Overlander.Trips.Planner do
             do: Map.merge(town, %{way_in: way_in, way_out: way_out})
 
       {:ok, towns}
+    end
+  end
+
+  defp drives(towns, line) do
+    pairs =
+      for %{cut: {i, foot}} = town <- towns, do: {foot, bearing(line, i), [town.lat, town.lon]}
+
+    case RoadRoute.there_and_back(pairs) do
+      {:ok, drives} ->
+        {:ok, drives}
+
+      # OSRM refused the table (a point it cannot place on a road): each town
+      # is asked alone, and one it refuses alone has no road, so one town does
+      # not stop the plan. Costs a request per town, only then.
+      {:error, :no_route} when length(towns) > 1 ->
+        in_batches(towns, 1, :alone, fn _ -> :ok end, &drives(&1, line))
+
+      {:error, :no_route} ->
+        {:ok, [nil]}
+
+      {:error, :unavailable} ->
+        {:error, {:osrm, :unavailable}}
+    end
+  end
+
+  # The direction of travel along the line's segment `i`, in whole degrees
+  # clockwise from north; nil where the segment has no length.
+  defp bearing(line, i) do
+    [lat1, lon1] = a = elem(line, i)
+    [lat2, lon2] = b = elem(line, min(i + 1, tuple_size(line) - 1))
+
+    if a == b do
+      nil
+    else
+      [phi1, phi2, dlambda] = Enum.map([lat1, lat2, lon2 - lon1], &(&1 * :math.pi() / 180))
+      y = :math.sin(dlambda) * :math.cos(phi2)
+
+      x =
+        :math.cos(phi1) * :math.sin(phi2) - :math.sin(phi1) * :math.cos(phi2) * :math.cos(dlambda)
+
+      Integer.mod(round(:math.atan2(y, x) * 180 / :math.pi()), 360)
     end
   end
 

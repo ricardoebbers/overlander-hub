@@ -186,10 +186,11 @@ defmodule Overlander.Trips.RoadRouteTest do
   end
 
   describe "the drives between a planned road and its towns (#210)" do
-    # A point on the road and a town off it, twice.
+    # A point on the road heading west, and a town off it; then one whose
+    # direction is not known.
     @pairs [
-      {[-30.0, -21.0], [-30.01, -21.0]},
-      {[-30.0, -22.0], [-30.01, -22.0]}
+      {[-30.0, -21.0], 270, [-30.01, -21.0]},
+      {[-30.0, -22.0], nil, [-30.01, -22.0]}
     ]
 
     test "asks the table service once for every pair, there and back" do
@@ -211,7 +212,8 @@ defmodule Overlander.Trips.RoadRouteTest do
       assert_received {:osrm_request, "-21.0,-30.0;-21.0,-30.01;-22.0,-30.0;-22.0,-30.01", query,
                        user_agent, _at}
 
-      assert query == %{"annotations" => "distance,duration"}
+      # The road point only on a road heading west, give or take 90°.
+      assert query == %{"annotations" => "distance,duration", "bearings" => "270,90;;;"}
       assert user_agent =~ "overlander-hub"
     end
 
@@ -227,7 +229,7 @@ defmodule Overlander.Trips.RoadRouteTest do
 
     test "takes 1 to 50 pairs" do
       FakeOsrm.start!(fn _ -> {503, "not a route"} end)
-      fifty = for i <- 1..50, do: {[-30.0, -20.0 - i / 10], [-30.01, -20.0 - i / 10]}
+      fifty = for i <- 1..50, do: {[-30.0, -20.0 - i / 10], 270, [-30.01, -20.0 - i / 10]}
       assert {:ok, drives} = RoadRoute.there_and_back(fifty)
       assert length(drives) == 50
       assert_raise FunctionClauseError, fn -> RoadRoute.there_and_back([hd(fifty) | fifty]) end

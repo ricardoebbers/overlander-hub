@@ -860,6 +860,12 @@ defmodule OverlanderWeb.TripLive.Plan do
   defp failure({:osrm, :no_route}),
     do: gettext("OSRM found no road through these points. Move them onto a road and plan again.")
 
+  defp failure({:osrm, :villages}),
+    do:
+      gettext(
+        "The road service (OSRM) did not answer, so the drive into the villages where no town fits a day is not known. Nothing was saved; try again in a moment."
+      )
+
   defp failure({:osrm, _}),
     do:
       gettext("The road service (OSRM) did not answer. Nothing was saved; try again in a moment.")

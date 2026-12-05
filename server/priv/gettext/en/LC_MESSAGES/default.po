@@ -3993,6 +3993,11 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
+msgid "The road service (OSRM) did not answer, so the drive into the villages where no town fits a day is not known. Nothing was saved; try again in a moment."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
 msgid "The road service (OSRM) did not answer. Nothing was saved; try again in a moment."
 msgstr ""
 

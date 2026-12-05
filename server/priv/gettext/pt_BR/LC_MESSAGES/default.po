@@ -3993,6 +3993,11 @@ msgstr "A proposta mudou enquanto era salva, então nada foi salvo. Confira e sa
 
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
+msgid "The road service (OSRM) did not answer, so the drive into the villages where no town fits a day is not known. Nothing was saved; try again in a moment."
+msgstr "O serviço de estradas (OSRM) não respondeu, então o trajeto até os povoados onde nenhuma cidade cabe num dia não é conhecido. Nada foi salvo; tente de novo em instantes."
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
 msgid "The road service (OSRM) did not answer. Nothing was saved; try again in a moment."
 msgstr "O serviço de estradas (OSRM) não respondeu. Nada foi salvo; tente de novo em instantes."
 

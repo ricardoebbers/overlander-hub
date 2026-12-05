@@ -51,6 +51,9 @@ defmodule Overlander.Trips.RoadRoute do
   # The drives between a planned road and its towns (#210): this many pairs
   # are 100 points in one table request, OSRM's default `--max-table-size`.
   @max_pairs 50
+  # A road point is placed on a road heading within this many degrees of the
+  # direction of travel, so not on the other side of a dual carriageway.
+  @bearing_range 90
 
   @type point :: [float()]
 
@@ -128,12 +131,16 @@ defmodule Overlander.Trips.RoadRoute do
 
   @doc """
   The drive from each `from` to its `to` and back, for 1 to #{@max_pairs}
-  pairs of `[lat, lon]` points, in one request to OSRM's table service: per
-  pair `{{metres, seconds} there, {metres, seconds} back}` in whole numbers,
-  or nil when OSRM finds no road one way or the other. Never a straight-line
-  figure. Errors as for `route/1`.
+  pairs `{from, bearing, to}` of `[lat, lon]` points, in one request to
+  OSRM's table service. `bearing` is the direction of travel at `from`
+  (whole degrees from north, or nil): OSRM places `from` on a road heading
+  within #{@bearing_range}° of it. Per pair `{{metres, seconds} there,
+  {metres, seconds} back}` in whole numbers, or nil when OSRM finds no road
+  one way or the other. Never a straight-line figure. Errors as for
+  `route/1`: `{:error, :no_route}` is OSRM refusing the table (a point it
+  cannot place on a road).
   """
-  @spec there_and_back([{point(), point()}]) ::
+  @spec there_and_back([{point(), non_neg_integer() | nil, point()}]) ::
           {:ok,
            [
              {{non_neg_integer(), non_neg_integer()}, {non_neg_integer(), non_neg_integer()}}
@@ -141,11 +148,17 @@ defmodule Overlander.Trips.RoadRoute do
            ]}
           | {:error, :no_route | :unavailable}
   def there_and_back([_ | _] = pairs) when length(pairs) <= @max_pairs do
-    points = for {from, to} <- pairs, [lat, lon] <- [from, to], do: %{lat: lat, lon: lon}
+    points = for {from, _, to} <- pairs, [lat, lon] <- [from, to], do: %{lat: lat, lon: lon}
+
+    bearings =
+      Enum.map_join(pairs, ";", fn
+        {_from, nil, _to} -> ";"
+        {_from, bearing, _to} -> "#{bearing},#{@bearing_range};"
+      end)
 
     GenServer.call(
       __MODULE__,
-      {:table, path(points), length(pairs), service()},
+      {:table, path(points), bearings, length(pairs), service()},
       @plan_call_timeout_ms
     )
   end
@@ -186,14 +199,14 @@ defmodule Overlander.Trips.RoadRoute do
     {:reply, result, %{state | last_request: System.monotonic_time(:millisecond)}}
   end
 
-  def handle_call({:table, path, pairs, service}, _from, state) do
+  def handle_call({:table, path, bearings, pairs, service}, _from, state) do
     wait_for_turn(state.last_request, service.interval_ms)
 
     result =
       request(
         service.url,
         "table",
-        path <> "?annotations=distance,duration",
+        path <> "?annotations=distance,duration&bearings=" <> bearings,
         @plan_http_timeout_ms,
         &parse_table(&1, pairs)
       )

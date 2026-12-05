@@ -246,7 +246,8 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     refute has_element?(view, "#plan-failed")
 
     assert osrm_requests() == [
-             {"-23.0,-30.0;-23.0,-30.02", %{"annotations" => "distance,duration"}}
+             {"-23.0,-30.0;-23.0,-30.02",
+              %{"annotations" => "distance,duration", "bearings" => "270,90;"}}
            ]
 
     assert [villages, lodgings] = overpass_queries()
@@ -278,7 +279,7 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     view |> ready() |> plan(%{min_lodgings: "6"})
     render_async(view, 10_000)
     render_async(view, 10_000)
-    assert has_element?(view, "#plan-failed", "OSRM")
+    assert has_element?(view, "#plan-failed", "o trajeto até os povoados")
     assert has_element?(view, "#split-no-fit")
 
     FakeOsrm.start!(fn _ ->
