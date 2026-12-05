@@ -103,6 +103,34 @@ defmodule Overlander.Trips.OverpassTest do
     assert query =~ ~s|["tourism"~"^(hotel\|motel\|guest_house\|hostel\|apartment)$"];out count;|
   end
 
+  test "asks whether a dual carriageway passes each point of a road, in one query, in order (#208)" do
+    FakeOverpass.start!(fn _query -> FakeOverpass.counts([2, 0, 1]) end)
+    points = [[-30.04, -20.0], [-30.04, -20.1], [-30.04, -20.2]]
+
+    assert Overpass.dual_carriageways(points, 10) == {:ok, [true, false, true]}
+    assert_received {:overpass_request, query, _user_agent, _at}
+    assert query =~ "[out:json][timeout:50]"
+    assert FakeOverpass.points(query) == points
+
+    # A motorway unless mapped two-way; a trunk road only mapped one-way.
+    assert query =~
+             ~s|(way(around:10,-30.04,-20.0)["highway"="motorway"]["oneway"!="no"];| <>
+               ~s|way(around:10,-30.04,-20.0)["highway"="trunk"]["oneway"~"^(yes\|true\|1\|-1)$"];);out count;|
+
+    # One count per point, each a whole number, or no answer.
+    for reply <- [
+          FakeOverpass.counts([1, 2]),
+          {200, ~s({"elements":[{"type":"count","tags":{"total":"x"}}]})},
+          {200, Jason.encode!(%{"elements" => [], "remark" => "runtime error: Query timed out"})}
+        ] do
+      assert Overpass.parse_dual(elem(reply, 1), 3) == {:error, :unavailable}
+    end
+
+    # At most 150 points a query.
+    long = for i <- 0..150, do: [-30.0, -20.0 - i / 100]
+    assert_raise FunctionClauseError, fn -> Overpass.dual_carriageways(long, 10) end
+  end
+
   test "an answer is cached: the same query never reaches the service again" do
     FakeOverpass.start!(fn _query -> FakeOverpass.towns([]) end)
     assert Overpass.towns(road(2), 5_000) == {:ok, []}

@@ -96,6 +96,13 @@ defmodule Overlander.FakeOverpass do
     end
   end
 
+  @doc """
+  The points a dual-carriageway query asks about, in order, as [lat, lon]
+  (each is in two `around:`, one per kind of road).
+  """
+  def points(query),
+    do: query |> arounds() |> Enum.take_every(2) |> Enum.map(fn [point] -> point end)
+
   @impl true
   def init(opts), do: opts
 

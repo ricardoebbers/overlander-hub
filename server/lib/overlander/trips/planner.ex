@@ -7,12 +7,13 @@ defmodule Overlander.Trips.Planner do
   through the owner's points (`RoadRoute.routes/1`), the one with the best
   roads among those not much slower than the fastest (`choose/1`), the towns
   within 5 km of it (`Overpass.towns/2`, a stretch of the road at a time),
-  the drive from the road into each and back (`RoadRoute.there_and_back/1`,
+  where it runs on two separate carriageways (`Overpass.dual_carriageways/2`,
+  #208), the drive from the road into each and back (`RoadRoute.there_and_back/1`,
   a batch of towns at a time, #210) and the lodgings within 3 km of each
   (`Overpass.lodgings/2`, a batch of towns at a time). Each town gets its
   place along the road: the nearest point of the road's line, and the
   distance, time and good-road distance driven to it, read from the route's
-  steps.
+  steps, and the dual-carriageway distance, read from the points measured.
 
   `propose/6` is pure and quick, so forcing or dropping a town, or changing a
   limit, asks nothing again. The towns with at least the owner's number of
@@ -31,7 +32,11 @@ defmodule Overlander.Trips.Planner do
 
   Road quality is an estimate from OSRM's data, not from a survey: a step
   counts as a good road when one of its intersections carries a class in
-  `@good_classes` or its road number matches `@national_refs`.
+  `@good_classes` or its road number matches `@national_refs`. It alone
+  chooses among OSRM's routes. The chosen road's dual carriageways are read
+  from OpenStreetMap at the points the towns are asked about (one every
+  `@line_spacing_m`): a point counts when a carriageway of one passes within
+  `@dual_radius_m`, and the road between two points counts half for each.
   """
 
   alias Overlander.Trips
@@ -67,9 +72,14 @@ defmodule Overlander.Trips.Planner do
   @end_gap_m 5_000
   @max_towns 1_000
   @earth_radius_m 6_371_000
+  # A point of OSRM's line is a node of the road it drives on, give or take a
+  # metre; a little more leaves room for a road redrawn since, not for a road
+  # alongside.
+  @dual_radius_m 10
 
   @type progress ::
-          :route | {:towns | :villages | :drives | :lodgings, pos_integer(), pos_integer()}
+          :route
+          | {:towns | :dual | :villages | :drives | :lodgings, pos_integer(), pos_integer()}
 
   # A stretch of the road's line: the indexes of its first and last points.
   @type stretch :: {non_neg_integer(), non_neg_integer()}
@@ -79,25 +89,31 @@ defmodule Overlander.Trips.Planner do
 
   def town_radius_km, do: div(@town_radius_m, 1000)
   def lodging_radius_km, do: div(@lodging_radius_m, 1000)
+  def line_spacing_km, do: div(@line_spacing_m, 1000)
 
   # ── Finding ────────────────────────────────────────────────────────────
 
   @doc """
   The road through `points` (origin, via points, destination: maps with
   `lat` and `lon`) and the towns along it. Calls `progress` with each step
-  (`:route`, `{:towns, n, of}`, `{:drives, n, of}`, `{:lodgings, n, of}`).
-  Errors name the service that did not answer: `{:osrm, :no_route |
-  :unavailable}` or `{:overpass, :unavailable}`.
+  (`:route`, `{:towns, n, of}`, `{:dual, n, of}`, `{:drives, n, of}`,
+  `{:lodgings, n, of}`). Errors name the service that did not answer:
+  `{:osrm, :no_route | :unavailable}`, `{:overpass, :unavailable}`, or
+  `{:overpass, :dual}` for the dual carriageways.
   """
   @spec find([map()], (progress() -> any())) ::
-          {:ok, map()} | {:error, {:osrm, :no_route | :unavailable} | {:overpass, :unavailable}}
+          {:ok, map()}
+          | {:error, {:osrm, :no_route | :unavailable} | {:overpass, :unavailable | :dual}}
   def find(points, progress \\ fn _ -> :ok end) do
     progress.(:route)
 
     with {:ok, routes} <- tag(RoadRoute.routes(points), :osrm),
          {route, fastest} = routes |> Enum.map(&weigh/1) |> choose(),
          {:ok, towns} <- find_towns(route.line, progress),
-         {:ok, towns} <- towns |> place_towns(route) |> measure_detours(route.line, progress),
+         # shortcut: only the chosen road is measured and the estimate alone chooses, revisit with #251
+         {:ok, dual} <- measure_dual(route, progress),
+         {:ok, towns} <-
+           towns |> place_towns(route, dual) |> measure_detours(route.line, progress),
          {:ok, counts} <- count_lodgings(towns, progress) do
       {:ok,
        %{
@@ -105,6 +121,8 @@ defmodule Overlander.Trips.Planner do
          fastest: fastest,
          offered: length(routes),
          towns: Enum.zip_with(towns, counts, &Map.put(&1, :lodgings, &2)),
+         # `{metres, dual-carriageway metres}` driven up to each point measured.
+         dual: dual,
          # The stretches villages were asked for along.
          searched: []
        }}
@@ -134,7 +152,7 @@ defmodule Overlander.Trips.Planner do
          {:ok, villages} <-
            villages
            |> Enum.reject(&(&1.id in known))
-           |> place_towns(found.route)
+           |> place_towns(found.route, found.dual)
            |> Enum.filter(&along?(&1, stretches))
            |> Enum.take(max(@max_towns - length(found.towns), 0))
            |> measure_detours(found.route.line, progress),
@@ -247,21 +265,59 @@ defmodule Overlander.Trips.Planner do
     end
   end
 
-  # The line's first point, then one each @line_spacing_m driven along it,
-  # and its last.
-  defp thin([first | rest]) do
-    {kept, _since, last} =
-      Enum.reduce(rest, {[first], 0.0, first}, fn point, {kept, since, previous} ->
-        since = since + distance(previous, point)
+  defp thin(line), do: line |> thin_along() |> Enum.map(&elem(&1, 0))
 
-        if since >= @line_spacing_m,
-          do: {[point | kept], 0.0, point},
-          else: {kept, since, point}
+  # The line's first point, then one each @line_spacing_m driven along it,
+  # and its last, each with the distance along the line to it.
+  defp thin_along(line) do
+    [first | rest] = Enum.zip(line, cumulative(line))
+
+    {kept, _mark, last} =
+      Enum.reduce(rest, {[first], 0.0, first}, fn {_, along} = point, {kept, mark, _previous} ->
+        if along - mark >= @line_spacing_m,
+          do: {[point | kept], along, point},
+          else: {kept, mark, point}
       end)
 
     kept = if last != hd(kept), do: [last | kept], else: kept
     Enum.reverse(kept)
   end
+
+  # `{metres, dual-carriageway metres}` driven up to each point of the road
+  # asked about (#208), from `{0, 0}`, in the road's metres (the line is
+  # simplified, as for the towns): the road between two points counts half
+  # for each point on a dual carriageway.
+  defp measure_dual(route, progress) do
+    points = thin_along(route.line)
+    {_, line_length} = List.last(points)
+    scale = if line_length > 0, do: route.metres / line_length, else: 0.0
+
+    asked =
+      points
+      |> Enum.map(&elem(&1, 0))
+      |> in_batches(Overpass.max_line_points(), :dual, progress, fn batch ->
+        Overpass.dual_carriageways(batch, @dual_radius_m)
+      end)
+
+    case asked do
+      {:ok, dual} ->
+        profile =
+          points
+          |> Enum.zip(dual)
+          |> Enum.chunk_every(2, 1, :discard)
+          |> Enum.scan({0.0, 0.0}, fn [{{_, a}, dual_a}, {{_, b}, dual_b}], {_, d} ->
+            {b * scale, d + (b - a) * scale * (half(dual_a) + half(dual_b))}
+          end)
+
+        {:ok, List.to_tuple([{0.0, 0.0} | profile])}
+
+      {:error, _} ->
+        {:error, {:overpass, :dual}}
+    end
+  end
+
+  defp half(true), do: 0.5
+  defp half(false), do: 0.0
 
   defp count_lodgings(towns, progress) do
     in_batches(towns, Overpass.max_batch(), :lodgings, progress, fn batch ->
@@ -346,7 +402,7 @@ defmodule Overlander.Trips.Planner do
 
   # Each town within @town_radius_m of the road at its nearest point, in road
   # order, but those at its ends.
-  defp place_towns(towns, route) do
+  defp place_towns(towns, route, dual) do
     line = List.to_tuple(route.line)
     along = route.line |> cumulative() |> List.to_tuple()
     line_length = elem(along, tuple_size(along) - 1)
@@ -357,13 +413,15 @@ defmodule Overlander.Trips.Planner do
         # The line is simplified: its length is scaled to the road's.
         metres = if(line_length > 0, do: on_line / line_length * route.metres, else: 0.0),
         metres >= @end_gap_m and metres <= route.metres - @end_gap_m do
-      {seconds, good} = at(route.profile, metres)
+      [seconds, good] = at(route.profile, metres)
+      [dual] = at(dual, metres)
 
       Map.merge(town, %{
         offset: round(offset),
         metres: metres,
         seconds: seconds,
         good: good,
+        dual: dual,
         cut: cut
       })
     end
@@ -398,17 +456,19 @@ defmodule Overlander.Trips.Planner do
     |> Enum.min_by(&elem(&1, 2))
   end
 
-  # Seconds and good metres driven at `metres` along the route, between the
-  # ends of the steps around it.
+  # The figures after the metres in a profile (`{metres, seconds, good
+  # metres}` at the ends of the steps, or `{metres, dual metres}` at the
+  # points measured) at `metres` along the route, between the entries around it.
   defp at(profile, metres) do
     i = step_at(profile, metres, 0, tuple_size(profile) - 1)
-    {m0, s0, q0} = elem(profile, i)
-    {m1, s1, q1} = elem(profile, min(i + 1, tuple_size(profile) - 1))
+    a = elem(profile, i)
+    b = elem(profile, min(i + 1, tuple_size(profile) - 1))
+    {m0, m1} = {elem(a, 0), elem(b, 0)}
     t = if m1 > m0, do: min(max((metres - m0) / (m1 - m0), 0.0), 1.0), else: 0.0
-    {s0 + t * (s1 - s0), q0 + t * (q1 - q0)}
+    for k <- 1..(tuple_size(a) - 1)//1, do: elem(a, k) + t * (elem(b, k) - elem(a, k))
   end
 
-  # The last step end at or before `metres` (binary search).
+  # The last entry at or before `metres` (binary search).
   defp step_at(_profile, _metres, low, low), do: low
 
   defp step_at(profile, metres, low, high) do
@@ -449,6 +509,8 @@ defmodule Overlander.Trips.Planner do
     * `split`: `Trips.day_split/1` of that trip, or of the candidates when
       no split of them fits (its error names the stretch);
     * `good`: the estimated share of good roads per proposed day (by position);
+    * `dual`: the share on dual carriageways per proposed day, from
+      OpenStreetMap (#208);
     * `village_stretches`: when no split fits, the parts of the stretch the
       split names that villages were not asked for along yet (`found.searched`),
       for `find_villages/3`; otherwise none.
@@ -463,6 +525,7 @@ defmodule Overlander.Trips.Planner do
         metres: 0.0,
         seconds: 0.0,
         good: 0.0,
+        dual: 0.0,
         cut: {0, hd(route.line)},
         must_stop: false,
         # The road starts and ends at the owner's points.
@@ -471,12 +534,14 @@ defmodule Overlander.Trips.Planner do
       })
 
     {_m, _s, good} = elem(route.profile, tuple_size(route.profile) - 1)
+    {_m, dual} = elem(found.dual, tuple_size(found.dual) - 1)
 
     finish =
       Map.merge(destination, %{
         metres: route.metres,
         seconds: route.seconds,
         good: good,
+        dual: dual,
         cut: {max(last_cut, 0), last_point},
         must_stop: false,
         way_in: {0, 0},
@@ -504,7 +569,8 @@ defmodule Overlander.Trips.Planner do
           nights: MapSet.new(nights, & &1.id),
           trip: trip,
           split: split,
-          good: good_by_day(split, records),
+          good: share_by_day(split, records, :good),
+          dual: share_by_day(split, records, :dual),
           village_stretches: []
         }
 
@@ -515,6 +581,7 @@ defmodule Overlander.Trips.Planner do
           trip: first,
           split: error,
           good: %{},
+          dual: %{},
           village_stretches: village_stretches(error, records, found.searched)
         }
     end
@@ -550,18 +617,20 @@ defmodule Overlander.Trips.Planner do
     Enum.reverse(parts)
   end
 
-  defp good_by_day({:ok, days}, records) do
+  # The share of each day's road that `key` (good, dual) counts.
+  defp share_by_day({:ok, days}, records, key) do
     records = List.to_tuple(records)
 
     Map.new(days, fn day ->
       from = elem(records, day.from.position - 1)
       to = elem(records, day.to.position - 1)
       metres = to.metres - from.metres
-      {day.position, if(metres > 0, do: (to.good - from.good) / metres, else: 0.0)}
+      counted = Map.fetch!(to, key) - Map.fetch!(from, key)
+      {day.position, if(metres > 0, do: counted / metres, else: 0.0)}
     end)
   end
 
-  defp good_by_day(_split, _records), do: %{}
+  defp share_by_day(_split, _records, _key), do: %{}
 
   # A trip that is not stored: what saving writes, and what the day split reads.
   defp trip(request, records, line) do
