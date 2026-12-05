@@ -7,11 +7,15 @@
 // border day is a flat tag, not an amber status.
 // A failed passkey prompt is readable by day and by night. The theme buttons
 // have spoken names and say which one is chosen.
+// By night nothing is lit beyond a label, and every button has an edge or a
+// fill in both looks (#231); the phone's browser bar and the overscroll area
+// take the look's page colour, whether the system or the owner picks it.
 const { test, expect } = require('@playwright/test');
 const { addVirtualAuthenticator, liveReady } = require('../support/passkey');
 const { shot, useLook } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
+const { expectNoGlare, expectButtonEdges, expectBarFollowsLook } = require('../support/night');
 
 const ocean = { lat: -30.5, lon: -20.25 };
 
@@ -82,11 +86,16 @@ test('every page has a day look and a night look', async ({ page, browser }, tes
   // Sizes do not depend on the look. Measured once per page, before any
   // full-page shot: Chromium leaves the touch pointer off after taking one.
   if (phone) await expectFingerSized(visitor);
+  const bar = {};
   for (const look of ['day', 'night']) {
     await useLook(visitor, look);
+    bar[look] = await expectBarFollowsLook(visitor);
+    await expectButtonEdges(visitor);
+    if (look === 'night') await expectNoGlare(visitor);
     await shot(visitor, testInfo, `look-sign-in-${look}`);
     await visitorFlip.step(`sign-in-${look}`);
   }
+  expect(bar.night).not.toBe(bar.day);
   // A device with no passkey for this site: the browser refuses, the page says so.
   await addVirtualAuthenticator(visitorContext, visitor);
   await useLook(visitor, 'day');
@@ -131,6 +140,8 @@ test('every page has a day look and a night look', async ({ page, browser }, tes
     for (const look of ['day', 'night']) {
       await useLook(page, look);
       if (name === 'trip') await expectColourMeansStatus(page);
+      await expectButtonEdges(page);
+      if (look === 'night') await expectNoGlare(page);
       await shot(page, testInfo, `look-${name}-${look}`);
       await flip.step(`${name}-${look}`);
     }
@@ -152,8 +163,10 @@ test('every page has a day look and a night look', async ({ page, browser }, tes
   await page.getByRole('button', { name: 'Tema noturno' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('button', { name: 'Tema noturno', pressed: true })).toBeVisible();
+  expect(await expectBarFollowsLook(page)).toBe(bar.night);
   await flip.step('night-picked');
   await page.getByRole('button', { name: 'Tema do sistema' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await expectBarFollowsLook(page)).toBe(bar.day);
   await flip.step('system-again');
 });

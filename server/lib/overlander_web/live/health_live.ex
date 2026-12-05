@@ -214,6 +214,9 @@ defmodule OverlanderWeb.HealthLive do
           aria-pressed={to_string(state == @expected)}
           class={["btn btn-sm", if(state == @expected, do: "btn-primary", else: "btn-outline")]}
         >
+          <%!-- The chosen one is told by a check as well as its fill: by night
+            the fill is a deep blue (ADR 0014, #231). --%>
+          <.icon :if={state == @expected} name="hero-check-mini" class="size-4" />
           {state_label(state)}
         </button>
       </div>

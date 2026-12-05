@@ -1,6 +1,7 @@
 // Named screenshots for checking a change: artifacts/shots/<project>-<name>.png
 const path = require('path');
 const { expect } = require('@playwright/test');
+const { expectNoGlare, expectButtonEdges } = require('./night');
 
 async function shot(page, testInfo, name) {
   const file = path.join(__dirname, '..', 'artifacts', 'shots', `${testInfo.project.name}-${name}.png`);
@@ -18,9 +19,12 @@ async function useLook(page, look) {
   );
 }
 
-// A page by night (`<name>-night`); the page is back to the day look after.
+// A page by night (`<name>-night`), with nothing lit and every button edged
+// (#231); the page is back to the day look after.
 async function nightShot(page, testInfo, name) {
   await useLook(page, 'night');
+  await expectNoGlare(page);
+  await expectButtonEdges(page);
   await shot(page, testInfo, `${name}-night`);
   await useLook(page, 'day');
 }

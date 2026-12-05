@@ -153,10 +153,20 @@
 /* Every button has a fill or an edge (ADR 0014, colour means status): one not
    filled with the brand colour gets the field's edge at rest (3.4:1 by day,
    4.2:1 by night), so it never reads as a tag or as plain words; daisyUI draws
-   the default one in base-200 (1.1:1) and a ghost one with none. A disabled
-   button keeps daisyUI's flat look. */
-.btn:not(.btn-primary, .btn-outline, .btn-link, :disabled, [disabled], .btn-disabled) {
+   the default one in base-200 (1.1:1), a ghost one with none, and an outline
+   one with none while hovered (#231). A disabled button keeps daisyUI's flat look. */
+.btn:not(.btn-primary, .btn-link, :disabled, [disabled], .btn-disabled) {
   --btn-border: color-mix(in oklab, var(--color-base-content) 50%, #0000);
+}
+/* By night a primary button does not light up the cabin (#231): a deep blue
+   fill (an eighth of the light of the brand colour) inside an edge in the brand
+   colour, with the label in ink. Label 8.0:1 on the fill, the edge 8.4:1 on
+   base-100 and 7.7:1 on base-200, so it is still the most visible button. */
+[data-theme="dark"] .btn-primary:not(.btn-soft, :disabled, [disabled], .btn-disabled) {
+  --btn-color: oklch(36% 0.1 245);
+  --btn-fg: var(--color-base-content);
+  --btn-border: var(--color-primary);
+  outline-color: var(--color-primary);
 }
 /* With text enlarged to 200 % a long label no longer fits a phone's width: the
    button grows a line instead of running off the screen (WCAG 1.4.4). An icon
@@ -180,17 +190,59 @@
   background: var(--color-base-200);
 }
 /* By night the tiles are dark like the page: inverted, hues turned back, toned
-   down. Only the tiles: markers, lines, controls and the attribution keep their
-   colours. Same tiles, so no extra requests.
+   down. Only the tiles: markers and lines keep their colours. Same tiles, so
+   no extra requests.
    shortcut: a filter on every tile may stutter while panning on a low-end phone, revisit with the offline map (#124, #173) */
 [data-theme="dark"] .leaflet-tile {
   filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85);
 }
-/* Zoom buttons at least 44 px (Leaflet's are 30 px on a touch screen, 26 px with a mouse). */
+/* Controls, attribution and tooltips take the look's colours, not Leaflet's
+   white, so by night the map has no white squares (#231). */
+.leaflet-container .leaflet-control-attribution {
+  background: color-mix(in oklab, var(--color-base-100) 80%, #0000);
+  color: var(--color-muted);
+}
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--color-primary);
+}
+.leaflet-tooltip {
+  background-color: var(--color-base-100);
+  border-color: var(--color-base-100);
+  color: var(--color-base-content);
+}
+.leaflet-tooltip-top::before {
+  border-top-color: var(--color-base-100);
+}
+.leaflet-tooltip-bottom::before {
+  border-bottom-color: var(--color-base-100);
+}
+.leaflet-tooltip-left::before {
+  border-left-color: var(--color-base-100);
+}
+.leaflet-tooltip-right::before {
+  border-right-color: var(--color-base-100);
+}
+/* Zoom buttons at least 44 px (Leaflet's are 30 px on a touch screen, 26 px with a mouse),
+   with an edge of ink at 70 %: at least 3:1 against every colour of the tiles in
+   both looks (3.4:1 on night forest, 4.6:1 on day forest), where Leaflet's
+   faint shadow and 20 % black edge vanish by night. */
+.leaflet-container .leaflet-bar {
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 70%, var(--color-base-100));
+}
 .leaflet-container .leaflet-bar a {
   width: 2.75rem;
   height: 2.75rem;
   line-height: 2.75rem;
+  background-color: var(--color-base-100);
+  border-color: color-mix(in oklab, var(--color-base-content) 70%, var(--color-base-100));
+  color: var(--color-base-content);
+}
+.leaflet-container .leaflet-bar a:is(:hover, :focus) {
+  background-color: var(--color-base-200);
+}
+.leaflet-container .leaflet-bar a.leaflet-disabled {
+  background-color: var(--color-base-200);
+  color: color-mix(in oklab, var(--color-base-content) 40%, var(--color-base-200));
 }
 /* A marker that can be tapped or dragged takes a finger, 44 px, however small it is drawn. */
 .leaflet-marker-icon.leaflet-interactive::before {

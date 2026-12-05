@@ -66,13 +66,23 @@ defmodule OverlanderWeb.CoreComponents do
       role="alert"
       {@rest}
     >
+      <%!-- By night not a block of colour (#231): a dark card in ink, its edge
+        and icon in the flash's colour. --%>
       <div class={[
-        "alert w-80 sm:w-96 max-w-[calc(100vw-2rem)] text-wrap text-base",
+        "alert w-80 sm:w-96 max-w-[calc(100vw-2rem)] text-wrap text-base dark:bg-base-200 dark:text-base-content",
         @kind == :info && "alert-info",
         @kind == :error && "alert-error"
       ]}>
-        <.icon :if={@kind == :info} name="hero-information-circle" class="size-5 shrink-0" />
-        <.icon :if={@kind == :error} name="hero-exclamation-circle" class="size-5 shrink-0" />
+        <.icon
+          :if={@kind == :info}
+          name="hero-information-circle"
+          class="size-5 shrink-0 dark:text-info"
+        />
+        <.icon
+          :if={@kind == :error}
+          name="hero-exclamation-circle"
+          class="size-5 shrink-0 dark:text-error"
+        />
         <div>
           <p :if={@title} class="font-semibold">{@title}</p>
           <p>{msg}</p>

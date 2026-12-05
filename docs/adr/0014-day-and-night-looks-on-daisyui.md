@@ -4,7 +4,7 @@ Date: 2026-12-03
 
 ## Status
 
-Accepted (#156). Amended by #229: text roles, a solid muted colour and a spacing rhythm; and by #230: colour means status, with tags and buttons told apart from statuses (below).
+Accepted (#156). Amended by #229: text roles, a solid muted colour and a spacing rhythm; by #230: colour means status, with tags and buttons told apart from statuses; and by #231: no bright spots by night (below).
 
 ## Context
 
@@ -85,3 +85,28 @@ The decision above says `success`, `warning` and `error` mean ok, attention and 
 - **Each icon keeps one meaning:** the filled check is ok, the clock is amber's "waiting on someone" (late, due soon, still missing, a wait at the border), the x stopped or failed, the minus off or never seen, and the signal with a slash a service that did not answer (`<.status icon="hero-signal-slash-mini">`, at the level the page judges: amber on a leg whose road is still unknown, red in the planner, which stopped). Tags never use these icons.
 
 **Left out:** a new status level or colour (the four levels stay); the trip map's amber diamond for a border crossing (maps, #234); where row actions sit (#235).
+
+## Amendment: no bright spots by night (#231)
+
+The Night look made the page and the map tiles dark, but a few large areas were still filled with a light colour: Leaflet's white zoom buttons and attribution on every map, the info flash (a block of brand blue), every primary button (a block of brand blue, full width on sign-in and on an open alert), the lost-connection line (an amber band across the page), and the phone's browser bar, which stayed light. In a dark cabin these read as lamps. Android for Cars builds its night theme from black "to reduce glare"; Apple asks for 7:1 for small text in dark mode.
+
+**Rule.** By night nothing larger than a label (about 2,000 px²) has a light background (relative luminance over 0.1; night ink is 0.73, base-100 0.005). A status (`<.status>`, a badge) keeps its fill: it is its own label and its colour is its meaning. Large areas carry their colour in an edge and an icon instead:
+
+| By night | Before | Now | Figures (WCAG 2 / APCA Lc) |
+| --- | --- | --- | --- |
+| Primary button | fill `primary` (luminance 0.41), label base-100 | fill `oklch(36% 0.1 245)` (luminance 0.05, an eighth of the light), edge `primary`, label ink | label 8.0:1 / Lc 77 on the fill (8.9:1 hovered); edge 8.4:1 on base-100, 7.7:1 on base-200, 4.7:1 on the fill |
+| Flash (info, error) | fill `info` or `error` | base-200, text ink, edge and icon `info` or `error` | text 13.2:1 / Lc 86; edge and icon 7.8:1 (info) and 6.2:1 (error) on base-200 |
+| Lost-connection line | fill `warning` | base-200, text ink, a 2 px `warning` rule under it and the icon in `warning` | text 13.2:1; rule and icon 10.4:1 on base-200 |
+| Map zoom buttons | white, black text, a 20 % black edge | base-100, ink, an edge of ink at 70 % over base-100 (both looks) | edge at least 3.4:1 against every colour of the night tiles (forest the lowest) and 4.6:1 by day; ink 14.2:1 |
+| Map attribution | white at 80 %, `#333`, links `#0078A8` | base-100 at 80 %, `text-muted`, links `primary` (both looks) | muted 11.9:1 by night, 6.7:1 by day over water |
+| Map tooltips | white, `#222` | base-100, ink (both looks) | 14.2:1 by night |
+
+The night primary fill is a value in the night button rule in `app.css`, not a theme token: `primary` stays the colour of links and focus (8.4:1 as text), which a dark blue would fail. Tile colours were taken from OpenStreetMap's standard style through the night filter (invert, hue-rotate 180°, brightness 0.95, contrast 0.85); contrast as in the #229 amendment.
+
+**Every button has an edge or a fill of at least 3:1 against what is around it, in both looks.** An outline button (`btn-outline`, "I'm fine" on an open alert, the car-state choices on `/health`) now takes the same edge of ink at 50 % as every other button (3.4:1 by day, 4.2:1 by night), and keeps it while hovered, where daisyUI dropped it to a base-200 fill (1.1:1). The theme switch gets that edge too: its base-300 fill is 1.4:1 against the header in both looks. A primary button that marks a choice (the car's state on `/health`) also shows a check, since by night its deep fill is only 1.8:1 against the page and the edge's hue would otherwise be all that tells it apart. These are the only changes to the Day look, with the map controls' colours above (white to base-100, black to ink).
+
+**Browser bar and overscroll.** The root layout's `<meta name="theme-color">` is set by the theme script to the look's base-100 in sRGB (`#fbfcfd` by day, `#0b1015` by night) whenever the look changes: the system's dark mode while the choice is "system", or the owner's pick. The overscroll area is the root's background, which daisyUI already gives base-100 in each look. Safari 26 and later ignore `theme-color` and tint the bar from the page itself.
+
+**Checked** in the browser journeys: `nightShot` fails on a lit area or an edgeless button, and the look journey checks every page in both looks and the bar's colour for each look, picked by the system and by the owner. The checks read background colours over the nearest opaque surface, not images, gradients or pseudo-elements, and measure the zoom buttons' edge against the map's own background: their figures against the tiles above are computed, not measured.
+
+**Left out:** a red or dimmed "cabin" theme beyond Night; the status band's and tiles' fills (statuses, see the rule); the tile filter's cost (#173) and offline tiles (#124); a web app manifest (#90); popups (no map uses one); the flash's close button and the white ring around the dashboard's position marker, smaller than a label (the marker is #234's).
