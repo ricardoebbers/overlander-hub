@@ -162,7 +162,7 @@
    fill (an eighth of the light of the brand colour) inside an edge in the brand
    colour, with the label in ink. Label 8.0:1 on the fill, the edge 8.4:1 on
    base-100 and 7.7:1 on base-200, so it is still the most visible button. */
-[data-theme="dark"] .btn-primary:not(:disabled, [disabled], .btn-disabled) {
+[data-theme="dark"] .btn-primary:not(.btn-soft, :disabled, [disabled], .btn-disabled) {
   --btn-color: oklch(36% 0.1 245);
   --btn-fg: var(--color-base-content);
   --btn-border: var(--color-primary);

@@ -17,7 +17,7 @@
         const barColour = {light: "#fbfcfd", dark: "#0b1015"};
         const applyTheme = (theme) => {
           document.documentElement.setAttribute("data-theme", theme);
-          document.querySelector("meta[name=theme-color]").setAttribute("content", barColour[theme]);
+          document.querySelector("meta[name=theme-color]").setAttribute("content", barColour[theme] || barColour.light);
         };
 
         // Which theme button is pressed and which link is the current page, for
