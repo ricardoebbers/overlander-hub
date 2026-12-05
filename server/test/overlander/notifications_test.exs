@@ -235,10 +235,57 @@ defmodule Overlander.NotificationsTest do
       wrong = Enum.find(["000000", "111111", "222222"], &(&1 not in codes))
       assert Notifications.confirm(scope, wrong) == {:error, :wrong_code}
 
-      assert {:ok, %Channel{confirmed_at: %DateTime{}, replaced_code_hash: nil}} =
+      assert {:ok, %Channel{confirmed_at: %DateTime{}, replaced_code_hashes: []}} =
                Notifications.confirm(scope, code)
 
       assert Notifications.confirm(scope, replaced) == {:error, :expired}
+    end
+
+    test "every older code of the window is told replaced, and spends no try", %{scope: scope} do
+      FakePushover.start!()
+
+      # Three tabs, or "Send code" tapped again while the pushes are slow (#206).
+      [oldest, older, code] =
+        for _ <- 1..3 do
+          {:ok, _} = Notifications.send_code(scope, %{"address" => @key})
+          code_from_pushover()
+        end
+
+      for replaced <- [oldest, older, oldest] do
+        assert Notifications.confirm(scope, replaced) == {:error, :replaced}
+      end
+
+      assert Notifications.get_channel(scope, "pushover").code_attempts == 0
+      assert {:ok, %Channel{confirmed_at: %DateTime{}}} = Notifications.confirm(scope, code)
+      assert Notifications.confirm(scope, oldest) == {:error, :expired}
+    end
+
+    test "only the last 5 replaced codes are kept, and the 5 tries still bound guesses", %{
+      scope: scope
+    } do
+      FakePushover.start!()
+
+      codes =
+        for _ <- 1..7 do
+          {:ok, _} = Notifications.send_code(scope, %{"address" => @key})
+          code_from_pushover()
+        end
+
+      [dropped | later] = codes
+      {kept, [code]} = Enum.split(later, 5)
+      hashes = kept |> Enum.reverse() |> Enum.map(&:crypto.hash(:sha256, &1))
+      assert Notifications.get_channel(scope, "pushover").replaced_code_hashes == hashes
+
+      assert Notifications.confirm(scope, dropped) == {:error, :wrong_code}
+
+      for replaced <- kept,
+          do: assert(Notifications.confirm(scope, replaced) == {:error, :replaced})
+
+      wrong = Enum.find(["000000", "111111", "222222", "333333"], &(&1 not in codes))
+      for _ <- 1..4, do: assert(Notifications.confirm(scope, wrong) == {:error, :wrong_code})
+
+      for typed <- [code | kept],
+          do: assert(Notifications.confirm(scope, typed) == {:error, :expired})
     end
 
     test "a replaced code gets no try past the limit, nor confirms another key", %{scope: scope} do
@@ -424,7 +471,7 @@ defmodule Overlander.NotificationsTest do
         twice_at_once(fn -> Notifications.start_telegram(scope) end)
 
       # The page holds its code: the server keeps no hash of the one replaced.
-      %Channel{code_hash: stored, replaced_code_hash: nil} =
+      %Channel{code_hash: stored, replaced_code_hashes: []} =
         Notifications.get_channel(scope, "telegram")
 
       {[code], [replaced]} = Enum.split_with([a, b], &(:crypto.hash(:sha256, &1) == stored))

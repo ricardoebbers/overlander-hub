@@ -4078,8 +4078,8 @@ msgstr "Este código não vale mais. Envie um novo."
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
-msgid "This code was replaced by a newer one. Type the other code you received."
-msgstr "Este código foi trocado por um mais novo. Digite o outro código que você recebeu."
+msgid "This code was replaced by a newer one. Type another code you received."
+msgstr "Este código foi trocado por um mais novo. Digite outro código que você recebeu."
 
 #: lib/overlander_web/live/passkey_messages.ex
 #, elixir-autogen, elixir-format

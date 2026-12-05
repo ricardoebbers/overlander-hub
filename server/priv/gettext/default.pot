@@ -4078,7 +4078,7 @@ msgstr ""
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
-msgid "This code was replaced by a newer one. Type the other code you received."
+msgid "This code was replaced by a newer one. Type another code you received."
 msgstr ""
 
 #: lib/overlander_web/live/passkey_messages.ex

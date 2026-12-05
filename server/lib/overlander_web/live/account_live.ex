@@ -136,13 +136,14 @@ defmodule OverlanderWeb.AccountLive do
       {:error, :wrong_code} ->
         {:noreply, put_flash(socket, :error, gettext("Wrong code."))}
 
-      # Two "Send code" (two tabs, #195): either push may arrive last.
+      # Several "Send code" (tabs, #195, or tapped again, #206): any push may
+      # arrive last.
       {:error, :replaced} ->
         {:noreply,
          put_flash(
            socket,
            :error,
-           gettext("This code was replaced by a newer one. Type the other code you received.")
+           gettext("This code was replaced by a newer one. Type another code you received.")
          )}
 
       {:error, _expired_or_too_many} ->

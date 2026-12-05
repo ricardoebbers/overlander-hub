@@ -45,6 +45,8 @@ defmodule Overlander.Notifications do
 
   @code_ttl_s 15 * 60
   @max_code_attempts 5
+  # Replaced Pushover codes remembered per channel, newest first (#206).
+  @replaced_codes_kept 5
   @log_size 20
   # getUpdates pages of up to 100 messages read per check.
   @telegram_pages 10
@@ -111,20 +113,26 @@ defmodule Overlander.Notifications do
   # one statement, so two taps at once (two tabs, #190) cannot both insert:
   # the last to write wins, and its code is the one that works. The row keeps
   # its id and its place in the person's order. A Pushover row also keeps the
-  # hash of the code it replaced, read in the same statement: across two tabs
-  # the code pushed last may be the one replaced, and typed it is answered so
-  # (#195). A Telegram page holds its own code, so Telegram keeps none. The
-  # list is every field the two changesets set.
-  # shortcut: only the last replaced code is kept, an older one is "wrong",
-  # revisit with #206
+  # hash of the code it replaced, read in the same statement, before those it
+  # kept already: across tabs, or a send tapped again while pushes are slow,
+  # the code pushed last may be one replaced, and typed it is answered so
+  # (#195, #206). A Telegram page holds its own code, so Telegram keeps none.
+  # The list is every field the two changesets set.
+  # shortcut: only the last 5 replaced codes are kept, an older one uses a try, revisit with #243
   defp put_channel(changeset) do
     Repo.insert(changeset,
       on_conflict:
         from(c in Channel,
           update: [
             set: [
-              replaced_code_hash:
-                fragment("CASE WHEN ? = 'pushover' THEN ? END", c.kind, c.code_hash),
+              replaced_code_hashes:
+                fragment(
+                  "CASE WHEN ? = 'pushover' THEN (array_remove(array_prepend(?, ?), NULL))[1:?] ELSE '{}' END",
+                  c.kind,
+                  c.code_hash,
+                  c.replaced_code_hashes,
+                  ^@replaced_codes_kept
+                ),
               address: fragment("EXCLUDED.address"),
               code_hash: fragment("EXCLUDED.code_hash"),
               code_sent_at: fragment("EXCLUDED.code_sent_at"),
@@ -153,8 +161,12 @@ defmodule Overlander.Notifications do
   Confirms the person's channel with the code sent to it. A code works for 15
   minutes and #{@max_code_attempts} tries; after that, with no code sent, or
   when another key's code replaced it while it was checked, the answer is
-  `:expired`. The code the last send replaced (another tab, #195) is answered
-  `:replaced` and uses no try: it can never confirm, so it is no guess.
+  `:expired`. A code a later send replaced (another tab, #195, or a send
+  tapped again, #206), up to the last #{@replaced_codes_kept}, is answered `:replaced` and
+  uses no try: it can never confirm, so it is no guess. A guess spends no try
+  only when it hits one of those codes, which went to the person's phone, not
+  to whoever guesses: #{@replaced_codes_kept} chances in a million per guess, so the tries
+  still bound the guesses.
   """
   @spec confirm(Scope.t(), String.t()) ::
           {:ok, Channel.t()} | {:error, :expired | :replaced | :wrong_code}
@@ -163,7 +175,7 @@ defmodule Overlander.Notifications do
     typed = hash(String.trim(code))
 
     # The try is counted first, in one statement, so parallel guesses cannot
-    # get past the limit; only the replaced code, and not the current one,
+    # get past the limit; only a replaced code, and not the current one,
     # counts none.
     from(c in Channel,
       where:
@@ -174,10 +186,10 @@ defmodule Overlander.Notifications do
         set: [
           code_attempts:
             fragment(
-              "? + CASE WHEN ? = ? AND ? <> ? THEN 0 ELSE 1 END",
+              "? + CASE WHEN ? = ANY(?) AND ? <> ? THEN 0 ELSE 1 END",
               c.code_attempts,
-              c.replaced_code_hash,
               ^typed,
+              c.replaced_code_hashes,
               c.code_hash,
               ^typed
             )
@@ -200,10 +212,8 @@ defmodule Overlander.Notifications do
     end
   end
 
-  defp replaced?(%Channel{replaced_code_hash: <<_::binary>> = replaced}, typed),
-    do: Plug.Crypto.secure_compare(typed, replaced)
-
-  defp replaced?(_channel, _typed), do: false
+  defp replaced?(%Channel{replaced_code_hashes: replaced}, typed),
+    do: Enum.any?(replaced, &Plug.Crypto.secure_compare(typed, &1))
 
   # Only while the row still holds the key and code just compared: a "Send
   # code" for another key in between (another tab, #196) must not be
@@ -219,7 +229,7 @@ defmodule Overlander.Notifications do
       set: [
         confirmed_at: now,
         code_hash: nil,
-        replaced_code_hash: nil,
+        replaced_code_hashes: [],
         code_attempts: 0,
         updated_at: now
       ]
