@@ -268,32 +268,20 @@ defmodule OverlanderWeb.AccountLive do
       <div id="account" phx-hook="Passkey" class="space-y-8">
         <section class="space-y-4">
           <.header>{gettext("My account")}</.header>
-          <.form
-            for={@name_form}
-            id="name-form"
-            phx-submit="save_name"
-            class="flex flex-wrap items-end gap-2"
-          >
-            <div class="flex-1 min-w-[min(12rem,100%)]">
-              <.input field={@name_form[:name]} label={gettext("Name")} required />
-            </div>
-            <button class="btn">{gettext("Save")}</button>
+          <.form for={@name_form} id="name-form" phx-submit="save_name">
+            <.input field={@name_form[:name]} label={gettext("Name")} autocomplete="name" required>
+              <:beside><button class="btn">{gettext("Save")}</button></:beside>
+            </.input>
           </.form>
-          <.form
-            for={@locale_form}
-            id="locale-form"
-            phx-submit="save_locale"
-            class="flex flex-wrap items-end gap-2"
-          >
-            <div class="flex-1 min-w-[min(12rem,100%)]">
-              <.input
-                field={@locale_form[:locale]}
-                type="select"
-                label={gettext("Language")}
-                options={[{gettext("Same as the browser"), ""} | OverlanderWeb.Locale.choices()]}
-              />
-            </div>
-            <button class="btn">{gettext("Save")}</button>
+          <.form for={@locale_form} id="locale-form" phx-submit="save_locale">
+            <.input
+              field={@locale_form[:locale]}
+              type="select"
+              label={gettext("Language")}
+              options={[{gettext("Same as the browser"), ""} | OverlanderWeb.Locale.choices()]}
+            >
+              <:beside><button class="btn">{gettext("Save")}</button></:beside>
+            </.input>
           </.form>
         </section>
 
@@ -331,22 +319,18 @@ defmodule OverlanderWeb.AccountLive do
               </button>
             </li>
           </ul>
-          <.form
-            for={%{}}
-            as={:passkey}
-            id="add-passkey-form"
-            phx-submit="add_passkey"
-            class="flex flex-wrap items-end gap-2"
-          >
-            <div class="flex-1 min-w-[min(12rem,100%)]">
-              <.input
-                name="passkey[label]"
-                value=""
-                label={gettext("Device name")}
-                placeholder="MacBook…"
-              />
-            </div>
-            <button class="btn">{gettext("Add a passkey on this device")}</button>
+          <.form for={%{}} as={:passkey} id="add-passkey-form" phx-submit="add_passkey">
+            <.input
+              name="passkey[label]"
+              value=""
+              label={gettext("Device name")}
+              placeholder="MacBook…"
+              autocomplete="off"
+            >
+              <:beside>
+                <button class="btn">{gettext("Add a passkey on this device")}</button>
+              </:beside>
+            </.input>
           </.form>
           <.error :if={@error} id="account-error" role="alert">{@error}</.error>
         </section>
@@ -408,21 +392,18 @@ defmodule OverlanderWeb.AccountLive do
               else: gettext("Messages go to the first channel.")}
           </p>
           <div :if={@pushover? && !(@pushover && @pushover.confirmed_at)} class="space-y-2">
-            <.form
-              for={@channel_form}
-              id="channel-form"
-              phx-submit="send_code"
-              class="flex flex-wrap items-end gap-2"
-            >
-              <div class="flex-1 min-w-[min(12rem,100%)]">
-                <.input
-                  field={@channel_form[:address]}
-                  label={gettext("Pushover user key")}
-                  autocomplete="off"
-                  required
-                />
-              </div>
-              <button class="btn">{gettext("Send code")}</button>
+            <.form for={@channel_form} id="channel-form" phx-submit="send_code">
+              <%!-- A key is typed as it is: no capital first letter, no spelling fixes. --%>
+              <.input
+                field={@channel_form[:address]}
+                label={gettext("Pushover user key")}
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+              >
+                <:beside><button class="btn">{gettext("Send code")}</button></:beside>
+              </.input>
             </.form>
             <.form
               :if={@pushover && @pushover.code_hash}
@@ -430,19 +411,17 @@ defmodule OverlanderWeb.AccountLive do
               as={:confirm}
               id="confirm-form"
               phx-submit="confirm_code"
-              class="flex flex-wrap items-end gap-2"
             >
-              <div class="flex-1 min-w-[min(12rem,100%)]">
-                <.input
-                  name="confirm[code]"
-                  value=""
-                  label={gettext("Code received on Pushover")}
-                  inputmode="numeric"
-                  autocomplete="one-time-code"
-                  required
-                />
-              </div>
-              <button class="btn btn-primary">{gettext("Confirm")}</button>
+              <.input
+                name="confirm[code]"
+                value=""
+                label={gettext("Code received on Pushover")}
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                required
+              >
+                <:beside><button class="btn btn-primary">{gettext("Confirm")}</button></:beside>
+              </.input>
             </.form>
           </div>
 
@@ -502,30 +481,8 @@ defmodule OverlanderWeb.AccountLive do
               type="checkbox"
               label={gettext("When a trip starts and ends")}
             />
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <.input
-                field={@settings_form[:quiet_from]}
-                type="time"
-                label={gettext("Quiet hours from")}
-              />
-              <.input field={@settings_form[:quiet_until]} type="time" label={gettext("until")} />
-              <.input field={@settings_form[:time_zone]} label={gettext("Time zone")} required />
-            </div>
-            <.input
-              :if={@alerts?}
-              field={@settings_form[:escalate_after_min]}
-              type="number"
-              min="0"
-              max="1440"
-              label={gettext("Minutes to the next channel")}
-              required
-            />
-            <p :if={@alerts?} class="text-sm text-muted">
-              {gettext(
-                "A critical alert nobody answers on the alerts page goes to your next channel after these minutes; 0: never."
-              )}
-            </p>
-            <p class="text-sm text-muted">
+            <%!-- Read before the hours it explains. --%>
+            <p id="quiet-hours-hint" class="pt-2 text-sm text-muted">
               {if @alerts?,
                 do:
                   gettext(
@@ -533,7 +490,34 @@ defmodule OverlanderWeb.AccountLive do
                   ),
                 else: gettext("Messages wait until quiet hours end.")}
             </p>
-            <button class="btn">{gettext("Save")}</button>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <.input
+                field={@settings_form[:quiet_from]}
+                type="time"
+                label={gettext("Quiet hours from")}
+                aria-describedby="quiet-hours-hint"
+              />
+              <.input field={@settings_form[:quiet_until]} type="time" label={gettext("until")} />
+              <.input
+                field={@settings_form[:time_zone]}
+                type="time_zone"
+                label={gettext("Time zone")}
+                required
+              />
+            </div>
+            <.input
+              :if={@alerts?}
+              field={@settings_form[:escalate_after_min]}
+              type="duration"
+              label={gettext("Time to the next channel")}
+              hint={
+                gettext(
+                  "A critical alert nobody answers on the alerts page goes to your next channel after this long, in hours and minutes (0:15); 0: never."
+                )
+              }
+              required
+            />
+            <button class="btn btn-primary">{gettext("Save")}</button>
           </.form>
         </section>
 

@@ -190,14 +190,15 @@ defmodule OverlanderWeb.TripLive.BorderWaits do
           id="holidays-checked-form"
           phx-submit="checked"
           phx-target={@myself}
-          class="flex flex-wrap items-end gap-2"
+          class="max-w-sm"
         >
           <.input
             field={@checked_form[:holidays_checked_on]}
             type="date"
             label={gettext("Calendar checked on")}
-          />
-          <button class="btn btn-sm mb-2">{gettext("Save")}</button>
+          >
+            <:beside><button class="btn">{gettext("Save")}</button></:beside>
+          </.input>
         </.form>
         <p :if={@trip.holidays == []} id="holidays-none" class="text-sm text-muted">
           {gettext("No holidays yet.")}

@@ -205,6 +205,18 @@ defmodule OverlanderWeb.NotificationsLiveTest do
 
     assert Notifications.get_settings(scope).escalate_after_min == 0
 
+    # Hours and minutes, shown back the same way (#232).
+    view
+    |> form("#notification-settings-form", settings: %{escalate_after_min: "1:30"})
+    |> render_submit()
+
+    assert Notifications.get_settings(scope).escalate_after_min == 90
+
+    assert has_element?(
+             view,
+             ~s(#notification-settings-form input[name="settings[escalate_after_min]"][value="1:30"])
+           )
+
     view |> element("#remove-telegram") |> render_click()
     refute has_element?(view, "#channel-order")
     assert has_element?(view, "#channels li:first-child#pushover-confirmed", "1.")
@@ -268,9 +280,26 @@ defmodule OverlanderWeb.NotificationsLiveTest do
 
     assert has_element?(view, "#notification-settings-form", "informe os dois horários")
 
+    # The zone is chosen from a list (#232); one the list lacks is still refused.
+    assert has_element?(
+             view,
+             ~s(select[name="settings[time_zone]"] option[value="Pacific/Chatham"])
+           )
+
+    view
+    |> form("#notification-settings-form", settings: %{quiet_from: "", quiet_until: ""})
+    |> render_submit(%{settings: %{time_zone: "Mar/Teste"}})
+
+    assert has_element?(view, "#notification-settings-form", "não é um fuso IANA conhecido")
+
     view
     |> form("#notification-settings-form",
-      settings: %{alert_warning: "false", quiet_from: "22:00", quiet_until: "07:00"}
+      settings: %{
+        alert_warning: "false",
+        quiet_from: "22:00",
+        quiet_until: "07:00",
+        time_zone: "America/Sao_Paulo"
+      }
     )
     |> render_submit()
 

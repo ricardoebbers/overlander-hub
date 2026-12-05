@@ -317,7 +317,7 @@ test('an open alert comes first and its buttons fit a finger @phone-only', async
     if (await page.locator('#first-pushover').isVisible()) await page.click('#first-pushover');
     await expect(page.locator('#channels > li').nth(0)).toHaveAttribute('id', 'pushover-confirmed');
     // An unanswered critical alert moves on after one minute.
-    await page.fill('#notification-settings-form input[name="settings[escalate_after_min]"]', '1');
+    await page.fill('#notification-settings-form input[name="settings[escalate_after_min]"]', '0:01');
     await page.locator('#notification-settings-form').getByText('Salvar').click();
     await expect(page.getByText('Preferências de notificação salvas.')).toBeVisible();
     await page.locator('#notifications').scrollIntoViewIfNeeded();
@@ -400,7 +400,7 @@ test('an open alert comes first and its buttons fit a finger @phone-only', async
     // Back to the default wait for the journeys after this one.
     await page.goto('/account');
     await liveReady(page);
-    await page.fill('#notification-settings-form input[name="settings[escalate_after_min]"]', '10');
+    await page.fill('#notification-settings-form input[name="settings[escalate_after_min]"]', '0:10');
     await page.locator('#notification-settings-form').getByText('Salvar').click();
     await expect(page.getByText('Preferências de notificação salvas.')).toBeVisible();
     // A fresh, healthy power station after the wait, for the reader
@@ -436,7 +436,7 @@ test('notification preferences fit the phone @phone-only', async ({ page }, test
   const now = new Date().getUTCHours();
   await page.fill('#notification-settings-form input[name="settings[quiet_from]"]', hour(now + 2));
   await page.fill('#notification-settings-form input[name="settings[quiet_until]"]', hour(now + 3));
-  await page.fill('#notification-settings-form input[name="settings[time_zone]"]', 'Etc/UTC');
+  await page.selectOption('#notification-settings-form select[name="settings[time_zone]"]', 'Etc/UTC');
   await form.getByText('Salvar').click();
   await expect(page.getByText('Preferências de notificação salvas.')).toBeVisible();
   await shot(page, testInfo, 'notification-preferences');

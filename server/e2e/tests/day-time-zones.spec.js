@@ -1,7 +1,7 @@
 // Time zones per day (#125): a day without its own zone uses the trip's and
 // shows nothing more. A day that crosses into another zone says so, and its
 // driving hours and check-in name the zone each is in; a day in another zone
-// shows that zone. An unknown zone is refused. Made-up trip from Auckland to
+// shows that zone. Zones are chosen from a list (#232). Made-up trip from Auckland to
 // the Chatham Islands. On desktop and phone.
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
@@ -15,7 +15,7 @@ test('the owner gives days their own time zones', async ({ page }, testInfo) => 
   await liveReady(page);
   await page.fill('#new-trip-form input[name="trip[name]"]', `Viagem com fusos (${testInfo.project.name})`);
   await page.fill('#new-trip-form input[name="trip[departure_date]"]', '2027-06-10');
-  await page.fill('#new-trip-form input[name="trip[time_zone]"]', 'Pacific/Auckland');
+  await page.selectOption('#new-trip-form select[name="trip[time_zone]"]', 'Pacific/Auckland');
   await page.click('#new-trip-form button');
   await expect(page).toHaveURL(/\/trips\/\d+$/);
   await liveReady(page);
@@ -49,18 +49,16 @@ test('the owner gives days their own time zones', async ({ page }, testInfo) => 
   await flip.step('trip-zone');
   await shot(page, testInfo, 'day-in-trip-zone');
 
-  // An unknown zone is refused, with the reason.
+  // Zones are chosen from a list; blank is the trip's, named. (An unknown zone
+  // is still refused on the server: OverlanderWeb.TripLiveTest.)
   await page.locator(`#actions-day-${crossing}`).getByText('Editar').click();
   form = page.locator(`#edit-day-${crossing}`);
-  await expect(form.locator('input[name="day[time_zone]"]')).toHaveAttribute('placeholder', 'Pacific/Auckland');
-  await form.locator('input[name="day[end_time_zone]"]').fill('Pacific/Nowhere');
+  await expect(form.locator('select[name="day[time_zone]"] option:checked')).toHaveText('O da viagem: Pacific/Auckland');
   await flip.step('zones-form');
-  await form.getByText('Salvar').click();
-  await expect(form).toContainText('não é um fuso IANA conhecido');
-  await flip.step('unknown-zone-refused');
 
   // Day 1 crosses into Chatham: driving ends and check-in happen there.
-  await form.locator('input[name="day[end_time_zone]"]').fill('Pacific/Chatham');
+  await form.locator('select[name="day[end_time_zone]"]').selectOption('Pacific/Chatham');
+  await flip.step('zone-chosen');
   await form.getByText('Salvar').click();
   await expect(form).toHaveCount(0);
   await expect(page.locator(`#day-zone-${crossing}`)).toHaveText('Cruza fusos horários: Pacific/Auckland → Pacific/Chatham');
@@ -71,7 +69,7 @@ test('the owner gives days their own time zones', async ({ page }, testInfo) => 
   // Day 2 stays in Chatham.
   await page.locator(`#actions-day-${away}`).getByText('Editar').click();
   form = page.locator(`#edit-day-${away}`);
-  await form.locator('input[name="day[time_zone]"]').fill('Pacific/Chatham');
+  await form.locator('select[name="day[time_zone]"]').selectOption('Pacific/Chatham');
   await form.getByText('Salvar').click();
   await expect(form).toHaveCount(0);
   await expect(page.locator(`#day-zone-${away}`)).toHaveText('Fuso horário: Pacific/Chatham');

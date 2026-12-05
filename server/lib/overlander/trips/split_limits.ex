@@ -17,9 +17,9 @@ defmodule Overlander.Trips.SplitLimits do
 
   @primary_key false
   embedded_schema do
-    field :max_drive_minutes, :integer, default: 480
-    field :break_minutes, :integer, default: 60
-    field :daylight_minutes, :integer, default: 60
+    field :max_drive_minutes, Overlander.Minutes, default: 480
+    field :break_minutes, Overlander.Minutes, default: 60
+    field :daylight_minutes, Overlander.Minutes, default: 60
     field :start, :string, default: "time"
     field :start_time, :time, default: ~T[08:00:00]
     field :stay_nearby, :boolean, default: false

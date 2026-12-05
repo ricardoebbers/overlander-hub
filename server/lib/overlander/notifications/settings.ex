@@ -27,7 +27,7 @@ defmodule Overlander.Notifications.Settings do
     field :quiet_from, :time
     field :quiet_until, :time
     field :time_zone, :string, default: "America/Sao_Paulo"
-    field :escalate_after_min, :integer, default: 10
+    field :escalate_after_min, Overlander.Minutes, default: 10
 
     belongs_to :user, Overlander.Accounts.User
 

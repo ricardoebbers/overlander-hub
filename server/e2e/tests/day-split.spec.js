@@ -127,9 +127,20 @@ test('the owner lists overnight places, sets limits, reviews the proposed days a
   await flip.step('places-and-roads');
 
   // Five hours a day at most, starting at sunrise: two days.
+  // Limits read and are typed in hours and minutes (#232); what is not is refused at the field.
   const limits = page.locator('#split-limits');
-  await limits.locator('input[name="split_limits[max_drive_minutes]"]').fill('300');
+  const most = limits.locator('input[name="split_limits[max_drive_minutes]"]');
+  await expect(most).toHaveValue('8:00');
+  await limits.scrollIntoViewIfNeeded();
+  await flip.step('limits-form');
+  await most.fill('8:75');
+  await limits.getByText('Salvar limites').click();
+  await expect(limits).toContainText('é inválido');
+  await flip.step('limits-error');
+  await shot(page, testInfo, 'day-split-limits-error');
+  await most.fill('5:00');
   await limits.locator('select[name="split_limits[start]"]').selectOption('sunrise');
+  await flip.step('limits-filled');
   await limits.getByText('Salvar limites').click();
   await expect(page.locator('#split-limits-saved')).toBeVisible();
   await expect(page.locator('#split-day-1')).toContainText('Lugar A → Lugar C');
@@ -142,7 +153,7 @@ test('the owner lists overnight places, sets limits, reviews the proposed days a
   await shot(page, testInfo, 'day-split-proposal');
 
   // An hour and a half at most: no split fits, and the page says why.
-  await limits.locator('input[name="split_limits[max_drive_minutes]"]').fill('90');
+  await limits.locator('input[name="split_limits[max_drive_minutes]"]').fill('1h30');
   await limits.getByText('Salvar limites').click();
   await expect(page.locator('#split-no-fit')).toContainText('de lá, o trecho até Lugar B não cabe no dia 1');
   await expect(page.locator('#split-no-fit li')).toHaveText(
@@ -152,7 +163,7 @@ test('the owner lists overnight places, sets limits, reviews the proposed days a
   await flip.step('no-fit');
   await shot(page, testInfo, 'day-split-no-fit');
 
-  await limits.locator('input[name="split_limits[max_drive_minutes]"]').fill('300');
+  await limits.locator('input[name="split_limits[max_drive_minutes]"]').fill('5:00');
   await limits.getByText('Salvar limites').click();
   await expect(page.locator('#split-day-2')).toContainText('Lugar C → Lugar E');
 

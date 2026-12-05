@@ -753,14 +753,24 @@ defmodule OverlanderWeb.TripLive.Show do
         class="max-w-2xl rounded-box border p-4 space-y-2 print:hidden"
       >
         <.input field={@trip_form[:name]} label={gettext("Name")} required />
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <.input field={@trip_form[:departure_date]} type="date" label={gettext("Departure date")} />
-          <.input field={@trip_form[:departure_time]} type="time" label={gettext("Departure time")} />
-          <.input field={@trip_form[:time_zone]} label={gettext("Time zone at the origin")} />
-        </div>
-        <p class="text-sm text-muted">
+        <%!-- Read before the date it is about; a hint on one field of the row would push it down. --%>
+        <p id="trip-form-date-hint" class="pt-2 text-sm text-muted">
           {gettext("Changing the departure date recalculates the date of every day.")}
         </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <.input
+            field={@trip_form[:departure_date]}
+            type="date"
+            label={gettext("Departure date")}
+            aria-describedby="trip-form-date-hint"
+          />
+          <.input field={@trip_form[:departure_time]} type="time" label={gettext("Departure time")} />
+          <.input
+            field={@trip_form[:time_zone]}
+            type="time_zone"
+            label={gettext("Time zone at the origin")}
+          />
+        </div>
         <.input
           field={@trip_form[:road_check_days]}
           type="number"
@@ -863,17 +873,20 @@ defmodule OverlanderWeb.TripLive.Show do
             <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <legend class="max-w-prose">
                 {gettext(
-                  "Blank time zone: the trip's. Fill in where the day ends only when it crosses into another time zone: driving ends and check-in are in that one."
+                  "Choose where the day ends only when it crosses into another time zone: driving ends and check-in are in that one."
                 )}
               </legend>
               <.input
                 field={@edit_form[:time_zone]}
+                type="time_zone"
                 label={gettext("Time zone")}
-                placeholder={@trip.time_zone}
+                prompt={gettext("The trip's: %{zone}", zone: @trip.time_zone)}
               />
               <.input
                 field={@edit_form[:end_time_zone]}
+                type="time_zone"
                 label={gettext("Time zone where the day ends")}
+                prompt={gettext("Where the day starts")}
               />
             </fieldset>
             <%!-- Only a day with legs is a driving day (Trips.mode_at/1). --%>
@@ -1871,8 +1884,9 @@ defmodule OverlanderWeb.TripLive.Show do
       <.input field={@form[:check_out]} type="time" label={gettext("Check-out by")} />
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <.input field={@form[:address]} label={gettext("Address")} />
-      <.input field={@form[:phone]} type="tel" label={gettext("Telephone")} />
+      <%!-- The lodging's, not the owner's: the browser offers none of theirs. --%>
+      <.input field={@form[:address]} label={gettext("Address")} autocomplete="off" />
+      <.input field={@form[:phone]} type="tel" label={gettext("Telephone")} autocomplete="off" />
     </div>
     <.input
       field={@form[:booking_url]}
@@ -1925,6 +1939,7 @@ defmodule OverlanderWeb.TripLive.Show do
       value={sources_text(@form[:sources].value)}
       label={gettext("Source links, one per line")}
       placeholder="https://"
+      inputmode="url"
     />
     """
   end
@@ -1945,7 +1960,7 @@ defmodule OverlanderWeb.TripLive.Show do
         label={gettext("Type")}
         options={Labels.category_options()}
       />
-      <.input field={@form[:phone]} type="tel" label={gettext("Telephone")} />
+      <.input field={@form[:phone]} type="tel" label={gettext("Telephone")} autocomplete="off" />
       <.input field={@form[:city]} label={gettext("City")} />
       <.input field={@form[:country]} label={gettext("Country")} />
     </div>

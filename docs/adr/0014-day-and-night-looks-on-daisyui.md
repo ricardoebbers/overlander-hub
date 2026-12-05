@@ -4,7 +4,7 @@ Date: 2026-12-03
 
 ## Status
 
-Accepted (#156). Amended by #229: text roles, a solid muted colour and a spacing rhythm; by #230: colour means status, with tags and buttons told apart from statuses; and by #231: no bright spots by night (below).
+Accepted (#156). Amended by #229: text roles, a solid muted colour and a spacing rhythm; by #230: colour means status, with tags and buttons told apart from statuses; by #231: no bright spots by night; and by #232: forms read in order (below).
 
 ## Context
 
@@ -110,3 +110,21 @@ The night primary fill is a value in the night button rule in `app.css`, not a t
 **Checked** in the browser journeys: `nightShot` fails on a lit area or an edgeless button, and the look journey checks every page in both looks and the bar's colour for each look, picked by the system and by the owner. The checks read background colours over the nearest opaque surface, not images, gradients or pseudo-elements, and measure the zoom buttons' edge against the map's own background: their figures against the tiles above are computed, not measured.
 
 **Left out:** a red or dimmed "cabin" theme beyond Night; the status band's and tiles' fills (statuses, see the rule); the tile filter's cost (#173) and offline tiles (#124); a web app manifest (#90); popups (no map uses one); the flash's close button and the white ring around the dashboard's position marker, smaller than a label (the marker is #234's).
+
+## Amendment: forms read in order (#232)
+
+The owner fills most forms on a phone. Buttons beside a field sat about 12 px lower than it (the field's wrapper carried daisyUI's `fieldset` padding and a bottom margin; a few buttons took an `mb-2` to make up for it), checkbox rows were 24 px apart on top of their 44 px height, hints came after the field or after the whole form, durations were typed as minutes ("480") and time zones as free text ("Etc/UTC"). GOV.UK's form guidance fits: label above the field, hint under the label, one primary button, errors at the field.
+
+**Rule.** `<.input>` draws every field the same way, so pages do not:
+
+- The label (role Label) above the field, then the hint (role Hint) if any, then the field, then its errors. The hint is the field's description (`aria-describedby`), not part of its name. A hint that is about a row of fields (the departure date in a row with time and zone, the quiet hours) sits before the row, so the fields of the row stay level.
+- A button on a field's line goes in the field's `:beside` slot: it shares the field's row, so it lines up with the field whatever the label, hint or error, and drops under the field when the row is narrower than about 12 rem. Otherwise the form's buttons sit together under it, the saving one first and primary, "Cancel" plain. At most one primary button per form.
+- A checkbox row is the box and its label at body size, 44 px tall, the whole row its target; rows carry no margin of their own, so in a form (`space-y-2`) they are 8 px apart, and a checkbox's hint sits under its label, in line with the words.
+- Fields keep an 8 px margin under them, so with the form's own 8 px they are 16 px apart: the rhythm's distance between groups. Related fields share a row from `sm` (`grid sm:grid-cols-2/3`) and stack on a phone in the order they are filled.
+- Keyboards: a number field brings up the number pad (`inputmode="numeric"`, or `decimal` when its step allows fractions; neither pad has a minus sign, so a field that takes negative numbers sets its own `inputmode`: none does today); a duration is a text field (it takes ":" or "h"); a list of links takes `inputmode="url"`; the owner's own name takes `autocomplete="name"`, a code `one-time-code`, a key no capital and no spelling fixes, and someone else's name, address or phone `autocomplete="off"`.
+- **Durations** the owner types are hours and minutes: `type="duration"` shows minutes as "8:30" and takes "8:30", "8h30", "8 h 30", "8h" or plain minutes ("510"); `Overlander.Minutes`, an Ecto type over `:integer`, casts them, so what is stored and its validation are unchanged. One text field rather than an hours field beside a minutes field: plain minutes keep working, one label and one error per duration, and no form changes its params. The alert rules' "for at least (seconds)" stays seconds: it is a sensor's delay of a minute or a few, which hours and minutes cannot say.
+- **Time zones** are chosen, not typed: `type="time_zone"` is a select of every zone of the IANA database, read when the app compiles from the copy the tz library compiles from (it has no list of its own; no new dependency). A zone name the list lacks but the database accepts (an older link such as "UTC") stays first in the list, so saving keeps it; the server still refuses a zone it does not know.
+
+**Checked** by the LiveView tests (hours and minutes cast, shown back and refused when not hours and minutes; a zone the list lacks still refused on the server) and the browser journeys, which choose zones from the list and type durations as hours and minutes; `targets.js` keeps every control 44 px on a phone.
+
+**Left out:** the trip page's own actions (export, history, start and finish; #235) and row actions (#233, #235); waits on a pressed button (#236); radio buttons (no form has any); a label's own hint in brackets where a row would no longer line up ("To (blank: one day)", "Start time (when it is a fixed time)").

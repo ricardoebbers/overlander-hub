@@ -154,16 +154,24 @@ defmodule OverlanderWeb.TripLive.Index do
         <h2 class="text-xl font-semibold">{gettext("New trip")}</h2>
         <.form for={@form} id="new-trip-form" phx-submit="create" class="space-y-2">
           <.input field={@form[:name]} label={gettext("Name")} required />
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <.input field={@form[:departure_date]} type="date" label={gettext("Departure date")} />
-            <.input field={@form[:departure_time]} type="time" label={gettext("Departure time")} />
-            <.input field={@form[:time_zone]} label={gettext("Time zone at the origin")} />
-          </div>
-          <p class="text-sm text-muted">
-            {gettext(
-              "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
-            )}
+          <%!-- Read before the date it is about; a hint on one field of the row would push it down. --%>
+          <p id="new-trip-date-hint" class="pt-2 text-sm text-muted">
+            {gettext("The date can stay blank until it is decided.")}
           </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <.input
+              field={@form[:departure_date]}
+              type="date"
+              label={gettext("Departure date")}
+              aria-describedby="new-trip-date-hint"
+            />
+            <.input field={@form[:departure_time]} type="time" label={gettext("Departure time")} />
+            <.input
+              field={@form[:time_zone]}
+              type="time_zone"
+              label={gettext("Time zone at the origin")}
+            />
+          </div>
           <button class="btn btn-primary">{gettext("Create trip")}</button>
         </.form>
       </section>

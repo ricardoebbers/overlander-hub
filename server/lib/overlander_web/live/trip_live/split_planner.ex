@@ -297,26 +297,20 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <.input
             field={@limits_form[:max_drive_minutes]}
-            type="number"
-            min="1"
-            max="1440"
-            label={gettext("Most driving per day (minutes)")}
+            type="duration"
+            label={gettext("Most driving per day")}
             required
           />
           <.input
             field={@limits_form[:break_minutes]}
-            type="number"
-            min="0"
-            max="1440"
-            label={gettext("Breaks per day (minutes)")}
+            type="duration"
+            label={gettext("Breaks per day")}
             required
           />
           <.input
             field={@limits_form[:daylight_minutes]}
-            type="number"
-            min="0"
-            max="1440"
-            label={gettext("Daylight left on arrival (minutes)")}
+            type="duration"
+            label={gettext("Daylight left on arrival")}
             required
           />
         </div>
@@ -333,18 +327,18 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
             label={gettext("Start time (when it is a fixed time)")}
           />
         </div>
-        <%!-- daisyUI keeps a checkbox's label on one line: short, and the rest under it. --%>
+        <%!-- A checkbox's label is short, and the rest is its hint under it. --%>
         <.input
           field={@limits_form[:stay_nearby]}
           type="checkbox"
           label={gettext("Sleep near a stay only")}
+          hint={
+            gettext(
+              "When ticked, an overnight place needs a candidate stay or a chosen stay within %{km} km. The last place is where the trip ends and needs none.",
+              km: Trips.stay_radius_km()
+            )
+          }
         />
-        <p class="text-sm text-muted">
-          {gettext(
-            "When ticked, an overnight place needs a candidate stay or a chosen stay within %{km} km. The last place is where the trip ends and needs none.",
-            km: Trips.stay_radius_km()
-          )}
-        </p>
         <button class="btn btn-primary btn-sm">{gettext("Save limits")}</button>
         <p :if={@note == :limits_saved} id="split-limits-saved" role="status">
           {gettext("Limits saved.")}

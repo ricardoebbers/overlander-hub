@@ -210,8 +210,8 @@ test('the owner plans a trip from an origin and a destination, forces a town and
   const plan = page.locator('#plan-form');
   await plan.locator('input[name="plan[name]"]').fill(name);
   await plan.locator('input[name="plan[departure_date]"]').fill('2030-03-20');
-  await plan.locator('input[name="plan[time_zone]"]').fill('Etc/UTC');
-  await plan.locator('input[name="plan[limits][max_drive_minutes]"]').fill('370');
+  await plan.locator('select[name="plan[time_zone]"]').selectOption('Etc/UTC');
+  await plan.locator('input[name="plan[limits][max_drive_minutes]"]').fill('6:10');
   await plan.locator('input[name="plan[min_lodgings]"]').fill('3');
   await plan.scrollIntoViewIfNeeded();
   if (phone) await expectFingerSized(page, '#plan-form');
@@ -296,8 +296,8 @@ test('where no town has enough lodgings for a day, a village along that stretch 
   const plan = page.locator('#plan-form');
   await plan.locator('input[name="plan[name]"]').fill(`Viagem por povoados (${testInfo.project.name})`);
   await plan.locator('input[name="plan[departure_date]"]').fill('2030-03-20');
-  await plan.locator('input[name="plan[time_zone]"]').fill('Etc/UTC');
-  await plan.locator('input[name="plan[limits][max_drive_minutes]"]').fill('370');
+  await plan.locator('select[name="plan[time_zone]"]').selectOption('Etc/UTC');
+  await plan.locator('input[name="plan[limits][max_drive_minutes]"]').fill('6:10');
   await plan.locator('input[name="plan[min_lodgings]"]').fill('7');
   await flip.step('form-filled');
 

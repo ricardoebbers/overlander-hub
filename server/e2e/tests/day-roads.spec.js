@@ -22,7 +22,7 @@ test('each day lists its roads with their state and when to check them again', a
   await liveReady(page);
   await page.fill('#new-trip-form input[name="trip[name]"]', `Viagem com estradas (${testInfo.project.name})`);
   await page.fill('#new-trip-form input[name="trip[departure_date]"]', iso(0));
-  await page.fill('#new-trip-form input[name="trip[time_zone]"]', 'Etc/UTC');
+  await page.selectOption('#new-trip-form select[name="trip[time_zone]"]', 'Etc/UTC');
   await page.click('#new-trip-form button');
   await expect(page).toHaveURL(/\/trips\/\d+$/);
   await liveReady(page);
