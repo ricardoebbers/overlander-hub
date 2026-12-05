@@ -295,6 +295,11 @@ msgstr ""
 msgid "%{pct}% dual carriageway"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "%{percent}% on dual carriageways, from OpenStreetMap"
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/split_planner.ex
 #, elixir-autogen, elixir-format
 msgid "%{place} has no candidate stay or stay within %{km} km"
@@ -1393,6 +1398,11 @@ msgstr ""
 msgid "Dual carriageway (%)"
 msgstr ""
 
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "Dual carriageways are read from OpenStreetMap at a point of the road every %{km} km: a motorway, or a trunk road mapped as two one-way carriageways. They do not choose the road."
+msgstr ""
+
 #: lib/overlander_web/live/trip_live/checklist.ex
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
@@ -1530,6 +1540,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
 msgid "Finding towns along the road in OpenStreetMap (%{n} of %{of})…"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "Finding where the road runs on dual carriageways in OpenStreetMap (%{n} of %{of})…"
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/labels.ex
@@ -2782,6 +2797,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
 msgid "OpenStreetMap has no city or town near this road."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "OpenStreetMap's Overpass service did not answer, so how much of the road runs on dual carriageways is not known. Nothing was saved; try again in a moment."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/stay_candidates.ex

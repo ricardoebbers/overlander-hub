@@ -688,7 +688,11 @@ defmodule OverlanderWeb.TripLive.Plan do
         fastest: found.fastest,
         nights: night_days(plan),
         candidates: candidates,
-        notes: Map.new(plan.good, fn {position, share} -> {position, good_text(share)} end)
+        dual: dual_share(found.dual),
+        notes:
+          Map.new(plan.good, fn {position, share} ->
+            {position, "#{good_text(share)} · #{dual_text(plan.dual[position])}"}
+          end)
       )
 
     ~H"""
@@ -702,10 +706,15 @@ defmodule OverlanderWeb.TripLive.Plan do
             good: good_text(@route.share)
           )}
         </p>
+        <p id="plan-road-dual">{dual_text(@dual)}</p>
         <p id="plan-road-choice">{choice(@route, @fastest, @found.offered)}</p>
         <p class="text-sm text-muted">
           {gettext(
             "Good roads are an estimate from OSRM's road classes (motorway, toll) and road numbers (federal BR-…, national N…), not a survey of their state."
+          )}
+          {gettext(
+            "Dual carriageways are read from OpenStreetMap at a point of the road every %{km} km: a motorway, or a trunk road mapped as two one-way carriageways. They do not choose the road.",
+            km: Planner.line_spacing_km()
           )}
         </p>
       </div>
@@ -841,6 +850,14 @@ defmodule OverlanderWeb.TripLive.Plan do
   defp progress({:towns, n, of}),
     do: gettext("Finding towns along the road in OpenStreetMap (%{n} of %{of})…", n: n, of: of)
 
+  defp progress({:dual, n, of}),
+    do:
+      gettext(
+        "Finding where the road runs on dual carriageways in OpenStreetMap (%{n} of %{of})…",
+        n: n,
+        of: of
+      )
+
   defp progress({:villages, n, of}),
     do:
       gettext(
@@ -878,6 +895,12 @@ defmodule OverlanderWeb.TripLive.Plan do
         "OpenStreetMap's Overpass service did not answer, so the villages where no town fits a day are not known. Nothing was saved; try again in a moment."
       )
 
+  defp failure({:overpass, :dual}),
+    do:
+      gettext(
+        "OpenStreetMap's Overpass service did not answer, so how much of the road runs on dual carriageways is not known. Nothing was saved; try again in a moment."
+      )
+
   defp failure({:overpass, _}),
     do:
       gettext(
@@ -897,6 +920,16 @@ defmodule OverlanderWeb.TripLive.Plan do
       gettext("an estimated %{percent}% on motorways, toll roads or federal highways",
         percent: round(share * 100)
       )
+
+  defp dual_text(share),
+    do:
+      gettext("%{percent}% on dual carriageways, from OpenStreetMap", percent: round(share * 100))
+
+  # The road's share on dual carriageways: its last point measured is its end.
+  defp dual_share(profile) do
+    {metres, dual} = elem(profile, tuple_size(profile) - 1)
+    if metres > 0, do: dual / metres, else: 0.0
+  end
 
   defp choice(route, fastest, _offered) when route != fastest do
     gettext(

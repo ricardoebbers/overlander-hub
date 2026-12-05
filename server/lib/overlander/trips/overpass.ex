@@ -2,20 +2,22 @@ defmodule Overlander.Trips.Overpass do
   @moduledoc """
   OpenStreetMap data for planning a trip through the Overpass API (free, no
   key): the towns along a road, the villages along a stretch of it where no
-  town fits a day (#209), how many lodgings each has (#203), and the
-  stays, supermarkets and help around the town a night is spent in (#204).
+  town fits a day (#209), how many lodgings each has (#203), where the road
+  runs on two separate carriageways (#208), and the stays, supermarkets and
+  help around the town a night is spent in (#204).
   Every query goes through this one process, so the public servers' usage
   policy (https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances)
   holds in one place: one query at a time and a second between them, a
   server-side timeout on each, a User-Agent naming the app, and a cache, so
   planning the same road again never reaches the service (a night's places,
   possibly thousands and asked for by a click, are not kept). Queries stay small:
-  a stretch of at most 150 points of the road (20 for villages), at most 25 towns, or one
+  a stretch of at most 150 points of the road (20 for villages), at most 25 towns, at
+  most 150 points of the road each looked at within a few metres, or one
   night's town within 20 km.
 
   Both sides are a trust boundary: only those inputs are asked about, and
   only towns with a name and valid coordinates, as many whole lodging counts
-  as towns asked, and at most 10,000 places of the kinds asked with a name
+  as towns asked (or points, for the carriageways), and at most 10,000 places of the kinds asked with a name
   and valid coordinates (a phone number only in the form a contact takes)
   come back from a body of at most 5 MB. A reply with
   a `remark` (Overpass's way of saying the query ran out of time or memory,
@@ -137,6 +139,35 @@ defmodule Overlander.Trips.Overpass do
     GenServer.call(
       __MODULE__,
       {:query, query, &parse_counts(&1, length(points)), service()},
+      @call_timeout_ms
+    )
+  end
+
+  @doc """
+  Whether a dual carriageway passes within `radius_m` metres of each of
+  `points` (1 to #{@max_line_points} `[lat, lon]` pairs), in order (#208).
+  OpenStreetMap maps each carriageway of a road with two as a one-way way of
+  its own, so a dual carriageway is a way tagged `highway=motorway` not
+  mapped two-way (one-way is implied there) or `highway=trunk` mapped
+  one-way.
+  """
+  @spec dual_carriageways([[float()]], pos_integer()) ::
+          {:ok, [boolean()]} | {:error, :unavailable}
+  def dual_carriageways([_ | _] = points, radius_m)
+      when length(points) <= @max_line_points and radius_m in 1..@max_radius_m do
+    counts =
+      Enum.map_join(points, "\n", fn [lat, lon] ->
+        around = "around:#{radius_m},#{number(lat)},#{number(lon)}"
+
+        ~s|(way(#{around})["highway"="motorway"]["oneway"!="no"];| <>
+          ~s|way(#{around})["highway"="trunk"]["oneway"~"^(yes\|true\|1\|-1)$"];);out count;|
+      end)
+
+    query = "[out:json][timeout:#{@query_timeout_s}];\n" <> counts <> "\n"
+
+    GenServer.call(
+      __MODULE__,
+      {:query, query, &parse_dual(&1, length(points)), service()},
       @call_timeout_ms
     )
   end
@@ -294,6 +325,12 @@ defmodule Overlander.Trips.Overpass do
     else
       _ -> {:error, :unavailable}
     end
+  end
+
+  @doc false
+  # One count per point: a point with a way counted is on a dual carriageway.
+  def parse_dual(body, expected) do
+    with {:ok, counts} <- parse_counts(body, expected), do: {:ok, Enum.map(counts, &(&1 > 0))}
   end
 
   @doc false

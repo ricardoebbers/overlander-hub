@@ -10,7 +10,9 @@ defmodule Overlander.PlanFixtures do
   good). On the better road a degree takes 2 h. Five towns lie just off it,
   one a degree, with 5, 1, 4, 6 and 2 lodgings, and two villages (#209),
   asked for only where no town fits a day: one 300 km from the origin with
-  8 lodgings, one 450 km from it with 9.
+  8 lodgings, one 450 km from it with 9. In OpenStreetMap the road runs on
+  dual carriageways from longitude -23 (town C, 300 km from the origin) on
+  (#208): of the points asked about, every half degree, those from -23 on.
   """
   alias Overlander.{FakeOsrm, FakeOverpass}
 
@@ -67,11 +69,17 @@ defmodule Overlander.PlanFixtures do
 
   @doc """
   What the fake Overpass answers: the towns, the villages (wherever asked,
-  as Overpass would answer a longer stretch), or the lodgings of those asked
-  about.
+  as Overpass would answer a longer stretch), the lodgings of those asked
+  about, or the dual carriageways at the points asked about.
   """
   def overpass(query) do
     cond do
+      query =~ "highway" ->
+        query
+        |> FakeOverpass.points()
+        |> Enum.map(&dual_at/1)
+        |> FakeOverpass.counts()
+
       query =~ "out count" ->
         query
         |> FakeOverpass.arounds()
@@ -85,6 +93,10 @@ defmodule Overlander.PlanFixtures do
         FakeOverpass.towns(@towns)
     end
   end
+
+  # Dual carriageways from longitude -23 on: one way counted, else none.
+  defp dual_at([_lat, lon]) when lon <= -23.0, do: 1
+  defp dual_at(_point), do: 0
 
   defp lodgings_at([[lat, lon]]) do
     {id, _name, _lat, _lon} =

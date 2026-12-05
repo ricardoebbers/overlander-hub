@@ -123,6 +123,17 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     assert has_element?(view, "#split-figures-1", "302 km")
     assert has_element?(view, "#split-note-1", "100%")
     assert has_element?(view, "#split-note-2", "33%")
+    # And how much runs on dual carriageways, from OpenStreetMap (#208): from
+    # C on, so 8% of the first day's road and all of the second's.
+    assert has_element?(
+             view,
+             "#plan-road-dual",
+             "54% em pista dupla, segundo o OpenStreetMap"
+           )
+
+    assert has_element?(view, "#split-note-1", "8% em pista dupla, segundo o OpenStreetMap")
+    assert has_element?(view, "#split-note-2", "100% em pista dupla")
+    assert has_element?(view, "#plan-road", "Ela não escolhe a estrada.")
     assert has_element?(view, "#trip-map-canvas")
     assert has_element?(view, "#plan-town-state-103", "Noite do dia 1")
     assert has_element?(view, "#plan-town-state-102", "Poucas hospedagens")
@@ -192,6 +203,16 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     render_async(view, 10_000)
     assert has_element?(view, "#plan-failed", "Overpass")
     assert has_element?(view, "#plan-failed .hero-signal-slash-mini")
+    refute has_element?(view, "#plan-proposal")
+
+    # The towns come; the dual carriageways do not (#208).
+    FakeOverpass.start!(fn query ->
+      if query =~ "highway", do: {504, "timeout"}, else: PlanFixtures.overpass(query)
+    end)
+
+    view |> element("#plan-retry") |> render_click()
+    render_async(view, 10_000)
+    assert has_element?(view, "#plan-failed", "quanto da estrada tem pista dupla")
     refute has_element?(view, "#plan-proposal")
 
     FakeOverpass.start!(&PlanFixtures.overpass/1)
