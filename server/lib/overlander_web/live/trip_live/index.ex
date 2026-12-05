@@ -123,20 +123,24 @@ defmodule OverlanderWeb.TripLive.Index do
       <.header>{gettext("Trips")}</.header>
 
       <ul id="trips" class="divide-y">
-        <li :for={trip <- @trips} id={"trip-#{trip.id}"} class="py-2 flex items-center gap-2">
+        <li
+          :for={trip <- @trips}
+          id={"trip-#{trip.id}"}
+          class="py-2 flex flex-wrap items-center gap-2"
+        >
           <.link
             navigate={~p"/trips/#{trip.id}"}
             class="link inline-flex min-h-11 flex-1 items-center font-medium"
           >{trip.name}</.link>
-          <span class="text-xs text-base-content/70">{Labels.departure(trip)}</span>
+          <span class="text-sm text-muted">{Labels.departure(trip)}</span>
           <.status level={Labels.state_level(trip.state)}>{Labels.state(trip.state)}</.status>
         </li>
       </ul>
-      <p :if={@trips == []} class="text-base-content/70">{gettext("No trips yet.")}</p>
+      <p :if={@trips == []} class="text-muted">{gettext("No trips yet.")}</p>
 
-      <section id="plan-trip" class="rounded border p-3 space-y-2">
-        <h2 class="font-semibold">{gettext("Plan a trip")}</h2>
-        <p class="text-sm">
+      <section id="plan-trip" class="rounded border p-4 space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Plan a trip")}</h2>
+        <p>
           {gettext(
             "From an origin and a destination: the road, the towns to sleep in and the days are proposed for you to review before anything is saved."
           )}
@@ -146,8 +150,8 @@ defmodule OverlanderWeb.TripLive.Index do
         </.link>
       </section>
 
-      <section class="rounded border p-3 space-y-2">
-        <h2 class="font-semibold">{gettext("New trip")}</h2>
+      <section class="rounded border p-4 space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("New trip")}</h2>
         <.form for={@form} id="new-trip-form" phx-submit="create" class="space-y-2">
           <.input field={@form[:name]} label={gettext("Name")} required />
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -155,7 +159,7 @@ defmodule OverlanderWeb.TripLive.Index do
             <.input field={@form[:departure_time]} type="time" label={gettext("Departure time")} />
             <.input field={@form[:time_zone]} label={gettext("Time zone at the origin")} />
           </div>
-          <p class="text-xs text-base-content/70">
+          <p class="text-sm text-muted">
             {gettext(
               "The date can stay blank until it is decided. The time zone uses the IANA format (e.g. America/Sao_Paulo)."
             )}
@@ -164,9 +168,9 @@ defmodule OverlanderWeb.TripLive.Index do
         </.form>
       </section>
 
-      <section id="import-trip" class="rounded border p-3 space-y-2">
-        <h2 class="font-semibold">{gettext("Import a trip")}</h2>
-        <p class="text-xs text-base-content/70">
+      <section id="import-trip" class="rounded border p-4 space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Import a trip")}</h2>
+        <p class="text-sm text-muted">
           {gettext(
             "A JSON file exported from a trip page, or its text pasted below, becomes a new trip. If anything in it is wrong, nothing is imported."
           )}

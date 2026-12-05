@@ -266,10 +266,15 @@ defmodule OverlanderWeb.AccountLive do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div id="account" phx-hook="Passkey" class="space-y-8">
-        <section>
+        <section class="space-y-4">
           <.header>{gettext("My account")}</.header>
-          <.form for={@name_form} id="name-form" phx-submit="save_name" class="flex items-end gap-2">
-            <div class="flex-1">
+          <.form
+            for={@name_form}
+            id="name-form"
+            phx-submit="save_name"
+            class="flex flex-wrap items-end gap-2"
+          >
+            <div class="flex-1 min-w-[min(12rem,100%)]">
               <.input field={@name_form[:name]} label={gettext("Name")} required />
             </div>
             <button class="btn">{gettext("Save")}</button>
@@ -278,9 +283,9 @@ defmodule OverlanderWeb.AccountLive do
             for={@locale_form}
             id="locale-form"
             phx-submit="save_locale"
-            class="flex items-end gap-2 mt-3"
+            class="flex flex-wrap items-end gap-2"
           >
-            <div class="flex-1">
+            <div class="flex-1 min-w-[min(12rem,100%)]">
               <.input
                 field={@locale_form[:locale]}
                 type="select"
@@ -298,12 +303,16 @@ defmodule OverlanderWeb.AccountLive do
           {gettext("People and invites")}
         </.link>
 
-        <section>
-          <h2 class="text-lg font-semibold mb-2">Passkeys</h2>
+        <section class="space-y-4">
+          <h2 class="text-xl font-semibold">Passkeys</h2>
           <ul id="passkeys" class="divide-y">
-            <li :for={pk <- @passkeys} id={"passkey-#{pk.id}"} class="flex items-center py-2 gap-2">
+            <li
+              :for={pk <- @passkeys}
+              id={"passkey-#{pk.id}"}
+              class="flex flex-wrap items-center py-2 gap-2"
+            >
               <span class="flex-1 break-words">{pk.label}</span>
-              <span class="text-sm text-base-content/70">
+              <span class="text-sm text-muted">
                 {if pk.last_used_at,
                   do:
                     gettext("used on %{date}",
@@ -327,9 +336,9 @@ defmodule OverlanderWeb.AccountLive do
             as={:passkey}
             id="add-passkey-form"
             phx-submit="add_passkey"
-            class="flex flex-wrap items-end gap-2 mt-3"
+            class="flex flex-wrap items-end gap-2"
           >
-            <div class="flex-1 min-w-48">
+            <div class="flex-1 min-w-[min(12rem,100%)]">
               <.input
                 name="passkey[label]"
                 value=""
@@ -342,9 +351,9 @@ defmodule OverlanderWeb.AccountLive do
           <.error :if={@error} id="account-error" role="alert">{@error}</.error>
         </section>
 
-        <section id="notifications" class="space-y-3">
-          <h2 class="text-lg font-semibold">{gettext("Notifications")}</h2>
-          <p :if={!@pushover?} id="pushover-off" class="text-sm text-base-content/70">
+        <section id="notifications" class="space-y-4">
+          <h2 class="text-xl font-semibold">{gettext("Notifications")}</h2>
+          <p :if={!@pushover?} id="pushover-off" class="text-sm text-muted">
             {gettext("Pushover is not set up on this server yet.")}
           </p>
           <%!-- The person's order: messages go to the first. --%>
@@ -356,7 +365,7 @@ defmodule OverlanderWeb.AccountLive do
             >
               <span class="font-semibold tabular-nums">{i}.</span>
               <.status level={:green}>{Channel.kind_name(channel.kind)}</.status>
-              <span class="flex-1 text-sm">
+              <span class="flex-1">
                 {if channel.kind == "pushover",
                   do:
                     gettext("Confirmed, key ending in %{end}",
@@ -390,7 +399,7 @@ defmodule OverlanderWeb.AccountLive do
               </button>
             </li>
           </ol>
-          <p :if={length(@confirmed) > 1} id="channel-order" class="text-sm text-base-content/70">
+          <p :if={length(@confirmed) > 1} id="channel-order" class="text-sm text-muted">
             {if @alerts?,
               do:
                 gettext(
@@ -403,9 +412,9 @@ defmodule OverlanderWeb.AccountLive do
               for={@channel_form}
               id="channel-form"
               phx-submit="send_code"
-              class="flex items-end gap-2"
+              class="flex flex-wrap items-end gap-2"
             >
-              <div class="flex-1">
+              <div class="flex-1 min-w-[min(12rem,100%)]">
                 <.input
                   field={@channel_form[:address]}
                   label={gettext("Pushover user key")}
@@ -421,9 +430,9 @@ defmodule OverlanderWeb.AccountLive do
               as={:confirm}
               id="confirm-form"
               phx-submit="confirm_code"
-              class="flex items-end gap-2"
+              class="flex flex-wrap items-end gap-2"
             >
-              <div class="flex-1">
+              <div class="flex-1 min-w-[min(12rem,100%)]">
                 <.input
                   name="confirm[code]"
                   value=""
@@ -446,7 +455,7 @@ defmodule OverlanderWeb.AccountLive do
               {gettext("Link Telegram")}
             </button>
             <div :if={@telegram_link} id="telegram-link" class="space-y-2">
-              <p class="text-sm">
+              <p class="max-w-prose">
                 {gettext(
                   "Open Telegram and press Start, or send @%{bot} this code. Then come back here. The code works for 15 minutes.",
                   bot: @telegram_link.bot
@@ -511,12 +520,12 @@ defmodule OverlanderWeb.AccountLive do
               label={gettext("Minutes to the next channel")}
               required
             />
-            <p :if={@alerts?} class="text-sm text-base-content/70">
+            <p :if={@alerts?} class="text-sm text-muted">
               {gettext(
                 "A critical alert nobody answers on the alerts page goes to your next channel after these minutes; 0: never."
               )}
             </p>
-            <p class="text-sm text-base-content/70">
+            <p class="text-sm text-muted">
               {if @alerts?,
                 do:
                   gettext(

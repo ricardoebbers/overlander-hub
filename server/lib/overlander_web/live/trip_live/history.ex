@@ -115,7 +115,7 @@ defmodule OverlanderWeb.TripLive.History do
       </.header>
 
       <ol id="history" phx-update="stream" class="divide-y">
-        <li id="history-empty" class="hidden py-3 text-base-content/70 only:block">
+        <li id="history-empty" class="hidden py-3 text-muted only:block">
           {gettext("No changes yet.")}
         </li>
         <li
@@ -125,21 +125,21 @@ defmodule OverlanderWeb.TripLive.History do
           data-undone={to_string(change.undone_at != nil)}
           class="flex flex-wrap items-start gap-x-4 gap-y-2 py-3"
         >
-          <div class="min-w-0 flex-1 space-y-1">
+          <div class="min-w-0 flex-1 space-y-2">
             <p class="flex flex-wrap items-center gap-2">
               <span class="badge badge-outline badge-sm">{action(change.action)}</span>
               <span class="font-medium break-words">{subject(change)}</span>
             </p>
-            <p class="text-sm text-base-content/70">
+            <p class="text-sm text-muted">
               {who(change)} ·
               <time datetime={DateTime.to_iso8601(change.inserted_at)}>
                 {at(@trip, change.inserted_at)}
               </time>
             </p>
-            <ul :if={details(change) != []} class="text-sm space-y-0.5">
+            <ul :if={details(change) != []} class="space-y-1">
               <li :for={detail <- details(change)} class="break-words">{detail}</li>
             </ul>
-            <p :if={change.undone_at} class="text-sm">
+            <p :if={change.undone_at}>
               <.status level={:grey}>
                 {gettext("Undone %{when}", when: at(@trip, change.undone_at))}
               </.status>

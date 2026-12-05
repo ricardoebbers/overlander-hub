@@ -407,9 +407,9 @@ defmodule OverlanderWeb.TripLive.Plan do
         </:subtitle>
       </.header>
 
-      <section id="plan-route" class="space-y-2">
-        <h2 class="text-lg font-semibold">{gettext("Route")}</h2>
-        <ol id="plan-points" class="space-y-2 border-l-2 ps-4 text-sm">
+      <section id="plan-route" class="space-y-4">
+        <h2 class="text-xl font-semibold">{gettext("Route")}</h2>
+        <ol id="plan-points" class="space-y-4 border-l-2 ps-4">
           <li :for={{key, label, place} <- @points} id={"plan-point-#{key}"} class="space-y-2">
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-medium">{label}:</span>
@@ -456,7 +456,7 @@ defmodule OverlanderWeb.TripLive.Plan do
         >
           + {gettext("Via point")}
         </button>
-        <p class="max-w-prose text-xs text-base-content/70">
+        <p class="max-w-prose text-sm text-muted">
           {gettext(
             "Via points steer the road, for example to keep it on dual carriageways; it goes through them in order. They are not nights."
           )}
@@ -470,7 +470,7 @@ defmodule OverlanderWeb.TripLive.Plan do
         phx-submit="plan"
         class="max-w-2xl space-y-2"
       >
-        <h2 class="text-lg font-semibold">{gettext("Trip and limits")}</h2>
+        <h2 class="text-xl font-semibold">{gettext("Trip and limits")}</h2>
         <.input field={@form[:name]} label={gettext("Name")} required />
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <.input
@@ -531,7 +531,7 @@ defmodule OverlanderWeb.TripLive.Plan do
           label={gettext("Fewest lodgings in a town")}
           required
         />
-        <p class="text-xs text-base-content/70">
+        <p class="text-sm text-muted">
           {gettext(
             "Counted in OpenStreetMap within %{km} km of the town's centre: hotels, motels, guest houses, hostels and apartments. Towns are cities and towns within %{radius} km of the road.",
             km: Planner.lodging_radius_km(),
@@ -546,7 +546,7 @@ defmodule OverlanderWeb.TripLive.Plan do
         </button>
       </.form>
 
-      <p :if={@status == :working} id="plan-progress" role="status" class="text-sm">
+      <p :if={@status == :working} id="plan-progress" role="status">
         <.icon name="hero-arrow-path" class="size-4 motion-safe:animate-spin" />
         {progress(@progress)}
       </p>
@@ -645,9 +645,9 @@ defmodule OverlanderWeb.TripLive.Plan do
       )
 
     ~H"""
-    <section id="plan-proposal" class="space-y-3">
-      <h2 class="text-lg font-semibold">{gettext("Proposal")}</h2>
-      <div id="plan-road" class="max-w-prose space-y-1 text-sm">
+    <section id="plan-proposal" class="space-y-4">
+      <h2 class="text-xl font-semibold">{gettext("Proposal")}</h2>
+      <div id="plan-road" class="max-w-prose space-y-2">
         <p id="plan-road-figures">
           {gettext("The road: %{distance} · %{time} driving · %{good}",
             distance: Labels.distance(@route.metres / 1000),
@@ -656,7 +656,7 @@ defmodule OverlanderWeb.TripLive.Plan do
           )}
         </p>
         <p id="plan-road-choice">{choice(@route, @fastest, @found.offered)}</p>
-        <p class="text-xs text-base-content/70">
+        <p class="text-sm text-muted">
           {gettext(
             "Good roads are an estimate from OSRM's road classes (motorway, toll) and road numbers (federal BR-…, national N…), not a survey of their state."
           )}
@@ -672,7 +672,7 @@ defmodule OverlanderWeb.TripLive.Plan do
         colour={@map_colour}
       />
 
-      <h3 class="font-medium">{gettext("Days")}</h3>
+      <h3 class="text-lg font-semibold">{gettext("Days")}</h3>
       <SplitPlanner.proposal
         split={@plan.split}
         trip={@plan.trip}
@@ -681,7 +681,7 @@ defmodule OverlanderWeb.TripLive.Plan do
       />
 
       <%!-- Open or shut is the browser's: forcing a town keeps the list open. --%>
-      <details id="plan-towns" phx-mounted={JS.ignore_attributes("open")} class="text-sm">
+      <details id="plan-towns" phx-mounted={JS.ignore_attributes("open")}>
         <summary class="min-h-11 cursor-pointer py-2 font-medium">
           {gettext(
             "Towns along the road (%{count}): %{candidates} with at least %{min} lodgings or chosen by you",
@@ -744,7 +744,7 @@ defmodule OverlanderWeb.TripLive.Plan do
         </ol>
       </details>
 
-      <div :if={match?({:ok, _}, @plan.split)} id="plan-save" class="max-w-prose space-y-2 text-sm">
+      <div :if={match?({:ok, _}, @plan.split)} id="plan-save" class="max-w-prose space-y-2">
         <p>
           {gettext(
             "Saving creates the trip with these days, their legs and stops, and the origin, the nights and the destination as its overnight places. You can change all of it in the editor afterwards."

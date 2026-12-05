@@ -56,7 +56,7 @@ defmodule OverlanderWeb.Layouts do
         <ul class={[
           "flex items-center gap-1",
           @dock? &&
-            "max-lg:dock max-lg:z-1001 max-lg:border-base-300 max-lg:pl-[max(0.5rem,env(safe-area-inset-left))] max-lg:pr-[max(0.5rem,env(safe-area-inset-right))]"
+            "max-lg:dock max-lg:@container max-lg:z-1001 max-lg:gap-0 max-lg:border-base-300 max-lg:pl-[max(0.5rem,env(safe-area-inset-left))] max-lg:pr-[max(0.5rem,env(safe-area-inset-right))]"
         ]}>
           <li :for={{path, icon, label, class} <- destinations(@current_scope)} class={class}>
             <%!-- The script's mark survives LiveView re-sending the links. --%>
@@ -67,11 +67,14 @@ defmodule OverlanderWeb.Layouts do
                 "flex min-h-11 items-center gap-2 rounded-field px-3 text-sm hover:bg-base-200",
                 "aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary",
                 @dock? &&
-                  "max-lg:size-full max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:text-xs"
+                  "max-lg:size-full max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-1"
               ]}
             >
               <.icon name={icon} class="size-5" />
-              {label}
+              <%!-- Six words do not fit a phone's bar narrower than 21em of its own
+                text (a 352 px screen at the usual size, any phone with text at
+                200 %): then only the icons show and the words stay the links' names. --%>
+              <span class={[@dock? && "max-lg:@max-[21em]:sr-only"]}>{label}</span>
             </.link>
           </li>
         </ul>
@@ -88,7 +91,7 @@ defmodule OverlanderWeb.Layouts do
       <p
         id="client-error"
         role="alert"
-        class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
+        class="bg-warning px-4 py-2 text-center text-warning-content"
         phx-disconnected={
           show(".phx-client-error #client-error")
           |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
@@ -102,7 +105,7 @@ defmodule OverlanderWeb.Layouts do
       <p
         id="server-error"
         role="alert"
-        class="bg-warning px-4 py-2 text-center text-sm text-warning-content"
+        class="bg-warning px-4 py-2 text-center text-warning-content"
         phx-disconnected={
           show(".phx-server-error #server-error")
           |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
@@ -120,7 +123,7 @@ defmodule OverlanderWeb.Layouts do
       "px-4 py-8 sm:px-6 lg:px-8",
       @dock? && "max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]"
     ]}>
-      <div class={["mx-auto space-y-4", if(@wide, do: "max-w-6xl", else: "max-w-2xl")]}>
+      <div class={["mx-auto space-y-8", if(@wide, do: "max-w-6xl", else: "max-w-2xl")]}>
         {render_slot(@inner_block)}
       </div>
     </main>

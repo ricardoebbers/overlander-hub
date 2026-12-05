@@ -120,25 +120,25 @@ defmodule OverlanderWeb.TripLive.BorderWaits do
   @impl true
   def render(assigns) do
     ~H"""
-    <section id={@id} class="space-y-3 print:hidden">
-      <h2 class="text-lg font-semibold">{gettext("Border waits")}</h2>
+    <section id={@id} class="space-y-4 print:hidden">
+      <h2 class="text-xl font-semibold">{gettext("Border waits")}</h2>
 
-      <div id="border-wait-rule" class="max-w-prose space-y-1 text-sm">
-        <h3 class="font-medium">{gettext("How this is estimated")}</h3>
+      <div id="border-wait-rule" class="max-w-prose space-y-2">
+        <h3 class="text-lg font-semibold">{gettext("How this is estimated")}</h3>
         <p>
           {gettext(
             "A border day starts as a short wait. A Friday, Sunday or Monday, or the day before or after a public holiday in either country, makes it medium. A public holiday in either country, or a long weekend around one (three days off or more in a row), makes it long. School holidays in either country raise it one step."
           )}
         </p>
-        <p class="text-base-content/70">
+        <p class="text-sm text-muted">
           {gettext(
             "Only the holidays in this calendar count, for the countries each border day names. It is an estimate, not a measured wait."
           )}
         </p>
       </div>
 
-      <div id="border-wait-suggestions" class="max-w-prose space-y-2 text-sm">
-        <h3 class="font-medium">{gettext("Quieter departures")}</h3>
+      <div id="border-wait-suggestions" class="max-w-prose space-y-2">
+        <h3 class="text-lg font-semibold">{gettext("Quieter departures")}</h3>
         <%= cond do %>
           <% @trip.state != "planned" -> %>
             <p>{gettext("The trip has started: the departure no longer moves.")}</p>
@@ -172,15 +172,15 @@ defmodule OverlanderWeb.TripLive.BorderWaits do
                 )
               }
             />
-            <p class="text-base-content/70">
+            <p class="text-sm text-muted">
               {gettext("Nothing changes until you edit the trip's departure.")}
             </p>
         <% end %>
       </div>
 
       <div id="holiday-calendar" class="space-y-2">
-        <h3 class="font-medium">{gettext("Holiday calendar")}</h3>
-        <p class="max-w-prose text-sm text-base-content/70">
+        <h3 class="text-lg font-semibold">{gettext("Holiday calendar")}</h3>
+        <p class="max-w-prose text-sm text-muted">
           {gettext(
             "Public holidays and school holidays of the countries the border days name, as you check them. Nothing is looked up elsewhere."
           )}
@@ -199,10 +199,10 @@ defmodule OverlanderWeb.TripLive.BorderWaits do
           />
           <button class="btn btn-sm mb-2">{gettext("Save")}</button>
         </.form>
-        <p :if={@trip.holidays == []} id="holidays-none" class="text-sm text-base-content/70">
+        <p :if={@trip.holidays == []} id="holidays-none" class="text-sm text-muted">
           {gettext("No holidays yet.")}
         </p>
-        <ul id="holiday-list" class="divide-y text-sm">
+        <ul id="holiday-list" class="divide-y">
           <li :for={holiday <- @trip.holidays} id={"holiday-#{holiday.id}"} class="space-y-2 py-2">
             <div class="flex flex-wrap items-center gap-2">
               <span class="flex-1">
@@ -216,7 +216,7 @@ defmodule OverlanderWeb.TripLive.BorderWaits do
                   " · "
                 )}
               </span>
-              <div class="flex items-center gap-1 max-sm:w-full">
+              <div class="flex flex-wrap items-center gap-1 max-sm:w-full">
                 <button
                   phx-click="edit"
                   phx-value-id={holiday.id}
@@ -394,7 +394,7 @@ defmodule OverlanderWeb.TripLive.BorderWaits do
       )
 
     ~H"""
-    <div id={"border-wait-#{@day.id}"} class="rounded-box bg-base-200 p-3 text-sm space-y-1">
+    <div id={"border-wait-#{@day.id}"} class="rounded-box bg-base-200 p-4 space-y-2">
       <div class="flex flex-wrap items-center gap-2">
         <span class="badge badge-sm">{gettext("Expected wait at the border")}</span>
         <span :if={@wait} id={"border-wait-level-#{@day.id}"} data-level={@wait.level}>
@@ -424,7 +424,7 @@ defmodule OverlanderWeb.TripLive.BorderWaits do
       <p :if={@wait && @wait.reasons == []}>
         {gettext("No busy weekday or holiday on this date.")}
       </p>
-      <p :if={@wait} class="text-base-content/70">
+      <p :if={@wait} class="text-sm text-muted">
         {Labels.wait_as_of(@trip)} ·
         <a href="#border-waits" class="link inline-flex min-h-11 items-center">
           {gettext("How this is estimated")}
