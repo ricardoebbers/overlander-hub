@@ -170,6 +170,9 @@ test('a night lists where to stay and the help around it', async ({ page }, test
 
   // A lookup run again marks what is there and adds nothing twice.
   await lookUp.click();
+  // Only the earlier list says what was added: once that is gone, the list
+  // below is the new lookup's, not the one about to be replaced.
+  await expect(page.locator(`#night-added-${day}`)).toHaveCount(0);
   await expect(page.locator(`p#found-${day}-node-4`)).toContainText('já está na viagem');
   await found.scrollIntoViewIfNeeded();
   await flip.step('looked-up-again');
