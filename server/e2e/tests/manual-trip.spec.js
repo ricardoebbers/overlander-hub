@@ -136,6 +136,9 @@ test('builds a day stop by stop and shows what became of its road', async ({ pag
 
   // The road could not be asked for: the leg says so and offers to try again.
   await expect(road).toContainText('Não foi possível falar com o serviço de rotas', { timeout: 30_000 });
+  // Its own "not reached" look, not the clock that means late (#230).
+  await expect(road.locator('.hero-signal-slash-mini')).toBeVisible();
+  await expect(road.locator('.hero-clock-mini')).toHaveCount(0);
   const retry = page.locator(`#retry-route-${legId}`);
   await expect(retry).toBeVisible();
   if (phone) await expectFingerSized(page, `#leg-${legId}`);

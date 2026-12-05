@@ -317,9 +317,9 @@ defmodule OverlanderWeb.HealthLive do
                   else: gettext("not used yet")}
               </p>
             </div>
-            <span :if={t.revoked_at} class="text-sm text-error">
+            <.status :if={t.revoked_at} level={:grey}>
               {gettext("revoked %{when} UTC", when: at(t.revoked_at))}
-            </span>
+            </.status>
             <button
               :if={is_nil(t.revoked_at)}
               phx-click="revoke_token"
@@ -327,8 +327,9 @@ defmodule OverlanderWeb.HealthLive do
               data-confirm={
                 gettext("Revoke %{name}? Readings sent with it will be refused.", name: t.name)
               }
-              class="btn btn-ghost btn-sm text-error"
+              class="btn btn-ghost btn-sm"
             >
+              <.icon name="hero-trash" class="size-4" />
               {gettext("Revoke")}
             </button>
           </li>

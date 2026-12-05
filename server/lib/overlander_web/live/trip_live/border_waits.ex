@@ -232,7 +232,7 @@ defmodule OverlanderWeb.TripLive.BorderWaits do
                   phx-target={@myself}
                   data-confirm={gettext("Remove %{name}?", name: holiday.name)}
                   aria-label={gettext("Remove %{name}", name: holiday.name)}
-                  class="btn btn-ghost btn-sm text-error ms-auto sm:ms-6"
+                  class="btn btn-ghost btn-sm ms-auto sm:ms-6"
                 >
                   <.icon name="hero-trash" class="size-4" />
                   {gettext("Remove")}
@@ -396,7 +396,7 @@ defmodule OverlanderWeb.TripLive.BorderWaits do
     ~H"""
     <div id={"border-wait-#{@day.id}"} class="rounded-box bg-base-200 p-4 space-y-2">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="badge badge-sm">{gettext("Expected wait at the border")}</span>
+        <.tag>{gettext("Expected wait at the border")}</.tag>
         <span :if={@wait} id={"border-wait-level-#{@day.id}"} data-level={@wait.level}>
           <.status level={Labels.wait_level(@wait.level)}>{Labels.wait(@wait.level)}</.status>
         </span>

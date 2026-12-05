@@ -4,10 +4,11 @@
 // and stops, the stay that started the day before, and the day's checklist,
 // whose power-station item ticks itself once a reading reaches 80 % while
 // the others are ticked by hand; then a day already done, from the
-// history. On desktop and phone. Made-up data only (open ocean, test names).
+// history. On desktop and phone, by night and with deuteranopia; the border
+// day is a tag, not an amber status (#230). Made-up data only (open ocean, test names).
 const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
-const { shot, nightShot } = require('../support/shots');
+const { shot, statusShots } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
 const { expectFingerSized } = require('../support/targets');
 const { ingestToken, hubUplink } = require('../support/hub');
@@ -89,6 +90,9 @@ test("the owner's day: what needs attention, the plan and a checklist that partl
   await expect(page.locator('#today-before-open')).toContainText('1 item ainda aberto');
   await expect(page.locator('#today-day')).toContainText('Ponto B');
   await expect(page.locator('#today-day')).toContainText('Dia de fronteira');
+  // A border day is a fact of the plan, not something late (#230): a flag, no clock.
+  await expect(page.locator('#today-day .hero-flag-mini')).toBeVisible();
+  await expect(page.locator('#today-day .hero-clock-mini')).toHaveCount(0);
   await expect(page.locator('#today-lodging')).toContainText('Pousada Teste');
   const progress = page.locator('#today-checklist-progress');
   await expect(progress).toContainText('de 11 feitos');
@@ -129,7 +133,7 @@ test("the owner's day: what needs attention, the plan and a checklist that partl
   await flip.step('ticked-by-hand');
   if (phone) await expectFingerSized(page);
   await shot(page, testInfo, 'today');
-  await nightShot(page, testInfo, 'today');
+  await statusShots(page, testInfo, 'today');
 
   // A day already done, from the history, and back.
   await page.locator('#today-history').getByRole('link', { name: /Dia 1/ }).click();

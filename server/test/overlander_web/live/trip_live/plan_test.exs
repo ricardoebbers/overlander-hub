@@ -178,6 +178,8 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     view |> ready() |> plan()
     render_async(view, 10_000)
     assert has_element?(view, "#plan-failed", "OSRM")
+    # Not reached has its own icon (#230).
+    assert has_element?(view, "#plan-failed .hero-signal-slash-mini")
     refute has_element?(view, "#plan-proposal")
 
     # The road comes; the towns do not.
@@ -189,6 +191,7 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     view |> element("#plan-retry") |> render_click()
     render_async(view, 10_000)
     assert has_element?(view, "#plan-failed", "Overpass")
+    assert has_element?(view, "#plan-failed .hero-signal-slash-mini")
     refute has_element?(view, "#plan-proposal")
 
     FakeOverpass.start!(&PlanFixtures.overpass/1)
@@ -204,6 +207,7 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     plan(view)
     render_async(view, 10_000)
     assert has_element?(view, "#plan-failed", "OSRM")
+    assert has_element?(view, "#plan-failed .hero-x-circle-mini")
     refute has_element?(view, "#plan-retry")
   end
 

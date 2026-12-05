@@ -62,7 +62,7 @@ defmodule OverlanderWeb.TripLive.Checklist do
                 {item.label}
               </span>
             </label>
-            <span class="badge badge-sm">{item.category}</span>
+            <.tag>{item.category}</.tag>
             <%!-- On a phone the actions take the last line, under the deadline,
               and Remove its far end, as elsewhere on the trip page. --%>
             <div class="flex flex-wrap items-center gap-1 max-sm:order-last max-sm:w-full">
@@ -79,7 +79,7 @@ defmodule OverlanderWeb.TripLive.Checklist do
                 phx-value-id={item.id}
                 data-confirm={gettext("Remove %{item}? It can be restored.", item: item.label)}
                 aria-label={gettext("Remove %{item}", item: item.label)}
-                class="btn btn-ghost btn-sm text-error ms-auto sm:ms-6"
+                class="btn btn-ghost btn-sm ms-auto sm:ms-6"
               >
                 <.icon name="hero-trash" class="size-4" />
                 {gettext("Remove")}
@@ -130,7 +130,7 @@ defmodule OverlanderWeb.TripLive.Checklist do
             class="flex flex-wrap items-center gap-2 py-2"
           >
             <span class="flex-1">{item.label}</span>
-            <span class="badge badge-sm">{item.category}</span>
+            <.tag>{item.category}</.tag>
             <button
               phx-click="checklist_restore"
               phx-value-id={item.id}

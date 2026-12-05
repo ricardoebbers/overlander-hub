@@ -800,25 +800,21 @@ defmodule OverlanderWeb.TripLive.Show do
             <h2 class="text-lg font-semibold flex-1">
               {Labels.day_heading(@trip, day.position)}<span :if={day.title}> · {day.title}</span>
             </h2>
-            <span
-              :if={day.is_border_day}
-              id={"border-day-#{day.id}"}
-              class="badge badge-warning badge-sm"
-            >
+            <.tag :if={day.is_border_day} id={"border-day-#{day.id}"} icon="hero-flag-mini">
               {gettext("Border day")}
-            </span>
+            </.tag>
             <span :if={day.roads != []} id={"day-roads-state-#{day.id}"}>
               <.status level={Labels.road_level(Road.worst(day.roads))}>
                 {Labels.day_roads(Road.worst(day.roads))}
               </.status>
             </span>
-            <span
+            <.tag
               :if={Labels.day_zone(@trip, day)}
               id={"day-zone-#{day.id}"}
-              class="badge badge-info badge-sm h-auto"
+              icon="hero-globe-alt-mini"
             >
               {Labels.day_zone(@trip, day)}
-            </span>
+            </.tag>
             <button
               :if={TripMap.on_map?(@trip, day)}
               id={"show-on-map-#{day.id}"}
@@ -946,7 +942,7 @@ defmodule OverlanderWeb.TripLive.Show do
             class="rounded-box bg-base-200 p-4 space-y-2"
           >
             <div class="flex flex-wrap items-center gap-2">
-              <span class="badge badge-sm">{gettext("Required documents")}</span>
+              <.tag icon="hero-document-text-mini">{gettext("Required documents")}</.tag>
               <span :if={day.requirements == []} class="text-muted">
                 {gettext("none yet")}
               </span>
@@ -962,7 +958,7 @@ defmodule OverlanderWeb.TripLive.Show do
                   phx-value-id={requirement.id}
                   data-confirm={gettext("Remove %{kind}?", kind: requirement.document_kind)}
                   aria-label={gettext("Remove %{kind}", kind: requirement.document_kind)}
-                  class="btn btn-ghost btn-sm btn-square text-error"
+                  class="btn btn-ghost btn-sm btn-square"
                 >
                   <.icon name="hero-trash" class="size-4" />
                 </button>
@@ -1018,7 +1014,7 @@ defmodule OverlanderWeb.TripLive.Show do
             class="rounded-box bg-base-200 p-4 space-y-2"
           >
             <div class="flex flex-wrap items-center gap-2">
-              <span class="badge badge-sm">{gettext("Lodging")}</span>
+              <.tag icon="hero-home-mini">{gettext("Lodging")}</.tag>
               <span class="font-medium flex-1">{day.lodging.name}</span>
               <a
                 href={Labels.map_url(day.lodging)}
@@ -1150,7 +1146,7 @@ defmodule OverlanderWeb.TripLive.Show do
                   class="py-1"
                 >
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="badge badge-sm">{Labels.kind(stop.kind)}</span>
+                    <.tag icon="hero-map-pin-mini">{Labels.kind(stop.kind)}</.tag>
                     <span class="flex-1">{stop.name}</span>
                     <a
                       href={Labels.map_url(stop)}
@@ -1224,7 +1220,7 @@ defmodule OverlanderWeb.TripLive.Show do
             id={"roads-#{day.id}"}
             class="rounded-box bg-base-200 p-4 space-y-2"
           >
-            <span class="badge badge-sm">{gettext("Roads")}</span>
+            <.tag>{gettext("Roads")}</.tag>
             <ol
               id={"road-list-#{day.id}"}
               phx-hook="Sortable"
@@ -1412,18 +1408,14 @@ defmodule OverlanderWeb.TripLive.Show do
             class="py-2 space-y-2"
           >
             <div class="flex flex-wrap items-center gap-2">
-              <span class="badge badge-sm">{Labels.category(contact.category)}</span>
+              <.tag>{Labels.category(contact.category)}</.tag>
               <span class="font-medium flex-1">{contact.name}</span>
               <span :if={km} id={"contact-distance-#{contact.id}"} class="font-medium">
                 {Labels.distance(km)}
               </span>
-              <span
-                :if={contact.open_24h}
-                id={"contact-24h-#{contact.id}"}
-                class="badge badge-success badge-sm"
-              >
+              <.tag :if={contact.open_24h} id={"contact-24h-#{contact.id}"}>
                 {gettext("Open 24 h")}
-              </span>
+              </.tag>
               <.item_actions type="contact" item={contact} movable={false} />
             </div>
             <p
@@ -1499,7 +1491,7 @@ defmodule OverlanderWeb.TripLive.Show do
             id={"traveller-#{traveller.id}"}
             class="flex flex-wrap items-center gap-2 py-2"
           >
-            <span class="badge badge-sm">{Labels.document_owner(traveller.type)}</span>
+            <.tag>{Labels.document_owner(traveller.type)}</.tag>
             <span class="flex-1 font-medium">{traveller.name}</span>
             <button
               phx-click="delete"
@@ -1507,7 +1499,7 @@ defmodule OverlanderWeb.TripLive.Show do
               phx-value-id={traveller.id}
               data-confirm={gettext("Remove %{name}?", name: traveller.name)}
               aria-label={gettext("Remove %{name}", name: traveller.name)}
-              class="btn btn-ghost btn-sm text-error"
+              class="btn btn-ghost btn-sm"
             >
               <.icon name="hero-trash" class="size-4" />
               {gettext("Remove")}
@@ -1555,7 +1547,7 @@ defmodule OverlanderWeb.TripLive.Show do
             class="py-2 space-y-2"
           >
             <div class="flex flex-wrap items-center gap-2">
-              <span class="badge badge-sm">{Labels.document_owner(document.owner)}</span>
+              <.tag>{Labels.document_owner(document.owner)}</.tag>
               <span class="font-medium flex-1">
                 {document.kind}<span :if={document.owner_name}> · {document.owner_name}</span>
               </span>
@@ -1746,7 +1738,7 @@ defmodule OverlanderWeb.TripLive.Show do
         phx-value-type={@type}
         phx-value-id={@item.id}
         data-confirm={gettext("Remove? Everything inside goes too.")}
-        class="btn btn-ghost btn-sm text-error ms-auto sm:ms-6"
+        class="btn btn-ghost btn-sm ms-auto sm:ms-6"
       >
         <.icon name="hero-trash" class="size-4" />
         {gettext("Remove")}
@@ -1773,7 +1765,12 @@ defmodule OverlanderWeb.TripLive.Show do
             <span class="loading loading-spinner loading-xs" aria-hidden="true"></span>
             <span>{Labels.leg_drive(:unknown)}</span>
           <% drive -> %>
-            <.status level={Labels.leg_drive_level(drive)}>{Labels.leg_drive(drive)}</.status>
+            <.status
+              level={Labels.leg_drive_level(drive)}
+              icon={if(drive == :failed, do: "hero-signal-slash-mini")}
+            >
+              {Labels.leg_drive(drive)}
+            </.status>
         <% end %>
       </p>
       <button

@@ -39,6 +39,7 @@ test('the owner revokes a phone token from the health page @desktop-only', async
   await row.getByRole('button', { name: 'Revogar' }).click();
   await expect(row).toHaveAttribute('data-status', 'revoked');
   await expect(row).toContainText('revogado em');
+  await expect(row.locator('.hero-minus-circle')).toBeVisible();
   await expect(row.getByRole('button')).toHaveCount(0);
   await shot(page, testInfo, 'ingest-token-revoked');
   await flip.step('token-revoked');

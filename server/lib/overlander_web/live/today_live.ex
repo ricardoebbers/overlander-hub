@@ -213,7 +213,7 @@ defmodule OverlanderWeb.TodayLive do
                 {Gettext.gettext(OverlanderWeb.Gettext, item.label)}
               </span>
             </label>
-            <span class="badge badge-sm">{Gettext.gettext(OverlanderWeb.Gettext, item.category)}</span>
+            <.tag>{Gettext.gettext(OverlanderWeb.Gettext, item.category)}</.tag>
             <span :if={item.measure} class="basis-full">
               <.measure measure={item.measure} />
             </span>
@@ -294,7 +294,7 @@ defmodule OverlanderWeb.TodayLive do
     <section id="today-day" class="space-y-4">
       <h2 class="text-xl font-semibold">{gettext("The day")}</h2>
       <p :if={@day.is_border_day}>
-        <.status level={:yellow}>{gettext("Border day")}</.status>
+        <.tag icon="hero-flag-mini">{gettext("Border day")}</.tag>
       </p>
       <p :if={Labels.driving(@trip, @day)}>{Labels.driving(@trip, @day)}</p>
       <p :if={@day.legs == []}>{gettext("No legs: a day without driving.")}</p>

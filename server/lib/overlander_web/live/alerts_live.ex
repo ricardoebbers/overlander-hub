@@ -167,8 +167,8 @@ defmodule OverlanderWeb.AlertsLive do
           >
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-medium flex-1">{rule_name(rule.key)}</span>
-              <span :if={!rule.enabled} class="badge badge-sm badge-ghost">{gettext("Off")}</span>
-              <span class="badge badge-sm">{mode(rule.mode)}</span>
+              <.status :if={!rule.enabled} level={:grey}>{gettext("Off")}</.status>
+              <.tag>{mode(rule.mode)}</.tag>
               <button
                 :if={@editing == nil or @editing.id != rule.id}
                 id={"edit-rule-#{rule.id}"}

@@ -4,7 +4,7 @@ Date: 2026-12-03
 
 ## Status
 
-Accepted (#156). Amended by #229: text roles, a solid muted colour and a spacing rhythm (below).
+Accepted (#156). Amended by #229: text roles, a solid muted colour and a spacing rhythm; and by #230: colour means status, with tags and buttons told apart from statuses (below).
 
 ## Context
 
@@ -67,3 +67,21 @@ Night muted sits close to ink (Lc 76 against 86): by night the difference is mos
 **At 200 % text** (WCAG 1.4.4) a phone page keeps to the screen's width: a button grows a line instead of running off (`.btn` may shrink and wrap in `app.css`), rows of actions and inline forms wrap, home's cards go to one column (`minmax(min(9rem,100%),1fr)`), and the phone's bottom bar shows its icons only once its six words no longer fit (a container query: under 21 em of the bar's own text, a screen under 352 px at the usual size; 360 to 390 px screens keep the words in pt-BR, en and es), the words staying the links' names. The look journey checks this on the account page, the bar included.
 
 **Left out:** a web font (the system font stays); text that follows iOS Dynamic Type (`font: -apple-system-body`), which would scale every rem-based space too; page layouts, row actions, colour meaning, forms, maps and empty states, which #230–#236 build on these roles.
+
+## Amendment: colour means status (#230)
+
+The decision above says `success`, `warning` and `error` mean ok, attention and stopped, and the brand blue is for actions. The pages drifted: a border day was an amber badge, a day's time zone the brand blue, every "Remove" and "Revoke" the error red (the loudest thing on the trip editor), a road service that did not answer an amber clock, and neutral pills looked like buttons next to text-only buttons. In sun or at a glance colour is read first; once red also means "a button" and amber "a border ahead", the band and the tiles lose their signal.
+
+**Three looks, told apart without colour:**
+
+| | Shape | Colour | Used for |
+| --- | --- | --- | --- |
+| Status (`<.status>`) | filled, its icon, semibold; grey is an outline with its icon | green, amber, red, or none for grey | something ok, needing attention, stopped or failed, off or never seen |
+| Tag (`<.tag>`) | a pill outlined in ink at 50 %, flat, regular weight, an icon where one helps; not focusable, no hover | none: the text around it | a fact of the plan: border day, time zone, a rule's "always / on the road / parked", a stop's kind, a stay, a category, a history entry's action |
+| Button | a fill (primary) or, for every other button, an edge in ink at 50 % at rest, like a field (3.4:1 by day, 4.2:1 by night, on base-100 and base-200 alike); a fill on hover and press; a disabled button loses its edge | brand blue for the primary action, otherwise none | something to press |
+
+- **Green, amber and red appear only for a status:** `<.status>`, `<.error>` (a failure, in words), an open alert's frame, the lost-connection bar and `/health`'s border-day documents box. Nothing else takes them: a favourite is a solid star in ink, a place found that is already on the trip a check in ink, "Open 24 h" and "Chosen stay" are tags, a revoked token is a grey status ("off"), and a confirmed notification channel is named in ink (every channel listed there is confirmed, so its green said nothing; the words say "Confirmed").
+- **Destructive actions are neutral at rest:** "Remove", "Revoke" and "Cancel" (an invite) are ordinary buttons with the trash icon and the word; those that asked first still do (cancelling an invite never asked, and still does not). Red appears when something actually failed.
+- **Each icon keeps one meaning:** the filled check is ok, the clock is amber's "waiting on someone" (late, due soon, still missing, a wait at the border), the x stopped or failed, the minus off or never seen, and the signal with a slash a service that did not answer (`<.status icon="hero-signal-slash-mini">`, at the level the page judges: amber on a leg whose road is still unknown, red in the planner, which stopped). Tags never use these icons.
+
+**Left out:** a new status level or colour (the four levels stay); the trip map's amber diamond for a border crossing (maps, #234); where row actions sit (#235).

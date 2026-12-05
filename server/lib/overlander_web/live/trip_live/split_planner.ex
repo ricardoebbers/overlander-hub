@@ -245,7 +245,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
         <li :for={{place, previous} <- @stretches} id={"split-place-#{place.id}"} class="space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <span class="flex-1 font-medium">{place.position}. {place.name}</span>
-            <span :if={place.must_stop} class="badge badge-sm">{gettext("Must stop")}</span>
+            <.tag :if={place.must_stop}>{gettext("Must stop")}</.tag>
             <span
               :if={@limits.stay_nearby and !Trips.stay_nearby?(@trip, place)}
               id={"split-no-stay-#{place.id}"}
@@ -435,7 +435,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
         phx-target={@myself}
         data-confirm={gettext("Remove %{name}?", name: @place.name)}
         aria-label={gettext("Remove %{name}", name: @place.name)}
-        class="btn btn-ghost btn-sm text-error ms-auto sm:ms-6"
+        class="btn btn-ghost btn-sm ms-auto sm:ms-6"
       >
         <.icon name="hero-trash" class="size-4" />
         {gettext("Remove")}
@@ -513,9 +513,7 @@ defmodule OverlanderWeb.TripLive.SplitPlanner do
           <span class="flex-1 font-medium">
             {Labels.day_heading(@trip, day.position)}: {day.from.name} → {day.to.name}
           </span>
-          <span id={"split-action-#{day.position}"} class="badge badge-sm h-auto">
-            {action(day.action)}
-          </span>
+          <.tag id={"split-action-#{day.position}"}>{action(day.action)}</.tag>
         </div>
         <p :if={day.through != []}>
           {gettext("Through %{places}", places: Enum.map_join(day.through, ", ", & &1.name))}

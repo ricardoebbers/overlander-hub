@@ -150,6 +150,14 @@
 :is(.badge-sm, .file-input-sm) {
   font-size: 0.875rem;
 }
+/* Every button has a fill or an edge (ADR 0014, colour means status): one not
+   filled with the brand colour gets the field's edge at rest (3.4:1 by day,
+   4.2:1 by night), so it never reads as a tag or as plain words; daisyUI draws
+   the default one in base-200 (1.1:1) and a ghost one with none. A disabled
+   button keeps daisyUI's flat look. */
+.btn:not(.btn-primary, .btn-outline, .btn-link, :disabled, [disabled], .btn-disabled) {
+  --btn-border: color-mix(in oklab, var(--color-base-content) 50%, #0000);
+}
 /* With text enlarged to 200 % a long label no longer fits a phone's width: the
    button grows a line instead of running off the screen (WCAG 1.4.4). An icon
    button keeps its square. */
