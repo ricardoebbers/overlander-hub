@@ -177,9 +177,9 @@ defmodule OverlanderWeb.PeopleLive do
             <button
               phx-click="revoke_invite"
               phx-value-id={inv.id}
-              class="btn btn-ghost btn-sm text-error"
+              class="btn btn-ghost btn-sm"
             >
-              <.icon name="hero-x-mark" class="size-4" />
+              <.icon name="hero-trash" class="size-4" />
               {gettext("Cancel")}
             </button>
           </li>
@@ -224,7 +224,7 @@ defmodule OverlanderWeb.PeopleLive do
                   phx-click="remove"
                   phx-value-id={u.id}
                   data-confirm={gettext("Remove %{name}? Their passkeys stop working.", name: u.name)}
-                  class="btn btn-ghost btn-sm text-error ml-auto"
+                  class="btn btn-ghost btn-sm ml-auto"
                 >
                   <.icon name="hero-trash" class="size-4" />
                   {gettext("Remove")}

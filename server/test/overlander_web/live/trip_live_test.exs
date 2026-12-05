@@ -277,6 +277,12 @@ defmodule OverlanderWeb.TripLiveTest do
     view |> form("#edit-day-#{c.id}", day: %{is_border_day: "true"}) |> render_submit()
     assert has_element?(view, "#border-day-#{c.id}", "Dia de fronteira")
     refute has_element?(view, "#border-day-#{a.id}")
+    # A fact of the plan, not a status (ADR 0014, #230): a neutral tag with a flag.
+    assert has_element?(view, "#border-day-#{c.id} .hero-flag-mini")
+    refute has_element?(view, "#border-day-#{c.id}.badge-warning")
+    # Removing is neutral at rest; red is kept for what failed.
+    assert has_element?(view, "#actions-day-#{c.id} button", "Remover")
+    refute has_element?(view, ".btn.text-error")
 
     view |> element("#show-add-lodging-#{a.id}") |> render_click()
     assert has_element?(view, "#picker-add-lodging-#{a.id}-map")
@@ -432,6 +438,9 @@ defmodule OverlanderWeb.TripLiveTest do
     |> render_submit()
 
     assert has_element?(view, "#day-zone-#{away.id}", "Fuso horário: Pacific/Chatham")
+    # A fact, not an action: a neutral tag with a globe, not the brand blue.
+    assert has_element?(view, "#day-zone-#{away.id} .hero-globe-alt-mini")
+    refute has_element?(view, "#day-zone-#{away.id}.badge-info")
     refute has_element?(view, "#day-zone-#{home.id}")
     assert has_element?(view, "#day-#{crossing.id}", "check-out até 10:00 (Pacific/Chatham)")
 

@@ -100,6 +100,10 @@ defmodule OverlanderWeb.AlertsLiveTest do
              ~s(#rule-#{rule.id}[data-enabled="false"]),
              "Abaixo de 25 % por 10 min"
            )
+
+    # Off is a state (grey, with its icon); when the rule applies is a fact (a tag).
+    assert has_element?(view, "#rule-#{rule.id} .hero-minus-circle")
+    assert has_element?(view, "#rule-#{rule.id}", "Desligada")
   end
 
   test "condition text" do

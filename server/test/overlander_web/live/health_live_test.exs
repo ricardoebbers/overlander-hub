@@ -349,6 +349,11 @@ defmodule OverlanderWeb.HealthLiveTest do
       assert has_element?(view, "#token-#{used.id}", "usado por último em")
       assert has_element?(view, "#token-#{unused.id}", "ainda não usado")
       assert has_element?(view, ~s(#token-#{revoked.id}[data-status="revoked"]), "revogado em")
+      # Revoked on purpose is off, not a failure (#230): grey, with its icon.
+      assert has_element?(view, "#token-#{revoked.id} .hero-minus-circle")
+      refute has_element?(view, "#token-#{revoked.id} .text-error")
+      assert has_element?(view, "#token-#{used.id} button", "Revogar")
+      assert has_element?(view, "#token-#{used.id} button .hero-trash")
       refute has_element?(view, "#token-#{revoked.id} button")
 
       for token <- [used, unused, revoked], secret <- [used_raw, unused_raw] do

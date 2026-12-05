@@ -519,7 +519,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
 
     ~H"""
     <p :if={@on_trip?} id={@id} class="flex min-h-11 items-center gap-2">
-      <.icon name="hero-check-circle" class="size-5 shrink-0 text-success" />
+      <.icon name="hero-check-circle" class="size-5 shrink-0" />
       <span>{@text} · {gettext("already on the trip")}</span>
     </p>
     <label :if={!@on_trip?} id={@id} class="flex min-h-11 cursor-pointer items-center gap-2">
@@ -566,12 +566,12 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
       >
         <.icon
           name={if @candidate.favourite, do: "hero-star-solid", else: "hero-star"}
-          class={["size-5", @candidate.favourite && "text-warning"]}
+          class="size-5"
         />
       </button>
       <span class="flex-1 font-medium">{@candidate.name}</span>
       <span :if={@chosen?} id={"candidate-chosen-#{@candidate.id}"}>
-        <.status level={:green}>{gettext("Chosen stay")}</.status>
+        <.tag icon="hero-home-mini">{gettext("Chosen stay")}</.tag>
       </span>
       <a href={Labels.map_url(@candidate)} target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
         {gettext("map")}
@@ -671,7 +671,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
         phx-target={@myself}
         data-confirm={gettext("Remove %{name}?", name: @candidate.name)}
         aria-label={gettext("Remove %{name}", name: @candidate.name)}
-        class="btn btn-ghost btn-sm text-error ms-auto sm:ms-6"
+        class="btn btn-ghost btn-sm ms-auto sm:ms-6"
       >
         <.icon name="hero-trash" class="size-4" />
         {gettext("Remove")}
@@ -802,7 +802,7 @@ defmodule OverlanderWeb.TripLive.StayCandidates do
                 value={market.index}
                 phx-click={JS.dispatch("change")}
                 aria-label={gettext("Remove supermarket %{n}", n: market.index + 1)}
-                class="btn btn-ghost btn-sm text-error mb-2"
+                class="btn btn-ghost btn-sm mb-2"
               >
                 <.icon name="hero-trash" class="size-4" />
                 {gettext("Remove")}

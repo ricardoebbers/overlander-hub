@@ -127,7 +127,7 @@ defmodule OverlanderWeb.TripLive.History do
         >
           <div class="min-w-0 flex-1 space-y-2">
             <p class="flex flex-wrap items-center gap-2">
-              <span class="badge badge-outline badge-sm">{action(change.action)}</span>
+              <.tag>{action(change.action)}</.tag>
               <span class="font-medium break-words">{subject(change)}</span>
             </p>
             <p class="text-sm text-muted">

@@ -75,6 +75,7 @@ test('the owner gives days their own time zones', async ({ page }, testInfo) => 
   await form.getByText('Salvar').click();
   await expect(form).toHaveCount(0);
   await expect(page.locator(`#day-zone-${away}`)).toHaveText('Fuso horário: Pacific/Chatham');
+  await expect(page.locator(`#day-zone-${away} .hero-globe-alt-mini`)).toBeVisible();
   await flip.step('day-in-another-zone');
   await shot(page, testInfo, 'day-time-zones');
 });

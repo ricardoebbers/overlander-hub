@@ -330,13 +330,21 @@ defmodule OverlanderWeb.CoreComponents do
   Renders a status: an icon, the words in the slot and a colour for a health
   level (ADR 0014). Green, yellow and red are filled; grey (off or never seen)
   is an outline, so it differs from green by shape too. The icon and the words
-  carry the meaning; the colour only adds to it.
+  carry the meaning; the colour only adds to it. Only a status takes the status
+  colours; a fact is `tag/1` (ADR 0014, #230).
 
   ## Examples
 
       <.status level={:red}>{gettext("Stopped")}</.status>
+      <.status level={:yellow} icon="hero-signal-slash-mini">{gettext("Not reached")}</.status>
   """
   attr :level, :atom, required: true, values: [:green, :yellow, :red, :grey]
+
+  attr :icon, :string,
+    default: nil,
+    values: [nil, "hero-signal-slash-mini"],
+    doc: "in place of the level's icon: a service that did not answer"
+
   attr :class, :any, default: nil, doc: "extra classes, e.g. a larger text size"
   slot :inner_block, required: true
 
@@ -347,7 +355,7 @@ defmodule OverlanderWeb.CoreComponents do
       status_look(@level),
       @class
     ]}>
-      <.icon name={status_icon(@level)} class="size-4 shrink-0" />
+      <.icon name={@icon || status_icon(@level)} class="size-4 shrink-0" />
       <span>{render_slot(@inner_block)}</span>
     </span>
     """
@@ -362,6 +370,33 @@ defmodule OverlanderWeb.CoreComponents do
   defp status_icon(:yellow), do: "hero-clock-mini"
   defp status_icon(:red), do: "hero-x-circle-mini"
   defp status_icon(:grey), do: "hero-minus-circle"
+
+  @doc """
+  Renders a tag: a fact of the plan (a border day, a time zone, a stop's kind,
+  a stay) as a neutral pill, outlined and flat, with an icon where one helps.
+  It takes no status colour, does not react to a press and is shaped unlike a
+  button or a status, so the three are told apart without colour (ADR 0014,
+  #230). Its icon is never one of `status/1`'s.
+
+  ## Examples
+
+      <.tag id="border-day-1" icon="hero-flag-mini">{gettext("Border day")}</.tag>
+  """
+  attr :icon, :string, default: nil
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def tag(assigns) do
+    ~H"""
+    <span
+      class="badge h-auto min-h-6 gap-1 rounded-full border-base-content/50 bg-transparent py-0.5 text-left text-sm text-current"
+      {@rest}
+    >
+      <.icon :if={@icon} name={@icon} class="size-4 shrink-0" />
+      <span>{render_slot(@inner_block)}</span>
+    </span>
+    """
+  end
 
   @doc """
   Renders a page's header: its one `<h1>` and, optionally, a line under it and

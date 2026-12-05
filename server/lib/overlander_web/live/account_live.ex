@@ -324,7 +324,7 @@ defmodule OverlanderWeb.AccountLive do
                 phx-click="remove_passkey"
                 phx-value-id={pk.id}
                 data-confirm={gettext("Remove this passkey?")}
-                class="btn btn-ghost btn-sm text-error"
+                class="btn btn-ghost btn-sm"
               >
                 <.icon name="hero-trash" class="size-4" />
                 {gettext("Remove")}
@@ -364,7 +364,7 @@ defmodule OverlanderWeb.AccountLive do
               class="flex flex-wrap items-center gap-2"
             >
               <span class="font-semibold tabular-nums">{i}.</span>
-              <.status level={:green}>{Channel.kind_name(channel.kind)}</.status>
+              <span class="font-medium">{Channel.kind_name(channel.kind)}</span>
               <span class="flex-1">
                 {if channel.kind == "pushover",
                   do:
@@ -392,7 +392,7 @@ defmodule OverlanderWeb.AccountLive do
                     do: gettext("Stop notifications on Pushover?"),
                     else: gettext("Stop notifications on Telegram?")
                 }
-                class="btn btn-ghost btn-sm text-error"
+                class="btn btn-ghost btn-sm"
               >
                 <.icon name="hero-trash" class="size-4" />
                 {gettext("Remove")}

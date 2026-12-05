@@ -109,6 +109,9 @@ defmodule OverlanderWeb.TripLive.AddStopsTest do
     send(view.pid, {:routed, leg.id})
 
     assert has_element?(view, "#leg-road-#{leg.id}", "Não foi possível falar com o serviço")
+    # Its own "not reached" icon, not the clock that means late (#230).
+    assert has_element?(view, "#leg-road-#{leg.id} .hero-signal-slash-mini")
+    refute has_element?(view, "#leg-road-#{leg.id} .hero-clock-mini")
 
     assert has_element?(
              view,

@@ -431,7 +431,7 @@ defmodule OverlanderWeb.TripLive.Plan do
                 phx-click="remove_via"
                 phx-value-point={key}
                 aria-label={gettext("Remove %{name}", name: label)}
-                class="btn btn-ghost btn-sm text-error"
+                class="btn btn-ghost btn-sm"
               >
                 <.icon name="hero-trash" class="size-4" />
                 {gettext("Remove")}
@@ -551,7 +551,9 @@ defmodule OverlanderWeb.TripLive.Plan do
         {progress(@progress)}
       </p>
       <div :if={match?({:failed, _}, @status)} id="plan-failed" role="alert" class="space-y-2">
-        <.status level={:red}>{failure(elem(@status, 1))}</.status>
+        <.status level={:red} icon={failure_icon(elem(@status, 1))}>
+          {failure(elem(@status, 1))}
+        </.status>
         <button
           :if={elem(@status, 1) != {:osrm, :no_route}}
           id="plan-retry"
@@ -707,9 +709,9 @@ defmodule OverlanderWeb.TripLive.Plan do
                 town.lodgings
               )}
             </span>
-            <span id={"plan-town-state-#{town.id}"} class="badge badge-sm h-auto">
+            <.tag id={"plan-town-state-#{town.id}"}>
               {town_state(town, @nights, @candidates, @forced, @dropped)}
-            </span>
+            </.tag>
             <button
               :if={town.id not in @forced}
               type="button"
@@ -811,6 +813,11 @@ defmodule OverlanderWeb.TripLive.Plan do
 
   defp failure(_stopped),
     do: gettext("Planning stopped before it finished. Nothing was saved; try again.")
+
+  # A service that did not answer has its own icon (ADR 0014, #230).
+  defp failure_icon({:osrm, :no_route}), do: nil
+  defp failure_icon({service, _}) when service in [:osrm, :overpass], do: "hero-signal-slash-mini"
+  defp failure_icon(_stopped), do: nil
 
   defp good_text(share),
     do:

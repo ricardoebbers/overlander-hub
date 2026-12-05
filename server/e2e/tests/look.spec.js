@@ -2,7 +2,9 @@
 // made-up trip, shot by day and by night on desktop and phone, and health once
 // more as someone with deuteranopia sees it. On the phone every control on
 // sign-in and account is finger-sized and account is no wider than the screen,
-// also with its text zoomed to 200 % (#229).
+// also with its text zoomed to 200 % (#229). On the trip, by day and by night,
+// colour means status only (#230): Remove is in ink with an edge, and the
+// border day is a flat tag, not an amber status.
 // A failed passkey prompt is readable by day and by night. The theme buttons
 // have spoken names and say which one is chosen.
 const { test, expect } = require('@playwright/test');
@@ -20,6 +22,18 @@ async function expectNoWiderThanScreen(page) {
     return { scrollWidth, clientWidth };
   });
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+}
+
+// Colour means status (#230): removing is in ink at rest with an edge like any
+// button, and a fact of the plan is a flat tag in ink, with no status colour.
+async function expectColourMeansStatus(page) {
+  const ink = await page.evaluate(() => getComputedStyle(document.body).color);
+  const remove = page.getByRole('button', { name: 'Remover' }).first();
+  await expect(remove).toHaveCSS('color', ink);
+  await expect(remove).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  const borderDay = page.locator('[id^="border-day-"]');
+  await expect(borderDay).toHaveCSS('color', ink);
+  await expect(borderDay).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 }
 
 function sampleTrip(name) {
@@ -45,7 +59,7 @@ function sampleTrip(name) {
           ],
           lodging: { name: 'Pousada Teste', location: ocean },
         },
-        { index: 2, title: 'Descanso', legs: [] },
+        { index: 2, title: 'Descanso', is_border_day: true, legs: [] },
       ],
       contacts: [{ name: 'Pessoa Teste', category: 'vet', phone: '+00 1111 1111' }],
     },
@@ -116,6 +130,7 @@ test('every page has a day look and a night look', async ({ page, browser }, tes
     }
     for (const look of ['day', 'night']) {
       await useLook(page, look);
+      if (name === 'trip') await expectColourMeansStatus(page);
       await shot(page, testInfo, `look-${name}-${look}`);
       await flip.step(`${name}-${look}`);
     }
