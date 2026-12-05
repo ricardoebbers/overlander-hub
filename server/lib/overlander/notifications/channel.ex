@@ -5,9 +5,10 @@ defmodule Overlander.Notifications.Channel do
   the code sent to it, and a Telegram chat (`kind` "telegram", #89), linked
   when the person sends the bot the code shown on `/account`; the chat id is
   only known then. Nothing is sent before `confirmed_at`. Only the code's
-  SHA-256 is stored and, for Pushover, that of the code a new send replaced
-  (`replaced_code_hash`, two tabs, #195): typed, it is answered as replaced,
-  not wrong. A Telegram page holds its own code, so Telegram keeps none.
+  SHA-256 is stored and, for Pushover, those of the codes new sends replaced
+  (`replaced_code_hashes`, newest first; two tabs, #195, or several sends,
+  #206): typed, each is answered as replaced, not wrong. A Telegram page
+  holds its own code, so Telegram keeps none.
 
   A person's confirmed channels are in the order they choose: by `position`,
   then in the order they were confirmed (#88). Messages go to the first; a
@@ -25,7 +26,7 @@ defmodule Overlander.Notifications.Channel do
     field :kind, :string, default: "pushover"
     field :address, :string, redact: true
     field :code_hash, :binary, redact: true
-    field :replaced_code_hash, :binary, redact: true
+    field :replaced_code_hashes, {:array, :binary}, default: [], redact: true
     field :code_sent_at, :utc_datetime
     field :code_attempts, :integer, default: 0
     field :confirmed_at, :utc_datetime
