@@ -1769,7 +1769,8 @@ defmodule Overlander.Trips do
           lon: place.lon,
           must_stop: place.must_stop,
           stay: stay_nearby?(trip, place),
-          drive: previous && OvernightPlace.drive(previous, place)
+          drive: previous && OvernightPlace.drive(previous, place),
+          detour: place.detour
         }
       end
 

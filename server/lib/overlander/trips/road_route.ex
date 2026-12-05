@@ -19,6 +19,10 @@ defmodule Overlander.Trips.RoadRoute do
   with steps is large (one per turn, each with its intersections), so it
   travels as an encoded polyline and is checked under its own, larger bounds:
   at most 20 MB, 10,000 points and 50,000 steps per route.
+
+  `there_and_back/1` asks its table service for the drives between a planned
+  road and the towns along it (#210): up to 50 pairs of points a request,
+  their distance and time each way, no line.
   """
   use GenServer
 
@@ -44,6 +48,10 @@ defmodule Overlander.Trips.RoadRoute do
   @max_plan_line_points 10_000
   @max_plan_steps 50_000
 
+  # The drives between a planned road and its towns (#210): this many pairs
+  # are 100 points in one table request, OSRM's default `--max-table-size`.
+  @max_pairs 50
+
   @type point :: [float()]
 
   @typedoc """
@@ -62,6 +70,9 @@ defmodule Overlander.Trips.RoadRoute do
 
   @doc "The most points `routes/1` takes: origin, via points and destination."
   def max_plan_points, do: @max_plan_points
+
+  @doc "The most pairs `there_and_back/1` takes."
+  def max_pairs, do: @max_pairs
 
   @doc """
   What identifies the route between `stops` (in order): the same key, the
@@ -115,6 +126,30 @@ defmodule Overlander.Trips.RoadRoute do
   def routes([_, _ | _] = points) when length(points) <= @max_plan_points,
     do: GenServer.call(__MODULE__, {:routes, path(points), service()}, @plan_call_timeout_ms)
 
+  @doc """
+  The drive from each `from` to its `to` and back, for 1 to #{@max_pairs}
+  pairs of `[lat, lon]` points, in one request to OSRM's table service: per
+  pair `{{metres, seconds} there, {metres, seconds} back}` in whole numbers,
+  or nil when OSRM finds no road one way or the other. Never a straight-line
+  figure. Errors as for `route/1`.
+  """
+  @spec there_and_back([{point(), point()}]) ::
+          {:ok,
+           [
+             {{non_neg_integer(), non_neg_integer()}, {non_neg_integer(), non_neg_integer()}}
+             | nil
+           ]}
+          | {:error, :no_route | :unavailable}
+  def there_and_back([_ | _] = pairs) when length(pairs) <= @max_pairs do
+    points = for {from, to} <- pairs, [lat, lon] <- [from, to], do: %{lat: lat, lon: lon}
+
+    GenServer.call(
+      __MODULE__,
+      {:table, path(points), length(pairs), service()},
+      @plan_call_timeout_ms
+    )
+  end
+
   @impl true
   def init(:ok), do: {:ok, %{last_request: nil}}
 
@@ -125,6 +160,7 @@ defmodule Overlander.Trips.RoadRoute do
     result =
       request(
         service.url,
+        "route",
         path <> "?overview=simplified&geometries=geojson",
         @http_timeout_ms,
         &parse/1
@@ -140,10 +176,26 @@ defmodule Overlander.Trips.RoadRoute do
     result =
       request(
         service.url,
+        "route",
         path <>
           "?alternatives=#{@max_alternatives}&steps=true&overview=simplified&geometries=polyline",
         @plan_http_timeout_ms,
         &parse_routes/1
+      )
+
+    {:reply, result, %{state | last_request: System.monotonic_time(:millisecond)}}
+  end
+
+  def handle_call({:table, path, pairs, service}, _from, state) do
+    wait_for_turn(state.last_request, service.interval_ms)
+
+    result =
+      request(
+        service.url,
+        "table",
+        path <> "?annotations=distance,duration",
+        @plan_http_timeout_ms,
+        &parse_table(&1, pairs)
       )
 
     {:reply, result, %{state | last_request: System.monotonic_time(:millisecond)}}
@@ -162,8 +214,8 @@ defmodule Overlander.Trips.RoadRoute do
 
   defp number(value), do: :erlang.float_to_binary(value / 1, [:compact, decimals: 6])
 
-  defp request(url, path_and_query, timeout, parse) do
-    url = url <> "/route/v1/driving/" <> path_and_query
+  defp request(url, service, path_and_query, timeout, parse) do
+    url = url <> "/" <> service <> "/v1/driving/" <> path_and_query
 
     headers = [{~c"user-agent", @user_agent}, {~c"accept", ~c"application/json"}]
 
@@ -213,6 +265,51 @@ defmodule Overlander.Trips.RoadRoute do
   end
 
   def parse_routes(_body), do: {:error, :unavailable}
+
+  @doc false
+  # Public for tests: a table reply for `pairs` pairs of points, each pair's
+  # two points in a row. Both matrices must be whole and every figure valid.
+  def parse_table(body, pairs) when byte_size(body) <= @max_body_bytes do
+    size = 2 * pairs
+
+    with {:ok, %{"code" => "Ok", "distances" => distances, "durations" => durations}} <-
+           Jason.decode(body),
+         true <- matrix?(distances, size) and matrix?(durations, size) do
+      {distances, durations} = {rows(distances), rows(durations)}
+
+      {:ok,
+       for i <- 0..(pairs - 1)//1 do
+         there = cell(distances, durations, 2 * i, 2 * i + 1)
+         back = cell(distances, durations, 2 * i + 1, 2 * i)
+         if there && back, do: {there, back}
+       end}
+    else
+      _ -> {:error, :unavailable}
+    end
+  end
+
+  def parse_table(_body, _pairs), do: {:error, :unavailable}
+
+  # `size` rows of `size` figures each, nil where OSRM found no road.
+  defp matrix?(rows, size) when is_list(rows) and length(rows) == size do
+    Enum.all?(rows, fn row ->
+      is_list(row) and length(row) == size and Enum.all?(row, &(&1 == nil or figure?(&1)))
+    end)
+  end
+
+  defp matrix?(_rows, _size), do: false
+
+  defp rows(matrix), do: matrix |> Enum.map(&List.to_tuple/1) |> List.to_tuple()
+
+  defp cell(distances, durations, from, to) do
+    case {elem(elem(distances, from), to), elem(elem(durations, from), to)} do
+      {metres, seconds} when is_number(metres) and is_number(seconds) ->
+        {round(metres), round(seconds)}
+
+      _no_road ->
+        nil
+    end
+  end
 
   defp plan_route(%{"geometry" => geometry, "distance" => metres, "duration" => seconds} = route)
        when is_binary(geometry) and byte_size(geometry) <= @max_plan_line_points * 12 do

@@ -80,6 +80,17 @@ defmodule Overlander.Trips.DaySplitTest do
     assert route(propose(places([1, 1, 1, 1], must: [1]), limits())) == [{0, 1}, {1, 4}]
   end
 
+  test "a day that passes a place off the road does not drive its detour (#210)" do
+    # Half an hour into place 1 and back, counted in its road and the next's.
+    [a, b, c, d] = places([2.25, 2.25, 2])
+    off_road = Map.put(b, :detour, {50_000, div(@hour, 2)})
+
+    # Passing it, the day is 6 h of road, within 6 h 10; with it, 6 h 30.
+    {:ok, [day]} = propose([a, off_road, c, d], limits(max_drive_minutes: 370))
+    assert {day.from, day.to, day.seconds, day.metres} == {0, 3, 6 * @hour, 600_000}
+    assert route(propose([a, b, c, d], limits(max_drive_minutes: 370))) == [{0, 1}, {1, 3}]
+  end
+
   test "among the splits with the fewest days, the one whose smallest daylight margin is largest" do
     # 0 → 1 → 3 arrives at 10:00 and 12:00; 0 → 2 → 3 at 13:00 and 09:00.
     assert route(propose(places([2, 3, 1]), limits())) == [{0, 1}, {1, 3}]

@@ -552,6 +552,11 @@ msgstr "Chegada"
 
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
+msgid "Asking OSRM for the drive from the road into each town (%{n} of %{of})…"
+msgstr "Pedindo ao OSRM o trajeto da estrada até cada cidade (%{n} de %{of})…"
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
 msgid "Asking OSRM for the road…"
 msgstr "Pedindo a estrada ao OSRM…"
 
