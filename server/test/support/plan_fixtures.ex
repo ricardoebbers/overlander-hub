@@ -8,7 +8,9 @@ defmodule Overlander.PlanFixtures do
   fastest (11 h, no good road) and a better one (12 h, within the 20% allowed:
   BR-000 for the first 300 km and a motorway for the next 100 km, so 67%
   good). On the better road a degree takes 2 h. Five towns lie just off it,
-  one a degree, with 5, 1, 4, 6 and 2 lodgings.
+  one a degree, with 5, 1, 4, 6 and 2 lodgings, and two villages (#209),
+  asked for only where no town fits a day: one 300 km from the origin with
+  8 lodgings, one 450 km from it with 9.
   """
   alias Overlander.{FakeOsrm, FakeOverpass}
 
@@ -19,7 +21,11 @@ defmodule Overlander.PlanFixtures do
     {104, "Vila Teste D", -30.01, -24.0},
     {105, "Vila Teste E", -30.01, -25.0}
   ]
-  @lodgings %{101 => 5, 102 => 1, 103 => 4, 104 => 6, 105 => 2}
+  @villages [
+    {201, "Aldeia Teste", -30.02, -23.0},
+    {202, "Aldeia Teste Longe", -30.02, -24.5}
+  ]
+  @lodgings %{101 => 5, 102 => 1, 103 => 4, 104 => 6, 105 => 2, 201 => 8, 202 => 9}
 
   def origin, do: %{name: "Porto Teste", lat: -30.0, lon: -20.0}
   def destination, do: %{name: "Cais Teste", lat: -30.0, lon: -26.0}
@@ -59,21 +65,32 @@ defmodule Overlander.PlanFixtures do
     FakeOverpass.start!(&overpass/1)
   end
 
-  @doc "What the fake Overpass answers: the towns, or the lodgings of those asked about."
+  @doc """
+  What the fake Overpass answers: the towns, the villages (wherever asked,
+  as Overpass would answer a longer stretch), or the lodgings of those asked
+  about.
+  """
   def overpass(query) do
-    if query =~ "out count" do
-      query
-      |> FakeOverpass.arounds()
-      |> Enum.map(&lodgings_at/1)
-      |> FakeOverpass.counts()
-    else
-      FakeOverpass.towns(@towns)
+    cond do
+      query =~ "out count" ->
+        query
+        |> FakeOverpass.arounds()
+        |> Enum.map(&lodgings_at/1)
+        |> FakeOverpass.counts()
+
+      query =~ "village" ->
+        FakeOverpass.towns(@villages, "village")
+
+      true ->
+        FakeOverpass.towns(@towns)
     end
   end
 
   defp lodgings_at([[lat, lon]]) do
     {id, _name, _lat, _lon} =
-      Enum.find(@towns, fn {_id, _name, tlat, tlon} -> tlat == lat and tlon == lon end)
+      Enum.find(@towns ++ @villages, fn {_id, _name, tlat, tlon} ->
+        tlat == lat and tlon == lon
+      end)
 
     @lodgings[id]
   end

@@ -25,8 +25,11 @@ defmodule Overlander.FakeOverpass do
     Overlander.Config.put(:overpass_url, "http://127.0.0.1:#{port}/api/interpreter")
   end
 
-  @doc "A 200 reply with these towns ({id, name, lat, lon}), as Overpass sends `out;`."
-  def towns(towns) do
+  @doc """
+  A 200 reply with these towns ({id, name, lat, lon}), as Overpass sends
+  `out;`, each tagged `place=<place>`.
+  """
+  def towns(towns, place \\ "town") do
     elements =
       for {id, name, lat, lon} <- towns,
           do: %{
@@ -34,7 +37,7 @@ defmodule Overlander.FakeOverpass do
             "id" => id,
             "lat" => lat,
             "lon" => lon,
-            "tags" => %{"name" => name, "place" => "town"}
+            "tags" => %{"name" => name, "place" => place}
           }
 
     {200, Jason.encode!(%{"version" => 0.6, "elements" => elements})}
