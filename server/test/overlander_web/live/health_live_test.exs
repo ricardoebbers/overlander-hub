@@ -19,7 +19,7 @@ defmodule OverlanderWeb.HealthLiveTest do
   alias Overlander.Telemetry
   alias Overlander.Telemetry.IngestTokens
   alias Overlander.Trips
-  alias OverlanderWeb.HealthLive
+  alias OverlanderWeb.CoreComponents
 
   setup :log_in_owner
 
@@ -97,6 +97,24 @@ defmodule OverlanderWeb.HealthLiveTest do
 
       assert has_element?(view, ~s(#health-band[data-level="green"]))
       assert has_element?(view, ~s(#tile-iphone[data-level="green"]))
+    end
+
+    test "names every source stopped and every source late, and a problem's next step follows it",
+         %{conn: conn} do
+      {:ok, :inserted, _} = Telemetry.ingest(envelope(%{"ts" => ts_ago(600)}))
+
+      {:ok, :inserted, _} =
+        Telemetry.ingest(
+          envelope(%{"source" => "iphone", "type" => "iphone.location", "ts" => ts_ago(400)})
+        )
+
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      assert has_element?(view, ~s(#health-band[data-level="red"]), "Sem enviar: Carro (OBD)")
+      assert has_element?(view, "#health-band", "Com atraso: Celular")
+      # Right under the band, the worst tile with its reason and next step, across the row.
+      assert has_element?(view, "#health-tiles > li:first-child#tile-obd.col-span-full")
+      assert has_element?(view, "#tile-obd", "adaptador OBD")
     end
 
     test "the owner says the car is at the hotel and its sources turn grey", %{conn: conn} do
@@ -378,6 +396,15 @@ defmodule OverlanderWeb.HealthLiveTest do
     test "the section is absent when there are no tokens", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/health")
       refute has_element?(view, "#ingest-tokens")
+      refute has_element?(view, "#health-admin")
+    end
+
+    test "come after the glance content, closed until opened", %{conn: conn} do
+      {:ok, _raw, token} = IngestTokens.create("Telefone teste", "iphone")
+      {:ok, view, _html} = live(conn, ~p"/health")
+
+      assert has_element?(view, "details#health-admin:not([open]) #token-#{token.id}")
+      assert has_element?(view, "#expected-state ~ #backup ~ details#health-admin:last-child")
     end
   end
 
@@ -412,19 +439,37 @@ defmodule OverlanderWeb.HealthLiveTest do
       assert has_element?(view, "#document-gaps", "Passaporte: nenhum documento deste tipo")
       assert has_element?(view, ~s(#document-gaps a[href="/trips/#{trip.id}"]), "Viagem teste")
       refute has_element?(view, "#document-gaps", "Seguro")
+      # A card with an amber status, like the backup's: no look of its own.
+      assert has_element?(view, "#document-gaps .badge-warning .hero-clock-mini")
+      refute has_element?(view, "#document-gaps.border-warning")
     end
   end
 
-  test "age text" do
-    assert HealthLive.age_text(%Tile{source: "x", status: :never}) == "sem dados"
+  test "a tile says once why it has no figure, and how old its reading is" do
+    tile = fn attrs ->
+      render_component(&CoreComponents.source_tile/1,
+        id: "tile",
+        title: "Carro",
+        tile: struct!(Tile, Map.merge(%{source: "obd"}, attrs))
+      )
+    end
 
-    assert HealthLive.age_text(%Tile{source: "x", status: :fresh, age_seconds: 12}) ==
-             "visto há 12 s"
+    never = tile.(%{status: :never, level: :grey, reason: :no_data})
+    assert never =~ "Nunca vista"
+    refute never =~ "—"
+    refute never =~ "sem dados"
+    refute never =~ "visto"
 
-    assert HealthLive.age_text(%Tile{source: "x", status: :stale, age_seconds: 300}) ==
-             "visto há 5 min"
+    late = tile.(%{status: :stale, age_seconds: 300, level: :yellow, reason: :late})
+    assert late =~ "Atrasada"
+    assert late =~ "visto há 5 min"
+    refute late =~ "—"
 
-    assert HealthLive.age_text(%Tile{source: "x", status: :stale, age_seconds: 7200}) ==
+    fresh = tile.(%{status: :fresh, age_seconds: 12, headline: "64 km/h", level: :green})
+    assert fresh =~ "64 km/h"
+    assert fresh =~ "visto há 12 s"
+
+    assert tile.(%{status: :stale, age_seconds: 7200, level: :red, reason: :stopped}) =~
              "visto há 2 h"
   end
 

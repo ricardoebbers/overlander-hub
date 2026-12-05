@@ -1,19 +1,26 @@
 defmodule OverlanderWeb.HomeLive do
   @moduledoc """
-  The dashboard everyone lands on after sign-in (PL-01, PL-02, US-02): a
-  status band (the trip in progress, its day, on the road or parked by the
-  plan), a map of
-  the day's route and the last known position, the day's legs, and cards for
-  the car, the internet, the power station and the phone.
+  The dashboard everyone lands on after sign-in (PL-01, PL-02, US-02), a
+  glance page (ADR 0014): a status band and, under it, a tile for the car,
+  the internet, the power station and the phone, which a phone shows on its
+  first screen; then the trip in progress, its day and whether it is on the
+  road or parked by the plan, a map of the day's route and the last known
+  position (one line instead when there is neither), and the day's legs.
 
-  Everything comes from `Overlander.Dashboard.view/1`, live and the same for
-  everyone signed in (#153). Reloads every few seconds.
+  For the owner, the band ends with the one next step: an open alert to
+  answer, else a late or stopped source to check on `/health`. Readers have
+  neither page and see no next step.
+
+  Everything else comes from `Overlander.Dashboard.view/1`, live and the same
+  for everyone signed in (#153). Reloads every few seconds.
   """
   use OverlanderWeb, :live_view
 
+  alias Overlander.Accounts.Scope
+  alias Overlander.Alerts
   alias Overlander.Dashboard
   alias Overlander.Health
-  alias OverlanderWeb.HealthLive
+  alias OverlanderWeb.AlertLabels
 
   @refresh_every_ms 5_000
 
@@ -27,9 +34,15 @@ defmodule OverlanderWeb.HomeLive do
   @impl true
   def handle_info(:refresh, socket), do: {:noreply, refresh(socket)}
 
+  # Open alerts are the owner's only (an empty list for a reader).
   defp refresh(socket) do
     view = Dashboard.view()
-    assign(socket, view: view, band: Health.band(view.cards))
+
+    assign(socket,
+      view: view,
+      band: Health.band(view.cards),
+      alerts: Alerts.list_open(socket.assigns.current_scope)
+    )
   end
 
   # What the map hook draws.
@@ -50,17 +63,30 @@ defmodule OverlanderWeb.HomeLive do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <.header>{gettext("Hello, %{name}", name: @current_scope.user.name)}</.header>
 
-      <%!-- The health board's look, about the cards below only. --%>
-      <section
-        id="dashboard-band"
-        role="status"
-        data-mode={@view.mode}
-        data-level={@band}
-        class="rounded-box border p-4 space-y-2"
-      >
-        <.status level={@band} class="text-base">{band_title(@band, @view.cards)}</.status>
+      <%!-- On a phone's first screen: the band, the next step in it and every
+        tile, above the owner's bar; where the trip is comes after. --%>
+      <div class="space-y-4">
+        <%!-- The health board's look, about the tiles below only. --%>
+        <.band id="dashboard-band" level={@band} title={band_title(@band, @view.cards)}>
+          <.next_step alerts={@alerts} band={@band} owner?={Scope.owner?(@current_scope)} />
+        </.band>
+
+        <ul
+          id="dashboard-cards"
+          class="grid grid-cols-[repeat(auto-fill,minmax(min(9rem,100%),1fr))] gap-4"
+        >
+          <.source_tile
+            :for={card <- @view.cards}
+            id={"card-#{card.source}"}
+            title={card_title(card.source)}
+            tile={card}
+          />
+        </ul>
+      </div>
+
+      <section id="dashboard-trip" data-mode={@view.mode} class="space-y-2">
         <%= if @view.trip_name do %>
-          <p class="font-semibold break-words">{@view.trip_name}</p>
+          <h2 class="text-xl font-semibold break-words">{@view.trip_name}</h2>
           <p :if={@view.day}>
             {day_line(@view.day)} · {mode_label(@view.mode)}
           </p>
@@ -68,25 +94,27 @@ defmodule OverlanderWeb.HomeLive do
         <% else %>
           <p class="font-semibold">{gettext("No trip in progress")}</p>
         <% end %>
-      </section>
-
-      <section class="space-y-2">
+        <%!-- Shorter than a phone's screen, so a finger can still scroll past it. --%>
         <div
+          :if={@view.position || @view.legs != []}
           id="dashboard-map"
           phx-hook="DashboardMap"
           phx-update="ignore"
           data-map={map_data(@view)}
           role="img"
           aria-label={gettext("Map of the day's route and the last known position")}
-          class="h-72 sm:h-96 w-full rounded-box border"
+          class="h-64 sm:h-96 w-full rounded-box border"
         />
         <p id="dashboard-position" class="text-sm text-muted tabular-nums">
-          <%= if @view.position do %>
-            {gettext("Last known position at %{time}",
-              time: local(@view.position.at, @view.zone, gettext("%d/%m %H:%M"))
-            )}
-          <% else %>
-            {gettext("No position yet")}
+          <%= cond do %>
+            <% @view.position -> %>
+              {gettext("Last known position at %{time}",
+                time: local(@view.position.at, @view.zone, gettext("%d/%m %H:%M"))
+              )}
+            <% @view.legs != [] -> %>
+              {gettext("No position yet")}
+            <% true -> %>
+              {gettext("No position or route yet, so no map.")}
           <% end %>
         </p>
       </section>
@@ -102,26 +130,53 @@ defmodule OverlanderWeb.HomeLive do
           </li>
         </ol>
       </section>
-
-      <ul
-        id="dashboard-cards"
-        class="grid grid-cols-[repeat(auto-fill,minmax(min(9rem,100%),1fr))] gap-4"
-      >
-        <li
-          :for={card <- @view.cards}
-          id={"card-#{card.source}"}
-          data-level={card.level}
-          class="rounded-box border p-4 space-y-2"
-        >
-          <p class="text-lg font-semibold">{card_title(card.source)}</p>
-          <.status level={card.level}>{HealthLive.level_word(card)}</.status>
-          <p class="text-4xl font-semibold tabular-nums break-words">{card.headline || "—"}</p>
-          <p class="text-sm text-muted tabular-nums">{HealthLive.age_text(card)}</p>
-        </li>
-      </ul>
     </Layouts.app>
     """
   end
+
+  attr :alerts, :list, required: true
+  attr :band, :atom, required: true
+  attr :owner?, :boolean, required: true
+
+  # The owner's one next step: the open alerts to answer, else
+  # a late or stopped source to check on /health.
+  # shortcut: with an open alert under a green band this line pushes the second
+  # row of tiles' ages under the owner's bar on a phone, revisit with #257.
+  defp next_step(%{alerts: [_ | _] = alerts} = assigns) do
+    # Two messages, not a plural: one names the alert, the other counts them.
+    text =
+      case alerts do
+        [alert] ->
+          gettext("Answer the open alert: %{name}", name: AlertLabels.rule_name(alert.rule.key))
+
+        _ ->
+          gettext("Answer the %{count} open alerts", count: length(alerts))
+      end
+
+    assigns = assign(assigns, :text, text)
+
+    ~H"""
+    <p id="dashboard-next">
+      <.link navigate={~p"/alerts"} class="link inline-flex min-h-11 items-center gap-1">
+        <.icon name="hero-arrow-right-mini" class="size-5 shrink-0" />
+        {@text}
+      </.link>
+    </p>
+    """
+  end
+
+  defp next_step(%{owner?: true, band: band} = assigns) when band in [:yellow, :red] do
+    ~H"""
+    <p id="dashboard-next">
+      <.link navigate={~p"/health"} class="link inline-flex min-h-11 items-center gap-1">
+        <.icon name="hero-arrow-right-mini" class="size-5 shrink-0" />
+        {gettext("See what to check on the health page")}
+      </.link>
+    </p>
+    """
+  end
+
+  defp next_step(assigns), do: ~H""
 
   defp day_line(%{position: position, date: date, title: title}) do
     [

@@ -14,8 +14,9 @@ const { execFileSync } = require('child_process');
 const { test, expect } = require('@playwright/test');
 const { addVirtualAuthenticator, liveReady } = require('../support/passkey');
 const { shot, statusShots } = require('../support/shots');
-const { expectFingerSized } = require('../support/targets');
+const { expectFingerSized, expectOnFirstScreen } = require('../support/targets');
 const { flipbook } = require('../support/flipbook');
+const { hubUplink } = require('../support/hub');
 
 const serverDir = path.join(__dirname, '..', '..');
 const SEA_TILE = Buffer.from(
@@ -101,6 +102,7 @@ test('a reader sees the dashboard live and exact, as the owner does', async ({
   page.on('dialog', (d) => d.accept());
   await seaTiles(page);
   const project = testInfo.project.name;
+  const phone = project === 'phone';
   const tripName = `Viagem do painel (${project})`;
   const readerName = `Pessoa Teste ${project}`;
   const flip = flipbook(page, testInfo, 'reader-dashboard-owner');
@@ -199,8 +201,8 @@ test('a reader sees the dashboard live and exact, as the owner does', async ({
   const readerFlip = flipbook(reader, testInfo, 'reader-dashboard');
   await reader.goto('/');
   await liveReady(reader);
-  await expect(reader.locator('#dashboard-band')).toContainText(tripName);
-  await expect(reader.locator('#dashboard-band')).toContainText('Dia 1');
+  await expect(reader.locator('#dashboard-trip')).toContainText(tripName);
+  await expect(reader.locator('#dashboard-trip')).toContainText('Dia 1');
   expect(await mapData(reader)).toEqual({
     position: LATEST,
     stops: [
@@ -221,13 +223,31 @@ test('a reader sees the dashboard live and exact, as the owner does', async ({
   // age on their own clock, so the band's overall colour is theirs to say;
   // health-band.spec.js covers the band's colours.
   await expect(reader.locator('#card-iphone')).toHaveAttribute('data-level', 'green');
+  // At a glance (#233): on a phone the band and every card are on the first
+  // screen; the map follows, short enough to scroll the page past it.
+  if (phone) {
+    await expectOnFirstScreen(reader, ['#dashboard-band', '#dashboard-cards > li']);
+    expect((await reader.locator('#dashboard-map').boundingBox()).height).toBeLessThanOrEqual(viewport.height / 2);
+  }
+  await readerFlip.step('reader-first-screen');
   // The map's zoom buttons and marker included.
-  if (testInfo.project.name === 'phone') await expectFingerSized(reader);
+  if (phone) await expectFingerSized(reader);
   await shot(reader, testInfo, 'reader-dashboard');
   await statusShots(reader, testInfo, 'reader-dashboard');
+  await reader.locator('#dashboard-map').scrollIntoViewIfNeeded();
   await readerFlip.step('reader-map');
-  await reader.locator('#dashboard-cards').scrollIntoViewIfNeeded();
-  await readerFlip.step('reader-cards');
+
+  // Every tile with a figure, the tallest a tile gets: the car, the internet
+  // and the power station report too (the phone already does). No fuel or
+  // charge low enough to tick or raise anything for the journeys after.
+  if (phone) {
+    const device = `dash-hub-${project}`;
+    const hub = await hubUplink(testInfo.project.use.baseURL, ingestToken(`Hub do painel ${project}`, device), device);
+    await hub.send('obd', 'obd.snapshot', { speed_kmh: 87 });
+    await hub.send('starlink', 'starlink.status', { online: true, latency_ms: 48.5 });
+    await hub.send('bluetti', 'bluetti.status', { soc_pct: 85, input_w: 0, output_w: 50 });
+    hub.close();
+  }
 
   // The owner sees the newest point, exactly, and the stop names.
   await page.goto('/');
@@ -237,9 +257,15 @@ test('a reader sees the dashboard live and exact, as the owner does', async ({
   expect((await mapData(page)).lines).toEqual([ROAD]);
   await expect(page.locator('#dashboard-map .leaflet-marker-icon')).toHaveCount(1);
   await expect.poll(() => drawnSegments(page.locator('#dashboard-map'))).toBeGreaterThanOrEqual(ROAD.length - 1);
+  // The owner's phone has the bar at the bottom: the band and the cards, each
+  // with its figure, still fit above it.
+  if (phone) {
+    await expect(page.locator('#dashboard-cards > li[data-status="fresh"]')).toHaveCount(4);
+    await expectOnFirstScreen(page, ['#dashboard-band', '#dashboard-cards > li']);
+  }
+  await flip.step('owner-first-screen');
   await shot(page, testInfo, 'owner-dashboard');
   await statusShots(page, testInfo, 'owner-dashboard');
-  await flip.step('owner-dashboard');
 
   await readerContext.close();
 

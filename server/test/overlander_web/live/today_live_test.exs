@@ -9,7 +9,11 @@ defmodule OverlanderWeb.TodayLiveTest do
   import Phoenix.LiveViewTest
 
   alias Overlander.Accounts.Scope
+  alias Overlander.Alerts
+  alias Overlander.Alerts.Rule
+  alias Overlander.Repo
   alias Overlander.Telemetry
+  alias Overlander.Telemetry.Reading
   alias Overlander.Trips
 
   setup :log_in_owner
@@ -54,7 +58,7 @@ defmodule OverlanderWeb.TodayLiveTest do
     {:ok, view, _html} = live(conn, ~p"/today")
 
     assert has_element?(view, "#today-before-departure", "10/05/2031")
-    assert has_element?(view, "#today-warnings", "Nada precisa de atenção")
+    assert has_element?(view, ~s(#today-warnings[data-level="green"]), "Nada precisa de atenção")
     refute has_element?(view, "#today-day")
   end
 
@@ -66,6 +70,15 @@ defmodule OverlanderWeb.TodayLiveTest do
     {:ok, view, _html} = live(conn, ~p"/today")
 
     assert has_element?(view, "header", "Dia 2")
+    # The band first: amber, how many, each a link to where it is answered.
+    assert has_element?(view, "main header + #today-warnings")
+
+    assert has_element?(
+             view,
+             ~s(#today-warnings[data-level="yellow"]),
+             "2 coisas precisam de atenção"
+           )
+
     assert has_element?(view, "#today-warnings [id^=today-gaps-]", "Passaporte")
     assert has_element?(view, "#today-before-open", "1 item ainda aberto")
     assert has_element?(view, "#today-day", "Ponto B")
@@ -81,6 +94,14 @@ defmodule OverlanderWeb.TodayLiveTest do
 
     assert item(view, "Água e lanches no carro") == "true"
     assert has_element?(view, "#today-checklist-progress", "1 de 11 feitos")
+    # Done falls to the end of the list, still there.
+    assert has_element?(
+             view,
+             ~s(#today-checklist li:last-child[data-done="true"]),
+             "Água e lanches"
+           )
+
+    assert has_element?(view, ~s(#today-checklist li:first-child[data-done="false"]))
 
     # A label not on the list is refused.
     render_click(view, "tick", %{"label" => "Anything", "done" => "true"})
@@ -98,6 +119,29 @@ defmodule OverlanderWeb.TodayLiveTest do
     {:ok, view, _html} = live(conn, ~p"/today?day=3")
     refute has_element?(view, "#today-past")
     assert trip.id == Trips.current_trip(Scope.for_user(owner)).id
+  end
+
+  test "a critical alert turns the band red and leads to the alerts page", %{
+    conn: conn,
+    owner: owner
+  } do
+    trip_in_progress(owner)
+    scope = Scope.for_user(owner)
+    rule = Repo.get_by!(Rule, key: "power_station_low")
+    {:ok, _} = Alerts.update_rule(scope, rule, %{min_duration_s: 0})
+    now = DateTime.utc_now()
+    Alerts.evaluate(%Reading{source: "bluetti", data: %{"soc_pct" => 5}, ts: now}, %{}, now)
+    [alert] = Alerts.list_open(scope)
+
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    assert has_element?(
+             view,
+             ~s(#today-warnings[data-level="red"]),
+             "3 coisas precisam de atenção"
+           )
+
+    assert has_element?(view, "#today-alert-#{alert.id} a[href='/alerts']", "Crítico")
   end
 
   test "the fuel item ticks itself from a fresh reading as it arrives", %{

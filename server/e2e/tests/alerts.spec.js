@@ -14,7 +14,7 @@ const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot, nightShot, statusShots } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
-const { expectFingerSized } = require('../support/targets');
+const { expectFingerSized, expectOnFirstScreen } = require('../support/targets');
 const { ingestToken, hubUplink } = require('../support/hub');
 
 // One Overland point in open ocean with the given battery level (0-1), stamped now.
@@ -340,9 +340,9 @@ test('an open alert comes first and its buttons fit a finger @phone-only', async
     await expect(alert).toHaveAttribute('data-severity', 'warning');
     await expect(alert.locator('.hero-clock-mini')).toBeVisible();
     await expect(alert).toContainText('Atenção');
-    // The alert and both its buttons are on the first screen, each button as wide as the card.
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(alert).toBeInViewport({ ratio: 1 });
+    // The alert and both its buttons are on the first screen, above the bar at
+    // the bottom (#233), each button as wide as the card.
+    await expectOnFirstScreen(page, ['#open-alerts > li']);
     const card = await alert.boundingBox();
     for (const button of [alert.getByRole('button', { name: 'Estou bem' }), alert.getByRole('button', { name: 'Resolvido' })]) {
       expect((await button.boundingBox()).width).toBeGreaterThan(card.width - 40);

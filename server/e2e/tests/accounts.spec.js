@@ -48,6 +48,12 @@ test('a reader joins by invite and signs in again with the passkey', async ({ pa
   const nav = reader.locator('nav');
   await expect(nav.getByRole('link')).toHaveText(phone ? ['Conta'] : ['Início', 'Conta']);
   expect(await nav.locator('ul').evaluate((el) => getComputedStyle(el).position)).not.toBe('fixed');
+  // The desktop journey runs first on a fresh database: no trip has started and
+  // nothing has sent a position, so home says so in one line, with no map (#233).
+  if (!phone) {
+    await expect(reader.locator('#dashboard-map')).toHaveCount(0);
+    await expect(reader.locator('#dashboard-position')).toHaveText('Nenhuma posição ou rota ainda, então nenhum mapa.');
+  }
   await shot(reader, testInfo, 'reader-home');
   // On the narrowest phones the header wraps rather than run off the screen.
   if (phone) {

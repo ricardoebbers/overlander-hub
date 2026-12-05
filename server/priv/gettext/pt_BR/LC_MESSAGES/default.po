@@ -151,6 +151,13 @@ msgid_plural "%{count} supermarkets within 1 km"
 msgstr[0] "%{count} supermercado a até 1 km"
 msgstr[1] "%{count} supermercados a até 1 km"
 
+#: lib/overlander_web/live/today_live.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} thing needs attention"
+msgid_plural "%{count} things need attention"
+msgstr[0] "%{count} coisa precisa de atenção"
+msgstr[1] "%{count} coisas precisam de atenção"
+
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
 msgid "%{day} · %{kind}: %{name}"
@@ -524,6 +531,16 @@ msgstr "Já planejado assim"
 #, elixir-autogen, elixir-format
 msgid "Always"
 msgstr "Sempre"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Answer the %{count} open alerts"
+msgstr "Responda aos %{count} alertas abertos"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "Answer the open alert: %{name}"
+msgstr "Responda ao alerta aberto: %{name}"
 
 #: lib/overlander_web/live/trip_live/history.ex
 #, elixir-autogen, elixir-format
@@ -1891,11 +1908,12 @@ msgstr "Idioma"
 msgid "Last known position at %{time}"
 msgstr "Última posição conhecida às %{time}"
 
-#: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "Late"
 msgstr "Atrasada"
 
+#: lib/overlander_web/live/health_live.ex
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "Late: %{names}"
@@ -2210,16 +2228,12 @@ msgstr "Mais perto primeiro, em linha reta a partir da posição do celular de %
 msgid "Nearest help"
 msgstr "Ajuda mais perto"
 
-#: lib/overlander_web/live/today_live.ex
-#, elixir-autogen, elixir-format
-msgid "Needs attention"
-msgstr "Precisa de atenção"
-
 #: lib/overlander_web/live/trip_live/trip_map.ex
 #, elixir-autogen, elixir-format
 msgid "Neighbouring days alternate colour and solid or dashed lines. A line follows the road once it is known, else it is straight."
 msgstr "Dias vizinhos alternam cor e linha contínua ou tracejada. A linha segue a estrada quando ela é conhecida; antes disso, é reta."
 
+#: lib/overlander_web/components/core_components.ex
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Never seen"
@@ -2364,8 +2378,8 @@ msgstr "Ninguém na lista ainda, então qualquer documento de um tipo atende a u
 
 #: lib/overlander_web/live/alerts_live.ex
 #, elixir-autogen, elixir-format
-msgid "No open alerts."
-msgstr "Nenhum alerta aberto."
+msgid "No open alerts"
+msgstr "Nenhum alerta aberto"
 
 #: lib/overlander_web/live/trip_live/labels.ex
 #, elixir-autogen, elixir-format
@@ -2386,6 +2400,11 @@ msgstr "Nenhum lugar encontrado. Tente outras palavras ou digite as coordenadas.
 #, elixir-autogen, elixir-format
 msgid "No places yet: add where the trip starts, the places in between and where it ends."
 msgstr "Nenhum lugar ainda: adicione onde a viagem começa, os lugares no meio e onde termina."
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "No position or route yet, so no map."
+msgstr "Nenhuma posição ou rota ainda, então nenhum mapa."
 
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
@@ -2519,6 +2538,7 @@ msgstr "Fora do mapa"
 msgid "Not saved: %{reason}"
 msgstr "Não salva: %{reason}"
 
+#: lib/overlander_web/live/health_live.ex
 #: lib/overlander_web/live/home_live.ex
 #, elixir-autogen, elixir-format
 msgid "Not sending: %{names}"
@@ -2602,7 +2622,7 @@ msgstr "Círculo numerado: onde o dia termina, ainda sem hospedagem"
 msgid "Numbered square: the stay where the day sleeps (2–3: days 2 and 3 sleep there)"
 msgstr "Quadrado numerado: a hospedagem onde se dorme no dia (2–3: os dias 2 e 3 dormem lá)"
 
-#: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "OK"
 msgstr "OK"
@@ -2622,8 +2642,8 @@ msgstr "O OSRM ofereceu %{count} estradas: esta é a mais rápida, e nenhuma das
 msgid "OSRM offered this road only."
 msgstr "O OSRM ofereceu só esta estrada."
 
+#: lib/overlander_web/components/core_components.ex
 #: lib/overlander_web/live/alerts_live.ex
-#: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
 msgid "Off"
 msgstr "Desligada"
@@ -3370,6 +3390,11 @@ msgstr "Pedidos de reinício"
 
 #: lib/overlander_web/live/health_live.ex
 #, elixir-autogen, elixir-format
+msgid "Restart requests and ingest tokens"
+msgstr "Pedidos de reinício e tokens de envio"
+
+#: lib/overlander_web/live/health_live.ex
+#, elixir-autogen, elixir-format
 msgid "Restarted; waiting for fresh readings"
 msgstr "Reiniciado; aguardando leituras novas"
 
@@ -3567,6 +3592,11 @@ msgstr "A busca está indisponível agora. Tente de novo ou digite as coordenada
 #, elixir-autogen, elixir-format
 msgid "Searching…"
 msgstr "Buscando…"
+
+#: lib/overlander_web/live/home_live.ex
+#, elixir-autogen, elixir-format
+msgid "See what to check on the health page"
+msgstr "Veja o que conferir na página de saúde"
 
 #: lib/overlander_web/live/account_live.ex
 #, elixir-autogen, elixir-format
@@ -3804,7 +3834,7 @@ msgstr "Parar as notificações no Pushover?"
 msgid "Stop notifications on Telegram?"
 msgstr "Parar as notificações no Telegram?"
 
-#: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "Stopped"
 msgstr "Parada"
@@ -4736,11 +4766,6 @@ msgstr "nunca usada"
 msgid "no"
 msgstr "não"
 
-#: lib/overlander_web/live/health_live.ex
-#, elixir-autogen, elixir-format
-msgid "no data"
-msgstr "sem dados"
-
 #: lib/overlander_web/live/trip_live/show.ex
 #, elixir-autogen, elixir-format
 msgid "none yet"
@@ -4789,17 +4814,17 @@ msgstr[1] "nota %{rating} (%{count} avaliações)"
 msgid "revoked %{when} UTC"
 msgstr "revogado em %{when} UTC"
 
-#: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "seen %{n} h ago"
 msgstr "visto há %{n} h"
 
-#: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "seen %{n} min ago"
 msgstr "visto há %{n} min"
 
-#: lib/overlander_web/live/health_live.ex
+#: lib/overlander_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "seen %{n} s ago"
 msgstr "visto há %{n} s"

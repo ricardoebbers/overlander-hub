@@ -33,7 +33,8 @@ defmodule OverlanderWeb.AlertsLiveTest do
 
   test "shows alerts as they are raised, then I'm fine and Resolved", %{conn: conn, scope: scope} do
     {:ok, view, _} = live(conn, ~p"/alerts")
-    assert has_element?(view, "#no-open-alerts")
+    # The band first: green when nothing is open.
+    assert has_element?(view, ~s(#no-open-alerts[data-level="green"]), "Nenhum alerta aberto")
 
     low_power_station(8)
     [alert] = Alerts.list_open(scope)

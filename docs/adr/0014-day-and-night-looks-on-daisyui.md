@@ -4,7 +4,7 @@ Date: 2026-12-03
 
 ## Status
 
-Accepted (#156). Amended by #229: text roles, a solid muted colour and a spacing rhythm; by #230: colour means status, with tags and buttons told apart from statuses; by #231: no bright spots by night; and by #232: forms read in order (below).
+Accepted (#156). Amended by #229: text roles, a solid muted colour and a spacing rhythm; by #230: colour means status, with tags and buttons told apart from statuses; by #231: no bright spots by night; by #232: forms read in order; and by #233: glance pages (below).
 
 ## Context
 
@@ -80,7 +80,7 @@ The decision above says `success`, `warning` and `error` mean ok, attention and 
 | Tag (`<.tag>`) | a pill outlined in ink at 50 %, flat, regular weight, an icon where one helps; not focusable, no hover | none: the text around it | a fact of the plan: border day, time zone, a rule's "always / on the road / parked", a stop's kind, a stay, a category, a history entry's action |
 | Button | a fill (primary) or, for every other button, an edge in ink at 50 % at rest, like a field (3.4:1 by day, 4.2:1 by night, on base-100 and base-200 alike); a fill on hover and press; a disabled button loses its edge | brand blue for the primary action, otherwise none | something to press |
 
-- **Green, amber and red appear only for a status:** `<.status>`, `<.error>` (a failure, in words), an open alert's frame, the lost-connection bar and `/health`'s border-day documents box. Nothing else takes them: a favourite is a solid star in ink, a place found that is already on the trip a check in ink, "Open 24 h" and "Chosen stay" are tags, a revoked token is a grey status ("off"), and a confirmed notification channel is named in ink (every channel listed there is confirmed, so its green said nothing; the words say "Confirmed").
+- **Green, amber and red appear only for a status:** `<.status>`, `<.error>` (a failure, in words), an open alert's frame, a band's frame (#233) and the lost-connection bar (`/health`'s border-day documents box was one until #233 made it a card with a status). Nothing else takes them: a favourite is a solid star in ink, a place found that is already on the trip a check in ink, "Open 24 h" and "Chosen stay" are tags, a revoked token is a grey status ("off"), and a confirmed notification channel is named in ink (every channel listed there is confirmed, so its green said nothing; the words say "Confirmed").
 - **Destructive actions are neutral at rest:** "Remove", "Revoke" and "Cancel" (an invite) are ordinary buttons with the trash icon and the word; those that asked first still do (cancelling an invite never asked, and still does not). Red appears when something actually failed.
 - **Each icon keeps one meaning:** the filled check is ok, the clock is amber's "waiting on someone" (late, due soon, still missing, a wait at the border), the x stopped or failed, the minus off or never seen, and the signal with a slash a service that did not answer (`<.status icon="hero-signal-slash-mini">`, at the level the page judges: amber on a leg whose road is still unknown, red in the planner, which stopped). Tags never use these icons.
 
@@ -128,3 +128,21 @@ The owner fills most forms on a phone. Buttons beside a field sat about 12 px lo
 **Checked** by the LiveView tests (hours and minutes cast, shown back and refused when not hours and minutes; a zone the list lacks still refused on the server) and the browser journeys, which choose zones from the list and type durations as hours and minutes; `targets.js` keeps every control 44 px on a phone.
 
 **Left out:** the trip page's own actions (export, history, start and finish; #235) and row actions (#233, #235); waits on a pressed button (#236); radio buttons (no form has any); a label's own hint in brackets where a row would no longer line up ("To (blank: one day)", "Start time (when it is a fixed time)").
+
+## Amendment: glance pages (#233)
+
+Home, `/health`, Today and the alerts are read at a glance, often on a phone in the car. Each page said what was wrong in a different place and shape: home put the trip in its band and the cards after the map, `/health` opened with the document gaps in an amber box and listed its admin (restart log, ingest tokens) among the tiles, Today put a "Needs attention" heading over a list of pills, a tile on home and the same source on `/health` looked different, and a never-seen card said "no data" and "—" as well as its status.
+
+**Rule.** A glance page reads top to bottom: the band, the one next step, the state of each source, then the rest, then the admin.
+
+- **The band** (`<.band>`) comes first: a frame in its level's colour (an edge, so nothing is lit by night) around a status at the Group size, its title in words, and under it at most a few lines that name what is wrong or the next step. Home, `/health` and Today have one; the alerts page shows a green band when nothing is open (an open alert's card is that page's band).
+- **The one next step** sits inside the band. On home, for the owner: answer an open alert, else check `/health` when a source is late or stopped; readers, who have neither page, get none. On Today, each thing that needs attention is a link.
+- **A source tile** (`<.source_tile>`) is the same on home and `/health`: title (Group), its status, its figure (Figure) only when there is one, and its age (Hint). Why there is no figure is said once, by the status ("Never seen", "Stopped") or, on `/health`, by the reason; there is no "no data" or "—". Title and status share a line only in a tile as wide as the row (20 rem or more), so tiles side by side look alike. A narrower tile, two to a phone's row, stacks its lines 4 px apart and sets its figure one size smaller (`text-3xl`, tight leading), so "87 km/h" stays on one line and four tiles with figures fit a phone's first screen under the band. A tile with a reason spans the row.
+- **On a phone's first screen**, above the owner's bar: the band and every tile on home; the band (which names every late or stopped source) and the worst tile with its next step on `/health`, whose eight sources do not all fit. The map comes after, at most half a phone's height, so a finger can scroll past it. Home with no position and no route says so in one line instead of drawing an empty map.
+- **Rows read top to bottom on a phone:** the status and the time on one line, the text under it (deliveries, restart requests); a row's checkbox or name takes the width and its facts go under it (the checklist, alert rules, tokens).
+- **Admin comes last and quiet:** `/health`'s restart requests and ingest tokens are one closed `<details>` at the end, a plain heading with a chevron, that keeps its open state across the board's reloads.
+- **Today** reads: the band (what needs attention, red when an alert is critical, else amber; green when nothing does), the day, then the checklist with its progress. Done items move to the end of the list, struck through, rather than vanishing.
+
+**Checked** by the LiveView tests (band levels and lines, the next step for the owner and a reader, tile text, the order of `/health`, done items last) and the browser journeys: `expectOnFirstScreen` in `targets.js` fails when an element ends below a phone's first screen (above the owner's bar), on home, `/health`, Today and an open alert; `targets.js` keeps every control 44 px.
+
+**Left out:** what followers see on home beyond today's band and tiles (an open question for the owner, unchanged); maps (#234); the trip editor's navigation and row actions (#235); waits, empty states and failures (#236).

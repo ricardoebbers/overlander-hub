@@ -1,15 +1,18 @@
 defmodule OverlanderWeb.TodayLive do
   @moduledoc """
   The owner's "Today" page (#29): the current trip (`Trips.current_trip/1`)
-  on today's date in the zone today's day starts in (`Dashboard.zone_at/2`).
+  on today's date in the zone today's day starts in (`Dashboard.zone_at/2`),
+  a glance page (ADR 0014) that reads top to bottom:
 
-    * What needs attention: open alerts, border days ahead whose documents
-      are lacking, and "before departure" items still open.
+    * What needs attention, as the band: open alerts, border days ahead
+      whose documents are lacking, and "before departure" items still open,
+      each a link to where it is answered; red with a critical alert.
     * Today's day: its driving hours, legs and stops (with directions), and
       where it sleeps.
     * The day's checklist (`Trips.daily_checklist/4`, ADR 0017): every day's
       items and a border day's, ticked per day; fuel, the power station and
       the phone tick themselves from the latest fresh reading, today only.
+      Done items move to the end of the list, struck through.
     * The days already done, each a link to its leg, stay and checklist.
 
   Before departure, or with no trip, it says so. Reloads every minute (a new
@@ -155,6 +158,15 @@ defmodule OverlanderWeb.TodayLive do
         </:subtitle>
       </.header>
 
+      <%!-- The band first (ADR 0014, glance pages). --%>
+      <.warnings
+        :if={@trip && @today?}
+        trip={@trip}
+        alerts={@alerts}
+        gaps={@gaps}
+        open_before={@open_before}
+      />
+
       <p :if={!@trip} id="today-none" class="space-x-1">
         <span>{gettext("No trip in progress or planned.")}</span>
         <.link navigate={~p"/trips"} class="link">{gettext("Trips")}</.link>
@@ -174,14 +186,6 @@ defmodule OverlanderWeb.TodayLive do
         </.link>
       </p>
 
-      <.warnings
-        :if={@trip && @today?}
-        trip={@trip}
-        alerts={@alerts}
-        gaps={@gaps}
-        open_before={@open_before}
-      />
-
       <.day_plan :if={@day} trip={@trip} day={@day} />
 
       <section :if={@checklist} id="today-checklist" class="space-y-4">
@@ -191,15 +195,17 @@ defmodule OverlanderWeb.TodayLive do
             {gettext("%{done} of %{total} done", done: @checklist.done, total: @checklist.total)}
           </span>
         </div>
+        <%!-- Done items fall to the end, still there and struck through; each
+          keeps its id as it moves. --%>
         <ul class="divide-y">
           <li
-            :for={{item, i} <- Enum.with_index(@checklist.items)}
+            :for={{item, i} <- done_last(@checklist.items)}
             id={"today-item-#{i}"}
             data-done={to_string(item.done)}
-            class="flex flex-wrap items-center gap-2 py-2"
+            class="py-2"
           >
             <%!-- A reading that meets the item ticks it; then only the reading unticks it. --%>
-            <label class="flex min-h-11 min-w-11 flex-1 cursor-pointer items-center gap-2">
+            <label class="flex min-h-11 cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
                 checked={item.done}
@@ -207,16 +213,17 @@ defmodule OverlanderWeb.TodayLive do
                 phx-click="tick"
                 phx-value-label={item.label}
                 phx-value-done={to_string(!item.ticked)}
-                class="checkbox checkbox-sm"
+                class="checkbox checkbox-sm shrink-0"
               />
               <span class={["font-medium", item.done && "text-muted line-through"]}>
                 {Gettext.gettext(OverlanderWeb.Gettext, item.label)}
               </span>
             </label>
-            <.tag>{Gettext.gettext(OverlanderWeb.Gettext, item.category)}</.tag>
-            <span :if={item.measure} class="basis-full">
-              <.measure measure={item.measure} />
-            </span>
+            <%!-- Under the words, in line with them: no narrow column beside them. --%>
+            <div class="flex flex-wrap items-center gap-2 ps-8">
+              <.tag>{Gettext.gettext(OverlanderWeb.Gettext, item.category)}</.tag>
+              <.measure :if={item.measure} measure={item.measure} />
+            </div>
           </li>
         </ul>
       </section>
@@ -245,13 +252,30 @@ defmodule OverlanderWeb.TodayLive do
   attr :open_before, :integer, required: true
 
   defp warnings(assigns) do
+    count = length(assigns.alerts) + length(assigns.gaps) + min(assigns.open_before, 1)
+
+    level =
+      cond do
+        count == 0 -> :green
+        Enum.any?(assigns.alerts, &(&1.severity == "critical")) -> :red
+        true -> :yellow
+      end
+
+    assigns = assign(assigns, count: count, level: level)
+
     ~H"""
-    <section id="today-warnings" class="space-y-4">
-      <h2 class="text-xl font-semibold">{gettext("Needs attention")}</h2>
-      <p :if={@alerts == [] and @gaps == [] and @open_before == 0}>
-        <.status level={:green}>{gettext("Nothing needs attention")}</.status>
-      </p>
-      <ul :if={@alerts != [] or @gaps != [] or @open_before > 0} class="space-y-2">
+    <.band
+      id="today-warnings"
+      level={@level}
+      title={
+        if @count == 0,
+          do: gettext("Nothing needs attention"),
+          else: ngettext("%{count} thing needs attention", "%{count} things need attention", @count)
+      }
+    >
+      <%!-- Each one the next step: a link to where it is answered. The band
+        says it needs attention; only an alert adds its own severity. --%>
+      <ul :if={@count > 0}>
         <li :for={alert <- @alerts} id={"today-alert-#{alert.id}"}>
           <.link navigate={~p"/alerts"} class="inline-flex min-h-11 items-center gap-2">
             <.status level={if(alert.severity == "critical", do: :red, else: :yellow)}>
@@ -260,27 +284,29 @@ defmodule OverlanderWeb.TodayLive do
             <span class="link">{AlertLabels.rule_name(alert.rule.key)}</span>
           </.link>
         </li>
-        <li :for={{position, gaps} <- @gaps} id={"today-gaps-#{position}"} class="space-y-1">
-          <.status level={:yellow}>{gettext("Documents for a border day")}</.status>
+        <li :for={{position, gaps} <- @gaps} id={"today-gaps-#{position}"}>
           <.link
             navigate={~p"/trips/#{@trip.id}"}
             class="link inline-flex min-h-11 items-center"
-          >{Labels.day_heading(@trip, position)}</.link>{": " <>
-            Enum.map_join(gaps, "; ", &Labels.gap/1)}
+          >
+            {gettext("Documents for a border day")} · {Labels.day_heading(@trip, position)}
+          </.link>
+          <p>{Enum.map_join(gaps, "; ", &Labels.gap/1)}</p>
         </li>
         <li :if={@open_before > 0} id="today-before-open">
           <.link
             navigate={~p"/trips/#{@trip.id}" <> "#before-departure"}
-            class="inline-flex min-h-11 items-center gap-2"
+            class="link inline-flex min-h-11 items-center"
           >
-            <.status level={:yellow}>{gettext("Before departure")}</.status>
-            <span class="link">
-              {ngettext("%{count} item still open", "%{count} items still open", @open_before)}
-            </span>
+            {gettext("Before departure")}: {ngettext(
+              "%{count} item still open",
+              "%{count} items still open",
+              @open_before
+            )}
           </.link>
         </li>
       </ul>
-    </section>
+    </.band>
     """
   end
 
@@ -360,6 +386,10 @@ defmodule OverlanderWeb.TodayLive do
     <span class="text-sm text-muted">{gettext("Ticks itself only on its own day")}</span>
     """
   end
+
+  # The items with their place in the day's list, the open ones first (the sort is stable).
+  defp done_last(items),
+    do: items |> Enum.with_index() |> Enum.sort_by(fn {item, _} -> item.done end)
 
   # Started by hand before a departure date was set.
   defp off_plan(trip, nil), do: Labels.departure(trip)

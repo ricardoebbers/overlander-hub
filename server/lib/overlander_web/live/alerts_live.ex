@@ -1,12 +1,14 @@
 defmodule OverlanderWeb.AlertsLive do
   @moduledoc """
-  Owner's alerts page: open alerts first, each a framed card with its
-  severity as a `CoreComponents.status/1` and "I'm fine" and "Resolved" as
-  finger-sized buttons (AL-03), then the rules with their thresholds, minimum
-  duration and on/off (AL-01), then the latest notifications sent (#25), trip
-  start and end included (#144), as plain lists; each notification with its
-  channel, its state in words and, for a critical alert sent on to the
-  person's next channel, why (#88). Updates when an alert is
+  Owner's alerts page, a glance page (ADR 0014): open alerts first, each a
+  card framed in its colour with its severity as a large
+  `CoreComponents.status/1`, when it was raised, what and its value, and "I'm
+  fine" and "Resolved" as finger-sized buttons (AL-03); with none, a green
+  band says so. Then the rules with their thresholds, minimum duration and
+  on/off (AL-01), then the latest notifications sent (#25), trip start and
+  end included (#144), as plain lists; each notification with its state in
+  words and its time on one line, then what, to whom, its channel and, for a
+  critical alert sent on to the person's next channel, why (#88). Updates when an alert is
   raised or answered, and re-ages every 30 s.
   """
   use OverlanderWeb, :live_view
@@ -100,11 +102,17 @@ defmodule OverlanderWeb.AlertsLive do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <.header>{gettext("Alerts")}</.header>
 
-      <section class="space-y-4">
-        <h2 class="text-xl font-semibold">{gettext("Open alerts")}</h2>
-        <p :if={@alerts == []} id="no-open-alerts" class="text-muted">
-          {gettext("No open alerts.")}
-        </p>
+      <%!-- The band first (ADR 0014, glance pages): with no open alert a green
+        one; otherwise each open alert is one, framed in its colour, its answer
+        inside it. --%>
+      <section aria-labelledby="open-alerts-heading" class="space-y-4">
+        <h2 id="open-alerts-heading" class="sr-only">{gettext("Open alerts")}</h2>
+        <.band
+          :if={@alerts == []}
+          id="no-open-alerts"
+          level={:green}
+          title={gettext("No open alerts")}
+        />
         <ul id="open-alerts" class="space-y-4">
           <li
             :for={alert <- @alerts}
@@ -116,21 +124,22 @@ defmodule OverlanderWeb.AlertsLive do
               if(alert.severity == "critical", do: "border-error", else: "border-warning")
             ]}
           >
-            <div class="flex flex-wrap items-center gap-2">
-              <.status level={severity_level(alert.severity)} class="text-base">
+            <%!-- Top to bottom on a phone: status and time, then what, then the figure. --%>
+            <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <.status level={severity_level(alert.severity)} class="text-lg">
                 {severity(alert.severity)}
               </.status>
-              <span class="text-lg font-semibold flex-1">{rule_name(alert.rule.key)}</span>
-              <span class="text-4xl font-semibold tabular-nums">
-                {number(alert.value, alert.rule.field)}
+              <span class="text-sm text-muted tabular-nums">
+                {gettext("Raised %{ago}", ago: ago(@now, alert.raised_at))}
+                <span :if={alert.last_raised_at != alert.raised_at}>
+                  · {gettext("again %{ago}", ago: ago(@now, alert.last_raised_at))}
+                </span>
+                <span :if={alert.acknowledged_at}>· {gettext("marked as fine")}</span>
               </span>
-            </div>
-            <p class="text-sm text-muted tabular-nums">
-              {gettext("Raised %{ago}", ago: ago(@now, alert.raised_at))}
-              <span :if={alert.last_raised_at != alert.raised_at}>
-                · {gettext("again %{ago}", ago: ago(@now, alert.last_raised_at))}
-              </span>
-              <span :if={alert.acknowledged_at}>· {gettext("marked as fine")}</span>
+            </p>
+            <p class="text-lg font-semibold break-words">{rule_name(alert.rule.key)}</p>
+            <p class="text-4xl font-semibold tabular-nums">
+              {number(alert.value, alert.rule.field)}
             </p>
             <%!-- One under the other and full width on a phone: hit from a moving car. --%>
             <div class="grid gap-2 sm:flex">
@@ -166,7 +175,8 @@ defmodule OverlanderWeb.AlertsLive do
             class={["py-3 space-y-2", !rule.enabled && "text-muted"]}
           >
             <div class="flex flex-wrap items-center gap-2">
-              <span class="font-medium flex-1">{rule_name(rule.key)}</span>
+              <%!-- Wide enough to read on a phone: the rest drops under it. --%>
+              <span class="font-medium flex-1 min-w-[min(16rem,100%)]">{rule_name(rule.key)}</span>
               <.status :if={!rule.enabled} level={:grey}>{gettext("Off")}</.status>
               <.tag>{mode(rule.mode)}</.tag>
               <button
@@ -227,32 +237,31 @@ defmodule OverlanderWeb.AlertsLive do
           {gettext("No notifications yet.")}
         </p>
         <ul id="deliveries" class="divide-y">
+          <%!-- Top to bottom on a phone: status and time on one line, the text under them. --%>
           <li
             :for={delivery <- @deliveries}
             id={"delivery-#{delivery.id}"}
             data-status={delivery.status}
-            class="flex flex-wrap items-center gap-2 py-2"
+            class="py-2 space-y-1"
           >
-            <.status level={delivery_level(delivery.status)}>
-              {delivery_word(delivery.status)}
-            </.status>
-            <span class="flex-1">
+            <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <.status level={delivery_level(delivery.status)}>
+                {delivery_word(delivery.status)}
+              </.status>
+              <span class="text-sm text-muted tabular-nums">
+                {ago(@now, delivery.sent_at || delivery.inserted_at)}
+              </span>
+            </p>
+            <p class="break-words">
               {about(delivery)} → {delivery.user.name}<span :if={delivery.channel}> · {Channel.kind_name(
                 delivery.channel.kind
               )}</span>
-            </span>
-            <span class="text-sm text-muted tabular-nums">
-              {ago(@now, delivery.sent_at || delivery.inserted_at)}
-            </span>
-            <span
-              :if={delivery.escalation}
-              data-escalation={delivery.escalation}
-              class="w-full"
-            >
+            </p>
+            <p :if={delivery.escalation} data-escalation={delivery.escalation}>
               <.icon name="hero-arrow-turn-down-right-mini" class="size-4" />
               {escalation(delivery.escalation)}
-            </span>
-            <span :if={delivery.error} class="w-full text-error">{delivery.error}</span>
+            </p>
+            <p :if={delivery.error} class="break-words text-error">{delivery.error}</p>
           </li>
         </ul>
       </section>

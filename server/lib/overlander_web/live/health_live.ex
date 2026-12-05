@@ -1,29 +1,30 @@
 defmodule OverlanderWeb.HealthLive do
   @moduledoc """
-  Health board: a status band (green, yellow, red, grey) in one sentence over
-  one tile per source with its main value, the age of its last reading and,
-  when it is yellow or red, a one-line reason and the next thing to check.
-  Red tiles come first, then yellow, then green; grey sources (off on purpose
-  or never seen) share one row of outlined statuses. Every status is a
-  `CoreComponents.status/1`. The owner says whether the car is driving,
-  parked or at the hotel; sources that are off on purpose in that state turn
-  grey. Updates at most once a second while readings arrive and re-ages tiles
-  every few seconds.
+  Health board, a glance page (ADR 0014): a status band (green, yellow, red,
+  grey) in one sentence, naming the sources stopped and late, over one tile
+  per source (`CoreComponents.source_tile/1`, as on home) with its main value,
+  the age of its last reading and, when it is yellow or red, a one-line reason
+  and the next thing to check, across the row. Red tiles come first, then
+  yellow, then green; grey sources (off on purpose or never seen) share one
+  row of outlined statuses. Every status is a `CoreComponents.status/1`. The
+  owner says whether the car is driving, parked or at the hotel; sources that
+  are off on purpose in that state turn grey. Updates at most once a second
+  while readings arrive and re-ages tiles every few seconds.
 
-  Under the band, the database backup's state (`Overlander.Backup.judge/2`):
-  the latest day backed up, and yellow or red with the error when it fails.
-
-  Above the tiles, border days still ahead whose required documents are
-  missing or expire too early (read when the board opens). Below the tiles,
-  the owner sees the ingest tokens (never their secret or
-  hash) and revokes one (SG-04).
+  After the tiles, border days still ahead whose required documents are
+  missing or expire too early (read when the board opens), then the database
+  backup's state (`Overlander.Backup.judge/2`): the latest day backed up, and
+  yellow or red with the error when it fails.
 
   A yellow or red tile of a source that comes through the car hub has a
   restart button (ADR 0023): the hub restarts its own process for that source
   (the uplink for the hub's tile), never the device behind it. The tile then
   says the request was asked and whether the source came back within a
-  minute; the latest requests, who asked and the hub's reply are listed under
-  the tiles.
+  minute.
+
+  Last, closed until opened: the latest restart requests, who asked and the
+  hub's reply, and the ingest tokens (never their secret or hash), which the
+  owner revokes (SG-04).
   """
   use OverlanderWeb, :live_view
 
@@ -155,48 +156,69 @@ defmodule OverlanderWeb.HealthLive do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <.header>{gettext("Source health")}</.header>
 
-      <section
-        id="health-band"
-        data-level={@band}
-        role="status"
-        class="rounded-box border p-4 space-y-2"
-      >
-        <.status level={@band} class="text-base">{band_title(@band)}</.status>
-        <p :if={@band in [:yellow, :red]}>
-          {@tiles |> Enum.filter(&(&1.level == @band)) |> Enum.map_join(", ", &label(&1.source))}
-        </p>
-      </section>
+      <%!-- A glance page (ADR 0014): the band, then the tiles worst first, so a
+        problem's reason and next step come right under the band. --%>
+      <div class="space-y-4">
+        <.band id="health-band" level={@band} title={band_title(@band)}>
+          <p :for={level <- [:red, :yellow]} :if={names_at(@tiles, level) != ""}>
+            {names_line(level, names_at(@tiles, level))}
+          </p>
+        </.band>
 
-      <section
-        id="backup"
-        data-level={@backup.level}
-        role="status"
-        class="rounded-box border p-4 space-y-2"
-      >
-        <.status level={@backup.level}>{backup_title(@backup.reason)}</.status>
-        <p :if={@backup.latest}>
-          {gettext("Latest backup: %{date} (UTC)", date: day(@backup.latest))}
-        </p>
-        <p :if={@backup.error} class="break-words font-mono text-sm">{@backup.error}</p>
-      </section>
+        <ul
+          :if={@live_tiles != []}
+          id="health-tiles"
+          class="grid grid-cols-[repeat(auto-fill,minmax(min(9rem,100%),1fr))] gap-4"
+        >
+          <.source_tile
+            :for={tile <- @live_tiles}
+            id={"tile-#{tile.source}"}
+            title={label(tile.source)}
+            tile={tile}
+            class={tile.reason && "col-span-full"}
+          >
+            <p :if={tile.reason} class="font-medium">
+              {reason_text(tile.reason, @expected)}
+            </p>
+            <p :if={tile.reason}>{action_text(tile)}</p>
+            <p
+              :for={outcome <- List.wrap(@tile_restarts[tile.source])}
+              id={"restart-status-#{tile.source}"}
+              role="status"
+              data-outcome={outcome}
+            >
+              <.status level={outcome_level(outcome)}>{outcome_text(outcome)}</.status>
+            </p>
+            <button
+              :if={Health.restartable?(tile)}
+              id={"restart-#{tile.source}"}
+              type="button"
+              phx-click="restart"
+              phx-value-source={tile.source}
+              class="btn btn-sm btn-outline"
+            >
+              <.icon name="hero-arrow-path-mini" class="size-4" />
+              {gettext("Restart on the car hub")}
+            </button>
+          </.source_tile>
+        </ul>
 
-      <section
-        :if={@document_gaps != []}
-        id="document-gaps"
-        role="alert"
-        class="rounded-lg border-l-8 border-warning bg-warning/15 p-4 space-y-2"
-      >
-        <p class="text-lg font-semibold">{gettext("Documents for border days ahead")}</p>
-        <ul class="space-y-2">
-          <li :for={{trip, position, gaps} <- @document_gaps}>
-            <.link navigate={~p"/trips/#{trip.id}"} class="link">{"#{trip.name} · #{Labels.day_heading(trip, position)}"}</.link>: {Enum.map_join(
-              gaps,
-              "; ",
-              &Labels.gap/1
-            )}
+        <ul :if={@grey_tiles != []} id="health-grey" class="flex flex-wrap gap-2">
+          <li
+            :for={tile <- @grey_tiles}
+            id={"tile-#{tile.source}"}
+            data-status={tile.status}
+            data-level={tile.level}
+          >
+            <%!-- A source off on purpose may still report: its current value stays. --%>
+            <.status level={:grey}>
+              {label(tile.source)} ·
+              <span class="font-normal">{reason_text(tile.reason, @expected)}</span>
+              <span :if={tile.headline} class="tabular-nums">· {tile.headline}</span>
+            </.status>
           </li>
         </ul>
-      </section>
+      </div>
 
       <div
         id="expected-state"
@@ -221,126 +243,128 @@ defmodule OverlanderWeb.HealthLive do
         </button>
       </div>
 
-      <ul :if={@live_tiles != []} id="health-tiles" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <li
-          :for={tile <- @live_tiles}
-          id={"tile-#{tile.source}"}
-          data-status={tile.status}
-          data-level={tile.level}
-          class="rounded-box border p-4 space-y-2"
-        >
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-lg font-semibold">{label(tile.source)}</span>
-            <.status level={tile.level}>{level_word(tile)}</.status>
-          </div>
-          <p class="text-4xl font-semibold tabular-nums">{tile.headline || "—"}</p>
-          <p class="text-sm text-muted tabular-nums">{age_text(tile)}</p>
-          <p :if={tile.reason} class="font-medium">
-            {reason_text(tile.reason, @expected)}
-          </p>
-          <p :if={tile.reason}>{action_text(tile)}</p>
-          <p
-            :for={outcome <- List.wrap(@tile_restarts[tile.source])}
-            id={"restart-status-#{tile.source}"}
-            role="status"
-            data-outcome={outcome}
-            class="pt-1"
-          >
-            <.status level={outcome_level(outcome)}>{outcome_text(outcome)}</.status>
-          </p>
-          <button
-            :if={Health.restartable?(tile)}
-            id={"restart-#{tile.source}"}
-            type="button"
-            phx-click="restart"
-            phx-value-source={tile.source}
-            class="btn btn-sm btn-outline"
-          >
-            <.icon name="hero-arrow-path-mini" class="size-4" />
-            {gettext("Restart on the car hub")}
-          </button>
-        </li>
-      </ul>
-
-      <ul :if={@grey_tiles != []} id="health-grey" class="flex flex-wrap gap-2">
-        <li
-          :for={tile <- @grey_tiles}
-          id={"tile-#{tile.source}"}
-          data-status={tile.status}
-          data-level={tile.level}
-        >
-          <%!-- A source off on purpose may still report: its current value stays. --%>
-          <.status level={:grey}>
-            {label(tile.source)} ·
-            <span class="font-normal">{reason_text(tile.reason, @expected)}</span>
-            <span :if={tile.headline} class="tabular-nums">· {tile.headline}</span>
-          </.status>
-        </li>
-      </ul>
-
-      <section :if={@restarts != []} id="restart-requests" class="space-y-4">
-        <h2 class="text-xl font-semibold">{gettext("Restart requests")}</h2>
-        <ul class="divide-y">
-          <li
-            :for={{request, outcome} <- @restarts}
-            id={"restart-request-#{request.id}"}
-            data-outcome={outcome}
-            class="flex flex-wrap items-center gap-2 py-2"
-          >
-            <div class="flex-1 min-w-0">
-              <p class="font-medium">{label(request.source)}</p>
-              <p class="text-sm text-muted">
-                {gettext("asked %{when} UTC by %{who}",
-                  when: at(request.inserted_at),
-                  who: (request.user && request.user.name) || "—"
-                )}
-              </p>
-            </div>
-            <.status level={outcome_level(outcome)}>{outcome_text(outcome)}</.status>
+      <%!-- A card with a status, like the backup's: not a look of its own. --%>
+      <section
+        :if={@document_gaps != []}
+        id="document-gaps"
+        role="alert"
+        class="rounded-box border p-4 space-y-2"
+      >
+        <p>
+          <.status level={:yellow}>{gettext("Documents for border days ahead")}</.status>
+        </p>
+        <ul class="space-y-2">
+          <li :for={{trip, position, gaps} <- @document_gaps}>
+            <.link navigate={~p"/trips/#{trip.id}"} class="link">{"#{trip.name} · #{Labels.day_heading(trip, position)}"}</.link>: {Enum.map_join(
+              gaps,
+              "; ",
+              &Labels.gap/1
+            )}
           </li>
         </ul>
       </section>
 
-      <section :if={@tokens != []} class="space-y-4">
-        <h2 class="text-xl font-semibold">{gettext("Ingest tokens")}</h2>
-        <ul id="ingest-tokens" class="divide-y">
-          <li
-            :for={t <- @tokens}
-            id={"token-#{t.id}"}
-            data-status={if(t.revoked_at, do: "revoked", else: "active")}
-            class="flex flex-wrap items-center gap-2 py-2"
-          >
-            <div class="flex-1 min-w-0">
-              <p class="font-medium break-words">
-                {t.name} <code class="text-sm text-muted">{t.device}</code>
-              </p>
-              <p class="text-sm text-muted">
-                {gettext("created %{when} UTC", when: at(t.inserted_at))} · {if t.last_used_at,
-                  do: gettext("last used %{when} UTC", when: at(t.last_used_at)),
-                  else: gettext("not used yet")}
-              </p>
-            </div>
-            <.status :if={t.revoked_at} level={:grey}>
-              {gettext("revoked %{when} UTC", when: at(t.revoked_at))}
-            </.status>
-            <button
-              :if={is_nil(t.revoked_at)}
-              phx-click="revoke_token"
-              phx-value-id={t.id}
-              data-confirm={
-                gettext("Revoke %{name}? Readings sent with it will be refused.", name: t.name)
-              }
-              class="btn btn-ghost btn-sm"
-            >
-              <.icon name="hero-trash" class="size-4" />
-              {gettext("Revoke")}
-            </button>
-          </li>
-        </ul>
+      <section
+        id="backup"
+        data-level={@backup.level}
+        role="status"
+        class="rounded-box border p-4 space-y-2"
+      >
+        <p>
+          <.status level={@backup.level}>{backup_title(@backup.reason)}</.status>
+        </p>
+        <p :if={@backup.latest}>
+          {gettext("Latest backup: %{date} (UTC)", date: day(@backup.latest))}
+        </p>
+        <p :if={@backup.error} class="break-words font-mono text-sm">{@backup.error}</p>
       </section>
+
+      <%!-- Setup and history, after the glance and closed until asked for; it
+        stays open across the board's reloads. --%>
+      <details
+        :if={@restarts != [] or @tokens != []}
+        id="health-admin"
+        phx-mounted={JS.ignore_attributes("open")}
+        class="group border-t pt-2"
+      >
+        <summary class="flex min-h-11 cursor-pointer items-center gap-2">
+          <.icon name="hero-chevron-right-mini" class="size-5 shrink-0 group-open:rotate-90" />
+          <h2 class="font-medium">{gettext("Restart requests and ingest tokens")}</h2>
+        </summary>
+
+        <div class="space-y-8 pt-4">
+          <section :if={@restarts != []} id="restart-requests" class="space-y-2">
+            <h3 class="text-lg font-semibold">{gettext("Restart requests")}</h3>
+            <ul class="divide-y">
+              <li
+                :for={{request, outcome} <- @restarts}
+                id={"restart-request-#{request.id}"}
+                data-outcome={outcome}
+                class="py-2 space-y-1"
+              >
+                <p>
+                  <.status level={outcome_level(outcome)}>{outcome_text(outcome)}</.status>
+                </p>
+                <p class="font-medium">{label(request.source)}</p>
+                <p class="text-sm text-muted tabular-nums">
+                  {gettext("asked %{when} UTC by %{who}",
+                    when: at(request.inserted_at),
+                    who: (request.user && request.user.name) || "—"
+                  )}
+                </p>
+              </li>
+            </ul>
+          </section>
+
+          <section :if={@tokens != []} class="space-y-2">
+            <h3 class="text-lg font-semibold">{gettext("Ingest tokens")}</h3>
+            <ul id="ingest-tokens" class="divide-y">
+              <li
+                :for={t <- @tokens}
+                id={"token-#{t.id}"}
+                data-status={if(t.revoked_at, do: "revoked", else: "active")}
+                class="flex flex-wrap items-center gap-2 py-2"
+              >
+                <%!-- Wide enough to read on a phone: the action drops under it. --%>
+                <div class="flex-1 min-w-[min(16rem,100%)]">
+                  <p class="font-medium break-words">
+                    {t.name} <code class="text-sm text-muted">{t.device}</code>
+                  </p>
+                  <p class="text-sm text-muted">
+                    {gettext("created %{when} UTC", when: at(t.inserted_at))} · {if t.last_used_at,
+                      do: gettext("last used %{when} UTC", when: at(t.last_used_at)),
+                      else: gettext("not used yet")}
+                  </p>
+                </div>
+                <.status :if={t.revoked_at} level={:grey}>
+                  {gettext("revoked %{when} UTC", when: at(t.revoked_at))}
+                </.status>
+                <button
+                  :if={is_nil(t.revoked_at)}
+                  phx-click="revoke_token"
+                  phx-value-id={t.id}
+                  data-confirm={
+                    gettext("Revoke %{name}? Readings sent with it will be refused.", name: t.name)
+                  }
+                  class="btn btn-ghost btn-sm"
+                >
+                  <.icon name="hero-trash" class="size-4" />
+                  {gettext("Revoke")}
+                </button>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </details>
     </Layouts.app>
     """
   end
+
+  defp names_at(tiles, level),
+    do: tiles |> Enum.filter(&(&1.level == level)) |> Enum.map_join(", ", &label(&1.source))
+
+  defp names_line(:red, names), do: gettext("Not sending: %{names}", names: names)
+  defp names_line(:yellow, names), do: gettext("Late: %{names}", names: names)
 
   defp label("hub"), do: gettext("Car hub")
   defp label("dashcam"), do: gettext("Outside cameras")
@@ -365,15 +389,6 @@ defmodule OverlanderWeb.HealthLive do
   defp backup_title(:overdue), do: gettext("Database backup: none for more than a day")
   defp backup_title(:checking), do: gettext("Database backup: checking the bucket")
   defp backup_title(:not_configured), do: gettext("Database backup is not set up on this server")
-
-  # level_word/1 and age_text/1 also draw the dashboard's cards
-  # (`OverlanderWeb.HomeLive`).
-  @doc false
-  def level_word(%Health.Tile{level: :green}), do: gettext("OK")
-  def level_word(%Health.Tile{level: :yellow}), do: gettext("Late")
-  def level_word(%Health.Tile{level: :red}), do: gettext("Stopped")
-  def level_word(%Health.Tile{reason: :off}), do: gettext("Off")
-  def level_word(%Health.Tile{reason: :no_data}), do: gettext("Never seen")
 
   defp state_label("driving"), do: gettext("Driving")
   defp state_label("parked"), do: gettext("Parked")
@@ -442,16 +457,4 @@ defmodule OverlanderWeb.HealthLive do
 
   defp outcome_text(:refused),
     do: gettext("The car hub refused the request; nothing was restarted")
-
-  @doc false
-  def age_text(%Health.Tile{status: :never}), do: gettext("no data")
-
-  def age_text(%Health.Tile{age_seconds: secs}) when secs < 60,
-    do: gettext("seen %{n} s ago", n: secs)
-
-  def age_text(%Health.Tile{age_seconds: secs}) when secs < 3600,
-    do: gettext("seen %{n} min ago", n: div(secs, 60))
-
-  def age_text(%Health.Tile{age_seconds: secs}),
-    do: gettext("seen %{n} h ago", n: div(secs, 3600))
 end

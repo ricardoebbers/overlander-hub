@@ -77,8 +77,10 @@ test('a restart comes back, a name the hub does not run is refused, a gone hub i
   await center(cabin);
   await flip.step('unknown-source-refused');
 
-  // Every request, who asked and the outcome, under the tiles.
+  // Every request, who asked and the outcome, last on the page and closed until opened (#233).
   const log = page.locator('#restart-requests');
+  await expect(log).toBeHidden();
+  await page.locator('#health-admin summary').click();
   await expect(log.locator('li')).toHaveCount(2);
   await expect(log.locator('li').first()).toContainText('Câmera da cabine');
   await expect(log.locator('li').nth(1)).toContainText('Voltou depois do reinício');

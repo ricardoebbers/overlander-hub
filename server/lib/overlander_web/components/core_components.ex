@@ -486,6 +486,100 @@ defmodule OverlanderWeb.CoreComponents do
   defp status_icon(:grey), do: "hero-minus-circle"
 
   @doc """
+  Renders a glance page's band (ADR 0014, glance pages): the page's state in
+  one sentence, as a large `status/1` in a frame of the same colour, first on
+  the page. What it is about and the next step go in the slot.
+
+  ## Examples
+
+      <.band id="health-band" level={:red} title={gettext("Problem: sources stopped sending")}>
+        <p>{gettext("Stopped: %{names}", names: "Car hub")}</p>
+      </.band>
+  """
+  attr :id, :string, required: true
+  attr :level, :atom, required: true, values: [:green, :yellow, :red, :grey]
+  attr :title, :string, required: true
+  attr :rest, :global
+  slot :inner_block
+
+  def band(assigns) do
+    ~H"""
+    <section
+      id={@id}
+      role="status"
+      data-level={@level}
+      class={["rounded-box border-2 p-4 space-y-2", band_edge(@level)]}
+      {@rest}
+    >
+      <p>
+        <.status level={@level} class="text-lg">{@title}</.status>
+      </p>
+      {render_slot(@inner_block)}
+    </section>
+    """
+  end
+
+  # An edge, not a fill: by night no large area is lit (ADR 0014, #231).
+  defp band_edge(:green), do: "border-success"
+  defp band_edge(:yellow), do: "border-warning"
+  defp band_edge(:red), do: "border-error"
+  defp band_edge(:grey), do: "border-base-content/50"
+
+  @doc """
+  Renders one source's tile, the same on home and `/health`: its title, its
+  status, its figure and the age of its last reading. Without a figure (never
+  seen, late, stopped) the status alone says why, once; a source never seen
+  has no age either. A reason and the next step go in the slot.
+  """
+  attr :id, :string, required: true
+  attr :title, :string, required: true
+  attr :tile, Overlander.Health.Tile, required: true, doc: "a judged tile (with a level)"
+  attr :class, :any, default: nil
+  slot :inner_block
+
+  def source_tile(assigns) do
+    ~H"""
+    <li
+      id={@id}
+      data-status={@tile.status}
+      data-level={@tile.level}
+      class={["@container rounded-box border p-4", @class]}
+    >
+      <%!-- A tile across the row (20 rem or more) puts title and status on one
+        line. A narrower one, two to a phone's row, stacks them, 4 px apart,
+        with its figure a size smaller so "87 km/h" stays on one line: four of
+        them still fit a phone's first screen under the band. --%>
+      <div class="space-y-1 @xs:space-y-2">
+        <div class="flex flex-col items-start gap-1 @xs:flex-row @xs:flex-wrap @xs:items-center @xs:justify-between @xs:gap-2">
+          <p class="text-lg font-semibold break-words">{@title}</p>
+          <.status level={@tile.level}>{level_word(@tile)}</.status>
+        </div>
+        <p
+          :if={@tile.headline}
+          class="text-3xl/none @xs:text-4xl font-semibold tabular-nums break-words"
+        >
+          {@tile.headline}
+        </p>
+        <p :if={@tile.age_seconds} class="text-sm text-muted tabular-nums">
+          {seen_ago(@tile.age_seconds)}
+        </p>
+        {render_slot(@inner_block)}
+      </div>
+    </li>
+    """
+  end
+
+  defp level_word(%{level: :green}), do: gettext("OK")
+  defp level_word(%{level: :yellow}), do: gettext("Late")
+  defp level_word(%{level: :red}), do: gettext("Stopped")
+  defp level_word(%{reason: :off}), do: gettext("Off")
+  defp level_word(%{reason: :no_data}), do: gettext("Never seen")
+
+  defp seen_ago(secs) when secs < 60, do: gettext("seen %{n} s ago", n: secs)
+  defp seen_ago(secs) when secs < 3600, do: gettext("seen %{n} min ago", n: div(secs, 60))
+  defp seen_ago(secs), do: gettext("seen %{n} h ago", n: div(secs, 3600))
+
+  @doc """
   Renders a tag: a fact of the plan (a border day, a time zone, a stop's kind,
   a stay) as a neutral pill, outlined and flat, with an icon where one helps.
   It takes no status colour, does not react to a press and is shaped unlike a

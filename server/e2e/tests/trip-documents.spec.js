@@ -78,6 +78,7 @@ test('documents and what a border day requires', async ({ page }, testInfo) => {
   await liveReady(page);
   const board = page.locator('#document-gaps');
   await expect(board.locator('li', { hasText: name })).toContainText('Seguro: nenhum documento deste tipo');
+  await board.scrollIntoViewIfNeeded();
   await flip.step('health-board');
   await shot(page, testInfo, 'health-document-gaps');
 

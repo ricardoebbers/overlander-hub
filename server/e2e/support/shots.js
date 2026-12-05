@@ -13,9 +13,15 @@ async function shot(page, testInfo, name) {
 async function useLook(page, look) {
   await page.emulateMedia({ colorScheme: look === 'night' ? 'dark' : 'light' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', look === 'night' ? 'dark' : 'light');
-  // Buttons fade to the new colours; shoot once they got there.
+  // Buttons fade to the new colours; shoot once they got there. A button that
+  // is not drawn (in a closed <details>) never runs its fade, so it is not awaited.
   await page.evaluate(() =>
-    Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))),
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition && a.effect.target.checkVisibility())
+        .map((a) => a.finished.catch(() => {})),
+    ),
   );
 }
 

@@ -7,7 +7,7 @@ const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot, statusShots } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
-const { expectFingerSized } = require('../support/targets');
+const { expectFingerSized, expectOnFirstScreen } = require('../support/targets');
 const { ingestToken, hubUplink } = require('../support/hub');
 
 test('the band turns red, yellow and green with the hub, and the hotel greys the car out @desktop-only', async ({
@@ -109,11 +109,12 @@ test('the band and the expected state fit the phone @phone-only', async ({ page 
   await page.goto('/health');
   await liveReady(page);
   await expect(page.locator('#health-band')).toHaveAttribute('data-level', /^(green|yellow|red|grey)$/);
-  // The band is on the first screen, without scrolling.
-  await expect(page.locator('#health-band')).toBeInViewport({ ratio: 1 });
+  // At a glance (#233): the band and the worst tile, with its next step, are on
+  // the first screen without scrolling, above the bar at the bottom.
+  await expectOnFirstScreen(page, ['#health-band', '#health-tiles > li:first-child']);
   // Before any full-page shot: Chromium leaves the touch pointer off after taking one.
   await expectFingerSized(page);
-  await flip.step('band');
+  await flip.step('first-screen');
 
   await page.getByRole('button', { name: 'Estacionado' }).click();
   await expect(page.locator('#expected-parked')).toHaveAttribute('aria-pressed', 'true');

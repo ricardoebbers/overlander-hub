@@ -10,7 +10,7 @@ const { test, expect } = require('@playwright/test');
 const { liveReady } = require('../support/passkey');
 const { shot, statusShots } = require('../support/shots');
 const { flipbook } = require('../support/flipbook');
-const { expectFingerSized } = require('../support/targets');
+const { expectFingerSized, expectOnFirstScreen } = require('../support/targets');
 const { ingestToken, hubUplink } = require('../support/hub');
 
 const ocean = (lat, lon) => ({ lat, lon });
@@ -97,6 +97,9 @@ test("the owner's day: what needs attention, the plan and a checklist that partl
   const progress = page.locator('#today-checklist-progress');
   await expect(progress).toContainText('de 11 feitos');
   await expect(page.locator('#today-checklist')).toContainText('Documentos exigidos pela fronteira à mão');
+  // What needs attention comes first, as the band, with each next step in it (#233).
+  await expect(page.locator('#today-warnings')).toHaveAttribute('data-level', 'yellow');
+  if (phone) await expectOnFirstScreen(page, ['#today-warnings']);
   await flip.step('today');
 
   // The power station reports through the hub: 40 %, short of 80 %, then 85 %,
@@ -130,6 +133,8 @@ test("the owner's day: what needs attention, the plan and a checklist that partl
   const water = row('Água e lanches no carro');
   await water.locator('label').click();
   await expect(water).toHaveAttribute('data-done', 'true');
+  // Done falls to the end of the list, still there (#233).
+  await expect(page.locator('#today-checklist li').last()).toHaveAttribute('data-done', 'true');
   await flip.step('ticked-by-hand');
   if (phone) await expectFingerSized(page);
   await shot(page, testInfo, 'today');

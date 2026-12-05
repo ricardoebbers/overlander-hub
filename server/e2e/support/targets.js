@@ -28,4 +28,27 @@ async function expectFingerSized(page, within = null) {
   expect(small, `controls under ${MIN} × ${MIN} px`).toEqual([]);
 }
 
-module.exports = { expectFingerSized };
+// The first screen of a glance page (#233): every element matching each
+// selector is whole without scrolling, above the owner's bar at the bottom of
+// a phone when there is one (Playwright's toBeInViewport does not see the bar).
+async function expectOnFirstScreen(page, selectors) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const out = await page.evaluate((selectors) => {
+    const bar = document.querySelector('nav ul');
+    const fixed = bar && getComputedStyle(bar).position === 'fixed';
+    const end = fixed ? bar.getBoundingClientRect().top : window.innerHeight;
+    return selectors.flatMap((selector) => {
+      const found = [...document.querySelectorAll(selector)];
+      if (found.length === 0) return [`${selector}: none on the page`];
+      return found.flatMap((el) => {
+        const { bottom } = el.getBoundingClientRect();
+        // Half a pixel of slack for sub-pixel layout.
+        if (bottom <= end + 0.5) return [];
+        return [`${selector}${el.id ? ` #${el.id}` : ''} ends at ${Math.round(bottom)} px, the first screen at ${Math.round(end)} px`];
+      });
+    });
+  }, selectors);
+  expect(out, 'off the first screen').toEqual([]);
+}
+
+module.exports = { expectFingerSized, expectOnFirstScreen };
