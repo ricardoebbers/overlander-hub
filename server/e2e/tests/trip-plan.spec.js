@@ -4,7 +4,8 @@
 // comes from a fake OSRM on OSRM_URL, which offers two routes (the fastest,
 // with no good road, and one an hour slower on BR-000 and a motorway) and is
 // down for the first request, so the page names it and plans again on
-// "Try again"; the towns and their lodgings come from a fake Overpass API on
+// "Try again", and from its table, which puts every town 2 km and 3 minutes
+// off the road (#210); the towns and their lodgings come from a fake Overpass API on
 // OVERPASS_URL, and the address search from a fake Nominatim on NOMINATIM_URL
 // (run.sh sets all three). The owner forces a town with too few lodgings,
 // then saves, and the editor opens with the days. A second journey asks for
@@ -86,6 +87,15 @@ function serve(envName, handler) {
 test.beforeAll(async () => {
   await serve('OSRM_URL', (req, res) => {
     res.setHeader('content-type', 'application/json');
+    // The drives between the road and the towns (#210): 2 km and 3 minutes
+    // between any two points of the table.
+    if (req.url.startsWith('/table/')) {
+      const count = new URL(req.url, 'http://fake').pathname.split('/').pop().split(';').length;
+      const matrix = (figure) =>
+        Array.from({ length: count }, (_, i) => Array.from({ length: count }, (_, j) => (i === j ? 0 : figure)));
+      res.end(JSON.stringify({ code: 'Ok', distances: matrix(2000), durations: matrix(180) }));
+      return;
+    }
     // A leg's road job left over from another journey may ask too: only the
     // plan's request (with alternatives) is answered, and only it finds OSRM down.
     if (!req.url.includes('alternatives=')) {
@@ -209,6 +219,9 @@ test('the owner plans a trip from an origin and a destination, forces a town and
   await page.click('#plan-retry');
   await expect(page.locator('#split-day-1')).toContainText('Porto Teste → Vila Teste C', { timeout: 30_000 });
   await expect(page.locator('#split-day-2')).toContainText('Vila Teste C → Cais Teste');
+  // 300 km of road, then 2 km off it into the town (#210).
+  await expect(page.locator('#split-figures-1')).toContainText('6 h 03 min');
+  await expect(page.locator('#split-figures-1')).toContainText('302 km');
   await expect(page.locator('#plan-road-figures')).toHaveText(
     'A estrada: 600 km · 12 h 00 min ao volante · cerca de 67% em autoestradas, rodovias com pedágio ou federais (estimativa)',
   );

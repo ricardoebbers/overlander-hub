@@ -59,6 +59,15 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     end
   end
 
+  # The coordinates and query of each request the fake OSRM received so far.
+  defp osrm_requests do
+    receive do
+      {:osrm_request, coordinates, query, _, _} -> [{coordinates, query} | osrm_requests()]
+    after
+      0 -> []
+    end
+  end
+
   defp ready(view) do
     place(view, "origin", "Porto Teste", "-30.0, -20.0")
     place(view, "destination", "Cais Teste", "-30.0, -26.0")
@@ -109,12 +118,16 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     assert has_element?(view, "#plan-road-choice", "1 h 00 min")
     assert has_element?(view, "#split-day-1", "Porto Teste → Vila Teste C")
     assert has_element?(view, "#split-day-2", "Vila Teste C → Cais Teste")
+    # 300 km of road and the 2 km (3 min) between it and C (#210).
+    assert has_element?(view, "#split-figures-1", "6 h 03 min")
+    assert has_element?(view, "#split-figures-1", "302 km")
     assert has_element?(view, "#split-note-1", "100%")
     assert has_element?(view, "#split-note-2", "33%")
     assert has_element?(view, "#trip-map-canvas")
     assert has_element?(view, "#plan-town-state-103", "Noite do dia 1")
     assert has_element?(view, "#plan-town-state-102", "Poucas hospedagens")
     assert_received {:osrm_request, _, %{"alternatives" => "3"}, _, _}
+    assert_received {:osrm_request, _, %{"annotations" => "distance,duration"}, _, _}
 
     # Forcing B and dropping D: three days, and nothing asked again.
     view |> element("#plan-town-102 button[phx-click=force]") |> render_click()
@@ -208,7 +221,8 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     render_async(view, 10_000)
     render_async(view, 10_000)
     assert has_element?(view, "#plan-failed", "os povoados onde nenhuma cidade cabe num dia")
-    assert_received {:osrm_request, _, _, _, _}
+    # The road and the drives into the towns.
+    assert [{_, %{"alternatives" => "3"}}, {_, %{"annotations" => _}}] = osrm_requests()
 
     # The plan that does not fit stays, with its towns to choose from: C
     # forced as a night fits without the villages.
@@ -223,14 +237,19 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     render_async(view, 10_000)
     assert has_element?(view, "#plan-failed", "os povoados")
 
-    # Tried again: only the villages (and their lodgings) are asked for, not
-    # the road or the towns.
+    # Tried again: only the villages (the drives into them, their lodgings)
+    # are asked for, not the road or the towns.
     FakeOverpass.start!(&PlanFixtures.overpass/1)
     _ = overpass_queries()
     view |> element("#plan-retry") |> render_click()
     render_async(view, 10_000)
     refute has_element?(view, "#plan-failed")
-    refute_received {:osrm_request, _, _, _, _}
+
+    assert osrm_requests() == [
+             {"-23.0,-30.0;-23.0,-30.02",
+              %{"annotations" => "distance,duration", "bearings" => "270,90;"}}
+           ]
+
     assert [villages, lodgings] = overpass_queries()
     assert villages =~ "village"
     assert lodgings =~ "out count"
@@ -243,6 +262,34 @@ defmodule OverlanderWeb.TripLive.PlanTest do
     # Only along that stretch: not the village past D.
     refute has_element?(view, "#plan-town-202")
     assert has_element?(view, "#plan-save-button")
+  end
+
+  test "OSRM not answering for the drives into the villages is named, the plan stays (#210)",
+       %{conn: conn} do
+    FakeOsrm.start!(
+      fn _ -> FakeOsrm.routes([PlanFixtures.fastest_road(), PlanFixtures.better_road()]) end,
+      fn coordinates ->
+        if coordinates =~ "-30.02",
+          do: {503, "busy"},
+          else: FakeOsrm.table(coordinates, fn _, _ -> {2_000, 180} end)
+      end
+    )
+
+    {:ok, view, _} = live(conn, ~p"/trips/plan")
+    view |> ready() |> plan(%{min_lodgings: "6"})
+    render_async(view, 10_000)
+    render_async(view, 10_000)
+    assert has_element?(view, "#plan-failed", "o trajeto até os povoados")
+    assert has_element?(view, "#split-no-fit")
+
+    FakeOsrm.start!(fn _ ->
+      FakeOsrm.routes([PlanFixtures.fastest_road(), PlanFixtures.better_road()])
+    end)
+
+    view |> element("#plan-retry") |> render_click()
+    render_async(view, 10_000)
+    refute has_element?(view, "#plan-failed")
+    assert has_element?(view, "#split-day-1", "Porto Teste → Aldeia Teste")
   end
 
   test "only the plan for what the page shows is offered and saved", %{conn: conn, scope: scope} do

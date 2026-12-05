@@ -552,6 +552,11 @@ msgstr ""
 
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
+msgid "Asking OSRM for the drive from the road into each town (%{n} of %{of})…"
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
 msgid "Asking OSRM for the road…"
 msgstr ""
 
@@ -3984,6 +3989,11 @@ msgstr ""
 #: lib/overlander_web/live/trip_live/plan.ex
 #, elixir-autogen, elixir-format
 msgid "The proposal changed while saving, so nothing was saved. Check it and save again."
+msgstr ""
+
+#: lib/overlander_web/live/trip_live/plan.ex
+#, elixir-autogen, elixir-format
+msgid "The road service (OSRM) did not answer, so the drive into the villages where no town fits a day is not known. Nothing was saved; try again in a moment."
 msgstr ""
 
 #: lib/overlander_web/live/trip_live/plan.ex

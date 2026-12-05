@@ -1,22 +1,24 @@
 defmodule Overlander.FakeOsrm do
   @moduledoc """
-  A local stand-in for OSRM's `/route/v1/driving/<coordinates>`, so tests
-  never reach the real service. `start!/1` serves `reply` (a function of the
-  coordinates text returning `{status, body}`), points `:osrm_url` at it for
-  the calling test and the processes it starts (`Overlander.Config`), and
-  sends `{:osrm_request, coordinates, query, user_agent, monotonic_ms}` to the
-  test process for every request.
+  A local stand-in for OSRM's `/route/v1/driving/<coordinates>` and
+  `/table/v1/driving/<coordinates>`, so tests never reach the real service.
+  `start!/2` serves `reply` for routes and `table` for tables (functions of
+  the coordinates text returning `{status, body}`; by default every drive in
+  a table is 2 km and 3 minutes), points `:osrm_url` at it for the calling
+  test and the processes it starts (`Overlander.Config`), and sends
+  `{:osrm_request, coordinates, query, user_agent, monotonic_ms}` to the test
+  process for every request.
   """
   @behaviour Plug
 
   import ExUnit.Callbacks
 
-  def start!(reply) do
+  def start!(reply, table \\ &table(&1, fn _from, _to -> {2_000, 180} end)) do
     server =
       start_supervised!(
         Supervisor.child_spec(
           {Bandit,
-           plug: {__MODULE__, {self(), reply}}, ip: :loopback, port: 0, startup_log: false},
+           plug: {__MODULE__, {self(), reply, table}}, ip: :loopback, port: 0, startup_log: false},
           id: make_ref()
         )
       )
@@ -84,6 +86,39 @@ defmodule Overlander.FakeOsrm do
     {200, Jason.encode!(body)}
   end
 
+  @doc """
+  A 200 table reply (#210) for `coordinates` (the request's text): the drive
+  between every two of its points from `drive.(from, to)` ([lat, lon] each),
+  `{metres, seconds}` or nil for no road; none from a point to itself.
+  """
+  def table(coordinates, drive) do
+    points =
+      for pair <- String.split(coordinates, ";") do
+        [lon, lat] = pair |> String.split(",") |> Enum.map(&String.to_float/1)
+        [lat, lon]
+      end
+
+    cells = for from <- points, to <- points, do: cell(from, to, drive)
+
+    rows =
+      &(cells
+        |> Enum.map(fn cell -> cell && elem(cell, &1) / 1 end)
+        |> Enum.chunk_every(length(points)))
+
+    body = %{
+      "code" => "Ok",
+      "distances" => rows.(0),
+      "durations" => rows.(1),
+      "sources" => [],
+      "destinations" => []
+    }
+
+    {200, Jason.encode!(body)}
+  end
+
+  defp cell(point, point, _drive), do: {0, 0}
+  defp cell(from, to, drive), do: drive.(from, to)
+
   @doc "Google's encoded polyline (precision 5) of [lat, lon] points."
   def polyline(points) do
     points
@@ -113,9 +148,10 @@ defmodule Overlander.FakeOsrm do
   def init(opts), do: opts
 
   @impl true
-  def call(conn, {test, reply}) do
+  def call(conn, {test, route, table}) do
     conn = Plug.Conn.fetch_query_params(conn)
-    ["route", "v1", "driving", coordinates] = conn.path_info
+    [service, "v1", "driving", coordinates] = conn.path_info
+    reply = if service == "table", do: table, else: route
     [user_agent] = Plug.Conn.get_req_header(conn, "user-agent")
 
     send(

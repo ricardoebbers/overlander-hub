@@ -6,11 +6,13 @@ defmodule Overlander.Trips.Planner do
   `find/2` does the asking, slow and off the LiveView process: OSRM's routes
   through the owner's points (`RoadRoute.routes/1`), the one with the best
   roads among those not much slower than the fastest (`choose/1`), the towns
-  within 5 km of it (`Overpass.towns/2`, a stretch of the road at a time)
-  and the lodgings within 3 km of each (`Overpass.lodgings/2`, a batch of
-  towns at a time). Each town gets its place along the road: the nearest
-  point of the road's line, and the distance, time and good-road distance
-  driven to it, read from the route's steps.
+  within 5 km of it (`Overpass.towns/2`, a stretch of the road at a time),
+  the drive from the road into each and back (`RoadRoute.there_and_back/1`,
+  a batch of towns at a time, #210) and the lodgings within 3 km of each
+  (`Overpass.lodgings/2`, a batch of towns at a time). Each town gets its
+  place along the road: the nearest point of the road's line, and the
+  distance, time and good-road distance driven to it, read from the route's
+  steps.
 
   `propose/6` is pure and quick, so forcing or dropping a town, or changing a
   limit, asks nothing again. The towns with at least the owner's number of
@@ -18,7 +20,9 @@ defmodule Overlander.Trips.Planner do
   (`Overlander.Trips.day_split/1`, ADR 0019) picks the nights among them,
   and a second run over the nights alone gives the proposal that saving
   writes (`Overlander.Trips.create_planned_trip/3`), whose stretches are the
-  chosen road between two nights.
+  chosen road between two nights, with the drive off it into the night's
+  town and back onto it. A day that only passes a town does not drive into
+  it (the town's `detour`).
 
   When no split fits, the stretch the split names (two candidates in a row
   more than a day apart) is where villages could help (#209): the proposal
@@ -64,7 +68,8 @@ defmodule Overlander.Trips.Planner do
   @max_towns 1_000
   @earth_radius_m 6_371_000
 
-  @type progress :: :route | {:towns | :villages | :lodgings, pos_integer(), pos_integer()}
+  @type progress ::
+          :route | {:towns | :villages | :drives | :lodgings, pos_integer(), pos_integer()}
 
   # A stretch of the road's line: the indexes of its first and last points.
   @type stretch :: {non_neg_integer(), non_neg_integer()}
@@ -80,9 +85,9 @@ defmodule Overlander.Trips.Planner do
   @doc """
   The road through `points` (origin, via points, destination: maps with
   `lat` and `lon`) and the towns along it. Calls `progress` with each step
-  (`:route`, `{:towns, n, of}`, `{:lodgings, n, of}`). Errors name the
-  service that did not answer: `{:osrm, :no_route | :unavailable}` or
-  `{:overpass, :unavailable}`.
+  (`:route`, `{:towns, n, of}`, `{:drives, n, of}`, `{:lodgings, n, of}`).
+  Errors name the service that did not answer: `{:osrm, :no_route |
+  :unavailable}` or `{:overpass, :unavailable}`.
   """
   @spec find([map()], (progress() -> any())) ::
           {:ok, map()} | {:error, {:osrm, :no_route | :unavailable} | {:overpass, :unavailable}}
@@ -92,7 +97,7 @@ defmodule Overlander.Trips.Planner do
     with {:ok, routes} <- tag(RoadRoute.routes(points), :osrm),
          {route, fastest} = routes |> Enum.map(&weigh/1) |> choose(),
          {:ok, towns} <- find_towns(route.line, progress),
-         towns = place_towns(towns, route),
+         {:ok, towns} <- towns |> place_towns(route) |> measure_detours(route.line, progress),
          {:ok, counts} <- count_lodgings(towns, progress) do
       {:ok,
        %{
@@ -110,10 +115,10 @@ defmodule Overlander.Trips.Planner do
   `found` with the villages along `stretches` of its road (from a proposal's
   `village_stretches`) among its towns, in road order, each with its
   lodgings, and the stretches marked as asked about. Calls `progress` with
-  `{:villages, n, of}` and `{:lodgings, n, of}`.
+  `{:villages, n, of}`, `{:drives, n, of}` and `{:lodgings, n, of}`.
   """
   @spec find_villages(map(), [stretch()], (progress() -> any())) ::
-          {:ok, map()} | {:error, {:overpass, :unavailable}}
+          {:ok, map()} | {:error, {:overpass | :osrm, :unavailable}}
   def find_villages(found, stretches, progress \\ fn _ -> :ok end) do
     known = MapSet.new(found.towns, & &1.id)
 
@@ -126,12 +131,13 @@ defmodule Overlander.Trips.Planner do
       end)
 
     with {:ok, villages} <- ask_along(chunks, &Overpass.villages/2, :villages, progress),
-         villages =
+         {:ok, villages} <-
            villages
            |> Enum.reject(&(&1.id in known))
            |> place_towns(found.route)
            |> Enum.filter(&along?(&1, stretches))
-           |> Enum.take(max(@max_towns - length(found.towns), 0)),
+           |> Enum.take(max(@max_towns - length(found.towns), 0))
+           |> measure_detours(found.route.line, progress),
          {:ok, counts} <- count_lodgings(villages, progress) do
       villages = Enum.zip_with(villages, counts, &Map.put(&1, :lodgings, &2))
 
@@ -258,16 +264,82 @@ defmodule Overlander.Trips.Planner do
   end
 
   defp count_lodgings(towns, progress) do
-    batches = Enum.chunk_every(towns, Overpass.max_batch())
+    in_batches(towns, Overpass.max_batch(), :lodgings, progress, fn batch ->
+      tag(Overpass.lodgings(batch, @lodging_radius_m), :overpass)
+    end)
+  end
+
+  # Each town with the drive from its nearest point of the road into it and
+  # back (#210), as `way_in` and `way_out`; a town OSRM finds no road to from
+  # there is left out, never given a straight-line figure.
+  defp measure_detours(towns, line, progress) do
+    line = List.to_tuple(line)
+
+    measured =
+      in_batches(towns, RoadRoute.max_pairs(), :drives, progress, &drives(&1, line))
+
+    with {:ok, drives} <- measured do
+      towns =
+        for {town, {way_in, way_out}} <- Enum.zip(towns, drives),
+            do: Map.merge(town, %{way_in: way_in, way_out: way_out})
+
+      {:ok, towns}
+    end
+  end
+
+  defp drives(towns, line) do
+    pairs =
+      for %{cut: {i, foot}} = town <- towns, do: {foot, bearing(line, i), [town.lat, town.lon]}
+
+    case RoadRoute.there_and_back(pairs) do
+      {:ok, drives} ->
+        {:ok, drives}
+
+      # OSRM refused the table (a point it cannot place on a road): each town
+      # is asked alone, and one it refuses alone has no road, so one town does
+      # not stop the plan. Costs a request per town, only then.
+      {:error, :no_route} when length(towns) > 1 ->
+        in_batches(towns, 1, :alone, fn _ -> :ok end, &drives(&1, line))
+
+      {:error, :no_route} ->
+        {:ok, [nil]}
+
+      {:error, :unavailable} ->
+        {:error, {:osrm, :unavailable}}
+    end
+  end
+
+  # The direction of travel along the line's segment `i`, in whole degrees
+  # clockwise from north; nil where the segment has no length.
+  defp bearing(line, i) do
+    [lat1, lon1] = a = elem(line, i)
+    [lat2, lon2] = b = elem(line, min(i + 1, tuple_size(line) - 1))
+
+    if a == b do
+      nil
+    else
+      [phi1, phi2, dlambda] = Enum.map([lat1, lat2, lon2 - lon1], &(&1 * :math.pi() / 180))
+      y = :math.sin(dlambda) * :math.cos(phi2)
+
+      x =
+        :math.cos(phi1) * :math.sin(phi2) - :math.sin(phi1) * :math.cos(phi2) * :math.cos(dlambda)
+
+      Integer.mod(round(:math.atan2(y, x) * 180 / :math.pi()), 360)
+    end
+  end
+
+  # What `ask` answers for `items`, a batch of `size` at a time, in order.
+  defp in_batches(items, size, step, progress, ask) do
+    batches = Enum.chunk_every(items, size)
 
     batches
     |> Enum.with_index(1)
     |> Enum.reduce_while({:ok, []}, fn {batch, n}, {:ok, acc} ->
-      progress.({:lodgings, n, length(batches)})
+      progress.({step, n, length(batches)})
 
-      case Overpass.lodgings(batch, @lodging_radius_m) do
-        {:ok, counts} -> {:cont, {:ok, acc ++ counts}}
-        {:error, reason} -> {:halt, {:error, {:overpass, reason}}}
+      case ask.(batch) do
+        {:ok, answers} -> {:cont, {:ok, acc ++ answers}}
+        error -> {:halt, error}
       end
     end)
   end
@@ -392,7 +464,10 @@ defmodule Overlander.Trips.Planner do
         seconds: 0.0,
         good: 0.0,
         cut: {0, hd(route.line)},
-        must_stop: false
+        must_stop: false,
+        # The road starts and ends at the owner's points.
+        way_in: {0, 0},
+        way_out: {0, 0}
       })
 
     {_m, _s, good} = elem(route.profile, tuple_size(route.profile) - 1)
@@ -403,7 +478,9 @@ defmodule Overlander.Trips.Planner do
         seconds: route.seconds,
         good: good,
         cut: {max(last_cut, 0), last_point},
-        must_stop: false
+        must_stop: false,
+        way_in: {0, 0},
+        way_out: {0, 0}
       })
 
     candidates =
@@ -492,12 +569,16 @@ defmodule Overlander.Trips.Planner do
 
     places =
       for {record, position} <- Enum.with_index(records, 1) do
+        {in_metres, in_seconds} = record.way_in
+        {out_metres, out_seconds} = record.way_out
+
         %OvernightPlace{
           position: position,
           name: record.name,
           lat: record.lat,
           lon: record.lon,
-          must_stop: record.must_stop
+          must_stop: record.must_stop,
+          detour: {in_metres + out_metres, in_seconds + out_seconds}
         }
       end
 
@@ -521,20 +602,25 @@ defmodule Overlander.Trips.Planner do
 
   # The stretch of the chosen road from `previous` to `place`: its line from
   # town to town through the road between their nearest points, and the
-  # distance and time driven along the road between those points (whole
-  # numbers, so stretches add up to the road's).
-  # shortcut: the drive between the road and a town's centre is not counted, revisit with #210
+  # distance and time driven out of `previous` onto the road, along it
+  # between those points (whole numbers, so stretches add up to the road's)
+  # and off it into `place` (#210).
+  # shortcut: the map joins the road to a town with a straight line (OSRM's table gives no line), revisit with #248
   defp road(previous_place, place, previous, record, line) do
     {i, from} = previous.cut
     {j, to} = record.cut
     between = for k <- (i + 1)..j//1, do: elem(line, k)
+    {out_metres, out_seconds} = previous.way_out
+    {in_metres, in_seconds} = record.way_in
 
     %{
       place
       | route: [[previous.lat, previous.lon], from] ++ between ++ [to, [record.lat, record.lon]],
         route_key: RoadRoute.key([previous_place, place]),
-        route_metres: max(round(record.metres) - round(previous.metres), 0),
-        route_seconds: max(round(record.seconds) - round(previous.seconds), 0)
+        route_metres:
+          out_metres + max(round(record.metres) - round(previous.metres), 0) + in_metres,
+        route_seconds:
+          out_seconds + max(round(record.seconds) - round(previous.seconds), 0) + in_seconds
     }
   end
 

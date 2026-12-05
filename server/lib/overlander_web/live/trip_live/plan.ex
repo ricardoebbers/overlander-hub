@@ -271,8 +271,9 @@ defmodule OverlanderWeb.TripLive.Plan do
     {:noreply, if(socket.assigns.changed, do: socket, else: propose(socket))}
   end
 
-  defp villages_found(socket, {:ok, {:error, {:overpass, _}}}),
-    do: failed(socket, {:overpass, :villages})
+  # Overpass for the villages, or OSRM for the drives into them (#210).
+  defp villages_found(socket, {:ok, {:error, {service, _}}}),
+    do: failed(socket, {service, :villages})
 
   defp villages_found(socket, {:exit, _reason}), do: failed(socket, :stopped)
 
@@ -608,7 +609,7 @@ defmodule OverlanderWeb.TripLive.Plan do
       </div>
 
       <.proposal
-        :if={@plan && @status in [:found, {:failed, {:overpass, :villages}}]}
+        :if={@plan && (@status == :found or match?({:failed, {_, :villages}}, @status))}
         plan={@plan}
         found={@found}
         request={@request}
@@ -846,11 +847,24 @@ defmodule OverlanderWeb.TripLive.Plan do
         of: of
       )
 
+  defp progress({:drives, n, of}),
+    do:
+      gettext("Asking OSRM for the drive from the road into each town (%{n} of %{of})…",
+        n: n,
+        of: of
+      )
+
   defp progress({:lodgings, n, of}),
     do: gettext("Counting the towns' lodgings in OpenStreetMap (%{n} of %{of})…", n: n, of: of)
 
   defp failure({:osrm, :no_route}),
     do: gettext("OSRM found no road through these points. Move them onto a road and plan again.")
+
+  defp failure({:osrm, :villages}),
+    do:
+      gettext(
+        "The road service (OSRM) did not answer, so the drive into the villages where no town fits a day is not known. Nothing was saved; try again in a moment."
+      )
 
   defp failure({:osrm, _}),
     do:
